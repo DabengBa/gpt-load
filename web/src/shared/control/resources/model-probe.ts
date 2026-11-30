@@ -27,6 +27,7 @@ export type ModelProbeReason =
   | 'no_answer'
   | 'invalid_response'
   | 'unknown'
+  | 'suspected_base_url_path'
   | 'target_unavailable'
   | 'no_schedulable_credential'
 
@@ -65,6 +66,7 @@ export const modelProbeReasons = [
   'no_answer',
   'invalid_response',
   'unknown',
+  'suspected_base_url_path',
   'target_unavailable',
   'no_schedulable_credential',
 ] as const

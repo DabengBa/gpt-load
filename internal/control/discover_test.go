@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"reflect"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -84,6 +85,39 @@ func TestDiscoverModelsUsesSystemDefaultsAndNormalizesSuccessfulResult(t *testin
 	}
 	if !reflect.DeepEqual(calls, wantCalls) {
 		t.Fatalf("calls = %#v, want stable normalized order %#v", calls, wantCalls)
+	}
+}
+
+func TestDiscoverModelsWithGroupUsesConfiguredAddressAndProxyButOnlyInputKey(t *testing.T) {
+	t.Parallel()
+	fixture := newServiceFixture(t)
+	group := seedPersistedDiscoveryGroup(t, fixture, true, models.JSON(`{}`))
+	seedPersistedDiscoveryCredential(t, fixture, group.ID, 1, "saved-key", "ready")
+	proxy := outboundproxy.Config{Mode: outboundproxy.ModeCustom, URL: "http://proxy.example.com:8080"}
+	var err error
+	group.ProxyConfig, _, err = normalizeProxyOverride(optionalField[outboundproxy.Config]{Set: true, Value: proxy}, fixture.service.encryption)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := fixture.db.Save(&group).Error; err != nil {
+		t.Fatal(err)
+	}
+	var calls int
+	fixture.service.executor = scriptedDiscoveryExecutor{execute: func(_ context.Context, spec execution.AttemptSpec) execution.AttemptResult {
+		calls++
+		if spec.Proxy.Config != proxy || !strings.Contains(string(spec.TargetConfig), "https://persisted.example.com/v1") ||
+			string(spec.Credential.Data()) != `{"api_key":"input-key"}` {
+			t.Fatalf("discovery did not use the saved destination/proxy and input key")
+		}
+		return execution.AttemptResult{DispatchState: execution.DispatchMaybeSent, ResponseStarted: true, StatusCode: http.StatusOK, Header: http.Header{}, Body: []byte(`{"data":[]}`)}
+	}}
+	request := ModelDiscoveryRequest{GroupID: group.ID, Credentials: "input-key"}
+	if _, err := fixture.service.DiscoverModels(t.Context(), request); err != nil || calls != 1 {
+		t.Fatalf("DiscoverModels() error = %v, attempts = %d", err, calls)
+	}
+	request.Params = json.RawMessage(`{"base_url":"https://other.example"}`)
+	if _, err := fixture.service.DiscoverModels(t.Context(), request); !errors.Is(err, app_errors.ErrValidation) || calls != 1 {
+		t.Fatalf("DiscoverModels() with target override error = %v, attempts = %d", err, calls)
 	}
 }
 

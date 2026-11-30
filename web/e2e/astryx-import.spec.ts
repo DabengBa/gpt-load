@@ -277,6 +277,61 @@ async function mockImportApi(
   return requests
 }
 
+test('model discovery suggests a base URL without changing the import draft', async ({ page }) => {
+  await mockImportApi(page)
+  const compatible = SIMPLIFIED_CHANNELS.find(
+    ({ channel_id }) => channel_id === 'openai_compatible',
+  )!
+  await page.route('**/api/channels', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        message: 'ok',
+        data: {
+          items: [
+            { ...compatible, capabilities: { ...compatible.capabilities, model_discovery: true } },
+          ],
+          total: 1,
+        },
+      },
+    }),
+  )
+  const requests: string[] = []
+  const original = 'https://relay.example.test'
+  const suggested = `${original}/v1`
+  await page.route('**/api/models/discover', async (route) => {
+    const { params } = route.request().postDataJSON()
+    requests.push(params.base_url)
+    await route.fulfill({
+      json: {
+        code: 0,
+        message: 'ok',
+        data: {
+          models: [],
+          ...(params.base_url === original
+            ? { base_url_suggestion: { base_url: suggested, status_code: 200 } }
+            : {}),
+        },
+      },
+    })
+  })
+  await page.goto('/import?mode=new', { waitUntil: 'commit' })
+  const address = page.getByRole('textbox', { name: 'Upstream base URL' })
+  await expect(address).toBeVisible({ timeout: FIRST_PAINT })
+  await address.fill(original)
+  await page.locator('#channel-credentials').fill('fixture-key')
+  await expect(page.getByText(`Model discovery requests ${original}/models`)).toBeVisible()
+  await page.getByRole('button', { name: 'Get upstream models' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Keep original address' })).toBeVisible()
+  expect(requests).toEqual([original])
+  if (process.env.BASE_URL_SCREENSHOT)
+    await page.screenshot({ path: process.env.BASE_URL_SCREENSHOT, animations: 'disabled' })
+  await dialog.getByRole('button', { name: 'Use this address' }).click()
+  await expect.poll(() => requests).toEqual([original, suggested])
+  await expect(address).toHaveValue(suggested)
+})
+
 for (const {
   locale,
   width,
@@ -957,6 +1012,53 @@ test('empty existing-group import posts one credential with a stable idempotency
   expect(requests.credentialImports[0]!.groupID).toBe('7')
   expect(requests.credentialImports[0]!.key.length).toBeGreaterThan(0)
   expect(String(requests.credentialImports[0]!.body.credential)).toContain('sk-alpha-1')
+})
+
+test('existing-group address test uses the selected Group and does not import the credential', async ({
+  page,
+}) => {
+  const requests = await mockImportApi(page)
+  await page.route('**/api/channels', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        message: 'ok',
+        data: {
+          items: CHANNELS.map((channel) => ({
+            ...channel,
+            capabilities: { ...channel.capabilities, model_discovery: true },
+          })),
+          total: CHANNELS.length,
+        },
+      },
+    }),
+  )
+  await page.route('**/api/models/discover', (route) =>
+    route.fulfill({
+      json: {
+        code: 0,
+        message: 'ok',
+        data: {
+          models: [],
+          base_url_suggestion: { base_url: 'https://example.test', status_code: 200 },
+        },
+      },
+    }),
+  )
+  await page.goto('/import?group_id=7', { waitUntil: 'commit' })
+  await page.locator('#channel-credentials').fill('sk-test-only', { timeout: FIRST_PAINT })
+  const [request] = await Promise.all([
+    page.waitForRequest('**/api/models/discover', { timeout: 10_000 }),
+    page.getByRole('button', { name: 'Test configured address' }).click({ timeout: 10_000 }),
+  ])
+  expect(request.postDataJSON()).toEqual({ group_id: 7, credentials: 'sk-test-only' })
+  await expect(page.getByRole('link', { name: 'Open Group settings' })).toHaveAttribute(
+    'href',
+    '/groups/7?tab=settings',
+  )
+  expect(requests.credentialImports).toHaveLength(0)
+  await page.locator('#channel-credentials').fill('sk-another-key')
+  await expect(page.getByRole('link', { name: 'Open Group settings' })).toHaveCount(0)
 })
 
 test('populated existing Group guides management instead of importing or replacing', async ({

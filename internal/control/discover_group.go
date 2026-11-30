@@ -130,13 +130,21 @@ func (s *Service) mapGroupDiscoveryTarget(
 	ctx context.Context,
 	rows groupDiscoverySnapshotRows,
 ) (discoveryTarget, error) {
+	return s.mapGroupDiscoveryTargetWithCredentials(ctx, rows, nil)
+}
+
+func (s *Service) mapGroupDiscoveryTargetWithCredentials(
+	ctx context.Context,
+	rows groupDiscoverySnapshotRows,
+	discoveryCredentials []discoveryCredential,
+) (discoveryTarget, error) {
 	if err := ctx.Err(); err != nil {
 		return discoveryTarget{}, err
 	}
 	if !rows.found {
 		return discoveryTarget{}, app_errors.ErrResourceNotFound
 	}
-	if len(rows.credentials) == 0 {
+	if discoveryCredentials == nil && len(rows.credentials) == 0 {
 		return discoveryTarget{}, app_errors.ErrNoActiveCredential
 	}
 
@@ -189,36 +197,32 @@ func (s *Service) mapGroupDiscoveryTarget(
 		return discoveryTarget{}, fmt.Errorf("compiled persisted discovery Group is missing: %w", app_errors.ErrInternalServer)
 	}
 
-	discoveryCredentials := make([]discoveryCredential, 0, len(rows.credentials))
-	var preparationErr error
-	for _, credentialRow := range rows.credentials {
-		var canonical []byte
-		apiKey := ""
-		var decodeErr error
-		canonical, apiKey, decodeErr = s.decodeCredential(rows.group, credentialRow)
-		if decodeErr != nil {
-			return discoveryTarget{}, decodeErr
-		}
-		discoveryCredentials = append(discoveryCredentials, discoveryCredential{
-			snapshot: execution.NewCredentialSnapshot(
-				credentialRow.ID,
-				groupCollectionCredentialVersion(credentialRow.SecretVersion),
-				groupCollectionCredentialIdentity(credentialRow.IdentityFingerprint, rows.group),
-				canonical,
-			),
-			apiKey: apiKey,
-		})
-		network, networkErr := s.groupNetworkContext(ctx, s.db, rows.group)
-		if networkErr != nil {
+	if discoveryCredentials == nil {
+		discoveryCredentials = make([]discoveryCredential, 0, len(rows.credentials))
+		for _, credentialRow := range rows.credentials {
+			canonical, apiKey, err := s.decodeCredential(rows.group, credentialRow)
+			if err != nil {
+				return discoveryTarget{}, err
+			}
+			discoveryCredentials = append(discoveryCredentials, discoveryCredential{
+				snapshot: execution.NewCredentialSnapshot(
+					credentialRow.ID,
+					groupCollectionCredentialVersion(credentialRow.SecretVersion),
+					groupCollectionCredentialIdentity(credentialRow.IdentityFingerprint, rows.group),
+					canonical,
+				),
+				apiKey: apiKey,
+			})
 			clear(canonical)
-			return discoveryTarget{}, networkErr
 		}
-		discoveryCredentials[len(discoveryCredentials)-1].proxy = network.Proxy
-		discoveryCredentials[len(discoveryCredentials)-1].proxyFingerprint = network.Fingerprint
-		clear(canonical)
 	}
-	if len(discoveryCredentials) == 0 && preparationErr != nil {
-		return discoveryTarget{}, preparationErr
+	network, err := s.groupNetworkContext(ctx, s.db, rows.group)
+	if err != nil {
+		return discoveryTarget{}, err
+	}
+	for index := range discoveryCredentials {
+		discoveryCredentials[index].proxy = network.Proxy
+		discoveryCredentials[index].proxyFingerprint = network.Fingerprint
 	}
 	return discoveryTarget{
 		channelID:      channel.ID(rows.group.ChannelID),

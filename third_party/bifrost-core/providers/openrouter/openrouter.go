@@ -226,7 +226,7 @@ func (provider *OpenRouterProvider) listModelsByKey(ctx *schemas.BifrostContext,
 
 	// Merge in the embedding-model and decision-model catalogs, which OpenRouter's
 	// default /v1/models response omits entirely.
-	if modelsFetched {
+	if modelsFetched && !request.PrimaryOnly {
 		existing := make(map[string]bool, len(openrouterResponse.Data))
 		for _, m := range openrouterResponse.Data {
 			existing[strings.ToLower(m.ID)] = true

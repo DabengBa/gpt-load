@@ -78,6 +78,7 @@ const inconclusiveCredentialTestReasons = [
   'upstream_error',
   'probe_incompatible',
   'unknown',
+  'suspected_base_url_path',
 ] as const
 const effectiveStatuses = ['available', 'cooldown', 'blacklisted', 'disabled'] as const
 const recoveryModes = ['none', 'cooldown', 'scheduled_release', 'manual'] as const

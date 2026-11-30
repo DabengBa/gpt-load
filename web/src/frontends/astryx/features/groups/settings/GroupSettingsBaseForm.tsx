@@ -1,4 +1,4 @@
-import { Switch, TextInput } from '@astryxdesign/core'
+import { Button, Switch, TextInput } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { ExternalLink } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -7,8 +7,10 @@ import { createPortal } from 'react-dom'
 
 import type { ChannelParamsDto } from '@shared/control/types'
 import type { ChannelDto, ChannelFieldDto } from '@shared/control/resources/channels'
+import type { ModelDiscoveryBaseURLSuggestion } from '@shared/control/resources/groups'
 
 import { useT } from '../../../app/i18n'
+import { BaseURLSuggestionNotice } from '../../import/BaseURLSuggestionNotice'
 
 export function GroupSettingsBaseForm({
   section,
@@ -23,6 +25,17 @@ export function GroupSettingsBaseForm({
   providerUrl,
   savedProviderUrl,
   providerUrlInvalid,
+  baseURLPreview,
+  baseURLVersionWarning,
+  baseURLMigrationWarning,
+  baseURLSuggestion,
+  baseURLTestPending = false,
+  baseURLTestResult = null,
+  baseURLTestHint,
+  testCredential = '',
+  onTestCredentialChange,
+  onTestBaseURL,
+  onApplyBaseURLSuggestion,
 
   enabled,
   enabledPending = false,
@@ -55,6 +68,17 @@ export function GroupSettingsBaseForm({
   providerUrl: string | null
   savedProviderUrl: string | null
   providerUrlInvalid: boolean
+  baseURLPreview: string
+  baseURLVersionWarning?: string
+  baseURLMigrationWarning?: string
+  baseURLSuggestion: ModelDiscoveryBaseURLSuggestion | null
+  baseURLTestPending?: boolean
+  baseURLTestResult?: 'success' | 'error' | null
+  baseURLTestHint?: string
+  testCredential?: string
+  onTestCredentialChange(value: string): void
+  onTestBaseURL(): void
+  onApplyBaseURLSuggestion(baseURL: string): void
 
   enabled: boolean
   enabledPending?: boolean
@@ -103,6 +127,7 @@ export function GroupSettingsBaseForm({
   function renderParam(field: ChannelFieldDto) {
     const error = paramErrors[field.key]
     const label = field.key === 'base_url' ? t('group.settings.base.upstreamUrl') : field.label
+    const isBaseURL = field.key === 'base_url'
     return (
       <div key={field.key} {...stylex.props(styles.field)}>
         <span {...stylex.props(styles.fieldLabel)}>{label}</span>
@@ -120,6 +145,78 @@ export function GroupSettingsBaseForm({
           onChange={(value) => updateParam(field, value)}
           controlXstyle={styles.mono}
         />
+        {isBaseURL && (
+          <>
+            <p {...stylex.props(styles.hint)} data-gptload-mono>
+              {baseURLPreview}
+            </p>
+            {baseURLVersionWarning && (
+              <p {...stylex.props(styles.warning)} role="status">
+                {baseURLVersionWarning}
+              </p>
+            )}
+            {baseURLMigrationWarning && (
+              <p {...stylex.props(styles.warning)} role="status">
+                {baseURLMigrationWarning}
+              </p>
+            )}
+            <div {...stylex.props(styles.testRow)}>
+              <TextInput
+                label={t('group.settings.baseURLHint.credential')}
+                isLabelHidden
+                type="password"
+                value={testCredential}
+                placeholder={t('group.settings.baseURLHint.credentialPlaceholder')}
+                isDisabled={pending || paramsDisabled || baseURLTestPending}
+                autoComplete="off"
+                onChange={onTestCredentialChange}
+                controlXstyle={styles.mono}
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                label={
+                  baseURLTestPending
+                    ? t('group.settings.baseURLHint.testing')
+                    : t('group.settings.baseURLHint.test')
+                }
+                isDisabled={
+                  pending ||
+                  paramsDisabled ||
+                  baseURLTestPending ||
+                  testCredential.trim() === '' ||
+                  baseURLTestHint !== undefined
+                }
+                onClick={onTestBaseURL}
+              />
+            </div>
+            {baseURLTestResult === 'success' && (
+              <p {...stylex.props(styles.hint)} role="status">
+                {t('group.settings.baseURLHint.success')}
+              </p>
+            )}
+            {baseURLTestResult === 'error' && (
+              <p {...stylex.props(styles.error)} role="alert">
+                {t('group.settings.baseURLHint.error')}
+              </p>
+            )}
+            {baseURLTestHint !== undefined && (
+              <p {...stylex.props(styles.warning)} role="status">
+                {baseURLTestHint}
+              </p>
+            )}
+            {baseURLSuggestion && (
+              <div {...stylex.props(styles.suggestion)}>
+                <BaseURLSuggestionNotice
+                  suggestion={baseURLSuggestion}
+                  currentBaseURL={params[field.key] ?? ''}
+                  disabled={pending || paramsDisabled}
+                  onApply={onApplyBaseURLSuggestion}
+                />
+              </div>
+            )}
+          </>
+        )}
       </div>
     )
   }
@@ -302,6 +399,34 @@ const styles = stylex.create({
     color: 'var(--color-text-faint)',
     fontSize: 'var(--text-label-xs)',
     lineHeight: 'var(--line-normal)',
+  },
+  hint: {
+    margin: 0,
+    color: 'var(--color-text-muted)',
+    fontSize: 'var(--text-meta)',
+    minWidth: 0,
+    overflowWrap: 'anywhere',
+  },
+  warning: {
+    margin: 0,
+    color: 'var(--color-warning)',
+    fontSize: 'var(--text-meta)',
+    lineHeight: 'var(--line-normal)',
+  },
+  error: {
+    margin: 0,
+    color: 'var(--color-danger)',
+    fontSize: 'var(--text-meta)',
+    lineHeight: 'var(--line-normal)',
+  },
+  testRow: {
+    display: 'flex',
+    minWidth: 0,
+    alignItems: 'center',
+    gap: 'var(--space-1)',
+  },
+  suggestion: {
+    marginTop: 'var(--space-1)',
   },
   channelSelect: {
     width: '100%',

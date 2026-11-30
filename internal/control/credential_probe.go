@@ -38,16 +38,17 @@ const (
 type ProbeReason string
 
 const (
-	ProbeReasonInvalidCredential   ProbeReason = "invalid_credential"
-	ProbeReasonInsufficientBalance ProbeReason = "insufficient_balance"
-	ProbeReasonModelUnavailable    ProbeReason = "model_unavailable"
-	ProbeReasonRateLimited         ProbeReason = "rate_limited"
-	ProbeReasonTimeout             ProbeReason = "timeout"
-	ProbeReasonUpstreamError       ProbeReason = "upstream_error"
-	ProbeReasonIncompatible        ProbeReason = "probe_incompatible"
-	ProbeReasonNoAnswer            ProbeReason = "no_answer"
-	ProbeReasonInvalidResponse     ProbeReason = "invalid_response"
-	ProbeReasonUnknown             ProbeReason = "unknown"
+	ProbeReasonInvalidCredential    ProbeReason = "invalid_credential"
+	ProbeReasonInsufficientBalance  ProbeReason = "insufficient_balance"
+	ProbeReasonModelUnavailable     ProbeReason = "model_unavailable"
+	ProbeReasonRateLimited          ProbeReason = "rate_limited"
+	ProbeReasonTimeout              ProbeReason = "timeout"
+	ProbeReasonUpstreamError        ProbeReason = "upstream_error"
+	ProbeReasonIncompatible         ProbeReason = "probe_incompatible"
+	ProbeReasonNoAnswer             ProbeReason = "no_answer"
+	ProbeReasonInvalidResponse      ProbeReason = "invalid_response"
+	ProbeReasonUnknown              ProbeReason = "unknown"
+	ProbeReasonSuspectedBaseURLPath ProbeReason = "suspected_base_url_path"
 
 	ProbeReasonTargetUnavailable       ProbeReason = "target_unavailable"
 	ProbeReasonNoSchedulableCredential ProbeReason = "no_schedulable_credential"
@@ -333,6 +334,14 @@ func classifyCredentialProbeEvidence(result execution.AttemptResult) credentialP
 		Evidence:      result.Error,
 		Now:           time.Now(),
 	}, health.DecisionContext{Operation: execution.OperationProbe})
+	if credentialProbeLooksLikeRouteNotFound(result) &&
+		decision.Category == health.FailureCategoryClientError {
+		return credentialProbeEvidenceWith(
+			ProbeOutcomeInconclusive,
+			ProbeReasonSuspectedBaseURLPath,
+			decision,
+		)
+	}
 	switch decision.Category {
 	case health.FailureCategoryInvalidKey:
 		return credentialProbeEvidenceWith(
@@ -397,6 +406,23 @@ func credentialProbeEvidenceWith(
 ) credentialProbeEvidence {
 	value := reason
 	return credentialProbeEvidence{outcome: outcome, reason: &value, decision: decision}
+}
+
+// credentialProbeLooksLikeRouteNotFound is deliberately narrow: it only fires
+// for an HTTP 404 whose failure hint is empty (no model/auth/rate marker) and
+// with explicit route evidence. A normal JSON provider error stays on the
+// original path. The response body is only inspected as bounded textual
+// evidence; no secret-bearing text is copied into the reason.
+func credentialProbeLooksLikeRouteNotFound(
+	result execution.AttemptResult,
+) bool {
+	if result.StatusCode != http.StatusNotFound ||
+		result.Error == nil ||
+		result.Error.Kind != execution.ErrorKindHTTP ||
+		result.Error.Hint != "" {
+		return false
+	}
+	return result.Error.ProbeDuplicateVersionPath || result.Error.ProbeRawNonJSON404
 }
 
 func (s *Service) TestGroupCredential(

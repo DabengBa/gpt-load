@@ -188,15 +188,22 @@ export interface GroupInUseData {
   access_keys: AccessKeyReferenceDto[]
 }
 
-export interface ModelDiscoveryRequest {
-  channel_id: string
-  params: ChannelParamsDto
-  credentials?: string
-  proxy?: ProxyConfigInput
-}
+export type ModelDiscoveryRequest =
+  | { channel_id: string; params: ChannelParamsDto; credentials?: string; proxy?: ProxyConfigInput }
+  | { group_id: number; credentials: string }
 
 export interface ModelDiscoveryResult {
   models: ModelCandidate[]
+  base_url_suggestion?: ModelDiscoveryBaseURLSuggestion
+}
+
+/**
+ * Alternative base URL tested after the original target returned HTTP 404.
+ * HTTP 200 confirms model discovery; 401/403 is an unverified suggestion.
+ */
+export interface ModelDiscoveryBaseURLSuggestion {
+  base_url: string
+  status_code: number
 }
 
 export interface GroupModelUpdateDto {
@@ -733,10 +740,21 @@ export function projectGroupOptions(value: unknown): GroupOptionDto[] {
 
 function projectDiscoveryResult(value: unknown): ModelDiscoveryResult {
   const record = projectRecord(value)
-  assertNoSecretLikeFields(record, ['models'])
+  assertNoSecretLikeFields(record, ['models', 'base_url_suggestion'])
   const models = projectArray(record.models, projectModelCandidate)
   if (new Set(models.map(({ id }) => id)).size !== models.length) throw new InvalidResponseError()
-  return { models }
+  const suggestion = record.base_url_suggestion
+  if (suggestion === undefined) return { models }
+  return { models, base_url_suggestion: projectModelDiscoveryBaseURLSuggestion(suggestion) }
+}
+
+function projectModelDiscoveryBaseURLSuggestion(value: unknown): ModelDiscoveryBaseURLSuggestion {
+  const record = projectRecord(value)
+  assertNoSecretLikeFields(record, ['base_url', 'status_code'])
+  return {
+    base_url: projectHTTPURL(record.base_url),
+    status_code: projectSafeInteger(record.status_code, { minimum: 100, maximum: 599 }),
+  }
 }
 
 function projectGroupCreateResult(value: unknown): GroupCreateResult {

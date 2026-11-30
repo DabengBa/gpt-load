@@ -1343,6 +1343,33 @@ func TestProductionRuntimeManagerUsesNativeProviderListModelsPaths(t *testing.T)
 	}
 }
 
+func TestOpenRouterBaseURLCheckOnlyRequestsPrimaryModelList(t *testing.T) {
+	var calls atomic.Int64
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if r.Method != http.MethodGet || r.URL.RequestURI() != "/v1/models" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.RequestURI())
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"object":"list","data":[]}`)
+	}))
+	defer server.Close()
+	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := manager.Start(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(manager.Shutdown)
+	spec := listModelsAttempt(t, channel.OpenRouter, server.URL)
+	spec.ListModelsPrimaryOnly = true
+	result := manager.Execute(t.Context(), spec)
+	if calls.Load() != 1 || result.StatusCode != http.StatusOK || result.Error != nil {
+		t.Fatalf("calls = %d, result = %+v", calls.Load(), result)
+	}
+}
+
 func deepSeekAttempt(t *testing.T, baseURL string, credentialID uint, apiKey string) execution.AttemptSpec {
 	t.Helper()
 	target, err := channel.NewRegistry().Resolve(channel.DeepSeek, json.RawMessage(`{"base_url":"`+baseURL+`"}`))

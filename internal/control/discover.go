@@ -14,6 +14,7 @@ import (
 )
 
 type ModelDiscoveryRequest struct {
+	GroupID     uint                  `json:"group_id,omitempty"`
 	ChannelID   channel.ID            `json:"channel_id"`
 	Params      json.RawMessage       `json:"params"`
 	Credentials string                `json:"credentials"`
@@ -21,7 +22,13 @@ type ModelDiscoveryRequest struct {
 }
 
 type ModelDiscoveryResult struct {
-	Models []ModelCandidate `json:"models"`
+	Models            []ModelCandidate            `json:"models"`
+	BaseURLSuggestion *DiscoveryBaseURLSuggestion `json:"base_url_suggestion,omitempty"`
+}
+
+type DiscoveryBaseURLSuggestion struct {
+	BaseURL    string `json:"base_url"`
+	StatusCode int    `json:"status_code"`
 }
 
 func (s *Service) DiscoverModels(
@@ -32,8 +39,29 @@ func (s *Service) DiscoverModels(
 		return ModelDiscoveryResult{}, err
 	}
 
-	if s == nil || s.channelRegistry == nil || request.ChannelID == "" {
+	if s == nil || s.channelRegistry == nil {
 		return ModelDiscoveryResult{}, app_errors.ErrValidation
+	}
+	if request.GroupID != 0 {
+		if request.ChannelID != "" || len(request.Params) != 0 || request.Proxy != nil {
+			return ModelDiscoveryResult{}, app_errors.ErrValidation
+		}
+		rows, err := s.readGroupDiscoverySnapshot(ctx, request.GroupID)
+		if err != nil {
+			return ModelDiscoveryResult{}, err
+		}
+		if !rows.found {
+			return ModelDiscoveryResult{}, app_errors.ErrResourceNotFound
+		}
+		credentials, err := s.discoveryInputCredentials(channel.ID(rows.group.ChannelID), request.Credentials)
+		if err != nil {
+			return ModelDiscoveryResult{}, err
+		}
+		target, err := s.mapGroupDiscoveryTargetWithCredentials(ctx, rows, credentials)
+		if err != nil {
+			return ModelDiscoveryResult{}, err
+		}
+		return s.executeModelDiscovery(ctx, target)
 	}
 	if _, ok := s.channelRegistry.Get(request.ChannelID); !ok {
 		return ModelDiscoveryResult{}, app_errors.ErrValidation
@@ -45,25 +73,11 @@ func (s *Service) DiscoverModels(
 	if err != nil {
 		return ModelDiscoveryResult{}, app_errors.ErrValidation
 	}
-	var discoveryCredentials []discoveryCredential
-	credentials, normalizeErr := s.normalizeCredentials(request.ChannelID, request.Credentials)
-	if normalizeErr != nil {
-		return ModelDiscoveryResult{}, normalizeErr
+	discoveryCredentials, err := s.discoveryInputCredentials(request.ChannelID, request.Credentials)
+	if err != nil {
+		return ModelDiscoveryResult{}, err
 	}
-	discoveryCredentials = make([]discoveryCredential, 0, len(credentials.candidates))
-	for index, candidate := range credentials.candidates {
-		credential, validateErr := s.channelRegistry.ValidateCredential(request.ChannelID, candidate.canonical)
-		if validateErr != nil {
-			return ModelDiscoveryResult{}, app_errors.ErrValidation
-		}
-		apiKey, _ := credential.Value("api_key")
-		discoveryCredentials = append(discoveryCredentials, discoveryCredential{
-			snapshot: execution.NewCredentialSnapshot(
-				uint(index+1), 1, uint64(index+1), credential.CanonicalJSON(),
-			),
-			apiKey: apiKey,
-		})
-	}
+
 	systemSettings, globalProxy, err := stateloader.LoadSystemSettingsAndProxy(ctx, s.db, s.encryption)
 	if parentErr := ctx.Err(); parentErr != nil {
 		return ModelDiscoveryResult{}, parentErr
@@ -108,4 +122,24 @@ func (s *Service) DiscoverModels(
 		credentials: discoveryCredentials, headerRules: group.HeaderRules,
 		timeouts: group.Timeouts, catalogProviderID: resolvedTarget.CatalogProviderID,
 	})
+}
+
+func (s *Service) discoveryInputCredentials(channelID channel.ID, input string) ([]discoveryCredential, error) {
+	credentials, err := s.normalizeCredentials(channelID, input)
+	if err != nil {
+		return nil, err
+	}
+	discoveryCredentials := make([]discoveryCredential, 0, len(credentials.candidates))
+	for index, candidate := range credentials.candidates {
+		credential, err := s.channelRegistry.ValidateCredential(channelID, candidate.canonical)
+		if err != nil {
+			return nil, app_errors.ErrValidation
+		}
+		apiKey, _ := credential.Value("api_key")
+		discoveryCredentials = append(discoveryCredentials, discoveryCredential{
+			snapshot: execution.NewCredentialSnapshot(uint(index+1), 1, uint64(index+1), credential.CanonicalJSON()),
+			apiKey:   apiKey,
+		})
+	}
+	return discoveryCredentials, nil
 }

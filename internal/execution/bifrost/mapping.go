@@ -126,6 +126,9 @@ func passthroughHTTPError(status int, headers http.Header, body []byte, secrets 
 		RetryAfter: retryAfter(headers),
 		Header:     evidenceHeaders(headers),
 	}
+	if rawNonJSON404Evidence(status, body) {
+		evidence.ProbeRawNonJSON404 = true
+	}
 	annotateBifrostErrorEvidence(evidence)
 	return evidence
 }

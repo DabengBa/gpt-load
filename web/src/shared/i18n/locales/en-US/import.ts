@@ -91,6 +91,9 @@ export default {
       actionHelp: 'One Group contains one credential; models and settings remain unchanged',
       credentialStorageNotice:
         'The server reports the actual number of added and already-existing credentials after submission',
+      testAddress: 'Test configured address',
+
+      openSettings: 'Open Group settings',
 
       submit: 'Import credential',
       importFailed: 'Unable to import credentials into the selected Group',
@@ -118,6 +121,17 @@ export default {
         'Enter the Sub2API gateway root or deployment prefix, for example https://sub2api.example.com. Do not include standard protocol paths such as /v1 or /v1beta.',
       urlDescriptionWithDefault: 'Default URL: {url}',
       urlVersionWarning: 'Version path may differ; please verify',
+      modelListPreview: 'Model discovery requests {url}',
+      modelListPreviewPending: 'Enter a base URL to see the model discovery request',
+      baseURLSuggestionVerified:
+        'The upstream answered at {url} with a model list (HTTP {status}). This address works for model discovery.',
+      baseURLSuggestionUnverified:
+        'The request to {url} returned HTTP {status}. Model discovery could not be verified at this address.',
+      baseURLSuggestionApply: 'Use this address',
+      baseURLSuggestionKeep: 'Keep original address',
+      baseURLSuggestionSettings:
+        'Try {url} in group settings (model-list response: HTTP {status}).',
+      baseURLSuggestionApplyDisabled: 'Unlock the draft to change the base URL',
       customUrl: 'Custom upstream URL',
       moreOptions: 'More optional settings',
       urlError: 'Enter a valid HTTP or HTTPS upstream URL',

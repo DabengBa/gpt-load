@@ -5,20 +5,30 @@ import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 
-import type { AccessProtocol, GroupSettingsDto } from '@shared/control/types'
+import type { AccessProtocol, GroupSettingsDto, ProxyConfigInput } from '@shared/control/types'
 import type { ChannelFieldDto } from '@shared/control/resources/channels'
 import { channelsQueryOptions } from '@shared/control/resources/channels'
+import { isValidProxyURL } from '@shared/control/resources/proxy'
 import {
   cacheGroupSettings,
   cacheRecoveredGroupSettings,
+  discoverModels,
   getGroupSettings,
   groupModelsQueryOptions,
   groupSettingsQueryOptions,
   invalidateGroupSettingsDependents,
   updateGroupSettings,
+  type ModelDiscoveryBaseURLSuggestion,
+  type ModelDiscoveryRequest,
 } from '@shared/control/resources/groups'
 import { ApiError, RequestCancelledError } from '@shared/http/errors'
-import { isValidUpstreamBaseURL } from '@shared/lib/upstream-base-url'
+import {
+  expectsVersionedModelListPath,
+  hasGatewayBaseURLVersionSuffix,
+  hasUpstreamBaseURLVersionMismatch,
+  isValidUpstreamBaseURL,
+  previewModelListRequestURL,
+} from '@shared/lib/upstream-base-url'
 
 import { useStableLoading } from '../../../app/collection-loading'
 import { useT } from '../../../app/i18n'
@@ -92,6 +102,11 @@ export function GroupSettingsTab({
   const [error, setError] = useState('')
   const [recovery, setRecovery] = useState<'checking' | 'failed' | 'review' | null>(null)
   const [forceSiteRootConfirmation, setForceSiteRootConfirmation] = useState(false)
+  const [testCredential, setTestCredential] = useState('')
+  const [baseURLTestPending, setBaseURLTestPending] = useState(false)
+  const [baseURLTestResult, setBaseURLTestResult] = useState<'success' | 'error' | null>(null)
+  const [baseURLSuggestion, setBaseURLSuggestion] =
+    useState<ModelDiscoveryBaseURLSuggestion | null>(null)
   const [headerRulesValid, setHeaderRulesValid] = useState(true)
   const [headerRulesInvalidEdits, setHeaderRulesInvalidEdits] = useState(false)
   const [headerRulesEditorRevision, setHeaderRulesEditorRevision] = useState(0)
@@ -104,6 +119,9 @@ export function GroupSettingsTab({
     show: showSavedFeedback,
   } = useTransientFlag(1_600)
   const controllerRef = useRef<AbortController | undefined>(undefined)
+  const baseURLTestControllerRef = useRef<AbortController | undefined>(undefined)
+  const baseURLTestIdentityRef = useRef(0)
+  const baseURLTestSignatureRef = useRef('')
 
   const headerActionsTarget = usePortalTarget('group-header-actions')
   const advancedTarget = usePortalTarget('group-settings-advanced-target')
@@ -125,8 +143,6 @@ export function GroupSettingsTab({
     ),
   ]
 
-  const patch =
-    saved && draft ? buildGroupSettingsPatch(saved, draft, forceSiteRootConfirmation) : {}
   const {
     proxyMode,
     proxyEndpoint,
@@ -138,6 +154,85 @@ export function GroupSettingsTab({
     toggleProxyOverride,
     resetProxyDraft,
   } = useGroupProxyDraft({ saved, proxySupported, t })
+
+  const patch =
+    saved && draft ? buildGroupSettingsPatch(saved, draft, forceSiteRootConfirmation) : {}
+  const effectiveChannelId = draft?.channel_id ?? ''
+  const baseURLPreview = previewModelListRequestURL({
+    channelId: effectiveChannelId,
+    baseURL: draft?.params.base_url ?? '',
+    defaultBaseURL: selectedChannel?.default_base_url ?? '',
+  })
+  const baseURLVersionWarning =
+    draft && selectedChannel && isValidUpstreamBaseURL(draft.params.base_url ?? '')
+      ? hasGatewayBaseURLVersionSuffix(draft.channel_id, draft.params.base_url ?? '') ||
+        hasUpstreamBaseURLVersionMismatch(
+          selectedChannel.default_base_url,
+          draft.params.base_url ?? '',
+        )
+        ? t('group.settings.baseURLHint.versionWarning')
+        : undefined
+      : undefined
+
+  /**
+   * A saved direct override and an unauthenticated custom URL are safe to reuse for a
+   * draft test. Saved custom URLs with credentials are redacted, and a pending restore
+   * would send a proxy that the current draft is about to drop; both require an explicit
+   * draft proxy.
+   */
+  const baseURLTestProxy: ProxyConfigInput | undefined = (() => {
+    if (proxyState.dirty) {
+      return proxyState.value ?? undefined
+    }
+    if (!draft || !proxySupported || proxyPendingRestore || !saved) return undefined
+    if (saved.proxy.configured_mode !== 'inherit') {
+      // Keep the saved override for an unchanged draft. Saved custom URLs are only
+      // used when no credentials are hidden behind the redacted display value.
+      return saved.proxy.configured_mode === 'custom'
+        ? saved.proxy.has_auth || saved.proxy.display_url === undefined
+          ? undefined
+          : isValidProxyURL(saved.proxy.display_url)
+            ? { mode: 'custom', url: saved.proxy.display_url }
+            : undefined
+        : { mode: 'direct' }
+    }
+    if (
+      saved.proxy.effective_mode === 'custom' &&
+      !saved.proxy.has_auth &&
+      saved.proxy.display_url !== undefined &&
+      isValidProxyURL(saved.proxy.display_url)
+    ) {
+      return { mode: 'custom', url: saved.proxy.display_url }
+    }
+    return saved.proxy.effective_mode === 'direct' ? { mode: 'direct' } : undefined
+  })()
+  const baseURLTestHint = (() => {
+    if (!draft || !proxySupported || !saved) return undefined
+    if (proxyState.dirty && proxyState.invalid) {
+      return t('group.settings.baseURLHint.proxyUnavailable')
+    }
+    if (
+      (proxyState.dirty && proxyState.value !== undefined) ||
+      proxyPendingRestore ||
+      saved.proxy.configured_mode === 'inherit' ||
+      saved.proxy.configured_mode === 'direct'
+    ) {
+      return undefined
+    }
+    if (baseURLTestProxy !== undefined) return undefined
+    if (saved.proxy.has_auth || saved.proxy.effective_mode === 'custom') {
+      if (saved.proxy.has_auth) return t('group.settings.baseURLHint.proxyEditRequired')
+      return t('group.settings.baseURLHint.proxyUnavailable')
+    }
+    return undefined
+  })()
+  const baseURLMigrationWarning =
+    saved && draft && baseURLPreview && saved.channel_id !== draft.channel_id
+      ? expectsVersionedModelListPath(saved.channel_id) !==
+        expectsVersionedModelListPath(draft.channel_id)
+        ? t('group.settings.baseURLHint.migration')
+        : undefined
+      : undefined
 
   const dirty =
     !deleted &&
@@ -253,6 +348,9 @@ export function GroupSettingsTab({
   function resetSavedDraft(settings: GroupSettingsDto): void {
     setSaved(settings)
     setDraft(createGroupSettingsDraft(settings))
+    setTestCredential('')
+    setBaseURLTestResult(null)
+    setBaseURLSuggestion(null)
     setHeaderRulesValid(true)
     setHeaderRulesInvalidEdits(false)
     setHeaderRulesEditorRevision((rev) => rev + 1)
@@ -433,6 +531,97 @@ export function GroupSettingsTab({
     })
   }
 
+  function cancelBaseURLTest(): void {
+    baseURLTestControllerRef.current?.abort()
+    baseURLTestControllerRef.current = undefined
+  }
+
+  function invalidateBaseURLTest(): void {
+    cancelBaseURLTest()
+    baseURLTestIdentityRef.current++
+    setBaseURLTestPending(false)
+    setBaseURLTestResult(null)
+    setBaseURLSuggestion(null)
+  }
+
+  function startBaseURLTest(): void {
+    if (
+      !draft ||
+      !effectiveChannelId ||
+      testCredential.trim() === '' ||
+      baseURLTestPending ||
+      mutationPending
+    ) {
+      return
+    }
+    const request: ModelDiscoveryRequest = {
+      channel_id: effectiveChannelId,
+      params: draft.params,
+      credentials: testCredential.trim(),
+      ...(baseURLTestProxy === undefined ? {} : { proxy: baseURLTestProxy }),
+    }
+    const signature = JSON.stringify(request)
+    cancelBaseURLTest()
+    const controller = new AbortController()
+    baseURLTestControllerRef.current = controller
+    baseURLTestSignatureRef.current = signature
+    const identity = ++baseURLTestIdentityRef.current
+    setBaseURLTestPending(true)
+    setBaseURLTestResult(null)
+    setBaseURLSuggestion(null)
+    void runBaseURLTest(request, controller, identity, signature)
+  }
+
+  async function runBaseURLTest(
+    request: ModelDiscoveryRequest,
+    controller: AbortController,
+    identity: number,
+    signature: string,
+  ): Promise<void> {
+    try {
+      const result = await discoverModels(apiClient, request, controller.signal)
+      if (
+        baseURLTestIdentityRef.current !== identity ||
+        baseURLTestControllerRef.current !== controller ||
+        baseURLTestSignatureRef.current !== signature ||
+        controller.signal.aborted
+      ) {
+        return
+      }
+      setBaseURLSuggestion(result.base_url_suggestion ?? null)
+      if (!result.base_url_suggestion) {
+        setBaseURLTestResult('success')
+      }
+    } catch (cause: unknown) {
+      if (
+        cause instanceof RequestCancelledError ||
+        baseURLTestIdentityRef.current !== identity ||
+        baseURLTestControllerRef.current !== controller ||
+        baseURLTestSignatureRef.current !== signature ||
+        controller.signal.aborted
+      ) {
+        return
+      }
+      setBaseURLTestResult('error')
+    } finally {
+      if (
+        baseURLTestIdentityRef.current === identity &&
+        baseURLTestControllerRef.current === controller &&
+        baseURLTestSignatureRef.current === signature &&
+        !controller.signal.aborted
+      ) {
+        baseURLTestControllerRef.current = undefined
+        setBaseURLTestPending(false)
+      }
+    }
+  }
+
+  function applyBaseURLSuggestion(baseURL: string): void {
+    if (mutationPending || channelParamsDisabled || !draft) return
+    invalidateBaseURLTest()
+    updateParam('base_url', baseURL)
+  }
+
   useImperativeHandle(ref, () => ({
     requestSave,
     discard,
@@ -479,9 +668,27 @@ export function GroupSettingsTab({
   useEffect(
     () => () => {
       controllerRef.current?.abort()
+      baseURLTestControllerRef.current?.abort()
     },
     [],
   )
+
+  const baseURLTestSignature = JSON.stringify({
+    channelId: effectiveChannelId,
+    params: draft?.params ?? {},
+    proxy: baseURLTestProxy ?? null,
+    credentials: testCredential.trim(),
+  })
+  const previousBaseURLTestSignatureRef = useRef(baseURLTestSignature)
+  useEffect(() => {
+    if (previousBaseURLTestSignatureRef.current !== baseURLTestSignature) {
+      previousBaseURLTestSignatureRef.current = baseURLTestSignature
+      invalidateBaseURLTest()
+    }
+    // invalidateBaseURLTest only touches refs and state setters; signature
+    // changes are the sole trigger for invalidation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseURLTestSignature])
 
   const advanced = saved && draft && (
     <GroupSettingsAdvanced
@@ -645,6 +852,21 @@ export function GroupSettingsTab({
                 providerUrl={draft.provider_url}
                 savedProviderUrl={saved.provider_url}
                 providerUrlInvalid={providerUrlInvalid}
+                baseURLPreview={
+                  baseURLPreview === null
+                    ? t('group.settings.baseURLHint.requestPending')
+                    : t('group.settings.baseURLHint.request', { url: baseURLPreview })
+                }
+                baseURLVersionWarning={baseURLVersionWarning}
+                baseURLMigrationWarning={baseURLMigrationWarning}
+                baseURLSuggestion={baseURLSuggestion}
+                baseURLTestPending={baseURLTestPending}
+                baseURLTestResult={baseURLTestResult}
+                baseURLTestHint={baseURLTestHint}
+                testCredential={testCredential}
+                onTestCredentialChange={setTestCredential}
+                onTestBaseURL={startBaseURLTest}
+                onApplyBaseURLSuggestion={applyBaseURLSuggestion}
 
                 enabled={saved.enabled}
                 enabledPending={enabledPending}

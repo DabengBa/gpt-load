@@ -52,6 +52,9 @@ type BifrostListModelsRequest struct {
 	// Unfiltered: If true, the response will include all models for the provider, regardless of the allowed models (internal bifrost use only, not sent to the provider)
 	Unfiltered bool `json:"-"`
 
+	// PrimaryOnly skips supplemental catalogs on providers that fetch them.
+	PrimaryOnly bool `json:"-"`
+
 	// KeyID: If non-nil, scope the call to a single key (matched by Key.ID).
 	// Lets callers cache list-models output per-key for fine-grained
 	// invalidation. Internal bifrost use only; not sent to the provider.

@@ -488,6 +488,63 @@ func TestExecuteModelDiscoveryRejectsInvalidTargetBeforeDispatch(t *testing.T) {
 	}
 }
 
+func TestDiscoverBaseURLSuggestion(t *testing.T) {
+	for _, tt := range []struct {
+		name               string
+		id                 channel.ID
+		base, alternative  string
+		initial, candidate int
+		body               string
+		want               bool
+	}{
+		{"add", channel.OpenAICompatible, "https://relay.example/team", "https://relay.example/team/v1", 404, 200, `{"data":[]}`, true},
+		{"remove", channel.NewAPI, "https://relay.example/team/v1", "https://relay.example/team", 404, 401, "", true},
+		{"native", channel.OpenAI, "https://relay.example/v1", "https://relay.example", 404, 200, `{"data":[]}`, true},
+		{"deepseek", channel.DeepSeek, "https://relay.example/team", "https://relay.example/team/v1", 404, 200, `{"data":[]}`, true},
+		{"deepseek already versioned", channel.DeepSeek, "https://relay.example/v1", "", 404, 0, "", false},
+		{"both missing", channel.MultiProtocol, "https://relay.example/v1", "https://relay.example", 404, 404, "", false},
+		{"not a model list", channel.OpenAICompatible, "https://relay.example", "https://relay.example/v1", 404, 200, `{}`, false},
+		{"not a 404", channel.OpenAICompatible, "https://relay.example", "", 401, 0, "", false},
+		{"no variant", channel.OpenAICompatible, "https://relay.example/v2", "", 404, 0, "", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			calls := 0
+			executor := scriptedDiscoveryExecutor{execute: func(_ context.Context, spec execution.AttemptSpec) execution.AttemptResult {
+				calls++
+				base, status := tt.base, tt.initial
+				if calls > 1 {
+					base, status = tt.alternative, tt.candidate
+				}
+				var config map[string]string
+				if json.Unmarshal(spec.TargetConfig, &config) != nil || config["base_url"] != base || spec.Method != http.MethodGet {
+					t.Fatalf("unexpected attempt %d: %s %s", calls, spec.Method, spec.TargetConfig)
+				}
+				result := execution.AttemptResult{DispatchState: execution.DispatchMaybeSent, ResponseStarted: true, StatusCode: status, Header: http.Header{}, Body: []byte(tt.body)}
+				if status >= 400 {
+					result.Error = &execution.ErrorEvidence{Kind: execution.ErrorKindHTTP, StatusCode: status, Summary: "upstream rejected discovery"}
+				}
+				return result
+			}}
+			s := &Service{executor: executor, modelDiscoveryTimeout: time.Second, channelRegistry: channel.NewRegistry()}
+			target := discoveryTargetForTest(t, tt.id, tt.base, []string{"key"}, state.HeaderRules{})
+			result, err := s.executeModelDiscovery(context.Background(), target)
+			wantCalls := 1
+			if tt.alternative != "" {
+				wantCalls++
+			}
+			if calls != wantCalls || (err == nil) != tt.want {
+				t.Fatalf("calls = %d, want %d; result = %+v, err = %v", calls, wantCalls, result, err)
+			}
+			if tt.want {
+				data, _ := json.Marshal(result)
+				if !strings.Contains(string(data), `"base_url":"`+tt.alternative+`"`) || len(result.Models) != 0 {
+					t.Fatalf("unexpected suggestion: %s", data)
+				}
+			}
+		})
+	}
+}
+
 func TestNormalizeDiscoveredModels(t *testing.T) {
 	t.Parallel()
 	got := normalizeDiscoveredModels([]string{" model-b ", "", "model-a", "model-b", "\t"})
