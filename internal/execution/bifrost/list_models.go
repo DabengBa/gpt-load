@@ -33,9 +33,11 @@ func (r *Runtime) executeListModels(
 
 	bifrostContext := r.newSDKContext(callContext, spec, prepared.directKey)
 	setTypedRequestURL(bifrostContext, prepared.typedURL)
+	request := *prepared.listModelsRequest
+	request.PrimaryOnly = spec.ListModelsPrimaryOnly
 	outcomeChannel := make(chan listModelsSDKResult, 1)
 	go func() {
-		response, bifrostError := r.core.ListModelsRequest(bifrostContext, prepared.listModelsRequest)
+		response, bifrostError := r.core.ListModelsRequest(bifrostContext, &request)
 		outcomeChannel <- listModelsSDKResult{response: response, err: bifrostError}
 	}()
 

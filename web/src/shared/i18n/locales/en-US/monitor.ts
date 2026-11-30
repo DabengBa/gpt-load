@@ -93,6 +93,8 @@ export default {
         no_answer: 'The upstream returned no usable answer text',
         invalid_response: 'The upstream response was invalid for the selected protocol',
         unknown: 'Unknown reason',
+        suspected_base_url_path:
+          'The configured base URL may include an extra API path segment; check it for a duplicated /v1',
         target_unavailable: 'Group or model does not exist',
         no_schedulable_credential: 'No schedulable credential right now',
       },

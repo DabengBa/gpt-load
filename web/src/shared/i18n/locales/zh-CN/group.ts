@@ -385,6 +385,20 @@ export default {
         enableAll: '全部开启',
         disableAll: '全部关闭',
       },
+      baseURLHint: {
+        request: '模型发现请求 {url}',
+        requestPending: '输入 Base URL 后可查看模型发现请求地址',
+        versionWarning: '版本路径可能不同，请确认',
+        migration: '新渠道对 /v1 路径层的期待不同；保存前请检查草稿中的 Base URL。',
+        credential: '用于测试地址的临时凭据',
+        credentialPlaceholder: '仅输入临时密钥；此处不会读取或展示已保存密钥',
+        test: '测试地址',
+        testing: '正在测试地址',
+        error: '地址测试未能完成。',
+        success: '已成功获取模型列表。',
+        proxyEditRequired: '已保存的自定义代理隐藏了凭据，地址测试无法复用；请在高级设置中填写代理地址后再测试。',
+        proxyUnavailable: '已保存的自定义代理地址无法安全复用；请在高级设置中填写有效代理地址后再测试。',
+      },
       runtime: {
         title: '运行时覆盖',
 
@@ -544,6 +558,8 @@ export default {
           no_answer: '上游未返回可用的答案文本',
           invalid_response: '上游响应不符合选定协议的格式',
           unknown: '无法确定原因',
+          suspected_base_url_path:
+            '配置的 base URL 可能多写了一段 API 路径，请检查是否重复包含 /v1',
         },
         close: '关闭',
         recovered: '密钥已立即恢复，并重新参与调度。',

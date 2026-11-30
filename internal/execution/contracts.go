@@ -228,13 +228,15 @@ type AttemptTimeouts struct {
 // NewAttemptSpec or Clone must be used at ownership boundaries because Query,
 // Header, ConfiguredHeaders, ConfiguredParameters, Body, TargetConfig, and Credential contain reference-backed values.
 type AttemptSpec struct {
-	RequestID                string                   `json:"request_id"`
-	AttemptID                string                   `json:"attempt_id"`
-	Sequence                 uint32                   `json:"sequence"`
-	ChannelID                string                   `json:"channel_id"`
-	RouteMode                RouteMode                `json:"route_mode"`
-	ClientProtocol           protocol.Protocol        `json:"client_protocol"`
-	Operation                Operation                `json:"operation"`
+	RequestID      string            `json:"request_id"`
+	AttemptID      string            `json:"attempt_id"`
+	Sequence       uint32            `json:"sequence"`
+	ChannelID      string            `json:"channel_id"`
+	RouteMode      RouteMode         `json:"route_mode"`
+	ClientProtocol protocol.Protocol `json:"client_protocol"`
+	Operation      Operation         `json:"operation"`
+	// ListModelsPrimaryOnly skips supplemental catalogs for a single address check.
+	ListModelsPrimaryOnly    bool                     `json:"-"`
 	RouteRequirement         RouteRequirement         `json:"route_requirement"`
 	ResponsesStorePreference ResponsesStorePreference `json:"responses_store_preference,omitempty"`
 	ResponsesStoreDowngraded bool                     `json:"responses_store_downgraded,omitempty"`
@@ -488,7 +490,12 @@ type ErrorEvidence struct {
 	RequestID    string        `json:"request_id,omitempty"`
 	RetryAfter   time.Duration `json:"retry_after,omitempty"`
 	ReplaySafety ReplaySafety  `json:"replay_safety,omitempty"`
-	Header       http.Header   `json:"-"`
+	// Probe route diagnostics are bounded booleans derived from the executed
+	// request path and the raw upstream response. They carry no URL or body
+	// text and never replace the health failure decision.
+	ProbeDuplicateVersionPath bool        `json:"probe_duplicate_version_path,omitempty"`
+	ProbeRawNonJSON404        bool        `json:"probe_raw_non_json_404,omitempty"`
+	Header                    http.Header `json:"-"`
 }
 
 // Clone returns an independent error evidence value.

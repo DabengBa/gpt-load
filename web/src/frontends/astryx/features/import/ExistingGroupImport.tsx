@@ -4,15 +4,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
-import { ApiError, InvalidResponseError } from '@shared/http/errors'
+import { ApiError, InvalidResponseError, RequestCancelledError } from '@shared/http/errors'
 import { applyInvalidationPlan, mutationInvalidationPlans } from '@shared/control/invalidation'
 import { channelsQueryOptions, type ChannelDto } from '@shared/control/resources/channels'
 import {
   groupOptionsQueryOptions,
   groupSummaryQueryOptions,
+  discoverModels,
   importGroupCredentials,
   readCredentialValidationData,
   type CredentialValidationData,
+  type ModelDiscoveryBaseURLSuggestion,
+  type ModelDiscoveryRequest,
 } from '@shared/control/resources/groups'
 import { parsePositiveRouteInteger } from '@shared/routing/route-query'
 import { parseImportRouteQuery, serializeImportRouteQuery } from '@shared/routing/import-route'
@@ -20,6 +23,7 @@ import { pagePath } from '@shared/routing/page-routes'
 import type { SharedRouteQuery } from '@shared/routing/route-query'
 import type { ExistingGroupImportDraft } from '@shared/domain/import/model-draft'
 import type { MessageId } from '@shared/i18n/message-ids'
+import { previewModelListRequestURL } from '@shared/lib/upstream-base-url'
 
 import { useStableLoading } from '../../app/collection-loading'
 import { useT } from '../../app/i18n'
@@ -64,6 +68,10 @@ export function ExistingGroupImport({
   const [credentialValidation, setCredentialValidation] = useState<CredentialValidationData | null>(
     null,
   )
+  const [baseURLSuggestion, setBaseURLSuggestion] =
+    useState<ModelDiscoveryBaseURLSuggestion | null>(null)
+  const [baseURLTestPending, setBaseURLTestPending] = useState(false)
+  const [baseURLTestStatus, setBaseURLTestStatus] = useState<'success' | 'error' | null>(null)
   const submissionErrorRef = useRef<HTMLElement>(null)
   const [errorFocusToken, setErrorFocusToken] = useState(0)
   useEffect(() => {
@@ -133,10 +141,23 @@ export function ExistingGroupImport({
       ? (channelsQuery.data?.items.find((channel) => channel.channel_id === channelID) ?? null)
       : null
   })()
+  const modelListURL =
+    selectedGroup && selectedChannel?.capabilities.model_discovery
+      ? previewModelListRequestURL({
+          channelId: selectedChannel.channel_id,
+          baseURL: selectedGroup.params.base_url ?? '',
+          defaultBaseURL: selectedChannel.default_base_url,
+        })
+      : null
   const selectedGroupMissing =
     targetGroupID !== undefined && groupsQuery.data !== undefined && selectedGroup === null
 
   const { credential } = readSingleCredential(credentials)
+  const baseURLTestable =
+    summaryQuery.data?.credential_configured === false &&
+    !summaryQuery.isError &&
+    !summaryQuery.isFetching &&
+    selectedChannel?.capabilities.model_discovery === true
   const canSubmit =
     !payloadLocked &&
     !pending &&
@@ -196,6 +217,102 @@ export function ExistingGroupImport({
     setLastCredentials(credentials)
     setCredentialValidation(null)
   }
+
+  const baseURLTestControllerRef = useRef<AbortController | undefined>(undefined)
+  const baseURLTestIdentityRef = useRef(0)
+  const baseURLTestSignature = JSON.stringify([
+    selectedGroup?.id,
+    selectedGroup?.channel_id,
+    selectedGroup?.params,
+    credentials,
+    payloadLocked,
+    baseURLTestable,
+  ])
+  const previousBaseURLTestSignatureRef = useRef(baseURLTestSignature)
+
+  function cancelBaseURLTest(): void {
+    baseURLTestControllerRef.current?.abort()
+    baseURLTestControllerRef.current = undefined
+  }
+
+  function startBaseURLTest(): void {
+    if (
+      !selectedGroup ||
+      !baseURLTestable ||
+      payloadLocked ||
+      credential === null ||
+      baseURLTestPending
+    ) {
+      return
+    }
+    const request: ModelDiscoveryRequest = {
+      group_id: selectedGroup.id,
+      credentials: credential,
+    }
+    cancelBaseURLTest()
+    const controller = new AbortController()
+    baseURLTestControllerRef.current = controller
+    const identity = ++baseURLTestIdentityRef.current
+    setBaseURLTestPending(true)
+    setBaseURLTestStatus(null)
+    setBaseURLSuggestion(null)
+    void runBaseURLTest(request, controller, identity)
+  }
+
+  async function runBaseURLTest(
+    request: ModelDiscoveryRequest,
+    controller: AbortController,
+    identity: number,
+  ): Promise<void> {
+    try {
+      const result = await discoverModels(apiClient, request, controller.signal)
+      if (
+        baseURLTestIdentityRef.current !== identity ||
+        baseURLTestControllerRef.current !== controller
+      ) {
+        return
+      }
+      setBaseURLSuggestion(result.base_url_suggestion ?? null)
+      setBaseURLTestStatus(result.base_url_suggestion ? null : 'success')
+    } catch (cause: unknown) {
+      if (
+        cause instanceof RequestCancelledError ||
+        baseURLTestIdentityRef.current !== identity ||
+        baseURLTestControllerRef.current !== controller
+      ) {
+        return
+      }
+      setBaseURLTestStatus('error')
+    } finally {
+      if (
+        baseURLTestIdentityRef.current === identity &&
+        baseURLTestControllerRef.current === controller
+      ) {
+        baseURLTestControllerRef.current = undefined
+        setBaseURLTestPending(false)
+        setBaseURLTestStatus(null)
+      }
+    }
+  }
+
+  function invalidateBaseURLTest(): void {
+    cancelBaseURLTest()
+    baseURLTestIdentityRef.current += 1
+    setBaseURLTestPending(false)
+    setBaseURLSuggestion(null)
+  }
+
+  useEffect(() => {
+    if (previousBaseURLTestSignatureRef.current !== baseURLTestSignature) {
+      previousBaseURLTestSignatureRef.current = baseURLTestSignature
+      invalidateBaseURLTest()
+    }
+    // invalidateBaseURLTest only touches refs and state setters; signature
+    // changes are the sole trigger for invalidation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseURLTestSignature])
+
+  useEffect(() => () => baseURLTestControllerRef.current?.abort(), [])
 
   async function selectGroup(value: string): Promise<void> {
     if (payloadLocked) return
@@ -403,6 +520,11 @@ export function ExistingGroupImport({
                     })}
                   </strong>
                   <span>{t('import.existing.groupUnchanged')}</span>
+                  {modelListURL && (
+                    <span data-gptload-mono>
+                      {t('import.connection.modelListPreview', { url: modelListURL })}
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -458,6 +580,39 @@ export function ExistingGroupImport({
             rows={8}
             onChange={setCredentials}
           />
+          {baseURLTestable && (
+            <div {...stylex.props(styles.testRow)}>
+              <Button
+                variant="secondary"
+                size="sm"
+                isLoading={baseURLTestPending}
+                isDisabled={payloadLocked || credential === null}
+                label={t('import.existing.testAddress')}
+                onClick={startBaseURLTest}
+              />
+            </div>
+          )}
+          {baseURLTestStatus !== null && (
+            <InlineNotice tone={baseURLTestStatus === 'success' ? 'success' : 'danger'}>
+              {t(`group.settings.baseURLHint.${baseURLTestStatus}`)}
+            </InlineNotice>
+          )}
+          {baseURLSuggestion !== null && (
+            <div {...stylex.props(styles.suggestion)}>
+              <InlineNotice tone={baseURLSuggestion.status_code === 200 ? 'success' : 'warning'}>
+                {t('import.connection.baseURLSuggestionSettings', {
+                  url: baseURLSuggestion.base_url,
+                  status: String(baseURLSuggestion.status_code),
+                })}
+              </InlineNotice>
+              <Button
+                variant="secondary"
+                size="sm"
+                label={t('import.existing.openSettings')}
+                href={`${pagePath('groups')}/${selectedGroup?.id ?? ''}?tab=settings`}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -622,6 +777,20 @@ const styles = stylex.create({
   },
   credentials: {
     marginTop: 'var(--space-2)',
+  },
+  testRow: {
+    display: 'flex',
+    marginTop: 'var(--space-2)',
+    alignItems: 'center',
+    gap: 'var(--space-3)',
+    color: 'var(--color-text-faint)',
+    fontSize: 'var(--text-meta)',
+  },
+  suggestion: {
+    display: 'grid',
+    marginTop: 'var(--space-2)',
+    gap: 'var(--space-2)',
+    justifyItems: 'start',
   },
   error: {
     marginTop: 'var(--space-5)',

@@ -77,17 +77,20 @@ type streamSDKResult struct {
 func (r *Runtime) Execute(parent context.Context, spec execution.AttemptSpec) (result execution.AttemptResult) {
 	spec = withUserAgent(spec)
 	var rawProbePassthrough bool
+	var prepared preparedAttempt
 	defer func() {
 		normalizeImagesAttemptResult(spec, &result)
 		normalizeEmbeddingsAttemptResult(spec, &result)
 		normalizeRerankAttemptResult(spec, &result)
 		normalizeProbeAttemptResult(spec, &result, rawProbePassthrough)
 		normalizeDiagnosticAttemptResult(spec, &result, rawProbePassthrough)
+		markProbeRouteEvidence(spec, prepared, &result)
 		if r.providerKind(spec) == channel.ProviderMultiProtocolGateway {
 			normalizeGatewayProtocolProbeResult(spec, &result)
 		}
 	}()
-	prepared, preflightError := r.prepare(spec, false)
+	var preflightError *execution.AttemptResult
+	prepared, preflightError = r.prepare(spec, false)
 	if preflightError != nil {
 		return *preflightError
 	}
@@ -149,10 +152,14 @@ func (r *Runtime) Execute(parent context.Context, spec execution.AttemptSpec) (r
 
 	if outcome.err != nil {
 		captureAppliedReasoning(&outcome.err.ExtraFields.RawRequest, &appliedReasoning)
+		var result execution.AttemptResult
 		if prepared.mode == channel.RouteConverted {
-			return convertedUnaryErrorResult(outcome.err, bifrostContext, prepared.secrets)
+			result = convertedUnaryErrorResult(outcome.err, bifrostContext, prepared.secrets)
+		} else {
+			result = unaryErrorResult(outcome.err, bifrostContext, prepared.secrets)
 		}
-		return unaryErrorResult(outcome.err, bifrostContext, prepared.secrets)
+		markBifrostRawResponseEvidence(spec, &result, outcome.err)
+		return result
 	}
 	if outcome.response != nil {
 		captureAppliedReasoning(&outcome.response.ExtraFields.RawRequest, &appliedReasoning)
@@ -219,13 +226,16 @@ func (r *Runtime) ExecuteStream(
 	sink execution.StreamSink,
 ) (result execution.StreamResult) {
 	spec = withUserAgent(spec)
+	var prepared preparedAttempt
 	defer func() {
 		normalizeImagesStreamResult(spec, &result)
+		markProbeRouteEvidence(spec, prepared, &execution.AttemptResult{StatusCode: result.StatusCode, Error: result.Error})
 	}()
 	if sink == nil {
 		return notSentStreamFailure(execution.ErrorKindInvalidRequest, "stream sink is required")
 	}
-	prepared, preflightError := r.prepare(spec, true)
+	var preflightError *execution.AttemptResult
+	prepared, preflightError = r.prepare(spec, true)
 	if preflightError != nil {
 		return streamFromAttemptFailure(*preflightError)
 	}
@@ -289,6 +299,7 @@ func (r *Runtime) ExecuteStream(
 			result = streamErrorResult(outcome.err, bifrostContext, prepared.secrets, false, 0, nil, "", nil)
 		}
 		markPromotedStreamRejectionReplaySafe(&result)
+		markBifrostRawResponseEvidenceStream(spec, &result, outcome.err)
 		return result
 	}
 	if outcome.stream == nil {
@@ -359,7 +370,9 @@ func (r *Runtime) ExecuteStream(
 			if chunk.BifrostError != nil {
 				captureAppliedReasoning(&chunk.BifrostError.ExtraFields.RawRequest, &appliedReasoning)
 				callCancel()
-				return streamErrorResult(chunk.BifrostError, bifrostContext, prepared.secrets, true, http.StatusOK, headers, model, usageEvidence)
+				result := streamErrorResult(chunk.BifrostError, bifrostContext, prepared.secrets, true, http.StatusOK, headers, model, usageEvidence)
+				markBifrostRawResponseEvidenceStream(spec, &result, chunk.BifrostError)
+				return result
 			}
 			if chunk.BifrostChatResponse == nil {
 				callCancel()

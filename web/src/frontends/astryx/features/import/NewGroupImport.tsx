@@ -23,6 +23,7 @@ import {
   readCredentialValidationData,
   type CredentialValidationData,
   type GroupCreateRequest,
+  type ModelDiscoveryBaseURLSuggestion,
   type ModelDiscoveryRequest,
   type SameTargetConflictData,
 } from '@shared/control/resources/groups'
@@ -77,6 +78,7 @@ import { ModelPricingStatus } from '../models/ModelPricingStatus'
 import { ChannelPresetPicker } from '../../components/ChannelPresetPicker'
 import { CredentialTextarea } from './CredentialTextarea'
 import { ImportConnectionSection } from './ImportConnectionSection'
+import { BaseURLSuggestionNotice } from './BaseURLSuggestionNotice'
 import { ImportOperationNotice } from './ImportOperationNotice'
 import { useImportOperationOwner, useOperationSnapshot } from './import-operation'
 
@@ -236,6 +238,8 @@ export function NewGroupImport({ initialDraft }: { initialDraft?: ImportDraft | 
 
   const [discoveryErrorKey, setDiscoveryErrorKey] = useState<MessageId | ''>('')
   const [discoveryLoading, setDiscoveryLoading] = useState(false)
+  const [discoveryBaseURLSuggestion, setDiscoveryBaseURLSuggestion] =
+    useState<ModelDiscoveryBaseURLSuggestion | null>(null)
   const discoveryDrawerOpen = routeState.panel === 'discovery'
   const modelEditorRef = useRef<ModelAliasEditorHandle>(null)
   const [errorKey, setErrorKey] = useState('')
@@ -295,6 +299,7 @@ export function NewGroupImport({ initialDraft }: { initialDraft?: ImportDraft | 
   const discoveryControllerRef = useRef<AbortController | undefined>(undefined)
   const discoveryRequestIdentityRef = useRef(0)
   const discoveryPanelRunRef = useRef(false)
+  const rediscoverBaseURLRef = useRef<string | null>(null)
   const [autoFilledSkip, setAutoFilledSkip] = useState(false)
 
   const { credential, error: credentialInputError } = readSingleCredential(draft.credentials)
@@ -586,6 +591,7 @@ export function NewGroupImport({ initialDraft }: { initialDraft?: ImportDraft | 
     cancelDiscovery()
     setDiscoveryCandidates([])
     setDiscoveryErrorKey('')
+    setDiscoveryBaseURLSuggestion(null)
   }
 
   function cancelDefaultChannel(): void {
@@ -709,6 +715,17 @@ export function NewGroupImport({ initialDraft }: { initialDraft?: ImportDraft | 
     startDiscovery()
   }
 
+  /**
+   * Applies a discovered base URL to the draft only. Nothing is persisted here:
+   * the draft change invalidates the result and starts a fresh discovery.
+   */
+  function applyBaseURLSuggestion(baseURL: string): void {
+    if (payloadLocked) return
+    rediscoverBaseURLRef.current = baseURL
+    setChannelParam('base_url', baseURL)
+    setDiscoveryBaseURLSuggestion(null)
+  }
+
   function startDiscovery(): void {
     if (!ensureConnectionMapping() || !canDiscover || discoveryLoading) return
     const request: ModelDiscoveryRequest = {
@@ -725,6 +742,7 @@ export function NewGroupImport({ initialDraft }: { initialDraft?: ImportDraft | 
     const identity = ++discoveryRequestIdentityRef.current
     setDiscoveryCandidates([])
     setDiscoveryErrorKey('')
+    setDiscoveryBaseURLSuggestion(null)
     setDiscoveryLoading(true)
     void runDiscovery(request, controller, identity)
   }
@@ -743,6 +761,8 @@ export function NewGroupImport({ initialDraft }: { initialDraft?: ImportDraft | 
         return
       }
       setDiscoveryCandidates(result.models)
+      setDiscoveryBaseURLSuggestion(result.base_url_suggestion ?? null)
+      if (result.base_url_suggestion) return
       setDraft((current) => ({
         ...current,
         models: mergeCandidateMetadata(current.models, result.models),
@@ -1009,6 +1029,12 @@ export function NewGroupImport({ initialDraft }: { initialDraft?: ImportDraft | 
     if (lastInvalidationSignatureRef.current === discoveryInvalidationSignature) return
     lastInvalidationSignatureRef.current = discoveryInvalidationSignature
     invalidateDiscovery()
+    const resend = rediscoverBaseURLRef.current
+    rediscoverBaseURLRef.current = null
+    if (resend !== null && resend === draft.params.base_url) {
+      if (discoveryDrawerOpen) queueMicrotask(startDiscovery)
+      else setPanel('discovery')
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the signature
   }, [discoveryInvalidationSignature])
 
@@ -1198,6 +1224,8 @@ export function NewGroupImport({ initialDraft }: { initialDraft?: ImportDraft | 
                 proxy={draft.proxy}
 
                 paramErrors={paramErrors}
+                baseURLSuggestion={discoveryBaseURLSuggestion}
+                onApplyBaseURLSuggestion={applyBaseURLSuggestion}
 
                 disabled={payloadLocked}
                 onNameChange={(value) => setDraft((current) => ({ ...current, name: value }))}
@@ -1413,6 +1441,17 @@ export function NewGroupImport({ initialDraft }: { initialDraft?: ImportDraft | 
         currentIds={currentModelIDs}
         loading={discoveryLoading}
         error={discoveryError}
+        diagnostic={
+          discoveryBaseURLSuggestion && (
+            <BaseURLSuggestionNotice
+              suggestion={discoveryBaseURLSuggestion}
+              currentBaseURL={draft.params.base_url ?? ''}
+              disabled={payloadLocked}
+              onApply={applyBaseURLSuggestion}
+              onDismiss={() => setDiscoveryBaseURLSuggestion(null)}
+            />
+          )
+        }
         labels={discoveryDrawerLabels}
         dismissible={!discoveryLoading}
         search={routeState.discoverySearch ?? ''}

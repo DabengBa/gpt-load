@@ -35,6 +35,7 @@ export function ModelDiscoveryDrawer({
   blocked = false,
   search,
   filter,
+  diagnostic,
   footerActions,
   onOpenChange,
   onSearchChange,
@@ -52,6 +53,7 @@ export function ModelDiscoveryDrawer({
   blocked?: boolean
   search?: string
   filter?: DiscoveryFilter
+  diagnostic?: ReactNode
   footerActions?: ReactNode
   onOpenChange(open: boolean): void
   onSearchChange(search: string): void
@@ -229,6 +231,8 @@ export function ModelDiscoveryDrawer({
             <Skeleton height={58} radius={2} />
             <Skeleton height={58} radius={2} />
           </div>
+        ) : diagnostic ? (
+          <div {...stylex.props(styles.state)}>{diagnostic}</div>
         ) : error ? (
           <div {...stylex.props(styles.state)}>
             <InlineNotice

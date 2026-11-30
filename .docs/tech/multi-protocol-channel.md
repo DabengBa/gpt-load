@@ -30,7 +30,9 @@ silently normalizing them would break real deployments.
 
 - Configure the gateway root or deployment prefix, NOT an API version path;
   the adapter appends the operation protocol path to the configured base.
-- The import form warns about a version-looking path rather than blocking it.
+- A version-looking path is advisory, not a validation failure. A successful
+  model-list retry at an alternate address is a suggestion, not authorization
+  to change the configured address or evidence that inference works there.
 - Declared route operations — not a general promise that every gateway
   supports every protocol — define GPT-Load's boundary. A probe only
   establishes the tested operation; the default probe is OpenAI Chat

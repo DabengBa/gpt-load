@@ -1,6 +1,7 @@
 package control
 
 import (
+	"bytes"
 	"context"
 	cryptorand "crypto/rand"
 	"encoding/json"
@@ -75,6 +76,7 @@ func (s *Service) executeModelDiscovery(
 		return ModelDiscoveryResult{}, fmt.Errorf("create discovery request identity: %w", app_errors.ErrInternalServer)
 	}
 	var sequence uint32
+	var firstNotFound *execution.AttemptSpec
 	for _, credential := range target.credentials {
 		models := make([]string, 0)
 		rawQuery := modelDiscoveryInitialQuery(clientProtocol)
@@ -111,6 +113,9 @@ func (s *Service) executeModelDiscovery(
 			}
 			if result.Validate() != nil || result.Error != nil ||
 				result.StatusCode < http.StatusOK || result.StatusCode >= http.StatusMultipleChoices {
+				if firstNotFound == nil && pageNumber == 0 && result.StatusCode == http.StatusNotFound && result.Validate() == nil {
+					firstNotFound = &spec
+				}
 				break
 			}
 			discoveredPage, parseErr := parseDiscoveredModelsPage(clientProtocol, result.Body)
@@ -135,10 +140,83 @@ func (s *Service) executeModelDiscovery(
 			rawQuery = discoveredPage.nextRawQuery
 		}
 	}
+	if firstNotFound != nil && discoveryCtx.Err() == nil {
+		firstNotFound.Sequence = sequence + 1
+		if suggestion := s.tryDiscoveryBaseURL(discoveryCtx, target, *firstNotFound); suggestion != nil && discoveryCtx.Err() == nil {
+			return ModelDiscoveryResult{Models: []ModelCandidate{}, BaseURLSuggestion: suggestion}, nil
+		}
+	}
 	if parentErr := ctx.Err(); parentErr != nil {
 		return ModelDiscoveryResult{}, parentErr
 	}
 	return ModelDiscoveryResult{}, fmt.Errorf("discover upstream models: %w", app_errors.ErrBadGateway)
+}
+
+func (s *Service) tryDiscoveryBaseURL(ctx context.Context, target discoveryTarget, attempt execution.AttemptSpec) *DiscoveryBaseURLSuggestion {
+	if s.channelRegistry == nil {
+		return nil
+	}
+	var config struct {
+		BaseURL string `json:"base_url"`
+	}
+	if json.Unmarshal(attempt.TargetConfig, &config) != nil || config.BaseURL == "" {
+		return nil
+	}
+	base := config.BaseURL
+	parsed, err := url.Parse(base)
+	if err != nil {
+		return nil
+	}
+	switch target.resolvedTarget.ProviderKind {
+	case channel.ProviderOpenAICompatible, channel.ProviderDeepSeek:
+		for _, segment := range strings.Split(parsed.Path, "/") {
+			if len(segment) > 1 && (segment[0] == 'v' || segment[0] == 'V') && segment[1] >= '0' && segment[1] <= '9' {
+				return nil
+			}
+		}
+		base += "/v1"
+	case channel.ProviderMultiProtocolGateway, channel.ProviderOpenAI, channel.ProviderAnthropic,
+		channel.ProviderOpenRouter, channel.ProviderGroq, channel.ProviderXAI:
+		if !strings.HasSuffix(parsed.EscapedPath(), "/v1") {
+			return nil
+		}
+		base = strings.TrimSuffix(base, "/v1")
+	default:
+		return nil
+	}
+	params, _ := json.Marshal(map[string]string{"base_url": base})
+	resolved, err := s.channelRegistry.Resolve(target.channelID, params)
+	if err != nil {
+		return nil
+	}
+	attempt.AttemptID, err = s.newExecutionID()
+	if err != nil {
+		return nil
+	}
+	attempt.TargetConfig = resolved.TargetConfig
+	attempt.ListModelsPrimaryOnly = true
+	result := s.executor.Execute(ctx, attempt)
+	if result.Validate() != nil {
+		return nil
+	}
+	switch result.StatusCode {
+	case http.StatusUnauthorized, http.StatusForbidden:
+	case http.StatusOK:
+		var payload map[string]json.RawMessage
+		field := "data"
+		if attempt.ClientProtocol == protocol.Gemini {
+			field = "models"
+		}
+		if result.Error != nil || json.Unmarshal(result.Body, &payload) != nil || !bytes.HasPrefix(bytes.TrimSpace(payload[field]), []byte("[")) {
+			return nil
+		}
+		if _, err := parseDiscoveredModelsPage(attempt.ClientProtocol, result.Body); err != nil {
+			return nil
+		}
+	default:
+		return nil
+	}
+	return &DiscoveryBaseURLSuggestion{BaseURL: base, StatusCode: result.StatusCode}
 }
 
 func (s *Service) newExecutionID() (string, error) {

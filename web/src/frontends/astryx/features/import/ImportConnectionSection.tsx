@@ -3,12 +3,15 @@ import { Field, Selector, TextInput } from '@astryxdesign/core'
 import { ChevronRight } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
+import type { ModelDiscoveryBaseURLSuggestion } from '@shared/control/resources/groups'
 import { proxyMutation } from '@shared/control/resources/proxy'
 import type { ProxyConfiguredMode } from '@shared/control/types'
 
 import {
+  hasGatewayBaseURLVersionSuffix,
   hasUpstreamBaseURLVersionMismatch,
   isValidUpstreamBaseURL,
+  previewModelListRequestURL,
 } from '@shared/lib/upstream-base-url'
 import {
   extractSiteRootUrl,
@@ -18,6 +21,7 @@ import type { ImportProxyDraft } from '@shared/domain/import/model-draft'
 
 import { useT } from '../../app/i18n'
 import { plainTextInputAttrs } from '../../components/input-attrs'
+import { BaseURLSuggestionNotice } from './BaseURLSuggestionNotice'
 
 const styles = stylex.create({
   root: {
@@ -110,6 +114,17 @@ const styles = stylex.create({
     color: 'var(--color-text-faint)',
     fontSize: 'var(--text-sm)',
   },
+  suggestion: {
+    marginTop: '6px',
+  },
+  preview: {
+    margin: 0,
+    marginTop: '4px',
+    color: 'var(--color-text-muted)',
+    fontSize: 'var(--text-meta)',
+    minWidth: 0,
+    overflowWrap: 'anywhere',
+  },
 })
 
 export interface ImportConnectionSectionProps {
@@ -122,6 +137,7 @@ export interface ImportConnectionSectionProps {
   params: Record<string, string>
   proxy: ImportProxyDraft
   paramErrors: Readonly<Record<string, string>>
+  baseURLSuggestion: ModelDiscoveryBaseURLSuggestion | null
 
   disabled?: boolean
   onNameChange(value: string): void
@@ -131,6 +147,7 @@ export interface ImportConnectionSectionProps {
 
   onParamChange(key: string, value: string): void
   onProxyChange(value: ImportProxyDraft): void
+  onApplyBaseURLSuggestion(baseURL: string): void
 
   onParamBlur(key: string): void
 }
@@ -145,6 +162,7 @@ export function ImportConnectionSection({
   params,
   proxy,
   paramErrors,
+  baseURLSuggestion,
 
   disabled = false,
   onNameChange,
@@ -154,6 +172,7 @@ export function ImportConnectionSection({
 
   onParamChange,
   onProxyChange,
+  onApplyBaseURLSuggestion,
 
   onParamBlur,
 }: ImportConnectionSectionProps) {
@@ -211,15 +230,34 @@ export function ImportConnectionSection({
     if (key !== 'base_url' || !channel) return undefined
     const value = params[key]?.trim() ?? ''
     if (!value || !isValidUpstreamBaseURL(value)) return undefined
-    if (channel.channel_id === 'multi_protocol') {
-      return /\/(?:v1|v1beta)\/?$/i.test(new URL(value).pathname)
-        ? t('import.connection.multiProtocolVersionWarning')
-        : undefined
+    if (hasGatewayBaseURLVersionSuffix(channel.channel_id, value)) {
+      return t('import.connection.multiProtocolVersionWarning')
     }
     if (!channel.default_base_url) return undefined
     return hasUpstreamBaseURLVersionMismatch(channel.default_base_url, value)
       ? t('import.connection.urlVersionWarning')
       : undefined
+  }
+
+  /**
+   * The exact upstream GET that model discovery issues for the current draft.
+   * `null` means the backend target cannot be derived from the form (provider
+   * specific endpoints, or no address typed yet).
+   */
+  function modelListPreviewURL(): string | null {
+    if (!channel) return null
+    return previewModelListRequestURL({
+      channelId: channel.channel_id,
+      baseURL: params.base_url ?? '',
+      defaultBaseURL: channel.default_base_url,
+    })
+  }
+
+  function baseURLPreview(): string {
+    const url = modelListPreviewURL()
+    return url === null
+      ? t('import.connection.modelListPreviewPending')
+      : t('import.connection.modelListPreview', { url })
   }
 
   return (
@@ -264,36 +302,56 @@ export function ImportConnectionSection({
 
         {channel !== null && channel.param_fields.length > 0 && (
           <div {...stylex.props(styles.params)}>
-            {channel.param_fields.map((param) => (
-              <div key={param.key} {...stylex.props(styles.minWidth)}>
-                <TextInput
-                  label={param.key === 'base_url' ? t('import.connection.url') : param.label}
-                  description={param.key === 'base_url' ? baseURLDescription() : undefined}
-                  data-gptload-mono={param.input_kind === 'url' || undefined}
-                  value={params[param.key] ?? ''}
-                  {...{
-                    inputMode: param.input_kind === 'url' ? ('url' as const) : ('text' as const),
-                    autoCapitalize: 'none',
-                  }}
-                  isDisabled={disabled}
-                  autoComplete="off"
-                  {...plainTextInputAttrs}
-                  placeholder={
-                    param.input_kind === 'url' ? channel.default_base_url || 'https://' : undefined
-                  }
-                  onChange={(value) => onParamChange(param.key, value)}
-                  onBlur={() => onParamBlur(param.key)}
-                  isRequired={param.required}
-                  status={
-                    fieldError(param.key)
-                      ? { type: 'error', message: fieldError(param.key) }
-                      : param.key === 'base_url' && baseURLVersionWarning(param.key)
-                        ? { type: 'warning', message: baseURLVersionWarning(param.key) }
+            {channel.param_fields.map((param) => {
+              const isBaseURL = param.key === 'base_url'
+              return (
+                <div key={param.key} {...stylex.props(styles.minWidth)}>
+                  <TextInput
+                    label={isBaseURL ? t('import.connection.url') : param.label}
+                    description={isBaseURL ? baseURLDescription() : undefined}
+                    data-gptload-mono={param.input_kind === 'url' || undefined}
+                    value={params[param.key] ?? ''}
+                    {...{
+                      inputMode: param.input_kind === 'url' ? ('url' as const) : ('text' as const),
+                      autoCapitalize: 'none',
+                    }}
+                    isDisabled={disabled}
+                    autoComplete="off"
+                    {...plainTextInputAttrs}
+                    placeholder={
+                      param.input_kind === 'url'
+                        ? channel.default_base_url || 'https://'
                         : undefined
-                  }
-                />
-              </div>
-            ))}
+                    }
+                    onChange={(value) => onParamChange(param.key, value)}
+                    onBlur={() => onParamBlur(param.key)}
+                    isRequired={param.required}
+                    status={
+                      fieldError(param.key)
+                        ? { type: 'error', message: fieldError(param.key) }
+                        : isBaseURL && baseURLVersionWarning(param.key)
+                          ? { type: 'warning', message: baseURLVersionWarning(param.key) }
+                          : undefined
+                    }
+                  />
+                  {isBaseURL && (
+                    <p {...stylex.props(styles.preview)} data-gptload-mono>
+                      {baseURLPreview()}
+                    </p>
+                  )}
+                  {isBaseURL && baseURLSuggestion !== null && (
+                    <div {...stylex.props(styles.suggestion)}>
+                      <BaseURLSuggestionNotice
+                        suggestion={baseURLSuggestion}
+                        currentBaseURL={params.base_url ?? ''}
+                        disabled={disabled}
+                        onApply={onApplyBaseURLSuggestion}
+                      />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
         )}
 

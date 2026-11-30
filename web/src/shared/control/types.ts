@@ -258,6 +258,7 @@ export type CredentialTestReason =
   | 'no_answer'
   | 'invalid_response'
   | 'unknown'
+  | 'suspected_base_url_path'
 
 export interface CredentialTestResultDto {
   outcome: CredentialTestOutcome

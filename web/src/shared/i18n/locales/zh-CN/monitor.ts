@@ -90,6 +90,7 @@ export default {
         no_answer: '上游未返回可用的答案文本',
         invalid_response: '上游响应不符合选定协议的格式',
         unknown: '原因未知',
+        suspected_base_url_path: '配置的 base URL 可能多写了一段 API 路径，请检查是否重复包含 /v1',
         target_unavailable: '分组或模型不存在',
         no_schedulable_credential: '当前没有可调度的凭据',
       },

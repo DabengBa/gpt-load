@@ -25,6 +25,7 @@ import {
   replaceGroupModelsResource,
   updateGroupSettings,
   type GroupModelsDto,
+  type ModelDiscoveryBaseURLSuggestion,
 } from '@shared/control/resources/groups'
 import type { ModelCandidate } from '@shared/control/resources/providers'
 import { enabledDataProtocols, type ProtocolValue } from '@shared/control/protocols'
@@ -70,6 +71,7 @@ import { useUnsavedChanges } from '../../../app/use-unsaved-changes'
 
 import { StickySaveBar } from '../../../components/StickySaveBar'
 import { ModelDiscoveryDrawer } from '../../models/ModelDiscoveryDrawer'
+import { InlineNotice } from '../../../components/InlineNotice'
 import { ModelFingerprintDialog } from '../../models/ModelFingerprintDialog'
 import { ModelProbeDialog } from '../../models/ModelProbeDialog'
 import { useModelFingerprint } from '../../models/use-model-fingerprint'
@@ -148,6 +150,8 @@ export function GroupModelsTab({
   const [draft, setDraft] = useState<ModelDraftItem[]>([])
   const [pending, setPending] = useState<'discover' | 'save' | 'sync' | null>(null)
   const [discoveryError, setDiscoveryError] = useState('')
+  const [discoveryBaseURLSuggestion, setDiscoveryBaseURLSuggestion] =
+    useState<ModelDiscoveryBaseURLSuggestion>()
   const [discoveryReady, setDiscoveryReady] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [recovery, setRecovery] = useState<'checking' | 'ready' | 'failed' | 'conflict' | null>(
@@ -450,6 +454,7 @@ export function GroupModelsTab({
     lastGroupIdRef.current = groupId
     setCandidates([])
     setDiscoveryReady(false)
+    setDiscoveryBaseURLSuggestion(undefined)
     setSyncDialogOpen(false)
     setSyncError('')
   }, [groupId])
@@ -458,6 +463,7 @@ export function GroupModelsTab({
     if (!supportsModelDiscovery || stateRef.current.operationBlocked) return
     controllerRef.current?.abort()
     setDiscoveryReady(false)
+    setDiscoveryBaseURLSuggestion(undefined)
     const active = new AbortController()
     controllerRef.current = active
     setPending('discover')
@@ -465,6 +471,8 @@ export function GroupModelsTab({
       const result = await discoverGroupModels(apiClient, groupId, active.signal)
       if (controllerRef.current !== active || stateRef.current.blocked) return
       setCandidates(result.models)
+      setDiscoveryBaseURLSuggestion(result.base_url_suggestion)
+      if (result.base_url_suggestion) return
       setDraft((current) => mergeCandidateMetadata(current, result.models))
       setDiscoveryReady(true)
     } catch (cause: unknown) {
@@ -1164,6 +1172,16 @@ export function GroupModelsTab({
               currentIds={currentModelIDs}
               loading={pending === 'discover'}
               error={discoveryError}
+              diagnostic={
+                discoveryBaseURLSuggestion && (
+                  <InlineNotice tone="warning">
+                    {t('import.connection.baseURLSuggestionSettings', {
+                      url: discoveryBaseURLSuggestion.base_url,
+                      status: String(discoveryBaseURLSuggestion.status_code),
+                    })}
+                  </InlineNotice>
+                )
+              }
               labels={discoveryDrawerLabels}
               dismissible={!operationBlocked}
               blocked={operationBlocked}

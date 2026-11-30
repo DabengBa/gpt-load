@@ -587,6 +587,83 @@ func credentialProbeReasonPointer(reason ProbeReason) *ProbeReason {
 	return &reason
 }
 
+func TestClassifyCredentialProbeResultDistinguishesRouteNotFound(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name        string
+		result      execution.AttemptResult
+		wantOutcome ProbeOutcome
+		wantReason  *ProbeReason
+	}{
+		{
+			name: "execution raw non JSON 404",
+			result: func() execution.AttemptResult {
+				result := failedCredentialProbeResult(http.StatusNotFound, execution.ErrorKindHTTP, "")
+				result.Error.ProbeRawNonJSON404 = true
+				result.Error.Summary = "upstream returned HTTP 404"
+				return result
+			}(),
+			wantOutcome: ProbeOutcomeInconclusive,
+			wantReason:  credentialProbeReasonPointer(ProbeReasonSuspectedBaseURLPath),
+		},
+		{
+			name: "execution duplicate v1 path 404",
+			result: func() execution.AttemptResult {
+				result := failedCredentialProbeResult(http.StatusNotFound, execution.ErrorKindHTTP, "")
+				result.Error.ProbeDuplicateVersionPath = true
+				result.Error.Summary = "upstream returned HTTP 404"
+				return result
+			}(),
+			wantOutcome: ProbeOutcomeInconclusive,
+			wantReason:  credentialProbeReasonPointer(ProbeReasonSuspectedBaseURLPath),
+		},
+		{
+			name: "JSON provider 404 without route evidence keeps original outcome",
+			result: func() execution.AttemptResult {
+				result := failedCredentialProbeResult(http.StatusNotFound, execution.ErrorKindHTTP, "")
+				result.Body = []byte(`{"error":{"type":"invalid_request_error","message":"no such endpoint"}}`)
+				result.Error.Summary = "no such endpoint"
+				return result
+			}(),
+			wantOutcome: ProbeOutcomeInconclusive,
+			wantReason:  credentialProbeReasonPointer(ProbeReasonUpstreamError),
+		},
+		{
+			name: "v1 plus v1beta path evidence keeps original outcome",
+			result: func() execution.AttemptResult {
+				result := failedCredentialProbeResult(http.StatusNotFound, execution.ErrorKindHTTP, "")
+				result.Error.Summary = "upstream returned HTTP 404"
+				return result
+			}(),
+			wantOutcome: ProbeOutcomeInconclusive,
+			wantReason:  credentialProbeReasonPointer(ProbeReasonUpstreamError),
+		},
+		{
+			name: "model not found 404 keeps model unavailable",
+			result: func() execution.AttemptResult {
+				result := failedCredentialProbeResult(http.StatusNotFound, execution.ErrorKindHTTP, execution.FailureHintModelUnavailable)
+				result.Body = []byte(`{"error":{"message":"model_not_found"}}`)
+				result.Error.Summary = "model_not_found"
+				result.Error.ProbeDuplicateVersionPath = true
+				result.Error.ProbeRawNonJSON404 = true
+				return result
+			}(),
+			wantOutcome: ProbeOutcomeFailed,
+			wantReason:  credentialProbeReasonPointer(ProbeReasonModelUnavailable),
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			outcome, reason := classifyCredentialProbeResult(test.result)
+			if outcome != test.wantOutcome || !reflect.DeepEqual(reason, test.wantReason) {
+				t.Fatalf("classifyCredentialProbeResult() = %q/%v, want %q/%v", outcome, reason, test.wantOutcome, test.wantReason)
+			}
+		})
+	}
+}
+
 func TestGroupCredentialProbeRouteContract(t *testing.T) {
 	t.Parallel()
 	fixture := newServiceFixture(t)

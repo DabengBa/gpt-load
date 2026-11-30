@@ -405,6 +405,23 @@ export default {
         enableAll: 'Enable all',
         disableAll: 'Disable all',
       },
+      baseURLHint: {
+        request: 'Model discovery requests {url}',
+        requestPending: 'Enter a base URL to see the model discovery request',
+        versionWarning: 'Version path may differ; please verify',
+        migration:
+          'The new channel expects a different /v1 path shape; review the draft base URL before saving.',
+        credential: 'Temporary credential for testing the address',
+        credentialPlaceholder: 'Use only a temporary key; saved keys are never revealed here',
+        test: 'Test address',
+        testing: 'Testing address',
+        error: 'The address test could not be completed.',
+        success: 'Model list fetched successfully.',
+        proxyEditRequired:
+          'The saved custom proxy hides its credentials, so the address test cannot reuse it. Enter the proxy URL in advanced settings to test with it.',
+        proxyUnavailable:
+          'The saved custom proxy URL cannot be reused safely. Enter a valid proxy URL in advanced settings to test with it.',
+      },
       runtime: {
         title: 'Runtime overrides',
 
@@ -569,6 +586,8 @@ export default {
           no_answer: 'The upstream returned no usable answer text',
           invalid_response: 'The upstream response was invalid for the selected protocol',
           unknown: 'The reason could not be determined',
+          suspected_base_url_path:
+            'The configured base URL may include an extra API path segment; check it for a duplicated /v1',
         },
         close: 'Close',
         recovered: 'The API key was recovered immediately and returned to scheduling.',

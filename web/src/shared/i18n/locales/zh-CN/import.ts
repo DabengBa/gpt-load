@@ -83,6 +83,9 @@ export default {
       actionSelectTarget: '请先选择目标分组',
       actionHelp: '一个分组只允许一个凭据；模型和设置保持不变',
       credentialStorageNotice: '服务端将在提交后返回实际新增数量和已有重复数量',
+      testAddress: '测试已配置地址',
+
+      openSettings: '打开分组设置',
 
       submit: '导入凭据',
       importFailed: '无法将凭据导入所选分组',
@@ -108,6 +111,16 @@ export default {
         '填写 Sub2API 网关根地址或部署前缀，例如 https://sub2api.example.com；不要填写 /v1 或 /v1beta 等标准协议路径',
       urlDescriptionWithDefault: '默认地址：{url}',
       urlVersionWarning: '版本路径可能不一致，请确认',
+      modelListPreview: '模型发现将请求 {url}',
+      modelListPreviewPending: '填写基础地址后可查看模型发现请求地址',
+      baseURLSuggestionVerified:
+        '上游在 {url} 返回了模型列表（HTTP {status}），该地址可用于模型发现。',
+      baseURLSuggestionUnverified:
+        '请求 {url} 返回 HTTP {status}，尚无法确认该地址可用于模型发现。',
+      baseURLSuggestionApply: '使用该地址',
+      baseURLSuggestionKeep: '保持原地址',
+      baseURLSuggestionSettings: '可在分组设置中尝试 {url}（模型列表响应：HTTP {status}）。',
+      baseURLSuggestionApplyDisabled: '草稿已锁定，无法修改基础地址',
       customUrl: '自定义上游地址',
       moreOptions: '更多可选配置',
       urlError: '请输入有效的 HTTP 或 HTTPS 上游地址',
