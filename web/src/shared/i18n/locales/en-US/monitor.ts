@@ -266,7 +266,9 @@ export default {
           averageFirstResponse: 'Average request first response',
           cacheRate: 'Cache rate',
           tokenEfficiency: 'Token efficiency',
+          thinkingTokens: 'Thinking tokens',
         },
+        thinkingColumnHint: 'Thinking tokens are already included in output and total tokens',
       },
     },
     schedule: {
@@ -858,6 +860,8 @@ export default {
       tokens: {
         input: 'Input',
         output: 'Output',
+        thinking: 'Thinking tokens',
+        thinkingCompact: 'Thinking tokens: {count}',
         cacheRead: 'Cache read',
         cacheWrite5m: 'Cache write 5m',
         cacheWrite1h: 'Cache write 1h',

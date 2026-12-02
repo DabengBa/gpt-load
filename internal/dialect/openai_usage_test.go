@@ -13,11 +13,10 @@ func TestUsageOpenAICanonicalFixtures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30}
+	want := usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30, Thinking: 12, ThinkingPresent: true}
 	if result.State != usage.StateComplete || result.Tokens != want {
 		t.Fatalf("non-stream result = %#v", result)
 	}
-	requireUsageDiagnostics(t, result.Diagnostics, usage.DiagnosticUnsupportedBillableDetail)
 
 	stream := extractor.NewUsageStreamExtractor()
 	observeUsageJSONL(t, stream, readUsageFixture(t, "openai", "stream.jsonl"))
@@ -25,7 +24,6 @@ func TestUsageOpenAICanonicalFixtures(t *testing.T) {
 	if !ok || streamResult.State != usage.StateComplete || streamResult.Tokens != want {
 		t.Fatalf("stream result = %#v, %t", streamResult, ok)
 	}
-	requireUsageDiagnostics(t, streamResult.Diagnostics, usage.DiagnosticUnsupportedBillableDetail)
 	if _, ok := stream.Finalize(); ok {
 		t.Fatal("second Finalize() succeeded")
 	}
@@ -355,7 +353,7 @@ func TestUsageOpenAIStreamSnapshotsAndFinality(t *testing.T) {
 				`{"choices":[{"index":0,"delta":{},"finish_reason":"stop","native_finish_reason":"stop"}],"usage":{"completion_tokens":13,"total_tokens":317,"prompt_tokens":304,"prompt_tokens_details":{"cached_tokens":0,"cached_creation_tokens":0},"completion_tokens_details":{"reasoning_tokens":0}}}`,
 			},
 			state: usage.StateComplete,
-			want:  usage.Tokens{UncachedInput: 304, Output: 13},
+			want:  usage.Tokens{UncachedInput: 304, Output: 13, Thinking: 0, ThinkingPresent: true},
 		},
 		{
 			name:  "usage without final marker is partial",

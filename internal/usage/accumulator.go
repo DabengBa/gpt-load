@@ -18,6 +18,7 @@ const (
 	presenceCacheWrite1H
 	presenceCacheWriteUnknown
 	presenceOutput
+	presenceThinking
 )
 
 // Accumulator collects one usage result across one or more provider events.
@@ -87,7 +88,7 @@ func (a *Accumulator) Finalize(applicable bool) (Result, bool) {
 	}
 
 	state := StatePartial
-	if a.presence == 0 {
+	if a.presence & ^presenceThinking == 0 {
 		state = StateMissing
 	} else if a.final {
 		state = StateComplete
@@ -103,6 +104,7 @@ func validPatch(patch Patch) bool {
 		patch.CacheWrite1H,
 		patch.CacheWriteUnknown,
 		patch.Output,
+		patch.Thinking,
 	} {
 		if value != nil && *value < 0 {
 			return false
@@ -135,5 +137,10 @@ func (a *Accumulator) apply(patch Patch) {
 	if patch.Output != nil {
 		a.tokens.Output = *patch.Output
 		a.presence |= presenceOutput
+	}
+	if patch.Thinking != nil {
+		a.tokens.Thinking = *patch.Thinking
+		a.tokens.ThinkingPresent = true
+		a.presence |= presenceThinking
 	}
 }

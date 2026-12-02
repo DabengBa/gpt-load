@@ -254,6 +254,7 @@ func validateUsageStatIntegrity(scope *gorm.DB) error {
 			WHEN uncached_input_tokens < 0 OR output_tokens < 0 OR cache_read_tokens < 0
 					OR cache_write_5m_tokens < 0 OR cache_write_1h_tokens < 0
 					OR cache_write_unknown_tokens < 0
+					OR (thinking_tokens IS NOT NULL AND (thinking_tokens < 0 OR thinking_tokens > output_tokens))
 			THEN 1 ELSE 0 END), 0) AS invalid_token,
 		COALESCE(MAX(CASE
 			WHEN duration_ms_total < 0 OR duration_sample_count < 0
@@ -337,6 +338,7 @@ const usageAggregateSelect = "" +
 	"COALESCE(SUM(cache_write_1h_tokens), 0) AS cache_write1_h_tokens, " +
 	"COALESCE(SUM(cache_write_unknown_tokens), 0) AS cache_write_unknown_tokens, " +
 	"COALESCE(SUM(output_tokens), 0) AS output_tokens, " +
+	"SUM(thinking_tokens) AS thinking_tokens, " +
 	"COALESCE(SUM(success_output_tokens), 0) AS success_output_tokens, " +
 	"COALESCE(SUM(success_duration_ms_total), 0) AS success_duration_ms_total, " +
 	"COALESCE(SUM(success_efficiency_sample_count), 0) AS success_efficiency_sample_count, " +

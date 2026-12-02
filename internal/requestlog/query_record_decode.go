@@ -77,6 +77,7 @@ func decodeRequestLogRows(rows []models.RequestLog) ([]Record, error) {
 			CacheWrite1HTokens:      row.CacheWrite1HTokens,
 			CacheWriteUnknownTokens: row.CacheWriteUnknownTokens,
 			OutputTokens:            row.OutputTokens,
+			ThinkingTokens:          row.ThinkingTokens,
 			EstimatedCostNanoUSD:    row.EstimatedCostNanoUSD,
 		})
 	}
@@ -140,6 +141,9 @@ func validateRequestLogUsageCost(row models.RequestLog) error {
 		Output:            row.OutputTokens,
 	}); !ok {
 		return fmt.Errorf("decode request log usage tokens: total overflow")
+	}
+	if row.ThinkingTokens != nil && (*row.ThinkingTokens < 0 || *row.ThinkingTokens > row.OutputTokens) {
+		return fmt.Errorf("decode request log usage tokens: invalid thinking tokens")
 	}
 	return nil
 }

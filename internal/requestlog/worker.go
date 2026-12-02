@@ -205,6 +205,7 @@ type usageStatDelta struct {
 	FailureCount                 int64
 	UncachedInputTokens          int64
 	OutputTokens                 int64
+	ThinkingTokens               *int64
 	SuccessOutputTokens          int64
 	SuccessDurationMsTotal       int64
 	SuccessEfficiencySampleCount int64
@@ -699,6 +700,7 @@ func usageStatUpsertClause() clause.OnConflict {
 			"failure_count",
 			"uncached_input_tokens",
 			"output_tokens",
+			"thinking_tokens",
 			"success_output_tokens",
 			"success_duration_ms_total",
 			"success_efficiency_sample_count",
@@ -756,6 +758,7 @@ func buildUsageAggregationJournals(
 				FailureCount:                 delta.FailureCount,
 				UncachedInputTokens:          delta.UncachedInputTokens,
 				OutputTokens:                 delta.OutputTokens,
+				ThinkingTokens:               delta.ThinkingTokens,
 				SuccessOutputTokens:          delta.SuccessOutputTokens,
 				SuccessDurationMsTotal:       delta.SuccessDurationMsTotal,
 				SuccessEfficiencySampleCount: delta.SuccessEfficiencySampleCount,
@@ -903,6 +906,9 @@ func buildUsageJournalDeltas(
 			)
 		}
 		delta.EstimatedCostNanoUSD = int64(cost)
+		if err := delta.addThinkingTokens(journal.ThinkingTokens); err != nil {
+			return nil, err
+		}
 		deltas[key] = delta
 	}
 	return deltas, nil
@@ -1053,6 +1059,26 @@ func (delta *usageStatDelta) addUsageTokens(row models.RequestLog) error {
 			return err
 		}
 	}
+	if err := delta.addThinkingTokens(row.ThinkingTokens); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (delta *usageStatDelta) addThinkingTokens(value *int64) error {
+	if value == nil {
+		return nil
+	}
+	if delta.ThinkingTokens == nil {
+		copied := *value
+		delta.ThinkingTokens = &copied
+		return nil
+	}
+	added, ok := usage.CheckedAdd(*delta.ThinkingTokens, *value)
+	if !ok {
+		return fmt.Errorf("aggregate thinking tokens: checked addition failed")
+	}
+	delta.ThinkingTokens = &added
 	return nil
 }
 
@@ -1232,6 +1258,24 @@ func checkedUsageStatTotal(
 		)
 	}
 	total.EstimatedCostNanoUSD = int64(cost)
+	if existing.ThinkingTokens == nil && delta.ThinkingTokens == nil {
+		total.ThinkingTokens = nil
+	} else if existing.ThinkingTokens == nil {
+		copied := *delta.ThinkingTokens
+		total.ThinkingTokens = &copied
+	} else if delta.ThinkingTokens == nil {
+		copied := *existing.ThinkingTokens
+		total.ThinkingTokens = &copied
+	} else {
+		added, ok := usage.CheckedAdd(*existing.ThinkingTokens, *delta.ThinkingTokens)
+		if !ok {
+			return models.UsageStat{}, fmt.Errorf("calculate absolute usage stat thinking tokens: checked addition failed")
+		}
+		total.ThinkingTokens = &added
+	}
+	if total.ThinkingTokens != nil && *total.ThinkingTokens > total.OutputTokens {
+		return models.UsageStat{}, fmt.Errorf("calculate absolute usage stat thinking tokens exceed output")
+	}
 	if total.DurationSampleCount > total.RequestCount || total.SuccessEfficiencySampleCount > total.SuccessCount {
 		return models.UsageStat{}, fmt.Errorf("calculate absolute usage stat duration_sample_count exceeds request_count")
 	}

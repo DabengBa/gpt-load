@@ -88,6 +88,10 @@ func geminiUsagePatch(root map[string]json.RawMessage, final bool) (usage.Patch,
 	diagnostics.Merge(candidatesDiagnostics)
 	thoughts, thoughtsDiagnostics := usageInteger(metadata, "thoughtsTokenCount", false)
 	diagnostics.Merge(thoughtsDiagnostics)
+	thinking := thoughts
+	if !usageIntegerUsable(thoughtsDiagnostics) || thinking == nil {
+		thinking = nil
+	}
 	total, totalDiagnostics := usageInteger(metadata, "totalTokenCount", false)
 	diagnostics.Merge(totalDiagnostics)
 
@@ -109,9 +113,12 @@ func geminiUsagePatch(root map[string]json.RawMessage, final bool) (usage.Patch,
 		if !ok {
 			output = 0
 			patch.Diagnostics.Add(usage.DiagnosticInvalidNumber)
+			thinking = nil
 		}
 		patch.Output = &output
 	}
+
+	patch.Thinking = thinking
 
 	tokens := usage.Tokens{}
 	if patch.UncachedInput != nil {

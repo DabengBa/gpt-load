@@ -257,7 +257,9 @@ export default {
           averageFirstResponse: '平均请求首响',
           cacheRate: '缓存率',
           tokenEfficiency: 'Token 效率',
+          thinkingTokens: '思考 Token',
         },
+        thinkingColumnHint: '思考 Token 已包含在输出和 Token 总数中，不重复相加',
       },
     },
     schedule: {
@@ -843,6 +845,8 @@ export default {
       tokens: {
         input: '输入',
         output: '输出',
+        thinking: '思考 Token',
+        thinkingCompact: '思考 Token：{count}',
         cacheRead: '缓存读取',
         cacheWrite5m: '缓存写入 5m',
         cacheWrite1h: '缓存写入 1h',

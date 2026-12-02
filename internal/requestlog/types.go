@@ -165,6 +165,7 @@ type Record struct {
 	CacheWrite1HTokens           int64
 	CacheWriteUnknownTokens      int64
 	OutputTokens                 int64
+	ThinkingTokens               *int64
 	EstimatedCostNanoUSD         int64
 }
 
@@ -300,6 +301,7 @@ type UsageAggregate struct {
 	CacheWrite1HTokens           int64
 	CacheWriteUnknownTokens      int64
 	OutputTokens                 int64
+	ThinkingTokens               *int64
 	SuccessOutputTokens          int64
 	SuccessDurationMsTotal       int64
 	SuccessEfficiencySampleCount int64

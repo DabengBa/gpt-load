@@ -1227,6 +1227,7 @@ func (cu *BifrostLLMUsage) ToResponsesResponseUsage() *ResponsesResponseUsage {
 
 		InputTokensExplicitZero:  cu.PromptTokensExplicitZero,
 		OutputTokensExplicitZero: cu.CompletionTokensExplicitZero,
+		ReasoningTokensReported:  cu.ReasoningTokensReported,
 	}
 
 	if cu.PromptTokensDetails != nil {
@@ -1248,6 +1249,7 @@ func (cu *BifrostLLMUsage) ToResponsesResponseUsage() *ResponsesResponseUsage {
 			AcceptedPredictionTokens: cu.CompletionTokensDetails.AcceptedPredictionTokens,
 			AudioTokens:              cu.CompletionTokensDetails.AudioTokens,
 			ReasoningTokens:          cu.CompletionTokensDetails.ReasoningTokens,
+
 			RejectedPredictionTokens: cu.CompletionTokensDetails.RejectedPredictionTokens,
 			CitationTokens:           cu.CompletionTokensDetails.CitationTokens,
 			NumSearchQueries:         cu.CompletionTokensDetails.NumSearchQueries,
@@ -1277,6 +1279,7 @@ func (ru *ResponsesResponseUsage) ToBifrostLLMUsage() *BifrostLLMUsage {
 
 		PromptTokensExplicitZero:     ru.InputTokensExplicitZero,
 		CompletionTokensExplicitZero: ru.OutputTokensExplicitZero,
+		ReasoningTokensReported:      ru.ReasoningTokensReported,
 	}
 
 	if ru.InputTokensDetails != nil {
@@ -1299,6 +1302,7 @@ func (ru *ResponsesResponseUsage) ToBifrostLLMUsage() *BifrostLLMUsage {
 			AudioTokens:              ru.OutputTokensDetails.AudioTokens,
 			ImageTokens:              ru.OutputTokensDetails.ImageTokens,
 			ReasoningTokens:          ru.OutputTokensDetails.ReasoningTokens,
+
 			RejectedPredictionTokens: ru.OutputTokensDetails.RejectedPredictionTokens,
 			CitationTokens:           ru.OutputTokensDetails.CitationTokens,
 			NumSearchQueries:         ru.OutputTokensDetails.NumSearchQueries,

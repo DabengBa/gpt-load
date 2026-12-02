@@ -1204,9 +1204,10 @@ func ConvertGeminiUsageMetadataToChatUsage(metadata *GenerateContentResponseUsag
 	}
 
 	usage := &schemas.BifrostLLMUsage{
-		PromptTokens:     int(metadata.PromptTokenCount),
-		CompletionTokens: int(metadata.CandidatesTokenCount),
-		TotalTokens:      int(metadata.TotalTokenCount),
+		PromptTokens:            int(metadata.PromptTokenCount),
+		CompletionTokens:        int(metadata.CandidatesTokenCount),
+		TotalTokens:             int(metadata.TotalTokenCount),
+		ReasoningTokensReported: new(metadata.thoughtsTokenCountPresent || metadata.ThoughtsTokenCount > 0),
 	}
 
 	// Process prompt token details (modality breakdown + cached tokens)
@@ -1539,6 +1540,7 @@ func ConvertGeminiUsageMetadataToResponsesUsage(metadata *GenerateContentRespons
 	}
 
 	// Add reasoning tokens if present
+	usage.ReasoningTokensReported = new(metadata.thoughtsTokenCountPresent || metadata.ThoughtsTokenCount > 0)
 	if metadata.ThoughtsTokenCount > 0 {
 		usage.OutputTokensDetails.ReasoningTokens = int(metadata.ThoughtsTokenCount)
 		usage.OutputTokens = usage.OutputTokens + int(metadata.ThoughtsTokenCount)

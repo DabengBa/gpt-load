@@ -45,6 +45,7 @@ func TestMigrationRegistryContainsOrderedMigrations(t *testing.T) {
 		migrationfiles.ID0029,
 		migrationfiles.ID0030,
 		migrationfiles.ID0031,
+		migrationfiles.ID0032,
 	}
 	if len(migrations) != len(wantIDs) {
 		t.Fatalf("migration registry length = %d, want %d", len(migrations), len(wantIDs))
@@ -99,7 +100,7 @@ func TestFeedbackMigrationUpgrades0023FreshDatabaseAndRepeatStart(t *testing.T) 
 		UsageState: "not_applicable", CostState: "not_applicable",
 		PricingCompleteness: "not_applicable",
 	}
-	if err := upgrade.Omit("ResolvedAffinityCredentialID", "FirstAttemptCredentialID", "AffinityHitAssignmentReached").Create(&request).Error; err != nil {
+	if err := upgrade.Omit("ResolvedAffinityCredentialID", "FirstAttemptCredentialID", "AffinityHitAssignmentReached", "ThinkingTokens").Create(&request).Error; err != nil {
 		t.Fatalf("create pre-feedback request: %v", err)
 	}
 	attempt := models.RequestLogAttempt{

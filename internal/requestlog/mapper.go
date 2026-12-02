@@ -124,6 +124,11 @@ func mapEvent(
 
 	result := event.Usage.Result
 	pricingObservation := event.Usage.Pricing
+	var thinkingTokens *int64
+	if result.Tokens.ThinkingPresent {
+		value := result.Tokens.Thinking
+		thinkingTokens = &value
+	}
 
 	row := models.RequestLog{
 		ID:                           event.RequestID,
@@ -159,6 +164,7 @@ func mapEvent(
 		ReasoningBudgetTokens:        event.Reasoning.BudgetTokens,
 		UncachedInputTokens:          result.Tokens.UncachedInput,
 		OutputTokens:                 result.Tokens.Output,
+		ThinkingTokens:               thinkingTokens,
 
 		CacheReadTokens:         result.Tokens.CacheRead,
 		CacheWrite5MTokens:      result.Tokens.CacheWrite5M,
@@ -186,6 +192,13 @@ func mapEvent(
 }
 
 func addBilledAttempt(row *models.RequestLog, attempt telemetry.Attempt) error {
+	if row.ThinkingTokens != nil && attempt.Usage.Tokens.ThinkingPresent {
+		added, ok := usage.CheckedAdd(*row.ThinkingTokens, attempt.Usage.Tokens.Thinking)
+		if !ok {
+			return fmt.Errorf("billed attempt thinking tokens overflow")
+		}
+		row.ThinkingTokens = &added
+	}
 
 	for _, pair := range []struct {
 		target *int64
@@ -207,6 +220,9 @@ func addBilledAttempt(row *models.RequestLog, attempt telemetry.Attempt) error {
 	}
 	if _, ok := usage.CheckedTotal(usage.Tokens{UncachedInput: row.UncachedInputTokens, Output: row.OutputTokens, CacheRead: row.CacheReadTokens, CacheWrite5M: row.CacheWrite5MTokens, CacheWrite1H: row.CacheWrite1HTokens, CacheWriteUnknown: row.CacheWriteUnknownTokens}); !ok {
 		return fmt.Errorf("billed attempt token total overflows")
+	}
+	if row.ThinkingTokens != nil && *row.ThinkingTokens > row.OutputTokens {
+		return fmt.Errorf("billed attempt thinking tokens exceed output")
 	}
 	if row.UsageState != string(usage.StateComplete) || attempt.Usage.State != usage.StateComplete {
 		row.UsageState = string(usage.StatePartial)
@@ -408,6 +424,9 @@ func validateFrozenObservation(event telemetry.RequestEvent) error {
 	}
 	if _, ok := usage.CheckedTotal(result.Tokens); !ok {
 		return fmt.Errorf("usage token total overflows int64")
+	}
+	if result.Tokens.ThinkingPresent && (result.Tokens.Thinking < 0 || result.Tokens.Thinking > result.Tokens.Output) {
+		return fmt.Errorf("thinking tokens outside output")
 	}
 
 	pricingObservation := event.Usage.Pricing

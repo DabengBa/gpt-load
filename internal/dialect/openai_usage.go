@@ -87,6 +87,7 @@ func openAIUsagePatch(root map[string]json.RawMessage, final bool) (usage.Patch,
 	diagnostics.Merge(completionDiagnostics)
 	total, totalDiagnostics := usageInteger(usageObject, "total_tokens", false)
 	diagnostics.Merge(totalDiagnostics)
+	var patchThinking *int64
 
 	var cached *int64
 	var cacheWriteUnknown *int64
@@ -106,16 +107,19 @@ func openAIUsagePatch(root map[string]json.RawMessage, final bool) (usage.Patch,
 	}
 	if details, detailDiagnostics := usageOptionalObject(usageObject, "completion_tokens_details"); details != nil {
 		diagnostics.Merge(detailDiagnostics)
-		diagnostics.Merge(usageUnsupportedPositiveIntegerDetails(
-			details,
-			"reasoning_tokens",
-			"audio_tokens",
-		))
+		thinking, thinkingDiagnostics := usageThinkingInteger(details, "reasoning_tokens")
+		diagnostics.Merge(thinkingDiagnostics)
+		diagnostics.Merge(usageUnsupportedPositiveIntegerDetails(details, "audio_tokens"))
+		if thinking != nil && completion != nil && *thinking > *completion {
+			thinking = nil
+		}
+		patchThinking = thinking
 	} else {
 		diagnostics.Merge(detailDiagnostics)
 	}
 
 	patch := usage.Patch{Final: final, Diagnostics: diagnostics}
+	patch.Thinking = patchThinking
 	cacheValue := int64(0)
 	if cached != nil {
 		cacheValue = *cached

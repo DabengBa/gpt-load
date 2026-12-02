@@ -48,6 +48,7 @@ type usageAggregateResponse struct {
 	CacheWrite1HTokens           int64  `json:"cache_write_1h_tokens"`
 	CacheWriteUnknownTokens      int64  `json:"cache_write_unknown_tokens"`
 	OutputTokens                 int64  `json:"output_tokens"`
+	ThinkingTokens               *int64 `json:"thinking_tokens,omitempty"`
 	SuccessOutputTokens          int64  `json:"success_output_tokens"`
 	SuccessDurationMsTotal       int64  `json:"success_duration_ms_total"`
 	SuccessEfficiencySampleCount int64  `json:"success_efficiency_sample_count"`
@@ -957,6 +958,11 @@ func mapUsageAggregate(source requestlog.UsageAggregate) (usageAggregateResponse
 	if err != nil {
 		return usageAggregateResponse{}, err
 	}
+	if source.ThinkingTokens != nil {
+		if *source.ThinkingTokens < 0 || *source.ThinkingTokens > maxSafeInteger || *source.ThinkingTokens > source.OutputTokens {
+			return usageAggregateResponse{}, fmt.Errorf("map usage aggregate: unsafe thinking tokens")
+		}
+	}
 	if source.EstimatedCostNanoUSD < 0 {
 		return usageAggregateResponse{}, fmt.Errorf("map usage cost: negative value")
 	}
@@ -975,6 +981,7 @@ func mapUsageAggregate(source requestlog.UsageAggregate) (usageAggregateResponse
 		CacheWrite5MTokens: source.CacheWrite5MTokens, CacheWrite1HTokens: source.CacheWrite1HTokens,
 		CacheWriteUnknownTokens: source.CacheWriteUnknownTokens,
 		OutputTokens:            source.OutputTokens, TotalTokens: totalTokens,
+		ThinkingTokens:               source.ThinkingTokens,
 		SuccessOutputTokens:          source.SuccessOutputTokens,
 		SuccessDurationMsTotal:       source.SuccessDurationMsTotal,
 		SuccessEfficiencySampleCount: source.SuccessEfficiencySampleCount,

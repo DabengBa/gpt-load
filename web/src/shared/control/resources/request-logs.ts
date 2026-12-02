@@ -233,6 +233,8 @@ export interface RequestLogItemDto extends RequestLogFeedbackDto {
   cache_write_1h_tokens: string
   cache_write_unknown_tokens: string
   output_tokens: string
+  // Preview field: null means the upstream did not report a breakdown.
+  thinking_tokens?: string | null
   estimated_cost_nano_usd: string
 }
 
@@ -354,6 +356,7 @@ const itemFields = [
   'cache_write_1h_tokens',
   'cache_write_unknown_tokens',
   'output_tokens',
+  'thinking_tokens',
   'estimated_cost_nano_usd',
 ] as const
 
@@ -618,6 +621,12 @@ function projectUsageCost(record: Record<string, unknown>) {
 
   const estimatedCostNanoUSD = projectNonNegativeInt64String(record.estimated_cost_nano_usd)
   if (costState !== 'priced' && estimatedCostNanoUSD !== '0') invalidResponse()
+  const outputTokens = projectNonNegativeInt64String(record.output_tokens)
+  const thinkingTokens =
+    record.thinking_tokens == null
+      ? record.thinking_tokens
+      : projectNonNegativeInt64String(record.thinking_tokens)
+  if (thinkingTokens != null && BigInt(thinkingTokens) > BigInt(outputTokens)) invalidResponse()
   return {
     usage_state: usageState,
     cost_state: costState,
@@ -627,7 +636,8 @@ function projectUsageCost(record: Record<string, unknown>) {
     cache_write_5m_tokens: projectNonNegativeInt64String(record.cache_write_5m_tokens),
     cache_write_1h_tokens: projectNonNegativeInt64String(record.cache_write_1h_tokens),
     cache_write_unknown_tokens: projectNonNegativeInt64String(record.cache_write_unknown_tokens),
-    output_tokens: projectNonNegativeInt64String(record.output_tokens),
+    output_tokens: outputTokens,
+    ...(thinkingTokens === undefined ? {} : { thinking_tokens: thinkingTokens }),
     estimated_cost_nano_usd: estimatedCostNanoUSD,
   }
 }
