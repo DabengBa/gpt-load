@@ -144,6 +144,7 @@ type requestLogItemResponse struct {
 	CacheWrite1HTokens           string               `json:"cache_write_1h_tokens"`
 	CacheWriteUnknownTokens      string               `json:"cache_write_unknown_tokens"`
 	OutputTokens                 string               `json:"output_tokens"`
+	ThinkingTokens               *string              `json:"thinking_tokens"`
 	EstimatedCostNanoUSD         string               `json:"estimated_cost_nano_usd"`
 }
 

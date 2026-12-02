@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { Badge, IconButton, Tooltip } from '@astryxdesign/core'
 import {
   ArrowRight,
+  Brain,
   CircleAlert,
   CircleCheck,
   CircleHelp,
@@ -21,6 +22,7 @@ import {
   formatLogProviderTiming,
   formatLogOutputRate,
   formatLogReasoning,
+  formatCompactLogTokenCount,
   formatLogTokenCount,
   hasRequestLogCache,
   reasoningBudgetSemantic,
@@ -327,32 +329,29 @@ const styles = stylex.create({
   stateWarning: {
     color: 'var(--color-warning)',
   },
-  tokens: {
-    display: 'flex',
+  tokenValues: {
+    display: 'grid',
     minWidth: 0,
-    justifyContent: 'flex-start',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    justifyItems: 'start',
+    gap: 2,
     fontFamily: 'var(--font-mono)',
   },
-  tokenValues: {
-    display: 'flex',
-    minWidth: 0,
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 5,
-  },
   tokenLine: {
-    display: 'flex',
-    minWidth: 0,
-    flexShrink: 0,
-    alignItems: 'center',
-    gap: 5,
-    whiteSpace: 'nowrap',
+    display: 'block',
+    maxWidth: '100%',
   },
   tokenSeparator: {
     color: 'var(--color-text-faint)',
-    marginInline: 2,
+    marginInline: 5,
   },
   tokenHints: {
+    display: 'inline-flex',
+    maxWidth: '100%',
+    alignItems: 'center',
+    gap: 8,
+  },
+  tokenMetric: {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 3,
@@ -594,6 +593,15 @@ const LogRow = memo(function LogRow({
   const costLabel =
     costState === 'complete' ? formatEstimatedCost(log.estimated_cost_nano_usd, locale) : '—'
   const usageState = requestLogUsageDisplayState(log)
+  const cacheAvailable = log.usage_state === 'complete' || hasRequestLogCache(log)
+  const partialUsage = log.usage_state === 'partial' ? t('monitor.logs.tokens.partial') : ''
+  const cacheValue = cacheAvailable ? cacheRateLabel() : '—'
+  const cacheLabel = cacheAvailable
+    ? `${t('monitor.logs.tokens.cacheHitRate')} ${cacheValue}`
+    : t('monitor.logs.tokens.cacheUnavailable')
+  const thinkingLabel = t('monitor.logs.tokens.thinkingCompact', {
+    count: log.thinking_tokens == null ? '—' : formatLogTokenCount(log.thinking_tokens, locale),
+  })
   const outputRate = formatLogOutputRate(log, locale)
   const responseTip = requestLogResponseTooltip(log, translate)
   const responseTipVisible = requestLogResponseTooltipVisible(log)
@@ -821,50 +829,61 @@ const LogRow = memo(function LogRow({
         <CellLabel>{t('monitor.logs.columns.tokens')}</CellLabel>
         <span {...stylex.props(styles.cellValue)}>
           {usageState === 'reported' ? (
-            <span
-              {...stylex.props(styles.tokens, styles.tokenValues)}
-              data-testid="logs-list__token-values"
-            >
+            <span {...stylex.props(styles.tokenValues)} data-testid="logs-list__token-values">
               <Tooltip
                 content={`${t('monitor.logs.tokens.input')}: ${formatLogTokenCount(log.input_tokens, locale)}\n${t('monitor.logs.tokens.output')}: ${formatLogTokenCount(log.output_tokens, locale)}`}
               >
-                <span {...stylex.props(styles.tokenLine)}>
-                  {formatLogTokenCount(log.input_tokens, locale)}
+                <span {...stylex.props(styles.tokenLine, styles.ellipsis)}>
+                  {formatCompactLogTokenCount(log.input_tokens, locale)}
                   <span {...stylex.props(styles.tokenSeparator)} aria-hidden>
                     /
                   </span>
-                  {formatLogTokenCount(log.output_tokens, locale)}
+                  {formatCompactLogTokenCount(log.output_tokens, locale)}
                 </span>
               </Tooltip>
               <span {...stylex.props(styles.tokenHints)}>
-                {log.usage_state === 'partial' && (
-                  <Tooltip content={t('monitor.logs.tokens.partial')} touchTrigger="tap">
-                    <button
-                      type="button"
-                      {...stylex.props(styles.hint, styles.hintCompact)}
-                      aria-label={t('monitor.logs.tokens.partial')}
-                    >
-                      <CircleHelp size={13} aria-hidden />
-                    </button>
-                  </Tooltip>
-                )}
-                {log.usage_state === 'complete' || hasRequestLogCache(log) ? (
-                  <Tooltip content={cacheTooltip()} touchTrigger="tap">
-                    <button
-                      type="button"
-                      {...stylex.props(styles.hint, styles.cacheRate)}
-                      data-testid="logs-list__cache-rate"
-                      aria-label={`${t('monitor.logs.tokens.cacheHitRate')} ${cacheRateLabel()} · ${t('monitor.logs.tokens.cacheDetails')}`}
-                    >
-                      <Layers size={12} aria-hidden />
-                      {t('monitor.logs.tokens.cacheHitRate')} {cacheRateLabel()}
-                    </button>
-                  </Tooltip>
-                ) : (
-                  <small {...stylex.props(styles.cacheState)} data-testid="logs-list__cache-state">
-                    {t('monitor.logs.tokens.cacheUnavailable')}
+                {log.thinking_tokens !== undefined && (
+                  <small
+                    {...stylex.props(styles.cacheState, styles.tokenMetric)}
+                    data-testid="log-thinking-tokens"
+                    role="img"
+                    aria-label={thinkingLabel}
+                    title={thinkingLabel}
+                  >
+                    <Brain size={12} aria-hidden />
+                    {log.thinking_tokens === null
+                      ? '—'
+                      : formatCompactLogTokenCount(log.thinking_tokens, locale)}
                   </small>
                 )}
+                <Tooltip
+                  content={[partialUsage, cacheAvailable ? cacheTooltip() : cacheLabel]
+                    .filter(Boolean)
+                    .join('\n')}
+                  touchTrigger="tap"
+                >
+                  <button
+                    type="button"
+                    {...stylex.props(
+                      styles.hint,
+                      styles.cacheRate,
+                      partialUsage ? styles.hintMismatch : undefined,
+                    )}
+                    data-testid={
+                      cacheAvailable ? 'logs-list__cache-rate' : 'logs-list__cache-state'
+                    }
+                    aria-label={[
+                      cacheLabel,
+                      cacheAvailable && t('monitor.logs.tokens.cacheDetails'),
+                      partialUsage,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  >
+                    <Layers size={12} aria-hidden />
+                    {cacheValue}
+                  </button>
+                </Tooltip>
               </span>
             </span>
           ) : (
@@ -900,6 +919,7 @@ const LogRow = memo(function LogRow({
                   : undefined
               }
               {...stylex.props(
+                styles.ellipsis,
                 log.feedback_status === 'slow'
                   ? styles.timingSlow
                   : log.feedback_status === 'faulty'

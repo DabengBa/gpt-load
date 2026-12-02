@@ -111,6 +111,11 @@ func mapRequestLogItemResponse(
 		value := strconv.FormatInt(*record.ContextThresholdTokens, 10)
 		contextThresholdTokens = &value
 	}
+	var thinkingTokens *string
+	if record.ThinkingTokens != nil {
+		value := strconv.FormatInt(*record.ThinkingTokens, 10)
+		thinkingTokens = &value
+	}
 	// 在 API 边界重新施加 bounded affinity 投影，确保没有
 	// 未限定或原始信号能到达响应，包括由早于 0013 迁移的
 	// 读取者产生的行。
@@ -170,6 +175,7 @@ func mapRequestLogItemResponse(
 		CacheWrite1HTokens:           strconv.FormatInt(record.CacheWrite1HTokens, 10),
 		CacheWriteUnknownTokens:      strconv.FormatInt(record.CacheWriteUnknownTokens, 10),
 		OutputTokens:                 strconv.FormatInt(record.OutputTokens, 10),
+		ThinkingTokens:               thinkingTokens,
 		EstimatedCostNanoUSD:         usageCost.estimatedCostNanoUSD,
 	}, nil
 }
@@ -427,6 +433,9 @@ func mapRequestLogUsageCost(record requestlog.Record) (requestLogUsageCostRespon
 		Output:            record.OutputTokens,
 	}); !ok {
 		return requestLogUsageCostResponse{}, fmt.Errorf("map request log usage tokens: unsafe total")
+	}
+	if record.ThinkingTokens != nil && (*record.ThinkingTokens < 0 || *record.ThinkingTokens > record.OutputTokens) {
+		return requestLogUsageCostResponse{}, fmt.Errorf("map request log thinking tokens: invalid value")
 	}
 	if uint64(record.GroupID) > uint64(maxSafeInteger) {
 		return requestLogUsageCostResponse{}, fmt.Errorf("map request log final Group ID: unsafe value")

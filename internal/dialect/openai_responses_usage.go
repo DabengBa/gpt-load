@@ -154,6 +154,7 @@ func openAIResponsesUsagePatch(
 		false,
 	)
 	diagnostics.Merge(totalDiagnostics)
+	var patchThinking *int64
 
 	var cached *int64
 	if details, detailDiagnostics := usageOptionalObject(
@@ -176,16 +177,19 @@ func openAIResponsesUsagePatch(
 		"output_tokens_details",
 	); details != nil {
 		diagnostics.Merge(detailDiagnostics)
-		diagnostics.Merge(usageUnsupportedPositiveIntegerDetails(
-			details,
-			"reasoning_tokens",
-			"audio_tokens",
-		))
+		thinking, thinkingDiagnostics := usageThinkingInteger(details, "reasoning_tokens")
+		diagnostics.Merge(thinkingDiagnostics)
+		diagnostics.Merge(usageUnsupportedPositiveIntegerDetails(details, "audio_tokens"))
+		if thinking != nil && output != nil && *thinking > *output {
+			thinking = nil
+		}
+		patchThinking = thinking
 	} else {
 		diagnostics.Merge(detailDiagnostics)
 	}
 
 	patch := usage.Patch{Final: final, Diagnostics: diagnostics}
+	patch.Thinking = patchThinking
 	cacheValue := int64(0)
 	if cached != nil {
 		cacheValue = *cached

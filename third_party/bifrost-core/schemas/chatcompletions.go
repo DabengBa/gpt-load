@@ -2161,8 +2161,9 @@ type BifrostLLMUsage struct {
 	ServerSideFallbackModel *string                  `json:"-"`
 	Iterations              []ResponsesResponseUsage `json:"-"` // Anthropic per-pass usage, so an interrupted stream still bills its advisor passes
 
-	PromptTokensExplicitZero     bool `json:"-"` // Completion wire: zero was reported, not missing/null.
-	CompletionTokensExplicitZero bool `json:"-"` // Completion wire: zero was reported, not missing/null.
+	PromptTokensExplicitZero     bool  `json:"-"` // Completion wire: zero was reported, not missing/null.
+	CompletionTokensExplicitZero bool  `json:"-"` // Completion wire: zero was reported, not missing/null.
+	ReasoningTokensReported      *bool `json:"-"` // Non-nil when the source tracks field presence.
 }
 
 // PreserveTokenCountZeros records numeric zeros at the given JSON field paths.
@@ -2354,8 +2355,9 @@ type ChatCompletionTokensDetails struct {
 	AudioTokens              int  `json:"audio_tokens,omitempty"`
 	CitationTokens           *int `json:"citation_tokens,omitempty"`
 	// Deprecated: use BifrostLLMUsage.ToolUsage.WebSearch. Populated, will be removed in 3.0.0.
-	NumSearchQueries         *int `json:"num_search_queries,omitempty"`
-	ReasoningTokens          int  `json:"reasoning_tokens,omitempty"`
+	NumSearchQueries *int `json:"num_search_queries,omitempty"`
+	ReasoningTokens  int  `json:"reasoning_tokens,omitempty"`
+
 	ImageTokens              *int `json:"image_tokens,omitempty"`
 	RejectedPredictionTokens int  `json:"rejected_prediction_tokens,omitempty"`
 
@@ -2456,8 +2458,15 @@ func MergeBifrostLLMUsage(base, add *BifrostLLMUsage) *BifrostLLMUsage {
 			CustomSpeechAudioTokens:   baseDetails.CustomSpeechAudioTokens + addDetails.CustomSpeechAudioTokens,
 		}
 		merged.CompletionTokensDetails.CitationTokens = sumOptionalInts(baseDetails.CitationTokens, addDetails.CitationTokens)
+
 		merged.CompletionTokensDetails.NumSearchQueries = sumOptionalInts(baseDetails.NumSearchQueries, addDetails.NumSearchQueries)
 		merged.CompletionTokensDetails.ImageTokens = sumOptionalInts(baseDetails.ImageTokens, addDetails.ImageTokens)
+	}
+	if base.ReasoningTokensReported != nil || add.ReasoningTokensReported != nil {
+		merged.ReasoningTokensReported = new(
+			(base.ReasoningTokensReported != nil && *base.ReasoningTokensReported) ||
+				(add.ReasoningTokensReported != nil && *add.ReasoningTokensReported),
+		)
 	}
 
 	merged.ToolUsage = base.ToolUsage.Add(add.ToolUsage)

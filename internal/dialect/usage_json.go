@@ -50,6 +50,7 @@ func usageUnsupportedPositiveIntegerDetails(
 	fields ...string,
 ) usage.Diagnostics {
 	diagnostics := usage.Diagnostics{}
+
 	for _, field := range fields {
 		value, fieldDiagnostics := usageInteger(object, field, false)
 		diagnostics.Merge(fieldDiagnostics)
@@ -72,6 +73,21 @@ func usageNormalizedTotal(reported *int64, tokens usage.Tokens, diagnostics *usa
 	if *reported != normalized {
 		diagnostics.SetTotalDelta(*reported - normalized)
 	}
+}
+
+// usageThinkingInteger parses a provider-reported thinking count. Missing,
+// null, invalid, or negative values leave thinking unknown while preserving
+// diagnostics; explicit zero is a reported value.
+func usageThinkingInteger(object map[string]json.RawMessage, field string) (*int64, usage.Diagnostics) {
+	raw, exists := object[field]
+	if !exists || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return nil, usage.Diagnostics{}
+	}
+	value, diagnostics := usageInteger(object, field, false)
+	if !usageIntegerUsable(diagnostics) || value == nil {
+		return nil, diagnostics
+	}
+	return value, diagnostics
 }
 
 func usageDiagnostic(code usage.DiagnosticCode) usage.Diagnostics {

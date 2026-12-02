@@ -38,18 +38,19 @@ function usageAggregate(overrides: Record<string, unknown> = {}): Record<string,
 }
 
 // 24h contract: 24 UTC-aligned hourly buckets, observed_at inside the last one.
-function usagePayload(options: { scope?: 'admin' | 'access_key' } = {}) {
+function usagePayload(options: { scope?: 'admin' | 'access_key'; thinkingTokens?: boolean } = {}) {
   const scope = options.scope ?? 'admin'
+  const tokenScale = options.thinkingTokens ? 30_000 : 1
   const to = Math.ceil((now + 1) / hourMs) * hourMs
   const from = to - 24 * hourMs
   const summary = usageAggregate({
     request_count: 4,
     success_count: 3,
     failure_count: 1,
-    uncached_input_tokens: 1000,
-    cache_read_tokens: 200,
-    output_tokens: 800,
-    total_tokens: 2000,
+    uncached_input_tokens: 1000 * tokenScale,
+    cache_read_tokens: 200 * tokenScale,
+    output_tokens: 800 * tokenScale,
+    total_tokens: 2000 * tokenScale,
     duration_ms_total: 4000,
     duration_sample_count: 4,
     first_response_ms_total: 1200,
@@ -72,7 +73,7 @@ function usagePayload(options: { scope?: 'admin' | 'access_key' } = {}) {
   const distItem = (identity: Record<string, unknown>) => ({
     ...identity,
     request_count: 4,
-    total_tokens: 2000,
+    total_tokens: 2000 * tokenScale,
     estimated_cost_nano_usd: '1500000000',
   })
   const distribution = (dimension: string, metric: string, item: Record<string, unknown>) => ({
@@ -84,19 +85,20 @@ function usagePayload(options: { scope?: 'admin' | 'access_key' } = {}) {
   const breakdownRow = (model: string) => ({
     model,
     client_model: model === 'gpt-4o' ? 'request-alias' : null,
+    ...(options.thinkingTokens ? { thinking_tokens: model === 'gpt-4o' ? 2_486_320 : 0 } : {}),
     ...(scope === 'admin' ? { group_id: 1, channel_id: 'openai' } : {}),
     ...usageAggregate({
       request_count: 2,
       success_count: model === 'gpt-4o' ? 1 : 2,
       failure_count: model === 'gpt-4o' ? 1 : 0,
-      uncached_input_tokens: 500,
-      cache_read_tokens: 500,
-      cache_write_5m_tokens: 1000,
-      output_tokens: 500,
+      uncached_input_tokens: 500 * tokenScale,
+      cache_read_tokens: 500 * tokenScale,
+      cache_write_5m_tokens: 1000 * tokenScale,
+      output_tokens: 500 * tokenScale,
       success_output_tokens: 500,
       success_duration_ms_total: 10000,
       success_efficiency_sample_count: model === 'gpt-4o' ? 1 : 0,
-      total_tokens: 2500,
+      total_tokens: 2500 * tokenScale,
       estimated_cost_nano_usd: '750000000',
     }),
     attempt_count: 2,
@@ -214,7 +216,7 @@ interface MonitorRequests {
 
 async function mockMonitor(
   page: Page,
-  options: { principalType?: 'admin' | 'access_key' } = {},
+  options: { principalType?: 'admin' | 'access_key'; thinkingTokens?: boolean } = {},
 ): Promise<MonitorRequests> {
   const principalType = options.principalType ?? 'admin'
   const requests: MonitorRequests = { usageQueries: [], healthCalls: 0, inspectCalls: 0 }
@@ -251,7 +253,10 @@ async function mockMonitor(
     if (path === '/api/usage') {
       requests.usageQueries.push(url.searchParams)
       await fulfill(
-        usagePayload({ scope: principalType === 'access_key' ? 'access_key' : 'admin' }),
+        usagePayload({
+          scope: principalType === 'access_key' ? 'access_key' : 'admin',
+          thinkingTokens: options.thinkingTokens,
+        }),
       )
       return
     }
@@ -526,6 +531,7 @@ test('usage renders the breakdown without a redundant heading', async ({ page })
   await expect(table.getByRole('columnheader', { name: 'Uncached input' })).toHaveCount(0)
   await expect(table.getByRole('columnheader', { name: 'Cache read' })).toHaveCount(0)
   await expect(table.getByRole('columnheader', { name: 'Output', exact: true })).toHaveCount(0)
+  await expect(table.getByRole('columnheader', { name: /Thinking tokens/ })).toHaveCount(0)
   await expect(table.locator('tfoot')).toHaveCount(0)
   await expect(table.getByRole('link', { name: 'prod' }).first()).toHaveAttribute(
     'href',
@@ -550,6 +556,39 @@ test('usage renders the breakdown without a redundant heading', async ({ page })
   )
   // The request carried the canonical filter params.
   expect(requests.usageQueries.at(-1)?.get('range')).toBe('24h')
+})
+
+test('monitor shows thinking tokens before total without counting them twice', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gpt-load.locale', 'zh-CN'))
+  await mockMonitor(page, { thinkingTokens: true })
+  await page.setViewportSize({ width: 1740, height: 720 })
+  await page.goto('/monitor', { waitUntil: 'load' })
+  const table = page.getByRole('table')
+  await expect(table.locator('tbody tr').first()).toBeVisible()
+
+  const headers = await table.locator('thead th').allTextContents()
+  const thinkingColumn = headers.indexOf('思考 Token')
+  expect(thinkingColumn).toBeGreaterThan(0)
+  expect(headers.slice(thinkingColumn - 1, thinkingColumn + 2)).toEqual([
+    'Token 效率',
+    '思考 Token',
+    'Token 总数',
+  ])
+
+  const firstRowCells = table.locator('tbody tr').first().locator('td')
+  await expect(firstRowCells.nth(thinkingColumn)).toHaveText('2.5M')
+  await expect(firstRowCells.nth(thinkingColumn + 1)).toHaveText('75M')
+  const secondRowCells = table.locator('tbody tr').nth(1).locator('td')
+  await expect(secondRowCells.nth(thinkingColumn)).toHaveText('0')
+  await expect(secondRowCells.nth(thinkingColumn + 1)).toHaveText('75M')
+  await expect(table.getByRole('columnheader', { name: '思考 Token' })).toHaveAttribute(
+    'title',
+    '思考 Token 已包含在输出和 Token 总数中，不重复相加',
+  )
+
+  const screenshots = process.env.UI_SCREENSHOTS
+  if (screenshots)
+    await page.screenshot({ path: `${screenshots}/gpt-load-thinking-large-monitor.png` })
 })
 
 test('breakdown aligns headers with values and gives long sortable labels room', async ({

@@ -2764,7 +2764,8 @@ type GenerateContentResponseUsageMetadata struct {
 	// Output only. List of modalities that were processed in the request input.
 	PromptTokensDetails []*ModalityTokenCount `json:"promptTokensDetails,omitempty"`
 	// Output only. Number of tokens present in thoughts output.
-	ThoughtsTokenCount int32 `json:"thoughtsTokenCount,omitempty"`
+	ThoughtsTokenCount        int32 `json:"thoughtsTokenCount,omitempty"`
+	thoughtsTokenCountPresent bool
 	// Output only. Number of tokens present in tool-use prompt(s).
 	ToolUsePromptTokenCount int32 `json:"toolUsePromptTokenCount,omitempty"`
 	// Output only. List of modalities that were processed for tool-use request inputs.
@@ -2776,6 +2777,24 @@ type GenerateContentResponseUsageMetadata struct {
 	TrafficType TrafficType `json:"trafficType,omitempty"`
 	// Output only. The service tier used to serve the request.
 	ServiceTier ServiceTier `json:"serviceTier,omitempty"`
+}
+
+func (m *GenerateContentResponseUsageMetadata) UnmarshalJSON(data []byte) error {
+	type alias GenerateContentResponseUsageMetadata
+	var decoded alias
+	wire := struct {
+		*alias
+		Thoughts *int32 `json:"thoughtsTokenCount"`
+	}{alias: &decoded}
+	if err := sonic.Unmarshal(data, &wire); err != nil {
+		return err
+	}
+	if wire.Thoughts != nil {
+		decoded.ThoughtsTokenCount = *wire.Thoughts
+		decoded.thoughtsTokenCountPresent = *wire.Thoughts >= 0
+	}
+	*m = GenerateContentResponseUsageMetadata(decoded)
+	return nil
 }
 
 // GenerateContentResponse represents response message for PredictionService.GenerateContent.

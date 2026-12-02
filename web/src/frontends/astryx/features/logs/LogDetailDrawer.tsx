@@ -28,6 +28,7 @@ import {
 } from '@shared/control/resources/request-logs'
 import {
   formatLogDuration,
+  formatCompactLogTokenCount,
   formatLogTokenCount,
   formatRequestLogReasoning,
   requestLogAttemptReasonSequences,
@@ -1351,16 +1352,39 @@ export function LogDetailDrawer({
                 {usageDisplayState === 'reported' && (
                   <div {...stylex.props(styles.gridCell)}>
                     <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.input')}</dt>
-                    <dd {...stylex.props(styles.description)}>
-                      {formatLogTokenCount(log.input_tokens, locale)}
+                    <dd
+                      {...stylex.props(styles.description)}
+                      title={formatLogTokenCount(log.input_tokens, locale)}
+                    >
+                      {formatCompactLogTokenCount(log.input_tokens, locale)}
                     </dd>
                   </div>
                 )}
                 {usageDisplayState === 'reported' && (
                   <div {...stylex.props(styles.gridCell)}>
                     <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.output')}</dt>
-                    <dd {...stylex.props(styles.description)}>
-                      {formatLogTokenCount(log.output_tokens, locale)}
+                    <dd
+                      {...stylex.props(styles.description)}
+                      title={formatLogTokenCount(log.output_tokens, locale)}
+                    >
+                      {formatCompactLogTokenCount(log.output_tokens, locale)}
+                    </dd>
+                  </div>
+                )}
+                {usageDisplayState === 'reported' && log.thinking_tokens !== undefined && (
+                  <div {...stylex.props(styles.gridCell)}>
+                    <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.thinking')}</dt>
+                    <dd
+                      {...stylex.props(styles.description)}
+                      title={
+                        log.thinking_tokens === null
+                          ? undefined
+                          : formatLogTokenCount(log.thinking_tokens, locale)
+                      }
+                    >
+                      {log.thinking_tokens === null
+                        ? '—'
+                        : formatCompactLogTokenCount(log.thinking_tokens, locale)}
                     </dd>
                   </div>
                 )}

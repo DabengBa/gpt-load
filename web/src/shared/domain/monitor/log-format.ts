@@ -5,6 +5,7 @@ import type {
   RequestLogItemDto,
   RequestLogReasoningDto,
 } from '@shared/control/resources/request-logs'
+import { formatTokens } from '../../lib/format'
 
 export type RequestLogUsageDisplayState = 'reported' | 'missing' | 'not_applicable'
 export type RequestLogCostDisplayState = 'complete' | 'unpriced' | 'not_applicable'
@@ -57,6 +58,10 @@ export function formatLogTokenCount(value: string, locale: string): string {
   } catch {
     return value
   }
+}
+
+export function formatCompactLogTokenCount(value: string, locale: string): string {
+  return /^(?:0|[1-9]\d*)$/u.test(value) ? formatTokens(BigInt(value), locale) : '—'
 }
 
 export function formatLogReasoning(log: RequestLogItemDto, locale: string): string {

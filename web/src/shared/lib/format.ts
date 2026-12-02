@@ -184,20 +184,22 @@ export function formatPercent(success: number, total: number, locale: string): s
   }).format(ratio)
 }
 
-export function formatTokens(value: number, locale: string): string {
-  if (!Number.isSafeInteger(value) || value < 0) return '—'
-  if (value < 1_000) return formatInteger(value, locale)
+export function formatTokens(value: number | bigint, locale: string): string {
+  if (value < 0 || (typeof value === 'number' && !Number.isSafeInteger(value))) return '—'
+  if (value < 1_000) return formatInteger(Number(value), locale)
 
   const units = [
-    { threshold: 1_000_000_000_000, suffix: 'T' },
-    { threshold: 1_000_000_000, suffix: 'B' },
-    { threshold: 1_000_000, suffix: 'M' },
-    { threshold: 1_000, suffix: 'K' },
+    { threshold: 1_000_000_000_000n, suffix: 'T' },
+    { threshold: 1_000_000_000n, suffix: 'B' },
+    { threshold: 1_000_000n, suffix: 'M' },
+    { threshold: 1_000n, suffix: 'K' },
   ] as const
-  const unit = units.find((candidate) => value >= candidate.threshold) ?? units[units.length - 1]
-  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(
-    value / unit.threshold,
-  )}${unit.suffix}`
+  const count = BigInt(value)
+  const { threshold, suffix } = units.find((unit) => count >= unit.threshold) ?? units[3]
+  const tenths = (count * 10n + threshold / 2n) / threshold
+  const whole = new Intl.NumberFormat('en-US').format(tenths / 10n)
+  const fraction = tenths % 10n
+  return `${whole}${fraction === 0n ? '' : `.${fraction}`}${suffix}`
 }
 
 export function formatEstimatedCost(nanoUSD: string, locale: string): string {

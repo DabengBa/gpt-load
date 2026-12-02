@@ -102,7 +102,7 @@ func TestGeminiImagesConvertsThroughExistingPassthrough(t *testing.T) {
 		bytes.Contains(result.Body, []byte("private text")) {
 		t.Fatalf("Images result = %+v, calls = %d", result, calls.Load())
 	}
-	assertUsage(t, result.Usage, usage.Tokens{UncachedInput: 60, CacheRead: 40, Output: 25})
+	assertUsage(t, result.Usage, usage.Tokens{UncachedInput: 60, CacheRead: 40, Output: 25, Thinking: 5, ThinkingPresent: true})
 	if runtime.keyPoolCalls() != 0 {
 		t.Fatal("Bifrost selected a credential instead of using DirectKey")
 	}

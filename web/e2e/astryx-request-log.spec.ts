@@ -32,6 +32,94 @@ async function openLogs(page: Page, query = ''): Promise<void> {
 const records = (page: Page) => page.getByTestId('logs-list__record')
 const applyButton = (page: Page) => page.getByRole('button', { name: 'Apply', exact: true }).first()
 
+test('logs show thinking tokens in the Token cell and usage detail', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 860 })
+  await page.addInitScript(() => localStorage.setItem('gpt-load.locale', 'zh-CN'))
+  const now = Date.now()
+  await installRequestLogDisplayRoutes(page, (items) =>
+    items.map((item) => {
+      const mapped = item.request_id === requestIDs.mapped
+      return {
+        ...item,
+        completed_at_ms: now - 60_000,
+        attempt_count: mapped ? 2 : item.attempt_count,
+        ...(mapped
+          ? { input_tokens: '128640', output_tokens: '32768', cache_read_tokens: '126067' }
+          : {}),
+        thinking_tokens: mapped ? '24576' : item.request_id === requestIDs.plain ? '0' : null,
+      }
+    }),
+  )
+
+  await page.goto('/logs', { waitUntil: 'commit' })
+  await expect(page.getByTestId('astryx-shell')).toBeVisible({ timeout: 60_000 })
+  await expect(records(page)).toHaveCount(4)
+  const thinking = (index: number) =>
+    records(page)
+      .nth(index)
+      .getByTestId('logs-list__token-values')
+      .getByTestId('log-thinking-tokens')
+  await expect(records(page).first().getByTestId('logs-list__token-values')).toContainText(
+    /128\.6K\s*\/\s*32\.8K/,
+  )
+  const cacheRate = records(page).first().getByTestId('logs-list__cache-rate')
+  await expect(thinking(0)).toHaveText('24.6K')
+  await expect(thinking(0).locator('svg')).toBeVisible()
+  await expect(thinking(1)).toHaveText('0')
+  await expect(thinking(2)).toHaveText('—')
+  await expect(cacheRate).toHaveText('98.0%')
+  await expect(cacheRate.locator('svg')).toBeVisible()
+
+  const screenshots = process.env.UI_SCREENSHOTS
+  for (const width of [1440, 900]) {
+    await page.setViewportSize({ width, height: 860 })
+    const lineCounts = await records(page)
+      .getByRole('cell')
+      .evaluateAll((cells) =>
+        cells.map((cell) => {
+          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+          const range = document.createRange()
+          const centers: number[] = []
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent?.trim() || node.parentElement?.closest('[role="tooltip"]'))
+              continue
+            range.selectNodeContents(node)
+            for (const rect of range.getClientRects()) {
+              if (rect.width && rect.height) centers.push(rect.top + rect.height / 2)
+            }
+          }
+          centers.sort((a, b) => a - b)
+          return {
+            text: cell.textContent,
+            lines: centers.filter((center, i) => i === 0 || center - centers[i - 1] > 8).length,
+          }
+        }),
+      )
+    expect(
+      lineCounts.filter(({ lines }) => lines > 2),
+      `text lines at ${width}px`,
+    ).toEqual([])
+    if (screenshots && width === 1440)
+      await page.screenshot({ path: `${screenshots}/gpt-load-token-icons.png` })
+  }
+  await page.setViewportSize({ width: 1440, height: 860 })
+
+  await cacheRate.hover()
+  await expect(page.getByRole('tooltip')).toContainText('缓存率 98.0%')
+
+  await records(page).first().getByRole('button', { name: '查看详情' }).click()
+  const usage = page.getByTestId('log-usage-chain')
+  await usage.locator('summary').click()
+  await expect(usage.getByText('思考 Token', { exact: true })).toBeVisible()
+  await expect(usage.getByText('128.6K', { exact: true })).toHaveAttribute('title', '128,640')
+  await expect(usage.getByText('32.8K', { exact: true })).toHaveAttribute('title', '32,768')
+  await expect(usage.getByText('24.6K', { exact: true })).toHaveAttribute('title', '24,576')
+  if (screenshots) {
+    await usage.scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${screenshots}/gpt-load-thinking-large-log-detail.png` })
+  }
+})
+
 async function tableCellPresentation(cell: Locator) {
   return cell.evaluate((element) => {
     const style = getComputedStyle(element)
@@ -282,9 +370,9 @@ test('list renders full rows with headers, summary, and local timestamps', async
 
 // Upstream f78071f8 readability semantics: protocol shows the product label
 // (raw value stays in the tooltip), the credential sits on its own row under
-// the group line, the cache badge spells out "Cache hit rate 98.0%", and the
+// the group line, the cache badge shows its rate with an accessible label, and the
 // timestamp tooltip carries the local timezone.
-test('display parity: layered route/protocol rows and labeled cache rate', async ({ page }) => {
+test('display parity: layered route/protocol rows and cache rate icon', async ({ page }) => {
   await installRequestLogDisplayRoutes(page, (items) => [
     { ...items[0], input_tokens: '1000', cache_read_tokens: '980' },
     ...items.slice(1),
@@ -305,7 +393,9 @@ test('display parity: layered route/protocol rows and labeled cache rate', async
   await expect(time).toHaveAttribute('title', /·\s*\S+/u)
   await expect(time).toHaveAttribute('tabindex', '0')
 
-  await expect(row.getByTestId('logs-list__cache-rate')).toContainText('Cache hit rate 98.0%')
+  const cacheRate = row.getByTestId('logs-list__cache-rate')
+  await expect(cacheRate).toHaveText('98.0%')
+  await expect(cacheRate).toHaveAccessibleName(/Cache hit rate 98\.0%/)
 })
 
 test('list route shortcuts preserve filtering and hide unavailable links', async ({ page }) => {

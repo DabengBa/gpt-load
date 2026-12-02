@@ -14,7 +14,7 @@ func TestUsageGeminiCanonicalFixtures(t *testing.T) {
 		t.Fatal("Gemini does not implement UsageExtractor")
 	}
 
-	want := usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30}
+	want := usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30, Thinking: 5, ThinkingPresent: true}
 	result, err := extractor.ExtractUsage(readUsageFixture(t, "gemini", "nonstream.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +51,7 @@ func TestUsageGeminiNonStreamOptionalFieldsAndArithmetic(t *testing.T) {
 		{
 			name: "candidates and thoughts are added",
 			body: `{"usageMetadata":{"promptTokenCount":100,"cachedContentTokenCount":20,"candidatesTokenCount":25,"thoughtsTokenCount":5,"totalTokenCount":130}}`,
-			want: usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30},
+			want: usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30, Thinking: 5, ThinkingPresent: true},
 		},
 		{
 			name:        "candidate and thought overflow is safe",
@@ -68,19 +68,19 @@ func TestUsageGeminiNonStreamOptionalFieldsAndArithmetic(t *testing.T) {
 		{
 			name: "total match",
 			body: `{"usageMetadata":{"promptTokenCount":100,"cachedContentTokenCount":20,"candidatesTokenCount":25,"thoughtsTokenCount":5,"totalTokenCount":130}}`,
-			want: usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30},
+			want: usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30, Thinking: 5, ThinkingPresent: true},
 		},
 		{
 			name:        "total mismatch has signed delta",
 			body:        `{"usageMetadata":{"promptTokenCount":100,"cachedContentTokenCount":20,"candidatesTokenCount":25,"thoughtsTokenCount":5,"totalTokenCount":140}}`,
-			want:        usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30},
+			want:        usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30, Thinking: 5, ThinkingPresent: true},
 			diagnostics: []usage.DiagnosticCode{usage.DiagnosticInconsistentTotal},
 			delta:       usageInt64(10),
 		},
 		{
 			name:        "unmapped tool use remains visible through total delta",
 			body:        `{"usageMetadata":{"promptTokenCount":100,"cachedContentTokenCount":20,"candidatesTokenCount":25,"thoughtsTokenCount":5,"toolUsePromptTokenCount":7,"totalTokenCount":137}}`,
-			want:        usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30},
+			want:        usage.Tokens{UncachedInput: 80, CacheRead: 20, Output: 30, Thinking: 5, ThinkingPresent: true},
 			diagnostics: []usage.DiagnosticCode{usage.DiagnosticInconsistentTotal},
 			delta:       usageInt64(7),
 		},
@@ -160,6 +160,7 @@ func TestUsageGeminiRequiredFieldsAndStrictNumbers(t *testing.T) {
 		{
 			name: "all explicit zeroes remain complete",
 			body: `{"usageMetadata":{"promptTokenCount":0,"cachedContentTokenCount":0,"candidatesTokenCount":0,"thoughtsTokenCount":0,"totalTokenCount":0}}`,
+			want: usage.Tokens{Thinking: 0, ThinkingPresent: true},
 		},
 	}
 
@@ -183,6 +184,7 @@ func TestUsageGeminiOptionalNullAndZeroPresence(t *testing.T) {
 		name  string
 		body  string
 		state usage.State
+		want  usage.Tokens
 	}{
 		{
 			name:  "optional fields absent do not create presence",
@@ -218,6 +220,7 @@ func TestUsageGeminiOptionalNullAndZeroPresence(t *testing.T) {
 			name:  "thoughts zero is present",
 			body:  `{"usageMetadata":{"thoughtsTokenCount":0}}`,
 			state: usage.StateComplete,
+			want:  usage.Tokens{Thinking: 0, ThinkingPresent: true},
 		},
 	}
 
@@ -227,8 +230,8 @@ func TestUsageGeminiOptionalNullAndZeroPresence(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if result.State != tt.state || result.Tokens != (usage.Tokens{}) {
-				t.Fatalf("result = %#v, want state %q with zero tokens", result, tt.state)
+			if result.State != tt.state || result.Tokens != tt.want {
+				t.Fatalf("result = %#v, want state %q with %#v", result, tt.state, tt.want)
 			}
 			requireUsageDiagnostics(t, result.Diagnostics, usage.DiagnosticMissingRequiredField)
 			if _, ok := result.Diagnostics.TotalDelta(); ok {

@@ -164,6 +164,7 @@ interface BreakdownColumn {
   identity?: boolean
   numeric?: boolean
   primary?: boolean
+  title?: string
   cell(row: UsageBreakdownRowDto): ReactNode
   total(breakdown: UsageBreakdownDto): string
 }
@@ -242,6 +243,8 @@ export function UsageBreakdownTable({
     const inputTokens = row.uncached_input_tokens + row.cache_read_tokens
     return inputTokens === 0 ? '—' : formatPercent(row.cache_read_tokens, inputTokens, locale)
   }
+
+  const showsThinkingTokens = breakdown.rows.some((row) => row.thinking_tokens !== undefined)
 
   const columns: BreakdownColumn[] = [
     {
@@ -437,6 +440,25 @@ export function UsageBreakdownTable({
       },
       total: () => '—',
     },
+    ...(showsThinkingTokens
+      ? [
+          {
+            key: 'thinking_tokens',
+            labelId: 'monitor.usage.breakdown.columns.thinkingTokens' as const,
+            numeric: true,
+            title: t('monitor.usage.breakdown.thinkingColumnHint'),
+            cell: (row: UsageBreakdownRowDto) =>
+              row.thinking_tokens === undefined ? (
+                '—'
+              ) : (
+                <span title={formatInteger(row.thinking_tokens, locale)}>
+                  {formatTokens(row.thinking_tokens, locale)}
+                </span>
+              ),
+            total: () => '—',
+          },
+        ]
+      : []),
     {
       key: 'total_tokens',
       labelId: 'monitor.usage.columns.totalTokens',
@@ -528,6 +550,7 @@ export function UsageBreakdownTable({
                     key={column.key}
                     scope="col"
                     aria-sort={sortKey !== undefined ? ariaSort(sortKey) : undefined}
+                    title={column.title}
                     {...stylex.props(
                       styles.headCell,
                       isNumeric && styles.numericHeadCell,

@@ -176,6 +176,8 @@ export interface UsageBreakdownRowDto extends UsageAggregateDto, UsageAttemptAgg
   group_id?: number
   channel_id?: string
   history?: UsageHistoryPointDto[]
+  // Optional preview-only field: a subset of output_tokens, not an additive total.
+  thinking_tokens?: number
 }
 
 export interface UsageHistoryPointDto {
@@ -405,6 +407,7 @@ export function projectUsageBreakdown(value: unknown): UsageBreakdownDto {
     assertNoSecretLikeFields(row, [
       ...identityFields,
       'history',
+      'thinking_tokens',
       ...breakdownAggregateFields,
       ...attemptAggregateFields,
     ])
@@ -416,6 +419,11 @@ export function projectUsageBreakdown(value: unknown): UsageBreakdownDto {
     const attempts = projectUsageAttemptAggregate(
       Object.fromEntries(attemptAggregateFields.map((field) => [field, row[field]])),
     )
+    const thinkingTokens =
+      row.thinking_tokens === undefined
+        ? undefined
+        : projectSafeInteger(row.thinking_tokens, { minimum: 0 })
+    if (thinkingTokens !== undefined && thinkingTokens > aggregate.output_tokens) invalidResponse()
     const history =
       row.history === undefined
         ? undefined
@@ -439,6 +447,7 @@ export function projectUsageBreakdown(value: unknown): UsageBreakdownDto {
         ...aggregate,
         ...attempts,
         ...(history === undefined ? {} : { history }),
+        ...(thinkingTokens === undefined ? {} : { thinking_tokens: thinkingTokens }),
         model,
         client_model,
         group_id: projectSafeInteger(row.group_id, { minimum: 1 }),
@@ -451,6 +460,7 @@ export function projectUsageBreakdown(value: unknown): UsageBreakdownDto {
       model,
       client_model,
       ...(history === undefined ? {} : { history }),
+      ...(thinkingTokens === undefined ? {} : { thinking_tokens: thinkingTokens }),
     }
   })
   const identities = new Set<string>()

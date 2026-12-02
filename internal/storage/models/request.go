@@ -39,6 +39,7 @@ type RequestLog struct {
 	ReasoningBudgetTokens        *int64              `gorm:"column:reasoning_budget_tokens"`
 	UncachedInputTokens          int64               `gorm:"column:uncached_input_tokens;not null;default:0;check:chk_request_log_uncached_input,uncached_input_tokens >= 0"`
 	OutputTokens                 int64               `gorm:"not null;default:0;check:chk_request_log_output,output_tokens >= 0"`
+	ThinkingTokens               *int64              `gorm:"column:thinking_tokens;check:chk_request_log_thinking,thinking_tokens IS NULL OR (thinking_tokens >= 0 AND thinking_tokens <= output_tokens)"`
 	CacheReadTokens              int64               `gorm:"not null;default:0;check:chk_request_log_cache_read,cache_read_tokens >= 0"`
 	CacheWrite5MTokens           int64               `gorm:"column:cache_write_5m_tokens;not null;default:0;check:chk_request_log_cache_write_5m,cache_write_5m_tokens >= 0"`
 	CacheWrite1HTokens           int64               `gorm:"column:cache_write_1h_tokens;not null;default:0;check:chk_request_log_cache_write_1h,cache_write_1h_tokens >= 0"`
@@ -120,6 +121,7 @@ type UsageAggregationJournal struct {
 	FailureCount                 int64  `gorm:"not null;check:chk_usage_journal_failure_count,failure_count >= 0"`
 	UncachedInputTokens          int64  `gorm:"column:uncached_input_tokens;not null;check:chk_usage_journal_uncached_input,uncached_input_tokens >= 0"`
 	OutputTokens                 int64  `gorm:"not null;check:chk_usage_journal_output,output_tokens >= 0"`
+	ThinkingTokens               *int64 `gorm:"column:thinking_tokens;check:chk_usage_journal_thinking,thinking_tokens IS NULL OR (thinking_tokens >= 0 AND thinking_tokens <= output_tokens)"`
 	SuccessOutputTokens          int64  `gorm:"column:success_output_tokens;not null;default:0;check:chk_usage_journal_success_output,success_output_tokens >= 0"`
 	SuccessDurationMsTotal       int64  `gorm:"column:success_duration_ms_total;not null;default:0;check:chk_usage_journal_success_duration,success_duration_ms_total >= 0"`
 	SuccessEfficiencySampleCount int64  `gorm:"column:success_efficiency_sample_count;not null;default:0;check:chk_usage_journal_success_efficiency_samples,success_efficiency_sample_count >= 0 AND success_efficiency_sample_count <= success_count"`
@@ -199,6 +201,7 @@ type UsageStat struct {
 	FailureCount                 int64  `gorm:"not null;default:0;check:chk_usage_stat_failure_count,failure_count >= 0"`
 	UncachedInputTokens          int64  `gorm:"column:uncached_input_tokens;not null;default:0;check:chk_usage_stat_uncached_input,uncached_input_tokens >= 0"`
 	OutputTokens                 int64  `gorm:"not null;default:0;check:chk_usage_stat_output,output_tokens >= 0"`
+	ThinkingTokens               *int64 `gorm:"column:thinking_tokens;check:chk_usage_stat_thinking,thinking_tokens IS NULL OR (thinking_tokens >= 0 AND thinking_tokens <= output_tokens)"`
 	SuccessOutputTokens          int64  `gorm:"column:success_output_tokens;not null;default:0;check:chk_usage_stat_success_output,success_output_tokens >= 0"`
 	SuccessDurationMsTotal       int64  `gorm:"column:success_duration_ms_total;not null;default:0;check:chk_usage_stat_success_duration,success_duration_ms_total >= 0"`
 	SuccessEfficiencySampleCount int64  `gorm:"column:success_efficiency_sample_count;not null;default:0;check:chk_usage_stat_success_efficiency_samples,success_efficiency_sample_count >= 0 AND success_efficiency_sample_count <= success_count"`

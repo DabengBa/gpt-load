@@ -130,6 +130,10 @@ func usageEvidenceFromResponses(source *schemas.ResponsesResponseUsage) (*execut
 	if err != nil {
 		return nil, fmt.Errorf("normalize Responses usage")
 	}
+	if source.ReasoningTokensReported != nil && (source.OutputTokensDetails == nil || source.OutputTokensDetails.ReasoningTokens == 0) {
+		// The SDK may render a synthetic zero in converted Responses usage or omit an explicit zero from Chat usage.
+		normalized.Tokens.ThinkingPresent = *source.ReasoningTokensReported
+	}
 	return &execution.UsageEvidence{Normalized: normalized, Raw: rawUsage}, nil
 }
 

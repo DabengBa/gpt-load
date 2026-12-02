@@ -8,6 +8,10 @@ type Tokens struct {
 	CacheWrite1H      int64
 	CacheWriteUnknown int64
 	Output            int64
+	// Thinking is the reported subset of Output when ThinkingPresent.
+	Thinking int64
+	// ThinkingPresent reports whether Thinking was explicitly reported.
+	ThinkingPresent bool
 }
 
 // State describes the completeness of a usage result.
@@ -134,6 +138,7 @@ type Patch struct {
 	CacheWrite1H      *int64
 	CacheWriteUnknown *int64
 	Output            *int64
+	Thinking          *int64
 	Final             bool
 	Diagnostics       Diagnostics
 }

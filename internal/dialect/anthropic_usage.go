@@ -51,6 +51,7 @@ const (
 	anthropicUsageCacheWrite5M
 	anthropicUsageCacheWrite1H
 	anthropicUsageOutput
+	anthropicUsageThinking
 )
 
 type anthropicCumulativeUsage struct {
@@ -273,6 +274,15 @@ func (e *anthropicUsageStreamExtractor) mergeCumulative(
 		&patch.Output,
 		&diagnostics,
 	)
+	mergeAnthropicCumulativeField(
+		anthropicUsageThinking,
+		next.present,
+		next.tokens.Thinking,
+		&e.trusted.present,
+		&e.trusted.tokens.Thinking,
+		&patch.Thinking,
+		&diagnostics,
+	)
 	patch.Diagnostics = diagnostics
 	return e.accumulator.MergePatch(patch)
 }
@@ -327,6 +337,8 @@ func anthropicUsagePatch(usageObject map[string]json.RawMessage, includeOutput, 
 	input, diagnostics := usageInteger(usageObject, "input_tokens", true)
 
 	patch := usage.Patch{Final: final, Diagnostics: diagnostics}
+	var output *int64
+	var outputDiagnostics usage.Diagnostics
 	if input != nil {
 		patch.UncachedInput = input
 	}
@@ -371,14 +383,30 @@ func anthropicUsagePatch(usageObject map[string]json.RawMessage, includeOutput, 
 	}
 
 	if includeOutput {
-		output, outputDiagnostics := usageInteger(usageObject, "output_tokens", true)
+		output, outputDiagnostics = usageInteger(usageObject, "output_tokens", true)
 		patch.Diagnostics.Merge(outputDiagnostics)
 		if output != nil {
 			patch.Output = output
 		}
 	}
+	patch.Thinking = anthropicThinkingFromUsage(usageObject, output)
 	patch.Diagnostics.Merge(anthropicUnsupportedBillableDetailDiagnostics(usageObject))
 	return patch
+}
+
+func anthropicThinkingFromUsage(usageObject map[string]json.RawMessage, output *int64) *int64 {
+	details, diagnostics := usageOptionalObject(usageObject, "output_tokens_details")
+	if details == nil || !usageIntegerUsable(diagnostics) {
+		return nil
+	}
+	thinking, thinkingDiagnostics := usageThinkingInteger(details, "thinking_tokens")
+	if !usageIntegerUsable(thinkingDiagnostics) || thinking == nil {
+		return nil
+	}
+	if output != nil && *thinking > *output {
+		return nil
+	}
+	return thinking
 }
 
 func anthropicCumulativeUsageFromObject(
@@ -435,6 +463,11 @@ func anthropicCumulativeUsageFromObject(
 	if output != nil && usageIntegerUsable(outputDiagnostics) {
 		cumulative.tokens.Output = *output
 		cumulative.present |= anthropicUsageOutput
+	}
+	if thinking := anthropicThinkingFromUsage(usageObject, output); thinking != nil {
+		cumulative.tokens.Thinking = *thinking
+		cumulative.tokens.ThinkingPresent = true
+		cumulative.present |= anthropicUsageThinking
 	}
 
 	diagnostics.Merge(anthropicUnsupportedBillableDetailDiagnostics(usageObject))

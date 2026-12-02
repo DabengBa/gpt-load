@@ -213,6 +213,21 @@ func addUsageAggregates(left, right UsageAggregate) (UsageAggregate, error) {
 		return UsageAggregate{}, fmt.Errorf("estimated cost nano USD overflow or negative")
 	}
 	result.EstimatedCostNanoUSD = int64(cost)
+	if left.ThinkingTokens == nil && right.ThinkingTokens == nil {
+		result.ThinkingTokens = nil
+	} else if left.ThinkingTokens == nil {
+		copied := *right.ThinkingTokens
+		result.ThinkingTokens = &copied
+	} else if right.ThinkingTokens == nil {
+		copied := *left.ThinkingTokens
+		result.ThinkingTokens = &copied
+	} else {
+		thinking, ok := usage.CheckedAdd(*left.ThinkingTokens, *right.ThinkingTokens)
+		if !ok {
+			return UsageAggregate{}, fmt.Errorf("thinking tokens overflow or negative")
+		}
+		result.ThinkingTokens = &thinking
+	}
 	if err := validateUsageAggregate(result); err != nil {
 		return UsageAggregate{}, err
 	}
@@ -308,6 +323,9 @@ func validateUsageAggregate(aggregate UsageAggregate) error {
 	}
 	if _, err := usageAggregateTotalTokens(aggregate); err != nil {
 		return err
+	}
+	if aggregate.ThinkingTokens != nil && (*aggregate.ThinkingTokens < 0 || *aggregate.ThinkingTokens > aggregate.OutputTokens) {
+		return fmt.Errorf("invalid thinking tokens")
 	}
 	if aggregate.EstimatedCostNanoUSD < 0 {
 		return fmt.Errorf("invalid cost")
