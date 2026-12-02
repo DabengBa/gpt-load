@@ -10,7 +10,7 @@ import (
 	lmfpd "github.com/Ikaleio/lm-detector/sdk/go"
 )
 
-// Data and SDK are pinned to upstream commit e0472890bea827d15ca883636a77d4c10bbe843b.
+// Data and SDK are pinned to upstream commit 6060f691bd8190b71dbf5300bb80d6233fa82fca.
 //
 //go:embed lmdata/unified_bank.json
 var modelTraceBank []byte
