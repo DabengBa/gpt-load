@@ -1,0 +1,16 @@
+# Litestream v0.5.18 production config template for the gpt-load sidecar.
+# Litestream expands plain ${VAR} references in this YAML. Compose guards the
+# required variables; credentials are injected as LITESTREAM_ACCESS_KEY_ID /
+# LITESTREAM_SECRET_ACCESS_KEY and must never be written into this file.
+socket:
+  enabled: true
+  path: /app/data/.litestream.sock
+dbs:
+  - path: /app/data/gpt-load.db
+    replica:
+      type: s3
+      endpoint: ${LITESTREAM_S3_ENDPOINT}
+      region: ${LITESTREAM_S3_REGION}
+      bucket: ${LITESTREAM_S3_BUCKET}
+      path: gpt-load
+      force-path-style: true

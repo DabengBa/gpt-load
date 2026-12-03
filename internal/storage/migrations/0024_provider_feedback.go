@@ -99,6 +99,19 @@ func Up0024(db *gorm.DB) error {
 
 // Validate0024 verifies the new schema and the bounded values it stores.
 func Validate0024(db *gorm.DB) error {
+	return validate0024(db, false)
+}
+
+// ValidateCurrent0024 verifies the applied 0024 schema without rescanning
+// historical rows. Every value range checked by Validate0024 is enforced by a
+// write-time CHECK installed by Up0024, including NULL paths and the
+// status/reason combination; Up0024 ran the full scan when it was applied.
+// The full Validate0024 remains the legacy fallback.
+func ValidateCurrent0024(db *gorm.DB) error {
+	return validate0024(db, true)
+}
+
+func validate0024(db *gorm.DB, skipHistoricalScan bool) error {
 	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Dialector.Name(), "sqlite") {
 		return fmt.Errorf("validate provider feedback migration: unsupported or nil database")
 	}
@@ -109,6 +122,12 @@ func Validate0024(db *gorm.DB) error {
 		if !db.Migrator().HasConstraint(column.table, column.constraint) {
 			return fmt.Errorf("validate provider feedback migration: constraint %q is missing", column.constraint)
 		}
+		if err := canonicalCheckMatches(db, column.table, column.constraint, column.definition); err != nil {
+			return fmt.Errorf("validate provider feedback migration: %s.%s: %w", column.table, column.column, err)
+		}
+	}
+	if skipHistoricalScan {
+		return nil
 	}
 	var invalidAttempts int64
 	if err := db.Table("request_log_attempts").Where(

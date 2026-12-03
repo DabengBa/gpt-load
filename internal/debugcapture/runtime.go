@@ -24,16 +24,17 @@ type Runtime struct {
 	interval time.Duration
 	now      func() time.Time
 
-	mu             sync.Mutex
-	started        bool
-	stopping       bool
-	startFailed    bool
-	stop           chan struct{}
-	cancelCleanup  context.CancelFunc
-	workerDone     chan struct{}
-	startupDone    chan struct{}
-	sessionsDone   chan struct{}
-	activeSessions int
+	mu                  sync.Mutex
+	started             bool
+	stopping            bool
+	startFailed         bool
+	stop                chan struct{}
+	cancelCleanup       context.CancelFunc
+	workerDone          chan struct{}
+	startupDone         chan struct{}
+	sessionsDone        chan struct{}
+	activeSessions      int
+	preStartupSweepHook func() // test hook: runs in the worker before the first sweep
 
 	sweepTotal        atomic.Uint64
 	removedTotal      atomic.Uint64
@@ -97,12 +98,14 @@ func (r *Runtime) Start() error {
 	r.mu.Unlock()
 
 	go r.run(cleanupCtx, stop, workerDone, startupDone)
-	<-startupDone
 	return nil
 }
 
 func (r *Runtime) run(ctx context.Context, stop <-chan struct{}, workerDone chan<- struct{}, startupDone chan<- struct{}) {
 	defer close(workerDone)
+	if r.preStartupSweepHook != nil {
+		r.preStartupSweepHook()
+	}
 	r.sweep(ctx)
 	close(startupDone)
 	ticker := time.NewTicker(r.interval)
@@ -179,13 +182,21 @@ func (r *Runtime) Stop(ctx context.Context) error {
 	}
 	if !r.stopping {
 		r.stopping = true
-		r.cancelCleanup()
 		close(r.stop)
 	}
+	startupDone := r.startupDone
 	workerDone := r.workerDone
 	sessionsDone := r.sessionsDone
+	cancelCleanup := r.cancelCleanup
 	r.mu.Unlock()
 
+	// Cancel the cleanup context before joining any sweep. Start() returns
+	// before the first sweep, so that sweep may be waiting for the SQLite
+	// writer gate; only canceling can release the wait.
+	cancelCleanup()
+	if err := waitChannel(ctx, startupDone); err != nil {
+		return err
+	}
 	if err := waitChannel(ctx, workerDone); err != nil {
 		return err
 	}

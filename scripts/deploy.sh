@@ -100,92 +100,34 @@ if [ "$mode" = --prepare-only ]; then
 fi
 
 # 镜像加载成功后才切换；脚本通过 stdin 发送，服务器不需要源码副本。
-ssh vps-kl bash -s -- "$tag" "$image_id" "$previous" "$version" <<'REMOTE'
-set -euo pipefail
-tag=$1
-image_id=$2
-previous=$3
-version=$4
-trap '' HUP
-umask 077
-cd /opt/gpt-load
-compose=docker-compose.yml
-docker image inspect "$tag" >/dev/null
-# 服务器上的镜像必须就是本地验证过的那一个，避免上传被替换或截断。
-[ "$(docker image inspect "$tag" --format '{{.Id}}')" = "$image_id" ] || {
-  echo '服务器镜像 ID 与本地验证的镜像不一致，拒绝切换' >&2; exit 1
-}
-[ "$(docker inspect gpt-load --format '{{.State.Running}}')" = true ] || {
-  echo '发布必须从运行中的旧容器开始，禁止预先手工停机' >&2; exit 1
-}
-# 升级验证基于旧镜像的数据库；停机前确认生产仍是该镜像，否则结论不再适用。
-[ "$(docker inspect gpt-load --format '{{.Image}}')" = "$previous" ] || {
-  echo '生产旧镜像在验证后被替换，拒绝切换；请重新执行发布' >&2; exit 1
-}
-old=$(sed -n 's/^    image: gpt-load:\(.*\)$/\1/p' "$compose" | head -1)
-[ -n "$old" ] || { echo '未找到现有 gpt-load 镜像配置' >&2; exit 1; }
-# 数据卷名由运行中的容器决定，不硬编码。
-data=$(docker inspect gpt-load --format '{{range .Mounts}}{{if eq .Destination "/app/data"}}{{.Source}}{{end}}{{end}}')
-volume=$(docker inspect gpt-load --format '{{range .Mounts}}{{if eq .Destination "/app/data"}}{{.Name}}{{end}}{{end}}')
-[ -n "$data" ] && [ -n "$volume" ] || { echo '未找到运行容器的数据挂载' >&2; exit 1; }
-size=$(du -sb "$data" | cut -f1)
-avail=$(df -B1 --output=avail "$PWD" | tail -n 1)
-[ "$avail" -gt "$((size * 2))" ] || { echo '最终备份空间不足' >&2; exit 1; }
-# 同盘备份不能落在内存盘上，否则既不是恢复点也可能耗尽内存。
-filesystem=$(findmnt -n -o FSTYPE -T "$PWD")
-case "$filesystem" in
-  tmpfs|ramfs) echo "备份目录位于 $filesystem，不能作为恢复点" >&2; exit 1 ;;
-esac
-backup=$(mktemp -d "$PWD/pre-upgrade.XXXXXXXX")
-cp -- "$compose" "$backup/docker-compose.yml"
-stopped=false
-switched=false
-recover_before_switch() {
-  result=$?
-  if [ "$stopped" = true ] && [ "$switched" = false ]; then
-    echo '切换前失败，源库未修改，立即恢复旧容器' >&2
-    cp -- "$backup/docker-compose.yml" "$compose" || true
-    docker start gpt-load || true
-  fi
-  exit "$result"
-}
-trap recover_before_switch EXIT
-echo "停写并备份: $backup"
-stopped=true
-docker compose -p gpt-load -f "$compose" stop -t 30 gpt-load
-[ "$(docker inspect gpt-load --format '{{.State.Running}}')" = false ]
-[ -z "$(docker ps -q --filter volume="$volume")" ] || {
-  echo '数据卷仍有运行中的容器写入者' >&2; exit 1
-}
-tar -C "$data" -cf "$backup/data.tar" .
-tar -tf "$backup/data.tar" >/dev/null
-echo '最终备份完成，立即切换镜像'
-cp -- "$compose" "$compose.bak-$(date +%Y%m%d%H%M%S)-$old"
-sed -i "s|^    image: gpt-load:.*|    image: $tag|" "$compose"
-sed -i "s|^    # 自建镜像:.*|    # 自建镜像:$tag，由本地 scripts/deploy.sh 构建并上传。|" "$compose"
-switched=true
-docker compose -p gpt-load -f "$compose" up -d --no-build --pull never
+fast_mode=${DEPLOY_LITESTREAM_MODE:-}
+if [ -n "$fast_mode" ] && [ "$fast_mode" != fast ]; then
+  echo "未知 Litestream 发布模式: $fast_mode" >&2; exit 2
+fi
+if [ "$fast_mode" = fast ]; then
+  litestream_timeout=${DEPLOY_LITESTREAM_TIMEOUT:-30}
+else
+  litestream_timeout=
+fi
+litestream_config=${DEPLOY_LITESTREAM_CONFIG:-/etc/litestream/litestream.yml}
+litestream_db=${DEPLOY_LITESTREAM_DB:-/app/data/gpt-load.db}
+litestream_socket=${DEPLOY_LITESTREAM_SOCKET:-/app/data/.litestream.sock}
+litestream_container=${DEPLOY_LITESTREAM_CONTAINER:-litestream-sidecar}
+litestream_replica_dir=${DEPLOY_LITESTREAM_REPLICA_DIR:-}
 
-status=unknown
-# 13G 生产库启动实测耗时约 135s，等待最多 6 分钟。
-for _ in $(seq 1 72); do
-  sleep 5
-  status=$(docker inspect gpt-load --format '{{.State.Health.Status}}' 2>/dev/null || echo unknown)
-  [ "$status" = healthy ] && break
+# ssh 会拼接并再次解析远端命令；用 %q 保留空值和带空格的参数，避免参数折叠。
+remote_args=(
+  "$tag" "$image_id" "$previous" "$version"
+  "$fast_mode" "$litestream_timeout"
+  "$litestream_config" "$litestream_db" "$litestream_socket"
+  "$litestream_container" "$litestream_replica_dir"
+)
+remote_command='bash -s --'
+for arg in "${remote_args[@]}"; do
+  printf -v quoted '%q' "$arg"
+  remote_command+=" $quoted"
 done
-echo "容器健康: $status"
-[ "$status" = healthy ] || {
-  echo "健康检查未通过，最终备份: $backup；数据库可能已迁移，按 docs/deployment.md 排障与回滚" >&2
-  exit 1
-}
-health=$(curl -fsS --max-time 10 http://127.0.0.1:3001/health)
-echo "$health"
-# 健康但跑着旧镜像同样是发布失败。
-case "$health" in
-  *"\"version\":\"$version\""*) ;;
-  *) echo "运行版本不是目标版本 $version，最终备份: $backup" >&2; exit 1 ;;
-esac
-REMOTE
+ssh vps-kl "$remote_command" < "$src/scripts/deploy-remote.sh"
 
 echo '公网健康检查:'
 public=$(curl -fsS --max-time 10 https://gptl.tanyaleoallen.online/health)

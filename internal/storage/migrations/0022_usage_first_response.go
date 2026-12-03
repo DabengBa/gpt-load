@@ -17,6 +17,11 @@ var usageFirstResponseTables0022 = []struct {
 	{"usage_stats", "chk_usage_stat_first_response_total", "chk_usage_stat_first_response_samples"},
 }
 
+var usageFirstResponseCanonicalDefinitions0022 = map[string]string{
+	"first_response_ms_total":     `BIGINT NOT NULL DEFAULT 0 CONSTRAINT %s CHECK ("first_response_ms_total" >= 0)`,
+	"first_response_sample_count": `BIGINT NOT NULL DEFAULT 0 CONSTRAINT %s CHECK ("first_response_sample_count" >= 0 AND "first_response_sample_count" <= "request_count")`,
+}
+
 // Up0022 adds durable first-response aggregates to the usage persistence tables.
 func Up0022(db *gorm.DB) error {
 	if db == nil || db.Dialector == nil {
@@ -64,6 +69,18 @@ func ensureUsageFirstResponseColumn0022(db *gorm.DB, table, column, constraint s
 
 // Validate0022 verifies both first-response aggregates are complete and bounded.
 func Validate0022(db *gorm.DB) error {
+	return validate0022(db, false)
+}
+
+// ValidateCurrent0022 verifies the applied 0022 schema without rescanning
+// historical rows. Up0022 installs write-time CHECK constraints covering the
+// same bounds and validated every existing row when it ran; the full
+// Validate0022 remains available as the legacy fallback.
+func ValidateCurrent0022(db *gorm.DB) error {
+	return validate0022(db, true)
+}
+
+func validate0022(db *gorm.DB, skipHistoricalScan bool) error {
 	if db == nil || db.Dialector == nil {
 		return fmt.Errorf("validate usage first response migration: database is nil")
 	}
@@ -77,7 +94,7 @@ func Validate0022(db *gorm.DB) error {
 			{"first_response_ms_total", table.totalConstraint},
 			{"first_response_sample_count", table.sampleConstraint},
 		} {
-			if err := validateUsageFirstResponseColumn0022(db, table.table, definition.column, definition.constraint); err != nil {
+			if err := validateUsageFirstResponseColumn0022(db, table.table, definition.column, definition.constraint, skipHistoricalScan); err != nil {
 				return err
 			}
 		}
@@ -85,7 +102,7 @@ func Validate0022(db *gorm.DB) error {
 	return nil
 }
 
-func validateUsageFirstResponseColumn0022(db *gorm.DB, table, column, constraint string) error {
+func validateUsageFirstResponseColumn0022(db *gorm.DB, table, column, constraint string, skipHistoricalScan bool) error {
 	columns, err := db.Migrator().ColumnTypes(table)
 	if err != nil {
 		return fmt.Errorf("inspect %s.%s: %w", table, column, err)
@@ -121,17 +138,15 @@ func validateUsageFirstResponseColumn0022(db *gorm.DB, table, column, constraint
 	if !db.Migrator().HasConstraint(table, constraint) {
 		return fmt.Errorf("%s.%s constraint %q is missing", table, column, constraint)
 	}
-	definition, err := usageFirstResponseConstraintDefinition0022(db, table)
-	if err != nil {
-		return err
+	canonical, ok := usageFirstResponseCanonicalDefinitions0022[column]
+	if !ok {
+		return fmt.Errorf("%s.%s has no canonical definition", table, column)
 	}
-	normalized := strings.NewReplacer(" ", "", "\n", "", "\t", "", "(", "", ")", "", "`", "", `"`, "", "::bigint", "").Replace(strings.ToLower(definition))
-	expectedBounds := strings.ToLower(column) + ">=0"
-	if column == "first_response_sample_count" {
-		expectedBounds += "and" + strings.ToLower(column) + "<=request_count"
-	}
-	if !strings.Contains(normalized, expectedBounds) {
+	if err := canonicalCheckMatches(db, table, constraint, fmt.Sprintf(canonical, constraint)); err != nil {
 		return fmt.Errorf("%s.%s constraint has invalid bounds", table, column)
+	}
+	if skipHistoricalScan {
+		return nil
 	}
 	invalidWhere := column + " IS NULL OR " + column + " < 0"
 	if column == "first_response_sample_count" {
@@ -145,14 +160,6 @@ func validateUsageFirstResponseColumn0022(db *gorm.DB, table, column, constraint
 		return fmt.Errorf("%s contains invalid %s values", table, column)
 	}
 	return nil
-}
-
-func usageFirstResponseConstraintDefinition0022(db *gorm.DB, table string) (string, error) {
-	var definition string
-	if err := db.Raw("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", table).Scan(&definition).Error; err != nil {
-		return "", fmt.Errorf("inspect %s first response constraints: %w", table, err)
-	}
-	return definition, nil
 }
 
 func quoteUsageFirstResponseIdentifier0022(value string) string {
