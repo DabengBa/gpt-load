@@ -470,10 +470,9 @@ export default {
         sectionDescription:
           'Deleting a Group also deletes all of its channel credentials and cannot be undone.',
         open: 'Delete Group',
-        title: 'Delete this Group?',
-        description: 'Type the exact Group name “{name}” to confirm permanent deletion.',
+        title: 'Delete Group “{name}”?',
         close: 'Close Group deletion confirmation',
-        typeName: 'Type {name} to confirm',
+        confirmPermanent: 'I confirm permanent deletion',
         cancel: 'Cancel',
         confirm: 'Delete Group permanently',
         failed: 'Unable to delete the Group.',
