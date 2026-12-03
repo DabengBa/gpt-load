@@ -1,17 +1,17 @@
 import * as stylex from '@stylexjs/stylex'
 import {
   Button,
+  CheckboxInput,
   Dialog,
   DialogHeader,
   Layout,
   LayoutContent,
   LayoutFooter,
   IconButton,
-  TextInput,
 } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 
 import { applyInvalidationPlan, mutationInvalidationPlans } from '@shared/control/invalidation'
@@ -27,7 +27,6 @@ import { pagePath } from '@shared/routing/page-routes'
 import { useT } from '../../../app/i18n'
 import { useAppServices } from '../../../app/services'
 import { InlineNotice } from '../../../components/InlineNotice'
-import { plainTextInputAttrs } from '../../../components/input-attrs'
 import { GroupInUseFeedback } from './GroupInUseFeedback'
 
 const styles = stylex.create({
@@ -38,7 +37,7 @@ const styles = stylex.create({
 })
 
 /**
- * Typed-confirmation group delete — the Astryx counterpart of classic
+ * Group delete confirmation — the Astryx counterpart of classic
  * GroupDeleteDialog. Owns its trigger button (classic trigger slot inverts to
  * this plain secondary button in the save bar).
  */
@@ -61,25 +60,22 @@ export function GroupDeleteDialog({
   const { apiClient } = useAppServices()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const nameInputId = useId()
   const [open, setOpen] = useState(false)
-  const [typedName, setTypedName] = useState('')
-  const nameInputRef = useRef<HTMLInputElement | null>(null)
+  const [confirmedTarget, setConfirmedTarget] = useState<{ id: number; name: string } | null>(null)
+  const confirmed = confirmedTarget?.id === groupId && confirmedTarget.name === groupName
+  const confirmationRef = useRef<HTMLInputElement | null>(null)
   const [pending, setPending] = useState(false)
   const [genericError, setGenericError] = useState(false)
   const [references, setReferences] = useState<AccessKeyReferenceDto[]>([])
   const controllerRef = useRef<AbortController | undefined>(undefined)
 
-  const confirmed = typedName === groupName
-
   useEffect(() => {
     onPendingChange?.(pending)
   }, [pending, onPendingChange])
 
-  // Classic awaits two nextTicks before focusing the confirmation input.
   useEffect(() => {
     if (!open) return
-    const frame = requestAnimationFrame(() => nameInputRef.current?.focus())
+    const frame = requestAnimationFrame(() => confirmationRef.current?.focus())
     return () => cancelAnimationFrame(frame)
   }, [open])
 
@@ -93,7 +89,7 @@ export function GroupDeleteDialog({
       setGenericError(false)
       setReferences([])
     } else {
-      setTypedName('')
+      setConfirmedTarget(null)
     }
   }
 
@@ -108,7 +104,7 @@ export function GroupDeleteDialog({
       await deleteGroup(apiClient, groupId, controller.signal)
       onDeleted?.()
       setOpen(false)
-      setTypedName('')
+      setConfirmedTarget(null)
       if (context === 'detail') {
         // Leave the deleted detail before cache removal or refetch can delay navigation.
         try {
@@ -160,8 +156,7 @@ export function GroupDeleteDialog({
         <Layout
           header={
             <DialogHeader
-              title={t('group.settings.delete.title')}
-              subtitle={t('group.settings.delete.description', { name: groupName })}
+              title={t('group.settings.delete.title', { name: groupName })}
               onOpenChange={setDialogOpen}
               hasDivider
             />
@@ -169,15 +164,14 @@ export function GroupDeleteDialog({
           content={
             <LayoutContent isScrollable>
               <div {...stylex.props(styles.body)}>
-                <TextInput
-                  ref={nameInputRef}
-                  id={nameInputId}
-                  label={t('group.settings.delete.typeName', { name: groupName })}
-                  value={typedName}
-                  onChange={setTypedName}
+                <CheckboxInput
+                  ref={confirmationRef}
+                  label={t('group.settings.delete.confirmPermanent')}
+                  value={confirmed}
+                  onChange={(checked) =>
+                    setConfirmedTarget(checked ? { id: groupId, name: groupName } : null)
+                  }
                   isDisabled={pending}
-                  autoComplete="off"
-                  {...plainTextInputAttrs}
                 />
                 {references.length > 0 ? (
                   <GroupInUseFeedback references={references} />

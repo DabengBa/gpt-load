@@ -443,10 +443,9 @@ export default {
       delete: {
         sectionDescription: '删除分组会同时删除其全部渠道凭据，且无法撤销。',
         open: '删除分组',
-        title: '删除此分组？',
-        description: '输入准确的分组名称“{name}”以确认永久删除。',
+        title: '删除分组“{name}”？',
         close: '关闭分组删除确认',
-        typeName: '输入 {name} 以确认',
+        confirmPermanent: '我确认永久删除',
         cancel: '取消',
         confirm: '永久删除分组',
         failed: '无法删除分组。',

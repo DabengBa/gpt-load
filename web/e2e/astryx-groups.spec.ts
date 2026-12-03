@@ -349,7 +349,7 @@ test('group table centers single-line headers beside a wrapped header', async ({
 })
 
 for (const width of [390, 1440]) {
-  test(`list deletion confirms exact name and preserves collection URL at ${width}px`, async ({
+  test(`list deletion confirms with checkbox and preserves collection URL at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 })
@@ -380,14 +380,23 @@ for (const width of [390, 1440]) {
     const dialog = page.getByRole('dialog')
     const confirm = dialog.getByRole('button', { name: 'Delete Group permanently' })
     await expect(confirm).toBeDisabled()
-    await dialog.getByRole('textbox').fill(`${name} wrong`)
-    await expect(confirm).toBeDisabled()
+    await expect(dialog.getByRole('heading', { name: `Delete Group “${name}”?` })).toBeVisible()
+    const checkbox = dialog.getByRole('checkbox', { name: 'I confirm permanent deletion' })
+    await expect(checkbox).not.toBeChecked()
+    await expect(checkbox).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(checkbox).toBeChecked()
+    await expect(confirm).toBeEnabled()
+    expect(deletes).toBe(0)
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     expect(deletes).toBe(0)
     await row.getByRole('button', { name: 'Delete Group', exact: true }).click()
-    await expect(dialog.getByRole('textbox')).toHaveValue('')
-    await dialog.getByRole('textbox').fill(name)
+    await expect(checkbox).not.toBeChecked()
+    await expect(confirm).toBeDisabled()
+    await checkbox.check()
+    expect(deletes).toBe(0)
+
     const requestCount = seen.length
     await confirm.click()
     await expect(dialog).toHaveCount(0)
@@ -408,6 +417,61 @@ for (const width of [390, 1440]) {
     )
   })
 }
+
+test('list deletion confirmation does not follow a refreshed row to another group', async ({
+  page,
+}) => {
+  const groups = makeGroups(2)
+  const seen = await mockCollection(page, groups)
+  const deletes: string[] = []
+  await page.route('**/api/groups/*', async (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback()
+    deletes.push(route.request().url())
+    await route.fulfill({ json: { code: 0, message: 'ok', data: null } })
+  })
+  // Invalidate the real query cache without waiting for a polling interval.
+  await page.route('**/src/frontends/astryx/app/services.ts', async (route) => {
+    const response = await route.fetch()
+    const source = await response.text()
+    expect(source).toContain('authRef.current = authSession;')
+    await route.fulfill({
+      response,
+      body: source.replace(
+        'authRef.current = authSession;',
+        "authRef.current = authSession; window.addEventListener('test-refresh-groups', () => { void queryClient.invalidateQueries(); });",
+      ),
+    })
+  })
+  await page.goto('/groups?sort=name', { waitUntil: 'load' })
+  const row = collectionTable(page).getByRole('row').nth(1)
+  await row.getByRole('button', { name: 'Delete Group', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const checkbox = dialog.getByRole('checkbox', { name: 'I confirm permanent deletion' })
+  const confirm = dialog.getByRole('button', { name: 'Delete Group permanently' })
+  await checkbox.check()
+  await expect(confirm).toBeEnabled()
+
+  groups[0] = { ...groups[0], id: 3, name: 'Group 0000' }
+  const previousRequests = seen.length
+  await page.evaluate(() => window.dispatchEvent(new Event('test-refresh-groups')))
+  await expect.poll(() => seen.length).toBeGreaterThan(previousRequests)
+  await expect(dialog.getByRole('heading', { name: 'Delete Group “Group 0000”?' })).toBeVisible()
+  await expect(checkbox).not.toBeChecked()
+  await expect(confirm).toBeDisabled()
+  expect(deletes).toEqual([])
+
+  await checkbox.check()
+  groups[0] = { ...groups[0], name: 'Group 0000 renamed' }
+  const nextRequests = seen.length
+  await page.evaluate(() => window.dispatchEvent(new Event('test-refresh-groups')))
+  await expect.poll(() => seen.length).toBeGreaterThan(nextRequests)
+  await expect(
+    dialog.getByRole('heading', { name: 'Delete Group “Group 0000 renamed”?' }),
+  ).toBeVisible()
+  await expect(checkbox).not.toBeChecked()
+  await expect(confirm).toBeDisabled()
+  expect(deletes).toEqual([])
+})
 
 for (const failure of ['server', 'reference'] as const) {
   test(`list deletion ${failure} failure keeps row, URL and confirmation`, async ({ page }) => {
@@ -433,12 +497,14 @@ for (const failure of ['server', 'reference'] as const) {
     const row = collectionTable(page).getByRole('row').filter({ hasText: 'Group 0005' })
     await row.getByRole('button', { name: 'Delete Group', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('textbox').fill('Group 0005')
+    await dialog.getByRole('checkbox', { name: 'I confirm permanent deletion' }).check()
     await dialog.getByRole('button', { name: 'Delete Group permanently' }).click()
     await expect(dialog.getByRole('alert')).toContainText(
       failure === 'reference' ? 'Production access' : 'Unable to delete the Group.',
     )
-    await expect(dialog.getByRole('textbox')).toHaveValue('Group 0005')
+    await expect(
+      dialog.getByRole('checkbox', { name: 'I confirm permanent deletion' }),
+    ).toBeChecked()
     await expect(page).toHaveURL(url)
     await expect(row).toBeVisible()
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
