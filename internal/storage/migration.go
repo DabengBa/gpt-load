@@ -52,6 +52,9 @@ type migration struct {
 	Up              func(*gorm.DB) error
 	Validate        func(*gorm.DB) error
 	ValidateCurrent func(*gorm.DB) error
+	// FKValidation declares how the post-apply foreign-key check is scoped.
+	// A nil value means unknown and conservatively triggers a full check.
+	FKValidation *fkValidation
 }
 
 var migrations = []migration{
@@ -77,9 +80,10 @@ var migrations = []migration{
 		Validate: migrationfiles.Validate0005,
 	},
 	{
-		ID:       migrationfiles.ID0006,
-		Up:       migrationfiles.Up0006,
-		Validate: migrationfiles.Validate0006,
+		ID:           migrationfiles.ID0006,
+		Up:           migrationfiles.Up0006,
+		Validate:     migrationfiles.Validate0006,
+		FKValidation: fkValidationParents("request_logs"),
 	},
 	{
 		ID:       migrationfiles.ID0007,
@@ -98,9 +102,10 @@ var migrations = []migration{
 		Validate: migrationfiles.Validate0010,
 	},
 	{
-		ID:       migrationfiles.ID0011,
-		Up:       migrationfiles.Up0011,
-		Validate: migrationfiles.Validate0011,
+		ID:              migrationfiles.ID0011,
+		Up:              migrationfiles.Up0011,
+		Validate:        migrationfiles.Validate0011,
+		ValidateCurrent: migrationfiles.ValidateCurrent0011,
 	},
 	{
 		ID:       migrationfiles.ID0012,
@@ -153,19 +158,22 @@ var migrations = []migration{
 		Validate: migrationfiles.Validate0021,
 	},
 	{
-		ID:       migrationfiles.ID0022,
-		Up:       migrationfiles.Up0022,
-		Validate: migrationfiles.Validate0022,
+		ID:              migrationfiles.ID0022,
+		Up:              migrationfiles.Up0022,
+		Validate:        migrationfiles.Validate0022,
+		ValidateCurrent: migrationfiles.ValidateCurrent0022,
 	},
 	{
-		ID:       migrationfiles.ID0023,
-		Up:       migrationfiles.Up0023,
-		Validate: migrationfiles.Validate0023,
+		ID:           migrationfiles.ID0023,
+		Up:           migrationfiles.Up0023,
+		Validate:     migrationfiles.Validate0023,
+		FKValidation: fkValidationParents("request_logs"),
 	},
 	{
-		ID:       migrationfiles.ID0024,
-		Up:       migrationfiles.Up0024,
-		Validate: migrationfiles.Validate0024,
+		ID:              migrationfiles.ID0024,
+		Up:              migrationfiles.Up0024,
+		Validate:        migrationfiles.Validate0024,
+		ValidateCurrent: migrationfiles.ValidateCurrent0024,
 	},
 	{
 		ID:       migrationfiles.ID0025,
@@ -187,10 +195,10 @@ var migrations = []migration{
 		Up:       migrationfiles.Up0028,
 		Validate: migrationfiles.Validate0028,
 	},
-	{ID: migrationfiles.ID0029, Up: migrationfiles.Up0029, Validate: migrationfiles.Validate0029},
+	{ID: migrationfiles.ID0029, Up: migrationfiles.Up0029, Validate: migrationfiles.Validate0029, FKValidation: fkValidationParents("groups")},
 	{ID: migrationfiles.ID0030, Up: migrationfiles.Up0030, Validate: migrationfiles.Validate0030},
 	{ID: migrationfiles.ID0031, Up: migrationfiles.Up0031, Validate: migrationfiles.Validate0031},
-	{ID: migrationfiles.ID0032, Up: migrationfiles.Up0032, Validate: migrationfiles.Validate0032},
+	{ID: migrationfiles.ID0032, Up: migrationfiles.Up0032, Validate: migrationfiles.Validate0032, FKValidation: fkValidationSkip()},
 }
 
 func applyMigrations(db *gorm.DB) error {
@@ -292,7 +300,14 @@ func applyMigrationsLocked(db *gorm.DB, entries []migration) error {
 			return err
 		}
 	}
-	return validateMigrationForeignKeys(db)
+	full, tables, err := mergeFKValidations(db, pending)
+	if err != nil {
+		return err
+	}
+	if full {
+		return validateMigrationForeignKeys(db)
+	}
+	return validateMigrationForeignKeysScoped(db, tables)
 }
 
 func applyMigration(db *gorm.DB, entry migration) error {

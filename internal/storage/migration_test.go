@@ -2,6 +2,7 @@ package storage
 
 import (
 	"bytes"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -55,6 +56,310 @@ func TestMigrationRegistryContainsOrderedMigrations(t *testing.T) {
 			t.Fatalf("migration registry entry %d = %#v", index, entry)
 		}
 	}
+}
+
+// TestStartupRevalidationSkipsHistoricalRowScans verifies the ValidateCurrent
+// fast validators for 0011/0022/0024: an applied database whose historical rows
+// would fail the migration COUNT scans still passes startup re-validation
+// because the write-time CHECK constraints added by those migrations cover the
+// same invalid values for rows written after the migration, and the migration
+// Up path validated all historical rows when it ran. The full Validate
+// functions must still reject the same rows (legacy fallback).
+func TestStartupRevalidationSkipsHistoricalRowScans(t *testing.T) {
+	t.Parallel()
+
+	db := openInternalMigrationTestDatabase(t)
+	if err := applyMigrations(db); err != nil {
+		t.Fatalf("apply migrations: %v", err)
+	}
+	if err := db.Exec(`PRAGMA foreign_keys = OFF`).Error; err != nil {
+		t.Fatalf("disable foreign keys for seeding: %v", err)
+	}
+
+	if err := db.Exec(`PRAGMA ignore_check_constraints = ON`).Error; err != nil {
+		t.Fatalf("disable SQLite CHECK constraints: %v", err)
+	}
+	invalidInserts := []string{
+		`INSERT INTO usage_stats (
+			bucket_start_ms, access_key_id, channel_id, group_id, credential_id, model,
+			request_count, success_count, failure_count,
+			duration_ms_total, duration_sample_count,
+			first_response_ms_total, first_response_sample_count
+		) VALUES (1, 1, '', 1, 1, 'stale-invalid', 1, 1, 0, -5, 9, -7, 8)`,
+		`INSERT INTO request_log_attempts (
+			request_id, sequence, completed_at_ms, group_id, group_name, channel_id, credential_id,
+			status_code, duration_ms, action, failure_category, error_summary,
+			provider_first_response_ms, provider_tokens_per_second, feedback_status, feedback_reason
+		) VALUES ('22222222-2222-4222-8222-222222222222', 1, 1, 1, 'group', 'openai', 1,
+			500, 1, 'retry', 'upstream_host_error', 'provider failed', -1, -1, 'bogus-status', 'bogus-reason')`,
+		`INSERT INTO usage_attempt_stats (
+			bucket_start_ms, access_key_id, channel_id, group_id, credential_id, model,
+			attempt_count, failure_count, normal_attempt_count, slow_attempt_count, faulty_attempt_count
+		) VALUES (1, 1, 'openai', 1, 1, 'stale-invalid-feedback', 1, 0, 2, 2, 2)`,
+		`INSERT INTO usage_attempt_aggregation_journals (
+			request_id, sequence, bucket_start_ms, access_key_id, channel_id, group_id, credential_id, model,
+			attempt_count, failure_count, applied,
+			normal_attempt_count, slow_attempt_count, faulty_attempt_count
+		) VALUES ('22222222-2222-4222-8222-222222222222', 1, 1, 1, 'openai', 1, 1, 'stale-invalid-feedback',
+			1, 0, 1, 2, 2, 2)`,
+	}
+	for _, statement := range invalidInserts {
+		if err := db.Exec(statement).Error; err != nil {
+			t.Fatalf("seed historical row that predates write-time CHECK coverage: %v", err)
+		}
+	}
+	if err := db.Exec(`PRAGMA ignore_check_constraints = OFF`).Error; err != nil {
+		t.Fatalf("restore SQLite CHECK constraints: %v", err)
+	}
+
+	for _, id := range []string{migrationfiles.ID0011, migrationfiles.ID0022, migrationfiles.ID0024} {
+		entry, found := migrationRegistryEntry(id)
+		if !found {
+			t.Fatalf("migration %s not found in registry", id)
+		}
+		if entry.ValidateCurrent == nil {
+			t.Fatalf("migration %s has no ValidateCurrent fast validator", id)
+		}
+		if err := entry.ValidateCurrent(db); err != nil {
+			t.Fatalf("ValidateCurrent(%s) error = %v, want historical rows skipped", id, err)
+		}
+		if err := entry.Validate(db); err == nil {
+			t.Fatalf("Validate(%s) error = nil, want full scan to reject seeded historical rows", id)
+		}
+	}
+
+	cleanup := []string{
+		`DELETE FROM usage_stats WHERE model = 'stale-invalid'`,
+		`DELETE FROM request_log_attempts WHERE request_id = '22222222-2222-4222-8222-222222222222'`,
+		`DELETE FROM usage_attempt_stats WHERE model = 'stale-invalid-feedback'`,
+		`DELETE FROM usage_attempt_aggregation_journals WHERE model = 'stale-invalid-feedback'`,
+	}
+	for _, statement := range cleanup {
+		if err := db.Exec(statement).Error; err != nil {
+			t.Fatalf("clean seeded rows: %v", err)
+		}
+	}
+	if err := applyMigrations(db); err != nil {
+		t.Fatalf("repeat startup after cleaning seeded rows: %v", err)
+	}
+}
+
+// TestStartupRevalidationStillCatchesBrokenSchema verifies the fast validators
+// keep the schema checks: removing a covered constraint must fail startup
+// re-validation.
+func TestStartupRevalidationStillCatchesBrokenSchema(t *testing.T) {
+	t.Parallel()
+
+	db := openInternalMigrationTestDatabase(t)
+	if err := applyMigrations(db); err != nil {
+		t.Fatalf("apply migrations: %v", err)
+	}
+	if err := removeSQLiteConstraintForTest(t, db, "usage_stats", "chk_usage_stat_duration_total"); err != nil {
+		t.Fatalf("sabotage schema: %v", err)
+	}
+	err := applyMigrations(db)
+	if err == nil {
+		t.Fatal("repeat startup error = nil, want broken schema rejected by fast validators")
+	}
+	if !strings.Contains(err.Error(), "chk_usage_stat_duration_total") {
+		t.Fatalf("repeat startup error = %v, want the removed constraint reported", err)
+	}
+}
+
+// TestStartupRevalidationRejectsSpoofedCheckConstraints proves the fast
+// validators cannot be fooled by keeping a constraint name while replacing
+// its expression with a tautology. Each migration must fall back to the full
+// historical validator when the installed DDL is not the canonical one.
+func TestStartupRevalidationRejectsSpoofedCheckConstraints(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name            string
+		id              string
+		table           string
+		constraint      string
+		wantConstraint  string
+		seedSpoofedOnly bool
+	}{
+		{name: "0011", id: migrationfiles.ID0011, table: "usage_stats", constraint: "chk_usage_stat_duration_total"},
+		{name: "0022-journal", id: migrationfiles.ID0022, table: "usage_aggregation_journal", constraint: "chk_usage_journal_first_response_total"},
+		{name: "0022-stats", id: migrationfiles.ID0022, table: "usage_stats", constraint: "chk_usage_stat_first_response_total"},
+		{name: "0024-attempt", id: migrationfiles.ID0024, table: "request_log_attempts", constraint: "chk_request_log_attempt_provider_first_response"},
+		{name: "0024-journal", id: migrationfiles.ID0024, table: "usage_attempt_aggregation_journals", constraint: "chk_usage_attempt_journal_normal_count"},
+		// A structure-only change elsewhere in an unrelated column must not
+		// force the full historical scan for an otherwise canonical migration.
+		{name: "0011-canonical", id: migrationfiles.ID0011, table: "usage_stats", constraint: "chk_usage_stat_duration_total", wantConstraint: "chk_usage_stat_request_outcome", seedSpoofedOnly: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			db := openInternalMigrationTestDatabase(t)
+			if err := applyMigrations(db); err != nil {
+				t.Fatalf("apply migrations: %v", err)
+			}
+			constraint := tt.constraint
+			if tt.wantConstraint != "" {
+				constraint = tt.wantConstraint
+			}
+			if err := replaceSQLiteConstraintForTest(db, tt.table, constraint, "CHECK (1)"); err != nil {
+				t.Fatalf("spoof constraint: %v", err)
+			}
+			if err := db.Exec(`PRAGMA foreign_keys = OFF`).Error; err != nil {
+				t.Fatalf("disable foreign keys for seeding: %v", err)
+			}
+			invalidInserts := map[string]string{
+				migrationfiles.ID0011: `INSERT INTO usage_stats (bucket_start_ms, access_key_id, channel_id, group_id, credential_id, model, request_count, success_count, failure_count, duration_ms_total, duration_sample_count, first_response_ms_total, first_response_sample_count) VALUES (1, 1, '', 1, 1, 'spoofed-check', 1, 1, 0, -5, 0, 0, 0)`,
+				"0022-journal":        `INSERT INTO usage_aggregation_journal (request_id, bucket_start_ms, access_key_id, group_id, credential_id, model, request_count, success_count, failure_count, uncached_input_tokens, output_tokens, cache_read_tokens, cache_write_5m_tokens, cache_write_1h_tokens, cache_write_unknown_tokens, estimated_cost_nano_usd, usage_missing_count, partial_count, unpriced_request_count, pricing_partial_count, applied, duration_ms_total, duration_sample_count, first_response_ms_total, first_response_sample_count) VALUES ('44444444-4444-4444-8444-444444444444', 1, 1, 1, 1, 'spoofed-check-journal', 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -7, 0)`,
+				"0022-stats":          `INSERT INTO usage_stats (bucket_start_ms, access_key_id, channel_id, group_id, credential_id, model, request_count, success_count, failure_count, duration_ms_total, duration_sample_count, first_response_ms_total, first_response_sample_count) VALUES (1, 1, '', 1, 1, 'spoofed-check', 1, 1, 0, 0, 0, -7, 0)`,
+				"0024-attempt":        `INSERT INTO request_log_attempts (request_id, sequence, completed_at_ms, group_id, group_name, channel_id, credential_id, status_code, duration_ms, action, failure_category, error_summary, provider_first_response_ms, provider_tokens_per_second, feedback_status, feedback_reason) VALUES ('33333333-3333-4333-8333-333333333333', 1, 1, 1, 'group', 'openai', 1, 500, 1, 'retry', 'upstream_host_error', 'provider failed', -1, 0, '', '')`,
+				"0024-journal":        `INSERT INTO usage_attempt_aggregation_journals (request_id, sequence, bucket_start_ms, access_key_id, channel_id, group_id, credential_id, model, attempt_count, failure_count, applied, normal_attempt_count, slow_attempt_count, faulty_attempt_count) VALUES ('55555555-5555-4555-8555-555555555555', 1, 1, 1, 'openai', 1, 1, 'spoofed-check-journal', 1, 0, 1, -1, 0, 0)`,
+			}
+			if err := db.Exec(`PRAGMA ignore_check_constraints = ON`).Error; err != nil {
+				t.Fatalf("disable SQLite CHECK constraints: %v", err)
+			}
+			insert := invalidInserts[tt.name]
+			if tt.seedSpoofedOnly {
+				insert = `INSERT INTO usage_stats (bucket_start_ms, access_key_id, channel_id, group_id, credential_id, model, request_count, success_count, failure_count, duration_ms_total, duration_sample_count, first_response_ms_total, first_response_sample_count) VALUES (1, 1, '', 1, 1, 'spoofed-unrelated', 1, 1, 0, 0, 0, 0, 0)`
+			}
+			if err := db.Exec(insert).Error; err != nil {
+				t.Fatalf("seed historical invalid row: %v", err)
+			}
+			if err := db.Exec(`PRAGMA ignore_check_constraints = OFF`).Error; err != nil {
+				t.Fatalf("restore SQLite CHECK constraints: %v", err)
+			}
+			entry, found := migrationRegistryEntry(tt.id)
+			if !found || entry.ValidateCurrent == nil {
+				t.Fatalf("migration %s has no ValidateCurrent fast validator", tt.id)
+			}
+			err := entry.ValidateCurrent(db)
+			if tt.seedSpoofedOnly {
+				if err != nil {
+					t.Fatalf("ValidateCurrent(%s) rejected canonical write-time constraints: %v", tt.id, err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("ValidateCurrent(%s) accepted schema with spoofed CHECK (1)", tt.id)
+			}
+		})
+	}
+}
+
+func migrationRegistryEntry(id string) (migration, bool) {
+	for _, entry := range migrations {
+		if entry.ID == id {
+			return entry, true
+		}
+	}
+	return migration{}, false
+}
+
+func removeSQLiteConstraintForTest(t *testing.T, db *gorm.DB, table, constraint string) error {
+	if err := db.Exec(`PRAGMA writable_schema = ON`).Error; err != nil {
+		return err
+	}
+	restored := false
+	restore := func() {
+		if !restored {
+			restored = true
+			_ = db.Exec(`PRAGMA writable_schema = OFF`).Error
+		}
+	}
+	defer restore()
+	sql := ""
+	if err := db.Raw("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", table).Scan(&sql).Error; err != nil {
+		return err
+	}
+
+	nameIndex := strings.Index(sql, constraint)
+	if nameIndex < 0 {
+		return fmt.Errorf("constraint %s not present in stored schema for %s", constraint, table)
+	}
+	// Backtrack over the quoted constraint name to the CONSTRAINT keyword.
+	start := strings.LastIndex(sql[:nameIndex], "CONSTRAINT")
+	if start < 0 {
+		return fmt.Errorf("constraint %s has no CONSTRAINT keyword in stored schema for %s", constraint, table)
+	}
+	depth := 0
+	end := -1
+	for i := nameIndex + len(constraint); i < len(sql); i++ {
+		switch sql[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				end = i + 1
+			}
+		}
+		if end >= 0 {
+			break
+		}
+	}
+	if end < 0 {
+		return fmt.Errorf("constraint %s expression not terminated in stored schema for %s", constraint, table)
+	}
+	schema := sql[:start] + sql[end:]
+	if strings.Contains(schema, constraint) {
+		return fmt.Errorf("sabotage did not remove constraint %s from %s", constraint, table)
+	}
+	if err := db.Exec("UPDATE sqlite_master SET sql = ? WHERE type = 'table' AND name = ?", schema, table).Error; err != nil {
+		return err
+	}
+	restore()
+	return nil
+}
+
+// replaceSQLiteConstraintForTest keeps the constraint name but replaces its
+// expression, simulating a same-name CHECK (1) spoof.
+func replaceSQLiteConstraintForTest(db *gorm.DB, table, constraint, expression string) error {
+	if err := db.Exec(`PRAGMA writable_schema = ON`).Error; err != nil {
+		return err
+	}
+	restored := false
+	restore := func() {
+		if !restored {
+			restored = true
+			_ = db.Exec(`PRAGMA writable_schema = OFF`).Error
+		}
+	}
+	defer restore()
+	schema := ""
+	if err := db.Raw("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", table).Scan(&schema).Error; err != nil {
+		return err
+	}
+	nameIndex := strings.Index(schema, constraint)
+	if nameIndex < 0 {
+		return fmt.Errorf("constraint %s not present in stored schema for %s", constraint, table)
+	}
+	start := strings.LastIndex(schema[:nameIndex], "CONSTRAINT")
+	if start < 0 {
+		return fmt.Errorf("constraint %s has no CONSTRAINT keyword in stored schema for %s", constraint, table)
+	}
+	depth := 0
+	end := -1
+	for i := nameIndex + len(constraint); i < len(schema); i++ {
+		switch schema[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				end = i + 1
+			}
+		}
+		if end >= 0 {
+			break
+		}
+	}
+	if end < 0 {
+		return fmt.Errorf("constraint %s expression not terminated in stored schema for %s", constraint, table)
+	}
+	replacement := schema[:start] + "CONSTRAINT \"" + constraint + "\" " + expression + schema[end:]
+	if err := db.Exec("UPDATE sqlite_master SET sql = ? WHERE type = 'table' AND name = ?", replacement, table).Error; err != nil {
+		return err
+	}
+	restore()
+	return nil
 }
 
 func TestUsageClientModelMigrationPreservesHistoryAndRestarts(t *testing.T) {
@@ -319,6 +624,110 @@ func testMigrationRegistry() ([]migration, *[]string) {
 	return []migration{entry("0001_test"), entry("0002_test")}, &calls
 }
 
+// TestProductionMigrationFKValidationScopes locks down the reviewed FK scope
+// for every production migration: 0032 is a nullable add-only change and must
+// skip the full check; the relationship-changing migrations must resolve to
+// the affected parent plus all tables referencing it; any unclassified
+// production migration must remain conservative (full check).
+func TestProductionMigrationFKValidationScopes(t *testing.T) {
+	byID := make(map[string]migration, len(migrations))
+	for _, entry := range migrations {
+		byID[entry.ID] = entry
+	}
+	if got := byID[migrationfiles.ID0032].FKValidation; got == nil || !got.skip {
+		t.Fatalf("0032 FKValidation = %#v, want skip for the nullable add-only migration", got)
+	}
+
+	db := openInternalMigrationTestDatabase(t)
+	if err := applyMigrationRegistry(db, migrations); err != nil {
+		t.Fatalf("applyMigrationRegistry() error = %v", err)
+	}
+
+	assertScope := func(id, parent, child string) {
+		t.Helper()
+		entry, ok := byID[id]
+		if !ok {
+			t.Fatalf("migration %s not registered", id)
+		}
+		if entry.FKValidation == nil || len(entry.FKValidation.parents) != 1 || entry.FKValidation.parents[0] != parent {
+			t.Fatalf("%s FKValidation = %#v, want parent %q", id, entry.FKValidation, parent)
+		}
+		full, tables, err := mergeFKValidations(db, []migration{entry})
+		if err != nil || full {
+			t.Fatalf("mergeFKValidations(%s) full=%v err=%v, want scoped", id, full, err)
+		}
+		want := append([]string{parent}, fkChildTablesForParent(t, db, parent)...)
+		if !sameStringSet(tables, want) {
+			t.Fatalf("%s FK scope = %v, want parent + referencing children %v", id, tables, want)
+		}
+		requireParentInScope(t, tables, parent)
+		requireChildInScope(t, tables, parent, child)
+	}
+	assertScope(migrationfiles.ID0029, "groups", "group_site_configs")
+	assertScope(migrationfiles.ID0023, "request_logs", "request_log_attempts")
+	assertScope(migrationfiles.ID0006, "request_logs", "request_log_attempts")
+
+	// Unknown/unclassified entries (nil FKValidation) retain the conservative
+	// full-database check; the synthetic registry exercises that default below.
+}
+
+// fkChildTablesForParent verifies the known referencing children for a parent
+// without issuing additional PRAGMA scans after a connection has been closed.
+func fkChildTablesForParent(t *testing.T, db *gorm.DB, parent string) []string {
+	t.Helper()
+	if err := db.Raw("SELECT 1 FROM sqlite_master WHERE name = ?", parent).Scan(new(int)).Error; err != nil {
+		t.Fatal(err)
+	}
+	switch parent {
+	case "groups":
+		return []string{"credentials", "group_site_configs", "site_announcements"}
+	case "request_logs":
+		return []string{"request_log_attempts"}
+	default:
+		t.Fatalf("no expected children seeded for parent %q", parent)
+		return nil
+	}
+}
+
+func sameStringSet(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	seen := make(map[string]int, len(a))
+	for _, v := range a {
+		seen[strings.ToLower(v)]++
+	}
+	for _, v := range b {
+		seen[strings.ToLower(v)]--
+	}
+	for _, n := range seen {
+		if n != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func requireParentInScope(t *testing.T, tables []string, parent string) {
+	t.Helper()
+	for _, table := range tables {
+		if strings.EqualFold(table, parent) {
+			return
+		}
+	}
+	t.Fatalf("FK scope %v does not include parent %q", tables, parent)
+}
+
+func requireChildInScope(t *testing.T, tables []string, parent, child string) {
+	t.Helper()
+	for _, table := range tables {
+		if strings.EqualFold(table, child) {
+			return
+		}
+	}
+	t.Fatalf("FK scope %v does not include child %q referencing %q", tables, child, parent)
+}
+
 func TestApplyMigrationRegistrySkipsForeignKeyCheckWithoutPendingMigrations(t *testing.T) {
 	db := openInternalMigrationTestDatabase(t)
 	if err := applyMigrationRegistry(db, migrations); err != nil {
@@ -341,13 +750,19 @@ func TestApplyMigrationRegistrySkipsForeignKeyCheckWithoutPendingMigrations(t *t
 }
 
 func TestApplyMigrationRegistryChecksForeignKeysWhenMigrationsArePending(t *testing.T) {
-	pending := migrations[len(migrations)-1]
 	db := openInternalMigrationTestDatabase(t)
 	if err := applyMigrationRegistry(db, migrations[:len(migrations)-1]); err != nil {
 		t.Fatalf("applyMigrationRegistry() baseline error = %v", err)
 	}
 	insertOrphanCredential(t, db)
-	err := applyMigrationRegistry(db, migrations)
+	pending := migration{
+		ID:           "0033_unknown",
+		Up:           func(*gorm.DB) error { return nil },
+		Validate:     func(*gorm.DB) error { return nil },
+		FKValidation: nil, // unknown defaults to a full database check
+	}
+	all := append(append([]migration(nil), migrations...), pending)
+	err := applyMigrationRegistry(db, all)
 	if err == nil || !strings.Contains(err.Error(), "validate migration foreign keys: 1 violation(s)") {
 		t.Fatalf("applyMigrationRegistry() error = %v, want a foreign key violation before committing %s", err, pending.ID)
 	}
@@ -357,6 +772,43 @@ func TestApplyMigrationRegistryChecksForeignKeysWhenMigrationsArePending(t *test
 	}
 	if recorded != 0 {
 		t.Fatalf("ledger rows for %s = %d, want 0 after the foreign key check aborted the transaction", pending.ID, recorded)
+	}
+}
+
+// TestApplyMigrationRegistrySkipsFKCheckForAddOnlyPendingMigration proves the
+// reviewed 0032 nullable add-only migration no longer triggers a full foreign
+// key scan, while an unrelated FK violation in the database remains untouched.
+func TestApplyMigrationRegistrySkipsFKCheckForAddOnlyPendingMigration(t *testing.T) {
+	db := openInternalMigrationTestDatabase(t)
+	if err := applyMigrationRegistry(db, migrations[:len(migrations)-1]); err != nil {
+		t.Fatalf("baseline error = %v", err)
+	}
+	insertOrphanCredential(t, db)
+	if err := applyMigrationRegistry(db, migrations); err != nil {
+		t.Fatalf("applyMigrationRegistry() error = %v, want the add-only 0032 to skip FK checks", err)
+	}
+	var recorded int64
+	if err := db.Table(migrationLedgerTable).Where("id = ?", migrationfiles.ID0032).Count(&recorded).Error; err != nil {
+		t.Fatal(err)
+	}
+	if recorded != 1 {
+		t.Fatalf("ledger rows for 0032 = %d, want 1", recorded)
+	}
+}
+
+// TestApplyMigrationRegistryScopedFKCatchesReferencingChildOrphan proves a
+// scoped check for a parent table also inspects tables that reference it, not
+// just foreign keys declared by the parent itself.
+func TestApplyMigrationRegistryScopedFKCatchesReferencingChildOrphan(t *testing.T) {
+	db := openInternalMigrationTestDatabase(t)
+	if err := applyMigrationRegistry(db, migrations); err != nil {
+		t.Fatalf("applyMigrationRegistry() error = %v", err)
+	}
+	insertOrphanCredential(t, db)
+	scoped := []string{"groups"}
+	scoped = append(scoped, fkChildTablesForParent(t, db, "groups")...)
+	if err := validateMigrationForeignKeysScoped(db, scoped); err == nil || !strings.Contains(err.Error(), "1 violation(s)") {
+		t.Fatalf("validateMigrationForeignKeysScoped() error = %v, want orphan credential reported", err)
 	}
 }
 

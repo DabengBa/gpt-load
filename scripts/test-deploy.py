@@ -31,13 +31,18 @@ if name == "docker":
         if os.environ["MISSING_IMAGE"] == "1": sys.exit(1)
         print("sha256:" + "c" * 64)
     if "save" in args: sys.stdout.buffer.write(b"image")
+    if args == ["load"]: sys.stdin.buffer.read()
 elif name == "ssh":
     if "uname -m" in args: print("x86_64")
     elif any(".Image" in arg for arg in args): print("sha256:" + "b" * 64)
-    elif "docker save" in args: sys.stdout.buffer.write(b"image")
+    elif "docker save" in args or any(arg.startswith("docker save ") for arg in args): sys.stdout.buffer.write(b"image")
     elif "docker load" in args:
         sys.stdin.buffer.read()
         if os.environ["FAIL"] == "load": sys.exit(1)
+    elif os.environ.get("SSH_REPARSE") == "1":
+        sys.stdin.buffer.read()
+        import subprocess
+        subprocess.run(["bash", "-c", ''' + repr('bash() { printf "%s\\0" "$@" > "$REMOTE"; }; ') + f''' + " ".join(args[1:])], check=True)
     else:
         pathlib.Path(os.environ["REMOTE"]).write_text(sys.stdin.read())
 elif name == "curl":
@@ -49,8 +54,35 @@ elif name == "python3":
 
 
 class DeployTest(unittest.TestCase):
-    def run_deploy(self, fail="", endpoint="unix:///var/run/docker.sock"):
-        return self.run_script(fail, endpoint, [], internal=True)
+    def test_ssh_argv_reparse_preserves_empty_fast_mode_and_contract(self):
+        # 远端 bash 会重新解析 ssh 命令行的 argv；空值不能被折叠或吞掉后续参数。
+        env = {
+            "DEPLOY_LITESTREAM_MODE": "fast",
+            "DEPLOY_LITESTREAM_CONFIG": "/srv/custom config/litestream.yml",
+            "DEPLOY_LITESTREAM_DB": "/srv/data/gpt-load.db",
+            "DEPLOY_LITESTREAM_SOCKET": "/srv/litestream.sock",
+            "DEPLOY_LITESTREAM_CONTAINER": "litestream-sidecar",
+
+            "DEPLOY_LITESTREAM_TIMEOUT": "7",
+        }
+        result, calls, remote = self.run_deploy(extra_env={**env, "SSH_REPARSE": "1"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        expected = [
+            "gpt-load:" + VERSION, "sha256:" + "c" * 64, "sha256:" + "b" * 64,
+            VERSION, "fast", "7", env["DEPLOY_LITESTREAM_CONFIG"],
+            env["DEPLOY_LITESTREAM_DB"], env["DEPLOY_LITESTREAM_SOCKET"],
+            env["DEPLOY_LITESTREAM_CONTAINER"], "",
+        ]
+        self.assertEqual(remote.split("\0")[:-1], ["-s", "--", *expected], calls)
+
+        empty_result, empty_calls, empty_remote = self.run_deploy(extra_env={"SSH_REPARSE": "1"})
+        self.assertEqual(empty_result.returncode, 0, empty_result.stderr)
+        self.assertEqual(empty_remote.split("\0")[:-1], ["-s", "--", *expected[:4],
+            "", "", "/etc/litestream/litestream.yml", "/app/data/gpt-load.db",
+            "/app/data/.litestream.sock", "litestream-sidecar", ""], empty_calls)
+
+    def run_deploy(self, fail="", endpoint="unix:///var/run/docker.sock", extra_env=None):
+        return self.run_script(fail, endpoint, [], internal=True, extra_env=extra_env)
 
     def run_script(
         self,
@@ -60,6 +92,7 @@ class DeployTest(unittest.TestCase):
         missing_image=False,
         internal=False,
         inherited_commit=False,
+        extra_env=None,
     ):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -78,6 +111,8 @@ class DeployTest(unittest.TestCase):
                 FAIL=fail,
                 MISSING_IMAGE="1" if missing_image else "0",
             )
+            if extra_env:
+                env.update(extra_env)
             env.pop("DOCKER_CONTEXT", None)
             env.pop("DEPLOY_COMMIT", None)
             env.pop("DEPLOY_SHA", None)

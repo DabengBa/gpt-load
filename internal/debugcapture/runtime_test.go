@@ -18,6 +18,23 @@ import (
 	"gpt-load/internal/storage/models"
 )
 
+// waitForSessionRemoval polls until the session disappears from the store or
+// the deadline passes, so tests tolerate the startup sweep running in the
+// background worker instead of inside Start().
+func waitForSessionRemoval(t *testing.T, store *Store, id string, timeout time.Duration) bool {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for {
+		if _, err := store.ReadSession(id); errors.Is(err, ErrNotFound) {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
 func TestRetentionPeriodIs24Hours(t *testing.T) {
 	if got := RetentionPeriod(); got != 24*time.Hour {
 		t.Fatalf("RetentionPeriod() = %s, want 24h", got)
@@ -36,7 +53,7 @@ func TestRuntimeSweepsOnStartupAndDrainsRegisteredSessions(t *testing.T) {
 	if err := runtime.Start(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ReadSession(expired.ID()); !errors.Is(err, ErrNotFound) {
+	if !waitForSessionRemoval(t, store, expired.ID(), time.Second) {
 		t.Fatalf("startup sweep ReadSession() = %v, want ErrNotFound", err)
 	}
 
@@ -64,6 +81,76 @@ func TestRuntimeSweepsOnStartupAndDrainsRegisteredSessions(t *testing.T) {
 	}
 }
 
+// TestRuntimeStartDoesNotBlockOnStartupSweep verifies the initial sweep runs in
+// the background worker: Start() must return promptly even while the first
+// sweep is still in flight, and Stop() must still wait for that worker.
+func TestRuntimeStartDoesNotBlockOnStartupSweep(t *testing.T) {
+	now := time.Date(2026, time.September, 9, 10, 0, 0, 0, time.UTC)
+	store := newTestStore(t, &now)
+	expired, err := store.StartSession(SessionMetadata{RequestID: "slow-startup"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(retention)
+	runtime := NewRuntimeWithInterval(true, store, time.Hour)
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	runtime.preStartupSweepHook = func() {
+		close(entered)
+		select {
+		case <-release:
+		case <-time.After(2 * time.Second):
+		}
+	}
+	startDone := make(chan error, 1)
+	go func() { startDone <- runtime.Start() }()
+	select {
+	case err := <-startDone:
+		if err != nil {
+			t.Fatalf("Start() error = %v", err)
+		}
+	case <-time.After(500 * time.Millisecond):
+		close(release)
+		_ = runtime.Stop(context.Background())
+		t.Fatal("Start() blocked on the first sweep; want it to return while the sweep is in flight")
+	}
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		close(release)
+		_ = runtime.Stop(context.Background())
+		t.Fatal("startup sweep never entered the worker")
+	}
+	// The startup sweep has not finished yet, so the expired session is still
+	// present; release the hook and confirm the background sweep cleans it and
+	// Stop() waits for the worker.
+	if _, err := store.ReadSession(expired.ID()); !errors.Is(err, ErrExpired) {
+		t.Fatalf("ReadSession() = %v, want ErrExpired before the sweep finishes", err)
+	}
+	close(release)
+	deadline := time.Now().Add(time.Second)
+	for {
+		if _, err := store.ReadSession(expired.ID()); errors.Is(err, ErrNotFound) {
+			break
+		}
+		if time.Now().After(deadline) {
+			_ = runtime.Stop(context.Background())
+			t.Fatal("background startup sweep did not remove the expired session")
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+	if err := runtime.Stop(context.Background()); err != nil {
+		t.Fatalf("Stop() error = %v", err)
+	}
+	health, err := runtime.Health()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if health.SweepTotal < 1 {
+		t.Fatalf("health.SweepTotal = %d, want at least the startup sweep", health.SweepTotal)
+	}
+}
+
 func TestRuntimeEnabledCleansExpiredSessionsAndAdmits(t *testing.T) {
 	now := time.Date(2026, time.September, 9, 10, 0, 0, 0, time.UTC)
 	store := newTestStore(t, &now)
@@ -77,7 +164,7 @@ func TestRuntimeEnabledCleansExpiredSessionsAndAdmits(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = runtime.Stop(context.Background()) }()
-	if _, err := store.ReadSession(expired.ID()); !errors.Is(err, ErrNotFound) {
+	if !waitForSessionRemoval(t, store, expired.ID(), time.Second) {
 		t.Fatalf("startup sweep ReadSession() = %v, want ErrNotFound", err)
 	}
 	release, ok := runtime.AcquireSession()
@@ -142,11 +229,13 @@ func TestRuntimeDisabledStillCleansExpiredSessions(t *testing.T) {
 	if err := runtime.Start(); err != nil {
 		t.Fatal(err)
 	}
+	// Start() is asynchronous and Stop() cancels the cleanup context before
+	// joining, so wait for the initial sweep before stopping this runtime.
+	if !waitForSessionRemoval(t, store, expired.ID(), time.Second) {
+		t.Fatalf("startup sweep did not remove expired session: %v", err)
+	}
 	if err := runtime.Stop(context.Background()); err != nil {
 		t.Fatal(err)
-	}
-	if _, err := store.ReadSession(expired.ID()); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("disabled runtime ReadSession() = %v, want ErrNotFound", err)
 	}
 }
 
@@ -259,6 +348,7 @@ func TestRuntimeStopCancelsCleanupWaitingForDatabaseWriter(t *testing.T) {
 	if err := runtime.Start(); err != nil {
 		t.Fatal(err)
 	}
+
 	deadline := time.Now().Add(time.Second)
 	for {
 		health, err := runtime.Health()
@@ -326,6 +416,67 @@ func TestRuntimeStopCancelsCleanupWaitingForDatabaseWriter(t *testing.T) {
 	}
 	if err := sqlDB.Close(); err != nil {
 		t.Fatalf("close database after Stop() = %v; want no in-flight sweep", err)
+	}
+}
+
+// TestRuntimeStopCancelsStartupSweepWaitingForDatabaseWriter covers the first
+// sweep specifically: Start() returns before that sweep, so Stop() must cancel
+// the cleanup context before joining the startup worker.
+func TestRuntimeStopCancelsStartupSweepWaitingForDatabaseWriter(t *testing.T) {
+	now := time.Date(2026, time.September, 9, 10, 0, 0, 0, time.UTC)
+	store := newTestStore(t, &now)
+	runtime := NewRuntimeWithInterval(false, store, time.Hour)
+
+	gateHeld := make(chan struct{})
+	releaseGate := make(chan struct{})
+	var releaseOnce sync.Once
+	holderDone := make(chan error, 1)
+	go func() {
+		holderDone <- dbtx.Run(context.Background(), store.db, dbtx.Options{
+			Mode:      dbtx.Write,
+			Operation: "hold write gate during startup cleanup cancellation test",
+		}, func(*gorm.DB) error {
+			close(gateHeld)
+			<-releaseGate
+			return nil
+		})
+	}()
+	t.Cleanup(func() { releaseOnce.Do(func() { close(releaseGate) }) })
+	select {
+	case <-gateHeld:
+	case <-time.After(time.Second):
+		t.Fatal("could not hold the SQLite write gate")
+	}
+	if err := runtime.Start(); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(20 * time.Millisecond)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	err := runtime.Stop(ctx)
+	if err != nil {
+		releaseOnce.Do(func() { close(releaseGate) })
+		t.Fatalf("Stop() = %v while startup cleanup waited for the write gate; want the in-flight sweep canceled", err)
+	}
+	if elapsed := time.Since(start); elapsed >= 250*time.Millisecond {
+		releaseOnce.Do(func() { close(releaseGate) })
+		t.Fatalf("Stop() took %s; want it to abandon the startup sweep before the shutdown deadline", elapsed)
+	}
+	releaseOnce.Do(func() { close(releaseGate) })
+	if err := <-holderDone; err != nil {
+		t.Fatalf("write gate holder error = %v", err)
+	}
+	if err := runtime.Stop(context.Background()); err != nil {
+		t.Fatalf("repeated Stop() = %v", err)
+	}
+	sqlDB, err := store.db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlDB.Close(); err != nil {
+		t.Fatalf("close database after Stop() = %v; want no in-flight startup sweep", err)
 	}
 }
 
