@@ -247,6 +247,9 @@ func TestOpenAICompatibleNonV1PrefixKeepsListModelsAndProbeFunctional(t *testing
 		case "/vendor/api/v4/models":
 			_, _ = io.WriteString(writer, `{"object":"list","data":[{"id":"model-1","object":"model","created":1,"owned_by":"vendor"}]}`)
 		case "/vendor/api/v4/chat/completions":
+			if got := request.Header.Get("Content-Type"); got != "application/json" {
+				t.Errorf("probe Content-Type = %q, want application/json", got)
+			}
 			body, err := io.ReadAll(request.Body)
 			if err != nil {
 				t.Errorf("read probe body: %v", err)
@@ -284,6 +287,7 @@ func TestOpenAICompatibleNonV1PrefixKeepsListModelsAndProbeFunctional(t *testing
 
 	probe := utilitySpec(channel.OpenAICompatible, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
 	probe.TargetConfig = target
+	probe.ProbePreparedBody = []byte(`{"model":"probe-upstream","messages":[{"role":"user","content":"What is 2 + 2? Please answer briefly."}],"max_tokens":128}`)
 	probe = freezeTestAttempt(probe)
 	probe.ClientModel, probe.UpstreamModel = "probe-client", "probe-upstream"
 	probeResult := runtime.Execute(context.Background(), probe)
