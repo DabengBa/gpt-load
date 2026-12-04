@@ -147,6 +147,7 @@ test('provider website validation is recoverable in creation and settings', asyn
   for (const path of ['/import?mode=new', '/groups/1']) {
     await page.goto(path)
     const field = page.getByRole('textbox', { name: /Provider website/ })
+    if (path === '/groups/1') await page.getByText('Site access details').click()
     if (path.startsWith('/import'))
       await page.getByRole('textbox', { name: /Credential content/ }).fill('test-key')
     const button = page.getByRole('button', {
@@ -184,6 +185,7 @@ test('legacy provider port stays readable and does not block unrelated settings 
 }) => {
   await mock(page, 'en-US', false, 'https://site.example:99999')
   await page.goto('/groups/1')
+  await page.getByText('Site access details').click()
   const field = page.getByRole('textbox', { name: /Provider website/ })
   await expect(field).toHaveValue('https://site.example:99999')
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Updated group')
@@ -202,6 +204,7 @@ for (const configured of [false, true]) {
   }) => {
     await mock(page, 'en-US', false, 'https://site.example:99999', configured)
     await page.goto('/groups/1')
+    await page.getByText('Site access details').click()
     const website = page.getByRole('textbox', { name: /Provider website/ })
     const token = page.getByLabel('Access token')
     const save = page.getByRole('button', { name: 'Save settings' })
@@ -235,6 +238,7 @@ test('legacy provider port validates changed site user ID only while a token rem
 }) => {
   await mock(page, 'en-US', false, 'https://site.example:99999')
   await page.goto('/groups/1')
+  await page.getByText('Site access details').click()
   const website = page.getByRole('textbox', { name: /Provider website/ })
   const userId = page.getByRole('textbox', { name: 'User ID' })
   const save = page.getByRole('button', { name: 'Save settings' })
@@ -269,6 +273,7 @@ test('legacy provider port allows changing site user ID without a configured tok
 }) => {
   await mock(page, 'en-US', false, 'https://site.example:99999', false)
   await page.goto('/groups/1')
+  await page.getByText('Site access details').click()
   await page.getByRole('textbox', { name: 'User ID' }).fill('new-user')
   await expect(page.getByRole('button', { name: 'Save settings' })).toBeEnabled()
   await expect(page.getByRole('textbox', { name: /Provider website/ })).not.toHaveAttribute(
@@ -387,6 +392,7 @@ for (const [locale, status] of [
   }) => {
     await mock(page, locale)
     await page.goto('/groups/1')
+    await page.getByText(locale === 'zh-CN' ? '站点访问详情' : 'Site access details').click()
     const section = page.locator('#settings-general section[aria-label]')
     await expect(section).toContainText(status)
 
@@ -441,6 +447,7 @@ for (const width of [390, 1440]) {
       await page.screenshot({ path: '../.tmp/site-info/list-390-scrolled.png', fullPage: true })
     }
     await page.goto('/groups/1')
+    await page.getByText('Site access details').click()
     await expect(page.getByRole('heading', { name: 'Site access' })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Site access' })).toBeVisible()
     await expect(page.getByText(/123\.45/)).toBeVisible()

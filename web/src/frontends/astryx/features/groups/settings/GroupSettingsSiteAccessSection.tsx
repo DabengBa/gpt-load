@@ -20,6 +20,7 @@ export function GroupSettingsSiteAccessSection({
   groupId,
   saved,
   draft,
+  providerUrlInvalid,
   access,
   disabled,
   forceConfirmation,
@@ -28,6 +29,7 @@ export function GroupSettingsSiteAccessSection({
   groupId: number
   saved: GroupSettingsDto
   draft: GroupSettingsDraft
+  providerUrlInvalid: boolean
   access: GroupSiteAccessDto
   disabled: boolean
   forceConfirmation: boolean
@@ -42,13 +44,46 @@ export function GroupSettingsSiteAccessSection({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: controlQueryKeys.groups.all }),
   })
   const root = extractSiteRootUrl(draft.provider_url ?? '')
+
   const confirmation =
     (forceConfirmation || requiresSiteRootConfirmation(saved, draft)) &&
     !draft.clearSiteAccessToken &&
     !draft.siteAccessToken.trim()
   const snapshot = access.snapshot
   return (
-    <>
+    <details {...stylex.props(styles.details)}>
+      <summary {...stylex.props(styles.summary)}>{t('siteAccess.details')}</summary>
+      <div {...stylex.props(styles.siteField)}>
+        <TextInput
+          label={t('group.settings.base.providerUrl')}
+          type="text"
+          value={draft.provider_url ?? ''}
+          isDisabled={disabled}
+          status={
+            providerUrlInvalid
+              ? { type: 'error', message: t('group.settings.base.providerUrlError') }
+              : undefined
+          }
+          description={t('group.settings.base.providerUrlHelp')}
+          onChange={(value) => onChange({ provider_url: value, confirmSiteRootChange: false })}
+        />
+        {extractSiteRootUrl(saved.provider_url ?? '') && (
+          <a
+            href={saved.provider_url ?? undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('group.openProviderUrl', { url: saved.provider_url ?? '' })}
+            title={t('group.openProviderUrl', { url: saved.provider_url ?? '' })}
+          >
+            {saved.provider_url}
+          </a>
+        )}
+        <span {...stylex.props(styles.rootInfo)}>
+          {root
+            ? `${t('siteAccess.root')} ${root} · ${t('siteAccess.refresh')}`
+            : t('siteAccess.missingRoot')}
+        </span>
+      </div>
       <div {...stylex.props(styles.siteField)}>
         <TextInput
           label={t('siteAccess.userId')}
@@ -57,11 +92,6 @@ export function GroupSettingsSiteAccessSection({
           isDisabled={disabled}
           onChange={(value) => onChange({ siteUserId: value })}
         />
-        <span {...stylex.props(styles.rootInfo)}>
-          {root
-            ? `${t('siteAccess.root')} ${root} · ${t('siteAccess.refresh')}`
-            : t('siteAccess.missingRoot')}
-        </span>
       </div>
       <div {...stylex.props(styles.siteField)}>
         <TextInput
@@ -149,11 +179,16 @@ export function GroupSettingsSiteAccessSection({
           )}
         </section>
       )}
-    </>
+    </details>
   )
 }
 const styles = stylex.create({
   details: { gridColumn: '1 / -1', minWidth: 0 },
+  summary: {
+    cursor: 'pointer',
+    color: 'var(--color-text-muted)',
+    fontSize: 'var(--text-meta)',
+  },
   rootInfo: {
     color: 'var(--color-text-muted)',
     fontSize: 'var(--text-meta)',

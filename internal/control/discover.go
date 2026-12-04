@@ -19,6 +19,10 @@ type ModelDiscoveryRequest struct {
 	Params      json.RawMessage       `json:"params"`
 	Credentials string                `json:"credentials"`
 	Proxy       *outboundproxy.Config `json:"proxy"`
+	// ConnectionTest is set only by the authenticated group connection-test
+	// flow. It tests an unsaved group target without persisting it.
+	ConnectionTest  bool   `json:"connection_test,omitempty"`
+	CredentialsMode string `json:"credentials_mode,omitempty"`
 }
 
 type ModelDiscoveryResult struct {
@@ -43,6 +47,9 @@ func (s *Service) DiscoverModels(
 		return ModelDiscoveryResult{}, app_errors.ErrValidation
 	}
 	if request.GroupID != 0 {
+		if request.ConnectionTest {
+			return s.discoverGroupConnectionTest(ctx, request)
+		}
 		if request.ChannelID != "" || len(request.Params) != 0 || request.Proxy != nil {
 			return ModelDiscoveryResult{}, app_errors.ErrValidation
 		}
@@ -62,6 +69,9 @@ func (s *Service) DiscoverModels(
 			return ModelDiscoveryResult{}, err
 		}
 		return s.executeModelDiscovery(ctx, target)
+	}
+	if request.ConnectionTest {
+		return ModelDiscoveryResult{}, app_errors.ErrValidation
 	}
 	if _, ok := s.channelRegistry.Get(request.ChannelID); !ok {
 		return ModelDiscoveryResult{}, app_errors.ErrValidation

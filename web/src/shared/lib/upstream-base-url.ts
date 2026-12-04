@@ -33,15 +33,20 @@ function versionPathSegment(value: string): string | null {
 
 /**
  * Compares only the version-like path shape of two valid upstream URLs.
- * A missing version and a different version are both advisory mismatches.
+ * For versioned model-list paths, an omitted version is equivalent to `/v1`.
  */
-export function hasUpstreamBaseURLVersionMismatch(reference: string, value: string): boolean {
+export function hasUpstreamBaseURLVersionMismatch(
+  reference: string,
+  value: string,
+  channelId = '',
+): boolean {
   if (!isValidUpstreamBaseURL(reference) || !isValidUpstreamBaseURL(value)) return false
-  const referenceVersion = versionPathSegment(reference)
-  const valueVersion = versionPathSegment(value)
-  return referenceVersion !== valueVersion && (referenceVersion !== null || valueVersion !== null)
+  const impliedVersion = expectsVersionedModelListPath(channelId) ? 'v1' : null
+  return (
+    (versionPathSegment(reference) ?? impliedVersion) !==
+    (versionPathSegment(value) ?? impliedVersion)
+  )
 }
-
 /** Model discovery always issues `GET`; only the URL shape varies per channel. */
 export interface ModelListRequestPreviewInput {
   channelId: string
@@ -127,7 +132,10 @@ export function previewModelListRequestURL(input: ModelListRequestPreviewInput):
     return `${root}/models`
   }
   if (expectsVersionedModelListPath(channelId)) {
-    return `${root}/v1/models`
+    const versionedRoot = /\/v1$/iu.test(root)
+      ? root.replace(/(?:\/v1)+(\/v1)$/iu, '$1')
+      : `${root}/v1`
+    return `${versionedRoot}/models`
   }
   return null
 }

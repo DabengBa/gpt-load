@@ -21,6 +21,7 @@ export default {
     status: { unconfigured: '未配置', pending: '同步中', ok: '同步成功', error: '同步失败' },
     balance: '账户余额',
     ratio: 'API Key 分组 · 倍率',
+    details: '站点访问详情',
   },
   announcements: {
     sourceAnnouncement: '公告',
@@ -391,13 +392,20 @@ export default {
         versionWarning: '版本路径可能不同，请确认',
         migration: '新渠道对 /v1 路径层的期待不同；保存前请检查草稿中的 Base URL。',
         credential: '用于测试地址的临时凭据',
-        credentialPlaceholder: '仅输入临时密钥；此处不会读取或展示已保存密钥',
+        credentialPlaceholder: '仅本次测试使用的临时密钥，不会被保存',
+        temporaryKey: '临时密钥',
+        temporaryKeyTitle: '本次测试覆盖已保存密钥',
+        temporaryKeyHelp: '输入临时密钥进行一次测试，不会保存。切换渠道后请使用临时密钥。',
+        channelChanged: '已保存的密钥属于其他渠道，请使用临时密钥测试。',
+        connectionSettings: '连接设置',
         test: '测试地址',
         testing: '正在测试地址',
         error: '地址测试未能完成。',
         success: '已成功获取模型列表。',
-        proxyEditRequired: '已保存的自定义代理隐藏了凭据，地址测试无法复用；请在高级设置中填写代理地址后再测试。',
-        proxyUnavailable: '已保存的自定义代理地址无法安全复用；请在高级设置中填写有效代理地址后再测试。',
+        proxyEditRequired:
+          '已保存的自定义代理隐藏了凭据，地址测试无法复用；请在高级设置中填写代理地址后再测试。',
+        proxyUnavailable:
+          '已保存的自定义代理地址无法安全复用；请在高级设置中填写有效代理地址后再测试。',
       },
       runtime: {
         title: '运行时覆盖',

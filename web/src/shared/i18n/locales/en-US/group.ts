@@ -26,6 +26,7 @@ export default {
     },
     balance: 'Balance',
     ratio: 'API Key group · ratio',
+    details: 'Site access details',
   },
   announcements: {
     sourceAnnouncement: 'Announcement',
@@ -412,7 +413,13 @@ export default {
         migration:
           'The new channel expects a different /v1 path shape; review the draft base URL before saving.',
         credential: 'Temporary credential for testing the address',
-        credentialPlaceholder: 'Use only a temporary key; saved keys are never revealed here',
+        credentialPlaceholder: 'Temporary key used only for this test; nothing is saved',
+        temporaryKey: 'Temporary key',
+        channelChanged: 'The saved key belongs to another channel. Use a temporary key to test.',
+        temporaryKeyTitle: 'Override the saved key for this test',
+        temporaryKeyHelp:
+          'Enter a temporary key to test once. It is never saved. Use a temporary key after changing channels.',
+        connectionSettings: 'Connection settings',
         test: 'Test address',
         testing: 'Testing address',
         error: 'The address test could not be completed.',

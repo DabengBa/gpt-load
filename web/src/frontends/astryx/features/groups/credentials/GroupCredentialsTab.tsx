@@ -109,7 +109,7 @@ function CredentialDetail({ groupId }: { groupId: number }) {
   return (
     <>
       {error && <InlineNotice tone="danger">{error}</InlineNotice>}
-      <GroupCredentialRecord item={item} groupId={groupId} busy={!!pending} onRestore={restore} />
+      <GroupCredentialRecord item={item} busy={!!pending} onRestore={restore} />
     </>
   )
 }
