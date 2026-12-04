@@ -37,8 +37,8 @@ The complete MIT License text is distributed in `LICENSES/MIT.txt`.
 
 - Source: https://github.com/Ikaleio/lm-detector
 - Go SDK: `github.com/Ikaleio/lm-detector/sdk/go` version
-  `v0.2.2-0.20261202142344-59ce13d1d206`
-- Embedded data snapshot: `59ce13d1d206f29d980a9c2f8e494d7dee36402a`,
+  `v0.2.2-0.20261203194927-e2d7592151c2`
+- Embedded data snapshot: `e2d7592151c2d0002c5c942dba35400dcd950701`,
   `data/unified_bank.json` and `data/shared_detector.bin`
 - Copyright: 2026 xqy2006
 - License: MIT License
