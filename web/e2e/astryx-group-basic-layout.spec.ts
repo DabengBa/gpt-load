@@ -339,3 +339,52 @@ for (const width of [390, 1440]) {
     await page.screenshot({ path: testInfo.outputPath(`basic-${width}.png`), fullPage: true })
   })
 }
+
+for (const width of [390, 1440]) {
+  test(`temporary key panel stays inside connection dialog at ${width}px`, async ({ page }) => {
+    test.setTimeout(60000)
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 })
+    const api = await setup(page)
+    await page.goto('/groups/1')
+    await page.getByRole('button', { name: 'Connection settings' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Connection settings' })
+    await expect(dialog).toBeVisible()
+    const trigger = dialog.getByRole('button', { name: 'Temporary key' })
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(dialog.getByText('Override the saved key for this test')).toHaveCount(0)
+
+    await trigger.click()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const help = dialog.getByText(
+      'Enter a temporary key to test once. It is never saved. Use a temporary key after changing channels.',
+    )
+    const input = dialog.getByPlaceholder('Temporary key used only for this test; nothing is saved')
+    const testButtons = dialog.getByRole('button', { name: 'Test address' })
+    await expect(help).toBeVisible()
+    await expect(input).toBeVisible()
+    await expect(testButtons).toHaveCount(2)
+    await expect(
+      dialog.getByRole('heading', { name: 'Override the saved key for this test' }),
+    ).toBeVisible()
+
+    const dialogBox = (await dialog.boundingBox())!
+    for (const locator of [help, input, testButtons.last()]) {
+      const box = (await locator.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(dialogBox.x)
+      expect(box.y).toBeGreaterThanOrEqual(dialogBox.y)
+      expect(box.x + box.width).toBeLessThanOrEqual(dialogBox.x + dialogBox.width)
+      expect(box.y + box.height).toBeLessThanOrEqual(dialogBox.y + dialogBox.height)
+    }
+
+    await input.fill('temporary-layout-key')
+    await expect(input).toHaveValue('temporary-layout-key')
+
+    await trigger.click()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(dialog.getByText('Override the saved key for this test')).toHaveCount(0)
+    await expect(
+      dialog.getByPlaceholder('Temporary key used only for this test; nothing is saved'),
+    ).toHaveCount(0)
+    expect(api.requests).toHaveLength(0)
+  })
+}

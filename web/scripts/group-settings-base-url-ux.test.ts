@@ -75,7 +75,7 @@ test('R3 form renders endpoint preview, migration hint and test action', () => {
   assert.match(formSource, /baseURLTestHint !== undefined/)
   assert.match(formSource, /baseURLSuggestion/)
   assert.match(formSource, /temporaryCredential/)
-  assert.match(formSource, /Popover/)
+  assert.match(formSource, /aria-expanded=\{temporaryKeyOpen\}/)
   assert.match(formSource, /temporaryKeyHelp/)
   assert.match(formSource, /onTestBaseURLWithTemporaryKey/)
   assert.match(formSource, /hideConnectionFields/)
