@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Release orchestration tests; no GitHub, deployment, or network access."""
+
 import importlib.util
 import json
 import os
@@ -30,25 +31,44 @@ class ReleaseTest(unittest.TestCase):
     def test_unchanged_deploys_exact_checked_commit(self):
         backend = self.backend(False)
         release.run_release(backend, "all", None)
-        self.assertEqual(backend.mock_calls, [
-            call.base(), call.update(), call.confirm_base("a" * 40),
-            call.deploy("a" * 40, "all", None),
-        ])
+        self.assertEqual(
+            backend.mock_calls,
+            [
+                call.base(),
+                call.update(),
+                call.confirm_base("a" * 40),
+                call.deploy("a" * 40, "all", None),
+            ],
+        )
 
     def test_changed_validates_creates_merges_verifies_then_deploys(self):
         backend = self.backend()
         release.run_release(backend, "--prepare-only", None)
-        self.assertEqual(backend.mock_calls, [
-            call.base(), call.update(), call.validate(),
-            call.confirm_base("a" * 40), call.open_pr("a" * 40),
-            call.merge(42, "b" * 40, "a" * 40),
-            call.confirm_merged("c" * 40, "a" * 40, "b" * 40),
-            call.confirm_base("c" * 40),
-            call.deploy("c" * 40, "--prepare-only", None),
-        ])
+        self.assertEqual(
+            backend.mock_calls,
+            [
+                call.base(),
+                call.update(),
+                call.validate(),
+                call.confirm_base("a" * 40),
+                call.open_pr("a" * 40),
+                call.merge(42, "b" * 40, "a" * 40),
+                call.confirm_merged("c" * 40, "a" * 40, "b" * 40),
+                call.confirm_base("c" * 40),
+                call.deploy("c" * 40, "--prepare-only", None),
+            ],
+        )
 
     def test_failure_never_deploys(self):
-        for step in ("base", "update", "validate", "confirm_base", "open_pr", "merge", "confirm_merged"):
+        for step in (
+            "base",
+            "update",
+            "validate",
+            "confirm_base",
+            "open_pr",
+            "merge",
+            "confirm_merged",
+        ):
             with self.subTest(step=step):
                 backend = self.backend()
                 getattr(backend, step).side_effect = RuntimeError(step)
@@ -79,14 +99,23 @@ class BackendTest(unittest.TestCase):
         self.commit = "c" * 40
 
     def test_merge_uses_real_gh_fields_and_confirms_repo_and_head(self):
-        pr = {"state": "OPEN", "isDraft": False, "baseRefName": "dev",
-              "headRefName": release.PREFIX + "d" * 12, "headRefOid": self.head,
-              "isCrossRepository": False,
-              "headRepository": {"name": "gpt-load"},
-              "headRepositoryOwner": {"login": "DabengBa"}}
-        self.backend.gh = Mock(side_effect=[json.dumps(pr), json.dumps({
-            "merged": True, "sha": self.commit}), json.dumps({
-            "state": "MERGED", "mergeCommit": {"oid": self.commit}})])
+        pr = {
+            "state": "OPEN",
+            "isDraft": False,
+            "baseRefName": "dev",
+            "headRefName": release.PREFIX + "d" * 12,
+            "headRefOid": self.head,
+            "isCrossRepository": False,
+            "headRepository": {"name": "gpt-load"},
+            "headRepositoryOwner": {"login": "DabengBa"},
+        }
+        self.backend.gh = Mock(
+            side_effect=[
+                json.dumps(pr),
+                json.dumps({"merged": True, "sha": self.commit}),
+                json.dumps({"state": "MERGED", "mergeCommit": {"oid": self.commit}}),
+            ]
+        )
         self.backend.wait_checks = Mock()
         self.backend.confirm_base = Mock()
         self.assertEqual(self.backend.merge(42, self.head, self.base), self.commit)
@@ -96,10 +125,16 @@ class BackendTest(unittest.TestCase):
         self.assertIn("merge_method=merge", api)
 
     def test_failed_checks_do_not_merge(self):
-        pr = {"state": "OPEN", "isDraft": False, "baseRefName": "dev",
-              "headRefName": release.PREFIX + "d" * 12, "headRefOid": self.head,
-              "isCrossRepository": False, "headRepository": {"name": "gpt-load"},
-              "headRepositoryOwner": {"login": "DabengBa"}}
+        pr = {
+            "state": "OPEN",
+            "isDraft": False,
+            "baseRefName": "dev",
+            "headRefName": release.PREFIX + "d" * 12,
+            "headRefOid": self.head,
+            "isCrossRepository": False,
+            "headRepository": {"name": "gpt-load"},
+            "headRepositoryOwner": {"login": "DabengBa"},
+        }
         self.backend.gh = Mock(return_value=json.dumps(pr))
         self.backend.wait_checks = Mock(side_effect=RuntimeError("failed checks"))
         with self.assertRaises(RuntimeError):
@@ -109,8 +144,10 @@ class BackendTest(unittest.TestCase):
     def test_existing_pr_and_auth_failure_stop_before_push(self):
         for result in ([{"number": 1}], RuntimeError("authentication failed")):
             with self.subTest(result=result):
-                self.backend.update_prs = Mock(side_effect=result if isinstance(result, Exception) else None,
-                                               return_value=result)
+                self.backend.update_prs = Mock(
+                    side_effect=result if isinstance(result, Exception) else None,
+                    return_value=result,
+                )
                 self.backend.run = Mock()
                 with self.assertRaises(RuntimeError):
                     self.backend.open_pr(self.base)
@@ -118,12 +155,29 @@ class BackendTest(unittest.TestCase):
 
     def test_checks_wait_for_registration_and_pending_then_require_success(self):
         def status(items):
-            return json.dumps({"headRefOid": self.head, "baseRefOid": self.base,
-                               "statusCheckRollup": items})
-        check = lambda state, conclusion: {"__typename": "CheckRun", "name": "deployment-tests",
-                                            "status": state, "conclusion": conclusion}
-        self.backend.gh = Mock(side_effect=[status([]), status([check("IN_PROGRESS", "")]),
-                                           status([check("COMPLETED", "SUCCESS")])])
+            return json.dumps(
+                {
+                    "headRefOid": self.head,
+                    "baseRefOid": self.base,
+                    "statusCheckRollup": items,
+                }
+            )
+
+        def check(state, conclusion):
+            return {
+                "__typename": "CheckRun",
+                "name": "deployment-tests",
+                "status": state,
+                "conclusion": conclusion,
+            }
+
+        self.backend.gh = Mock(
+            side_effect=[
+                status([]),
+                status([check("IN_PROGRESS", "")]),
+                status([check("COMPLETED", "SUCCESS")]),
+            ]
+        )
         with patch.object(release.time, "sleep") as sleep:
             self.backend.wait_checks(42, self.head, self.base)
         self.assertEqual(sleep.call_count, 2)
@@ -131,16 +185,34 @@ class BackendTest(unittest.TestCase):
     def test_cancelled_and_other_non_success_checks_never_pass(self):
         for conclusion in ("CANCELLED", "FAILURE", "SKIPPED", "NEUTRAL", "TIMED_OUT"):
             with self.subTest(conclusion=conclusion):
-                self.backend.gh = Mock(return_value=json.dumps({"headRefOid": self.head, "baseRefOid": self.base,
-                    "statusCheckRollup": [{"__typename": "CheckRun", "name": "deployment-tests",
-                                           "status": "COMPLETED", "conclusion": conclusion}]}))
+                self.backend.gh = Mock(
+                    return_value=json.dumps(
+                        {
+                            "headRefOid": self.head,
+                            "baseRefOid": self.base,
+                            "statusCheckRollup": [
+                                {
+                                    "__typename": "CheckRun",
+                                    "name": "deployment-tests",
+                                    "status": "COMPLETED",
+                                    "conclusion": conclusion,
+                                }
+                            ],
+                        }
+                    )
+                )
                 with self.assertRaisesRegex(RuntimeError, "check"):
                     self.backend.wait_checks(42, self.head, self.base)
 
     def test_missing_checks_timeout_and_auth_errors_fail_closed(self):
-        response = json.dumps({"headRefOid": self.head, "baseRefOid": self.base, "statusCheckRollup": []})
+        response = json.dumps(
+            {"headRefOid": self.head, "baseRefOid": self.base, "statusCheckRollup": []}
+        )
         self.backend.gh = Mock(return_value=response)
-        with patch.object(release.time, "monotonic", side_effect=[0, 1801]), patch.object(release.time, "sleep"):
+        with (
+            patch.object(release.time, "monotonic", side_effect=[0, 1801]),
+            patch.object(release.time, "sleep"),
+        ):
             with self.assertRaisesRegex(RuntimeError, "timed out"):
                 self.backend.wait_checks(42, self.head, self.base)
         self.backend.gh = Mock(side_effect=subprocess.CalledProcessError(1, "gh"))
@@ -148,22 +220,54 @@ class BackendTest(unittest.TestCase):
             self.backend.wait_checks(42, self.head, self.base)
 
     def test_status_context_cannot_replace_expected_actions_job(self):
-        response = {"headRefOid": self.head, "baseRefOid": self.base,
-                    "statusCheckRollup": [{"__typename": "StatusContext",
-                                           "context": "deployment-tests", "state": "SUCCESS"}]}
+        response = {
+            "headRefOid": self.head,
+            "baseRefOid": self.base,
+            "statusCheckRollup": [
+                {
+                    "__typename": "StatusContext",
+                    "context": "deployment-tests",
+                    "state": "SUCCESS",
+                }
+            ],
+        }
         self.backend.gh = Mock(return_value=json.dumps(response))
-        with patch.object(release.time, "monotonic", side_effect=[0, 1801]), patch.object(release.time, "sleep"):
+        with (
+            patch.object(release.time, "monotonic", side_effect=[0, 1801]),
+            patch.object(release.time, "sleep"),
+        ):
             with self.assertRaisesRegex(RuntimeError, "timed out"):
                 self.backend.wait_checks(42, self.head, self.base)
 
     def test_checks_ref_changes_and_additional_failure_stop(self):
-        success = {"__typename": "CheckRun", "name": "deployment-tests", "status": "COMPLETED", "conclusion": "SUCCESS"}
-        cases = {"head": {"headRefOid": "f" * 40}, "base": {"baseRefOid": "f" * 40},
-                 "failure": {"statusCheckRollup": [success, {"__typename": "StatusContext", "context": "other", "state": "FAILURE"}]},
-                 "full page": {"statusCheckRollup": [success] * 100}}
+        success = {
+            "__typename": "CheckRun",
+            "name": "deployment-tests",
+            "status": "COMPLETED",
+            "conclusion": "SUCCESS",
+        }
+        cases = {
+            "head": {"headRefOid": "f" * 40},
+            "base": {"baseRefOid": "f" * 40},
+            "failure": {
+                "statusCheckRollup": [
+                    success,
+                    {
+                        "__typename": "StatusContext",
+                        "context": "other",
+                        "state": "FAILURE",
+                    },
+                ]
+            },
+            "full page": {"statusCheckRollup": [success] * 100},
+        }
         for name, changes in cases.items():
             with self.subTest(case=name):
-                response = {"headRefOid": self.head, "baseRefOid": self.base, "statusCheckRollup": [success]}
+                response = {
+                    "headRefOid": self.head,
+                    "baseRefOid": self.base,
+                    "statusCheckRollup": [success],
+                }
                 response.update(changes)
                 self.backend.gh = Mock(return_value=json.dumps(response))
                 with self.assertRaises(RuntimeError):
@@ -172,13 +276,24 @@ class BackendTest(unittest.TestCase):
     @patch.object(release.subprocess, "run")
     def test_branch_create_is_atomic_even_if_another_writer_races(self, subprocess_run):
         subprocess_run.return_value.returncode = 2
-        self.backend.update_prs = Mock(side_effect=[[], [{"head": {"ref": release.PREFIX + "d" * 12}, "number": 42}]])
+        self.backend.update_prs = Mock(
+            side_effect=[
+                [],
+                [{"head": {"ref": release.PREFIX + "d" * 12}, "number": 42}],
+            ]
+        )
         self.backend.run = Mock()
         self.backend.git = Mock(return_value=self.head)
         self.backend.confirm_base = Mock()
         self.backend.open_pr(self.base)
-        push = next(c.args for c in self.backend.run.call_args_list if c.args[:2] == ("git", "push"))
-        self.assertIn("--force-with-lease=refs/heads/" + release.PREFIX + "d" * 12 + ":", push)
+        push = next(
+            c.args
+            for c in self.backend.run.call_args_list
+            if c.args[:2] == ("git", "push")
+        )
+        self.assertIn(
+            "--force-with-lease=refs/heads/" + release.PREFIX + "d" * 12 + ":", push
+        )
 
     def test_changed_merge_base_never_passes_verification(self):
         self.backend.remote_dev = Mock(return_value=self.commit)
@@ -198,21 +313,32 @@ class LocalGitTest(unittest.TestCase):
         self.git("config", "user.name", "Test")
 
     def git(self, *args):
-        return subprocess.run(["git", *args], cwd=self.backend.root, check=True,
-                              text=True, stdout=subprocess.PIPE).stdout.strip()
+        return subprocess.run(
+            ["git", *args],
+            cwd=self.backend.root,
+            check=True,
+            text=True,
+            stdout=subprocess.PIPE,
+        ).stdout.strip()
 
     def test_update_recognizes_real_unstaged_git_status(self):
         source = self.backend.root / "internal/control/modeltrace_detector.go"
         source.parent.mkdir(parents=True)
-        source.write_text("// Data and SDK are pinned to upstream commit " + "a" * 40 + ".\n")
+        source.write_text(
+            "// Data and SDK are pinned to upstream commit " + "a" * 40 + ".\n"
+        )
         self.git("add", ".")
         self.git("commit", "-qm", "base")
-        source.write_text("// Data and SDK are pinned to upstream commit " + "b" * 40 + ".\n")
+        source.write_text(
+            "// Data and SDK are pinned to upstream commit " + "b" * 40 + ".\n"
+        )
         real_run = self.backend.run
+
         def run(*args, **kwargs):
             if args[0] == "python3":
                 return None
             return real_run(*args, **kwargs)
+
         self.backend.run = run
         self.assertTrue(self.backend.update())
         self.assertEqual(self.backend.upstream, "b" * 40)
@@ -234,24 +360,51 @@ class LocalGitTest(unittest.TestCase):
         branch = release.PREFIX + "d" * 12
         self.git("branch", branch)
         remote = Path(self.tmp.name) / "remote.git"
-        subprocess.run(["git", "clone", "--bare", "-q", str(self.backend.root), str(remote)], check=True)
-        subprocess.run(["git", "--git-dir", str(remote), "update-ref", "refs/heads/dev", base], check=True)
+        subprocess.run(
+            ["git", "clone", "--bare", "-q", str(self.backend.root), str(remote)],
+            check=True,
+        )
+        subprocess.run(
+            ["git", "--git-dir", str(remote), "update-ref", "refs/heads/dev", base],
+            check=True,
+        )
         self.git("remote", "add", "origin", str(remote))
         self.git("reset", "--hard", base)
         path.write_text("updated\n")
         self.backend.upstream = "d" * 40
-        self.backend.update_prs = Mock(return_value=[{"number": 42, "head": {"ref": branch}}])
-        pr = {"state": "OPEN", "isDraft": False, "baseRefName": "dev", "baseRefOid": base,
-              "headRefName": branch, "headRefOid": head, "isCrossRepository": False,
-              "headRepository": {"name": "gpt-load"}, "headRepositoryOwner": {"login": "DabengBa"},
-              "author": {"login": "operator"}, "title": "Update lm-detector to " + "d" * 12,
-              "body": release.pr_body("d" * 40)}
-        self.backend.gh = Mock(side_effect=lambda *args: json.dumps({"login": "operator"} if args == ("api", "user") else pr))
+        self.backend.update_prs = Mock(
+            return_value=[{"number": 42, "head": {"ref": branch}}]
+        )
+        pr = {
+            "state": "OPEN",
+            "isDraft": False,
+            "baseRefName": "dev",
+            "baseRefOid": base,
+            "headRefName": branch,
+            "headRefOid": head,
+            "isCrossRepository": False,
+            "headRepository": {"name": "gpt-load"},
+            "headRepositoryOwner": {"login": "DabengBa"},
+            "author": {"login": "operator"},
+            "title": "Update lm-detector to " + "d" * 12,
+            "body": release.pr_body("d" * 40),
+        }
+        self.backend.gh = Mock(
+            side_effect=lambda *args: json.dumps(
+                {"login": "operator"} if args == ("api", "user") else pr
+            )
+        )
         self.assertEqual(self.backend.open_pr(base), (42, head))
         self.assertEqual(self.git("rev-parse", "HEAD"), base)
-        self.assertEqual(self.git("ls-remote", "origin", "refs/heads/" + branch).split()[0], head)
-        for field, value in (("body", "not ours"), ("baseRefOid", "e" * 40),
-                             ("author", {"login": "someone-else"}), ("headRefOid", "f" * 40)):
+        self.assertEqual(
+            self.git("ls-remote", "origin", "refs/heads/" + branch).split()[0], head
+        )
+        for field, value in (
+            ("body", "not ours"),
+            ("baseRefOid", "e" * 40),
+            ("author", {"login": "someone-else"}),
+            ("headRefOid", "f" * 40),
+        ):
             with self.subTest(field=field):
                 original = pr[field]
                 pr[field] = value
@@ -265,14 +418,19 @@ class LocalGitTest(unittest.TestCase):
     def test_deploy_uses_archived_commit_not_dirty_checkout(self):
         script = self.backend.root / "scripts/deploy.sh"
         script.parent.mkdir()
-        script.write_text('#!/bin/sh\nprintf "%s %s %s" "$DEPLOY_COMMIT" "$DEPLOY_SHA" "$*" > "$RESULT"\n')
+        script.write_text(
+            '#!/bin/sh\nprintf "%s %s %s" "$DEPLOY_COMMIT" "$DEPLOY_SHA" "$*" > "$RESULT"\n'
+        )
         self.git("add", ".")
         self.git("commit", "-qm", "base")
         commit = self.git("rev-parse", "HEAD")
         short = self.git("rev-parse", "--short", commit)
         script.write_text("exit 99\n")
         result = Path(self.tmp.name) / "result"
-        with patch.dict(os.environ, {"RESULT": str(result), "DEPLOY_COMMIT": "wrong", "DEPLOY_SHA": "wrong"}):
+        with patch.dict(
+            os.environ,
+            {"RESULT": str(result), "DEPLOY_COMMIT": "wrong", "DEPLOY_SHA": "wrong"},
+        ):
             self.backend.deploy(commit, "--prepare-only", None)
         self.assertEqual(result.read_text(), f"{commit} {short} dev --prepare-only")
 
@@ -281,15 +439,20 @@ class LocalGitTest(unittest.TestCase):
         scripts.mkdir()
         source = Path(__file__).parent
         shutil.copy(source / "deploy.sh", scripts / "deploy.sh")
-        shutil.copy(source / "release-with-lm-detector.py", scripts / "release-with-lm-detector.py")
-        (scripts / "verify-built-image.py").write_text("# intercepted by python3 stub\n")
+        shutil.copy(
+            source / "release-with-lm-detector.py",
+            scripts / "release-with-lm-detector.py",
+        )
+        (scripts / "verify-built-image.py").write_text(
+            "# intercepted by python3 stub\n"
+        )
         self.git("add", ".")
         self.git("commit", "-qm", "target")
         commit = self.git("rev-parse", "HEAD")
         bindir = Path(self.tmp.name) / "bin"
         bindir.mkdir()
         stub = bindir / "stub"
-        stub.write_text(f'''#!{sys.executable}
+        stub.write_text(f"""#!{sys.executable}
 import importlib.util, os, pathlib, sys
 name = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
@@ -323,18 +486,28 @@ elif name == "ssh":
     elif any(".Image" in x for x in args): print("sha256:" + "b" * 64)
     elif "docker save" in args: sys.stdout.buffer.write(b"image")
     elif "docker load" in args: sys.stdin.buffer.read()
-''')
+""")
         stub.chmod(0o755)
         for name in ("python3", "docker", "ssh"):
             (bindir / name).symlink_to(stub)
         events = Path(self.tmp.name) / "events"
-        env = dict(os.environ, PATH=str(bindir) + os.pathsep + os.environ["PATH"],
-                   TARGET_REPO=str(self.backend.root), TARGET_COMMIT=commit,
-                   EVENTS=str(events), DOCKER_HOST="unix:///var/run/docker.sock")
+        env = dict(
+            os.environ,
+            PATH=str(bindir) + os.pathsep + os.environ["PATH"],
+            TARGET_REPO=str(self.backend.root),
+            TARGET_COMMIT=commit,
+            EVENTS=str(events),
+            DOCKER_HOST="unix:///var/run/docker.sock",
+        )
         for key in ("DOCKER_CONTEXT", "DEPLOY_COMMIT", "DEPLOY_SHA", "DEPLOY_GATE_FD"):
             env.pop(key, None)
-        result = subprocess.run(["bash", str(scripts / "deploy.sh"), "dev", "--prepare-only"],
-                                env=env, text=True, capture_output=True, timeout=30)
+        result = subprocess.run(
+            ["bash", str(scripts / "deploy.sh"), "dev", "--prepare-only"],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = events.read_text()
         self.assertEqual(calls.count("release-with-lm-detector.py"), 1, calls)
@@ -342,6 +515,7 @@ elif name == "ssh":
         self.assertIn("verify-built-image.py", calls)
         self.assertIn("docker load", calls)
         self.assertNotIn("bash -s", calls)
+
 
 if __name__ == "__main__":
     unittest.main()

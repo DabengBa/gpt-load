@@ -220,14 +220,6 @@ func (s *Service) captureCredentials(ctx context.Context, groupID uint) (credent
 	return credentialCapture{group: group, rows: rows, views: views, observedAt: observedAt}, nil
 }
 
-func credentialIDs(rows []models.Credential) []uint {
-	ids := make([]uint, len(rows))
-	for index := range rows {
-		ids[index] = rows[index].ID
-	}
-	return ids
-}
-
 func validateCredentialCapture(capture credentialCapture) (credentialObservation, error) {
 	groupID := capture.group.ID
 	byID := make(map[uint]state.CredentialRuntimeView, len(capture.views))

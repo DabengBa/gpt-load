@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Optional operator checks; never deploys or prints API responses or command errors."""
+
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -15,8 +16,14 @@ PUBLIC = "https://gptl.tanyaleoallen.online/health"  # Matches deploy.sh.
 
 
 def command(args, timeout=30):
-    result = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            timeout=timeout, check=True)
+    result = subprocess.run(
+        args,
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=timeout,
+        check=True,
+    )
     return result.stdout.decode("utf-8")
 
 
@@ -46,8 +53,15 @@ def check_git():
     branch = command(["git", "branch", "--show-current"]).strip()
     sha = command(["git", "rev-parse", "HEAD"]).strip()
     dirty = bool(command(["git", "status", "--porcelain=v1", "--untracked-files=all"]))
-    remote = command(["git", "ls-remote", "--exit-code", "origin", "refs/heads/dev"], timeout=60).split()
-    if not re.fullmatch(r"[0-9a-f]{40}", sha) or len(remote) != 2 or not re.fullmatch(r"[0-9a-f]{40}", remote[0]) or remote[1] != "refs/heads/dev":
+    remote = command(
+        ["git", "ls-remote", "--exit-code", "origin", "refs/heads/dev"], timeout=60
+    ).split()
+    if (
+        not re.fullmatch(r"[0-9a-f]{40}", sha)
+        or len(remote) != 2
+        or not re.fullmatch(r"[0-9a-f]{40}", remote[0])
+        or remote[1] != "refs/heads/dev"
+    ):
         raise ValueError("invalid git head")
     # Branch names can be arbitrary; do not echo them.
     return f"HEAD={sha[:8]} branch={'dev' if branch == 'dev' else 'other'} worktree={'dirty' if dirty else 'clean'}; remote dev {'matches' if remote[0] == sha else 'differs'}"
@@ -55,7 +69,12 @@ def check_git():
 
 def check_host():
     # Read-only observations only. The deployment switch repeats its own guards.
-    command(SSH + ["docker inspect gpt-load >/dev/null && curl -fsS --max-time 10 http://127.0.0.1:3001/health >/dev/null && df -P /opt/gpt-load >/dev/null"])
+    command(
+        SSH
+        + [
+            "docker inspect gpt-load >/dev/null && curl -fsS --max-time 10 http://127.0.0.1:3001/health >/dev/null && df -P /opt/gpt-load >/dev/null"
+        ]
+    )
     return "container, loopback health and filesystem accessible; inspect capacity and mount separately"
 
 
@@ -74,17 +93,25 @@ def check_health(args, version):
 def api(path, method="GET", credential_id=None):
     if not re.fullmatch(r"/[A-Za-z0-9_/?=&.-]+", path):
         raise ValueError("invalid API path")
-    curl = ['curl', '-fsS', '--max-time', '10', '--header', '@-']
+    curl = ["curl", "-fsS", "--max-time", "10", "--header", "@-"]
     if method == "POST" and type(credential_id) is int and credential_id > 0:
-        curl += ['--header', f'X-Credential-ID: {credential_id}',
-                 '--header', 'Content-Type: application/json', '--data', '{}']
+        curl += [
+            "--header",
+            f"X-Credential-ID: {credential_id}",
+            "--header",
+            "Content-Type: application/json",
+            "--data",
+            "{}",
+        ]
     elif method != "GET":
         raise ValueError("invalid API method")
-    curl.append('http://127.0.0.1:3001' + path)
+    curl.append("http://127.0.0.1:3001" + path)
     # printf is a shell builtin; neither docker nor curl receives the key in argv.
     header = 'key=$(cat /app/data/auth.key) && [ -n "$key" ] && printf "Authorization: Bearer %s\\n" "$key"'
-    pipeline = 'docker exec gpt-load sh -c ' + shlex.quote(header) + ' | ' + shlex.join(curl)
-    return read_json(SSH + ['bash -o pipefail -c ' + shlex.quote(pipeline)])
+    pipeline = (
+        "docker exec gpt-load sh -c " + shlex.quote(header) + " | " + shlex.join(curl)
+    )
+    return read_json(SSH + ["bash -o pipefail -c " + shlex.quote(pipeline)])
 
 
 def envelope(value):
@@ -97,15 +124,21 @@ def group_ids():
     page, ids, seen, expected = 1, [], set(), None
     while True:
         data = envelope(api(f"/api/groups?page={page}&page_size=100&sort=created"))
-        pagination = data['pagination']
-        total, pages = pagination['total_items'], pagination['total_pages']
-        if (type(total) is not int or total < 0 or type(pages) is not int or
-                pages != (total + 99) // 100 or pages > 100000 or
-                pagination['page'] != page or pagination['page_size'] != 100 or
-                (expected is not None and expected != (total, pages)) or
-                not isinstance(data['items'], list) or
-                len(data['items']) != min(100, max(0, total - (page - 1) * 100))):
-            raise ValueError('inconsistent group pagination')
+        pagination = data["pagination"]
+        total, pages = pagination["total_items"], pagination["total_pages"]
+        if (
+            type(total) is not int
+            or total < 0
+            or type(pages) is not int
+            or pages != (total + 99) // 100
+            or pages > 100000
+            or pagination["page"] != page
+            or pagination["page_size"] != 100
+            or (expected is not None and expected != (total, pages))
+            or not isinstance(data["items"], list)
+            or len(data["items"]) != min(100, max(0, total - (page - 1) * 100))
+        ):
+            raise ValueError("inconsistent group pagination")
         expected = total, pages
         for group in data["items"]:
             group_id = group["id"]
@@ -130,8 +163,14 @@ def check_admin():
             cid = credential["credential_id"]
             if type(cid) is not int or cid <= 0:
                 raise ValueError("invalid credential")
-            revealed = envelope(api(f"/api/groups/{group_id}/credential/reveal", "POST", cid))
-            if revealed.get("credential_id") != cid or not isinstance(revealed.get("credential"), dict) or not revealed["credential"]:
+            revealed = envelope(
+                api(f"/api/groups/{group_id}/credential/reveal", "POST", cid)
+            )
+            if (
+                revealed.get("credential_id") != cid
+                or not isinstance(revealed.get("credential"), dict)
+                or not revealed["credential"]
+            ):
                 raise ValueError("credential reveal failed")
             decrypted += 1
     if group_ids() != ids:
@@ -143,18 +182,39 @@ def check_admin():
 
 
 def check_container(version):
-    info = command(SSH + ["docker inspect gpt-load --format '{{.Config.Image}} {{.State.Health.Status}} {{.RestartCount}}'"]).strip().split()
-    if len(info) != 3 or info[0] != "gpt-load:" + version or info[1] != "healthy" or not info[2].isdigit():
+    info = (
+        command(
+            SSH
+            + [
+                "docker inspect gpt-load --format '{{.Config.Image}} {{.State.Health.Status}} {{.RestartCount}}'"
+            ]
+        )
+        .strip()
+        .split()
+    )
+    if (
+        len(info) != 3
+        or info[0] != "gpt-load:" + version
+        or info[1] != "healthy"
+        or not info[2].isdigit()
+    ):
         raise ValueError("container mismatch")
     return f"image={info[0]} health={info[1]} restarts={info[2]}"
 
 
 def check_logs():
     # Print count, never log lines, which can contain request data.
-    count = command(SSH + ["logs=$(docker logs --since 5m gpt-load 2>&1) || exit 1; printf '%s\n' \"$logs\" | grep -icE 'error|fatal|panic' || true"]).strip()
+    count = command(
+        SSH
+        + [
+            "logs=$(docker logs --since 5m gpt-load 2>&1) || exit 1; printf '%s\n' \"$logs\" | grep -icE 'error|fatal|panic' || true"
+        ]
+    ).strip()
     if not count.isdigit():
         raise ValueError("log count unavailable")
-    return f"last 5m error/fatal/panic matching lines={count}; inspect securely if needed"
+    return (
+        f"last 5m error/fatal/panic matching lines={count}; inspect securely if needed"
+    )
 
 
 def check_backup(path):
@@ -169,8 +229,14 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("preflight")
     post = sub.add_parser("post")
-    post.add_argument("--version", required=True, help="exact dev-<short sha> from deployment")
-    post.add_argument("--backup", required=True, help="exact pre-upgrade path printed by this deployment")
+    post.add_argument(
+        "--version", required=True, help="exact dev-<short sha> from deployment"
+    )
+    post.add_argument(
+        "--backup",
+        required=True,
+        help="exact pre-upgrade path printed by this deployment",
+    )
     args = parser.parse_args()
     if args.action == "preflight":
         tasks = {"git": check_git, "host": check_host, "tests": check_tests}
@@ -179,8 +245,13 @@ def main():
             parser.error("invalid version")
         tasks = {
             "container": lambda: check_container(args.version),
-            "loopback": lambda: check_health(SSH + ["curl -fsS --max-time 10 http://127.0.0.1:3001/health"], args.version),
-            "public": lambda: check_health(["curl", "-fsS", "--max-time", "10", PUBLIC], args.version),
+            "loopback": lambda: check_health(
+                SSH + ["curl -fsS --max-time 10 http://127.0.0.1:3001/health"],
+                args.version,
+            ),
+            "public": lambda: check_health(
+                ["curl", "-fsS", "--max-time", "10", PUBLIC], args.version
+            ),
             "admin/decryption": check_admin,
             "logs": check_logs,
             "backup": lambda: check_backup(args.backup),

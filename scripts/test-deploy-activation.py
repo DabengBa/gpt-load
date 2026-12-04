@@ -213,7 +213,6 @@ class RemoteActivationTests(unittest.TestCase):
         sidecar_container="litestream-sidecar",
         sidecar_version="v0.5.18",
         config_text=None,
-
         api_code="0",
         s3_mode=False,
         app_dsn="",
@@ -225,9 +224,7 @@ class RemoteActivationTests(unittest.TestCase):
         ps_containers=None,
         ps_stopped=None,
     ):
-        remote = (
-            Path(__file__).with_name("deploy-remote.sh").read_text()
-        )
+        remote = Path(__file__).with_name("deploy-remote.sh").read_text()
         self.assertIn("/opt/gpt-load", remote)
         self.assertEqual(remote.count("/opt/gpt-load"), 1)
 
@@ -261,7 +258,9 @@ class RemoteActivationTests(unittest.TestCase):
                 "dbs:\n  - path: " + str(data / "gpt-load.db") + "\n"
                 "    replica:\n      path: " + str(root / "replica") + "\n"
             )
-            litestream_config.write_text(config_text if config_text is not None else default_config)
+            litestream_config.write_text(
+                config_text if config_text is not None else default_config
+            )
             bin_dir = root / "bin"
             bin_dir.mkdir()
             mock = bin_dir / "mock"
@@ -312,7 +311,6 @@ class RemoteActivationTests(unittest.TestCase):
                 "LITE_FAIL_SYNC": "1" if fail_sync else "0",
                 "LITE_TXID": txid,
                 "LITE_REPLICA_TXID": replica_txid if replica_txid is not None else txid,
-
                 "DEPLOY_LITESTREAM_DB": "/app/data/gpt-load.db",
                 "DEPLOY_LITESTREAM_CONFIG": str(litestream_config),
                 "DEPLOY_LITESTREAM_SOCKET": str(socket_path),
@@ -322,7 +320,9 @@ class RemoteActivationTests(unittest.TestCase):
                 "SIDECAR_SOCKET": "1" if sidecar_socket else "0",
                 "SIDECAR_CONFIG": sidecar_config_path or str(litestream_config),
                 "SIDECAR_CONFIG_FLAG": sidecar_config_flag,
-                "SIDECAR_CONFIG_IN_CONTAINER": "1" if sidecar_config_in_container else "0",
+                "SIDECAR_CONFIG_IN_CONTAINER": "1"
+                if sidecar_config_in_container
+                else "0",
                 "APP_DSN": app_dsn,
                 "LITE_REPLICA_TYPE": "s3" if s3_mode else "file",
                 "SIDECAR_VOLUME": sidecar_volume or "gpt-load_gpt-load-data-ac7ddfe3",
@@ -533,11 +533,16 @@ class RemoteActivationTests(unittest.TestCase):
         self.assertFalse(any(self.is_switch(e) for e in events), events)
         self.assertFalse(any(self.is_up(e) for e in events), events)
         self.assertFalse(
-            any(self.is_archive(e, "c") and not any("non-db-state" in arg for arg in e) for e in events),
+            any(
+                self.is_archive(e, "c") and not any("non-db-state" in arg for arg in e)
+                for e in events
+            ),
             events,
         )
         nondb = next(
-            e for e in events if self.is_archive(e, "c") and "non-db-state" in " ".join(e)
+            e
+            for e in events
+            if self.is_archive(e, "c") and "non-db-state" in " ".join(e)
         )
         self.assertIn("auth.key", nondb)
         self.assertIn("encryption.key", nondb)
@@ -618,7 +623,9 @@ class RemoteActivationTests(unittest.TestCase):
             any(event[:3] == ["docker", "inspect", "gpt-load"] for event in events)
         )
         health_curls = [
-            event for event in events if event[0] == "curl" and any("/health" in arg for arg in event)
+            event
+            for event in events
+            if event[0] == "curl" and any("/health" in arg for arg in event)
         ]
         self.assertTrue(health_curls)
         sleeps = [event for event in events if event[0] == "sleep"]
@@ -629,9 +636,7 @@ class RemoteActivationTests(unittest.TestCase):
         result, events, _, _, _ = self.run_activation(fast_mode=True, api_code="401")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("local-auth-key", result.stdout + result.stderr)
-        self.assertFalse(
-            any("/api/" in " ".join(event) for event in events), events
-        )
+        self.assertFalse(any("/api/" in " ".join(event) for event in events), events)
 
     def test_up_recreates_only_gpt_load_without_replication_dependencies(self):
         result, events, _, _, _ = self.run_activation(fast_mode=True)
@@ -721,13 +726,19 @@ class RemoteActivationTests(unittest.TestCase):
             sidecar_config_in_container=True,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue(any("litestream-sidecar" in e and
-            any("test -S" in str(arg) for arg in e) for e in events), events)
+        self.assertTrue(
+            any(
+                "litestream-sidecar" in e and any("test -S" in str(arg) for arg in e)
+                for e in events
+            ),
+            events,
+        )
 
     def test_fast_path_accepts_sidecar_long_config_flag(self):
-        result, _, _, _, _ = self.run_activation(fast_mode=True, sidecar_config_flag="--config")
+        result, _, _, _, _ = self.run_activation(
+            fast_mode=True, sidecar_config_flag="--config"
+        )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-
 
     def test_default_tar_fails_closed_when_docker_ps_fails(self):
         result, events, _, original, state = self.run_activation(ps_fail=True)
@@ -738,7 +749,9 @@ class RemoteActivationTests(unittest.TestCase):
         self.assertEqual(original, "services:\n  gpt-load:\n    image: gpt-load:old\n")
 
     def test_fast_path_fails_closed_when_docker_ps_fails(self):
-        result, events, _, original, state = self.run_activation(fast_mode=True, ps_fail=True)
+        result, events, _, original, state = self.run_activation(
+            fast_mode=True, ps_fail=True
+        )
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("无法确认数据卷写入者", result.stderr)
         self.assertFalse(any(e[3:5] == ["litestream", "sync"] for e in events), events)

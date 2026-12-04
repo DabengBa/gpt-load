@@ -2041,16 +2041,6 @@ func (g *responseGate) expired() bool {
 	}
 }
 
-func minimumPositive(values ...time.Duration) time.Duration {
-	var result time.Duration
-	for _, value := range values {
-		if value > 0 && (result == 0 || value < result) {
-			result = value
-		}
-	}
-	return result
-}
-
 type streamIdleTimer struct {
 	duration time.Duration
 	timer    *time.Timer

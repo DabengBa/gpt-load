@@ -121,7 +121,9 @@ def seed_group(name, channel="openai", credential="u002-smoke-credential"):
         stderr=subprocess.PIPE,
     )
     if result.returncode != 0:
-        raise RuntimeError(f"group seed failed: {result.stderr.decode(errors='replace')}")
+        raise RuntimeError(
+            f"group seed failed: {result.stderr.decode(errors='replace')}"
+        )
     data = rehearsal.envelope(json.loads(result.stdout))
     if not data.get("group_id") or not data.get("credential_id"):
         raise RuntimeError("could not seed a group through the app API")

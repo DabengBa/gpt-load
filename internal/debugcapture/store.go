@@ -587,7 +587,7 @@ func (s *Store) writeContext(ctx context.Context, operation string, callback fun
 }
 
 func (s *Store) read(operation string, callback func(*gorm.DB) error) error {
-	return dbtx.Run(nil, s.db, dbtx.Options{Mode: dbtx.ReadSnapshot, Operation: operation}, callback)
+	return dbtx.Run(context.Background(), s.db, dbtx.Options{Mode: dbtx.ReadSnapshot, Operation: operation}, callback)
 }
 
 func lockSession(tx *gorm.DB, id string, session *models.DebugCapture) error {

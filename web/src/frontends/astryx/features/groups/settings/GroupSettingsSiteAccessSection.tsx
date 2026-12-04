@@ -2,14 +2,13 @@ import { Badge, Button, Switch, TextInput } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
-import type { GroupSiteAccessDto } from '@shared/control/types'
+import type { GroupSettingsDto, GroupSiteAccessDto } from '@shared/control/types'
 import {
   extractSiteRootUrl,
   formatGroupRatio,
   requiresSiteRootConfirmation,
   type GroupSettingsDraft,
 } from '@shared/domain/groups/settings/group-settings-patch'
-import type { GroupSettingsDto } from '@shared/control/types'
 import { retryGroupSiteInfo } from '@shared/control/resources/groups'
 import { controlQueryKeys } from '@shared/control/query-keys'
 import { useAppServices } from '../../../app/services'
