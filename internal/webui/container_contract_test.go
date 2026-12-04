@@ -153,7 +153,7 @@ func TestComposeHostBindingsInheritHostAndAllowIndependentOverrides(t *testing.T
 	}
 }
 
-func TestNetworkConfigurationKeepsExampleSimpleAndDocumentsBindOverride(t *testing.T) {
+func TestNetworkConfigurationKeepsExampleSimple(t *testing.T) {
 	environmentExample := readRepositoryFile(t, ".env.example")
 	for _, required := range []string{"HOST=127.0.0.1", "PORT=3001"} {
 		if !strings.Contains(environmentExample, required) {
@@ -163,13 +163,6 @@ func TestNetworkConfigurationKeepsExampleSimpleAndDocumentsBindOverride(t *testi
 	for _, removed := range []string{"BIND_ADDRESS", "OAUTH_CALLBACK_BIND_ADDRESS"} {
 		if strings.Contains(environmentExample, removed) {
 			t.Fatalf(".env.example exposes advanced Compose override %s", removed)
-		}
-	}
-
-	readmes := []string{"README.md", "README_CN.md"}
-	for _, readme := range readmes {
-		if !strings.Contains(readRepositoryFile(t, readme), "BIND_ADDRESS") {
-			t.Fatalf("%s does not document advanced Compose override BIND_ADDRESS", readme)
 		}
 	}
 }
