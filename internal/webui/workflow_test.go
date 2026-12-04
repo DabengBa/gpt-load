@@ -32,7 +32,7 @@ func TestWebCICompositeActionRunsCompleteFrontendGate(t *testing.T) {
 	content := readRepositoryFile(t, ".github/actions/web-ci/action.yml")
 	for _, required := range []string{
 		pnpmSetupActionRef,
-		"version: latest",
+		"version: 12.4.1",
 		setupNodeActionRef,
 		"node-version: 26.12.1",
 	} {
@@ -2563,8 +2563,8 @@ func TestDockerfileCopiesWebInstallPolicyBeforeInstalling(t *testing.T) {
 func TestDockerfilePinsBuildAndRuntimeImagesByVersionAndDigest(t *testing.T) {
 	content := readRepositoryFile(t, "Dockerfile")
 	for _, required := range []string{
-		"node:26.12.1-alpine3.24@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797",
-		"npm install --global pnpm@latest",
+		"node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5",
+		"npm install --global pnpm@12.4.1",
 		"golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280",
 		"alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
 	} {

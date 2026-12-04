@@ -33,7 +33,7 @@ func TestDebugCaptureFactoryPanicReleasesRuntimeAdmission(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = sqlDB.Close() })
 	var panicNow atomic.Bool
-	store, err := debugcapture.NewWithClock(db, func() time.Time {
+	factoryStore, err := debugcapture.NewWithClock(db, func() time.Time {
 		if panicNow.Load() {
 			panic("debug capture clock panic")
 		}
@@ -42,7 +42,11 @@ func TestDebugCaptureFactoryPanicReleasesRuntimeAdmission(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	runtime := debugcapture.NewRuntimeWithInterval(true, store, time.Hour)
+	runtimeStore, err := debugcapture.NewWithClock(db, time.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runtime := debugcapture.NewRuntimeWithInterval(true, runtimeStore, time.Hour)
 	if err := runtime.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +55,7 @@ func TestDebugCaptureFactoryPanicReleasesRuntimeAdmission(t *testing.T) {
 		defer cancel()
 		_ = runtime.Stop(ctx)
 	}()
-	factory := newDebugCaptureFactory(store, runtime)
+	factory := newDebugCaptureFactory(factoryStore, runtime)
 	panicNow.Store(true)
 	func() {
 		defer func() {
@@ -82,7 +86,7 @@ func TestDebugCaptureFailurePanicReleasesRuntimeAdmission(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = sqlDB.Close() })
 	var panicNow atomic.Bool
-	store, err := debugcapture.NewWithClock(db, func() time.Time {
+	factoryStore, err := debugcapture.NewWithClock(db, func() time.Time {
 		if panicNow.Load() {
 			panic("debug capture clock panic")
 		}
@@ -91,7 +95,11 @@ func TestDebugCaptureFailurePanicReleasesRuntimeAdmission(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	runtime := debugcapture.NewRuntimeWithInterval(true, store, time.Hour)
+	runtimeStore, err := debugcapture.NewWithClock(db, time.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runtime := debugcapture.NewRuntimeWithInterval(true, runtimeStore, time.Hour)
 	if err := runtime.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +108,7 @@ func TestDebugCaptureFailurePanicReleasesRuntimeAdmission(t *testing.T) {
 		defer cancel()
 		_ = runtime.Stop(ctx)
 	}()
-	factory := newDebugCaptureFactory(store, runtime)
+	factory := newDebugCaptureFactory(factoryStore, runtime)
 	session, err := factory.StartSession(gateway.CaptureSessionMetadata{RequestID: "panic-fail"})
 	if err != nil {
 		t.Fatal(err)
