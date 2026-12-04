@@ -116,6 +116,8 @@ export interface UsageAggregateDto {
   cache_write_1h_tokens: number
   cache_write_unknown_tokens: number
   output_tokens: number
+  // A subset of output_tokens, not an additive total.
+  thinking_tokens?: number
   total_tokens: number
   estimated_cost_nano_usd: string
   duration_ms_total: number
@@ -176,8 +178,6 @@ export interface UsageBreakdownRowDto extends UsageAggregateDto, UsageAttemptAgg
   group_id?: number
   channel_id?: string
   history?: UsageHistoryPointDto[]
-  // Optional preview-only field: a subset of output_tokens, not an additive total.
-  thinking_tokens?: number
 }
 
 export interface UsageHistoryPointDto {
@@ -213,7 +213,7 @@ export interface UsageDistributionDto {
   other: UsageDistributionAggregateDto | null
 }
 
-const aggregateKeys = [
+const aggregateFields = [
   'request_count',
   'success_count',
   'failure_count',
@@ -223,7 +223,9 @@ const aggregateKeys = [
   'cache_write_1h_tokens',
   'cache_write_unknown_tokens',
   'output_tokens',
+  'thinking_tokens',
   'total_tokens',
+  'estimated_cost_nano_usd',
   'duration_ms_total',
   'duration_sample_count',
   'first_response_ms_total',
@@ -236,7 +238,6 @@ const aggregateKeys = [
   'success_duration_ms_total',
   'success_efficiency_sample_count',
 ] as const
-const aggregateFields = [...aggregateKeys, 'estimated_cost_nano_usd'] as const
 const distributionAggregateFields = [
   'request_count',
   'total_tokens',
@@ -312,6 +313,11 @@ export function projectUsageAggregate(value: unknown): UsageAggregateDto {
       minimum: 0,
     }),
   }
+  if (record.thinking_tokens !== undefined) {
+    const thinkingTokens = projectSafeInteger(record.thinking_tokens, { minimum: 0 })
+    if (thinkingTokens > result.output_tokens) invalidResponse()
+    result.thinking_tokens = thinkingTokens
+  }
   validateUsageAggregate(result)
   return result
 }
@@ -338,7 +344,6 @@ function validateUsageAggregate(result: UsageAggregateDto): void {
   }
 }
 
-const breakdownAggregateFields = [...aggregateFields] as const
 const attemptAggregateFields = [
   'attempt_count',
   'attempt_failure_count',
@@ -348,7 +353,7 @@ const attemptAggregateFields = [
 ] as const
 
 function sameUsageAggregate(left: UsageAggregateDto, right: UsageAggregateDto): boolean {
-  return breakdownAggregateFields.every((field) => left[field] === right[field])
+  return aggregateFields.every((field) => left[field] === right[field])
 }
 
 function projectUsageModel(value: unknown): string {
@@ -407,23 +412,18 @@ export function projectUsageBreakdown(value: unknown): UsageBreakdownDto {
     assertNoSecretLikeFields(row, [
       ...identityFields,
       'history',
-      'thinking_tokens',
-      ...breakdownAggregateFields,
+      ...aggregateFields,
       ...attemptAggregateFields,
     ])
     const model = projectUsageModel(row.model)
     const client_model = row.client_model === null ? null : projectUsageModel(row.client_model)
     const aggregate = projectUsageAggregate(
-      Object.fromEntries(breakdownAggregateFields.map((field) => [field, row[field]])),
+      Object.fromEntries(aggregateFields.map((field) => [field, row[field]])),
     )
     const attempts = projectUsageAttemptAggregate(
       Object.fromEntries(attemptAggregateFields.map((field) => [field, row[field]])),
     )
-    const thinkingTokens =
-      row.thinking_tokens === undefined
-        ? undefined
-        : projectSafeInteger(row.thinking_tokens, { minimum: 0 })
-    if (thinkingTokens !== undefined && thinkingTokens > aggregate.output_tokens) invalidResponse()
+
     const history =
       row.history === undefined
         ? undefined
@@ -447,7 +447,6 @@ export function projectUsageBreakdown(value: unknown): UsageBreakdownDto {
         ...aggregate,
         ...attempts,
         ...(history === undefined ? {} : { history }),
-        ...(thinkingTokens === undefined ? {} : { thinking_tokens: thinkingTokens }),
         model,
         client_model,
         group_id: projectSafeInteger(row.group_id, { minimum: 1 }),
@@ -460,7 +459,6 @@ export function projectUsageBreakdown(value: unknown): UsageBreakdownDto {
       model,
       client_model,
       ...(history === undefined ? {} : { history }),
-      ...(thinkingTokens === undefined ? {} : { thinking_tokens: thinkingTokens }),
     }
   })
   const identities = new Set<string>()
@@ -664,12 +662,7 @@ export function projectUsageReport(value: unknown): UsageReportDto {
   let previousBucketEndMS = rangeFromMS
   const series = projectArray(record.series, (value) => {
     const item = projectRecord(value)
-    assertNoSecretLikeFields(item, [
-      ...aggregateKeys,
-      'estimated_cost_nano_usd',
-      'bucket_start_ms',
-      'bucket_end_ms',
-    ])
+    assertNoSecretLikeFields(item, [...aggregateFields, 'bucket_start_ms', 'bucket_end_ms'])
     const bucketStartMS = projectEpochMilliseconds(item.bucket_start_ms)
     const bucketEndMS = projectEpochMilliseconds(item.bucket_end_ms)
     if (

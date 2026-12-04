@@ -140,22 +140,29 @@ test('keeps distinct request models sharing an upstream for both scopes', () => 
   assert.equal(projectUsageBreakdown(breakdown(aggregate())).rows[0]?.client_model, null)
 })
 
-test('report distributions retain strict identity, totals and field validation', () => {
+function usageReport(summary = aggregate()) {
   const distribution = (metric: string) => ({
     dimension: 'model',
     metric,
-    items: [{ model: 'model', request_count: 1, total_tokens: 0, estimated_cost_nano_usd: '0' }],
+    items: [
+      {
+        model: 'model',
+        request_count: 1,
+        total_tokens: summary.total_tokens,
+        estimated_cost_nano_usd: '0',
+      },
+    ],
     other: null,
   })
-  const report = {
+  return {
     range: '1h',
     granularity: 'hour',
     bucket_width_ms: 3600000,
     from_ms: 0,
     to_ms: 3600000,
     observed_at_ms: 0,
-    summary: aggregate(),
-    series: [],
+    summary,
+    series: [{ ...summary, bucket_start_ms: 0, bucket_end_ms: 3600000 }],
     distributions: {
       model: {
         requests: distribution('requests'),
@@ -169,8 +176,44 @@ test('report distributions retain strict identity, totals and field validation',
       write_failure_total: 0,
       last_write_failure_at_ms: null,
     },
-    breakdown: breakdown(aggregate()),
+    breakdown: { ...breakdown(summary), total: summary },
   }
+}
+
+test('projects reports with optional thinking tokens in each aggregate', () => {
+  for (const thinking of [undefined, 0, 3]) {
+    const report = usageReport(
+      aggregate({
+        output_tokens: 5,
+        total_tokens: 5,
+        ...(thinking === undefined ? {} : { thinking_tokens: thinking }),
+      }),
+    )
+    const result = projectUsageReport(report)
+    for (const item of [
+      result.summary,
+      result.series[0],
+      result.breakdown.total,
+      result.breakdown.rows[0],
+    ]) {
+      assert.equal(item.thinking_tokens, thinking)
+      assert.equal(item.total_tokens, 5)
+    }
+  }
+})
+
+test('rejects thinking tokens above aggregate output tokens', () => {
+  const report = usageReport(aggregate({ output_tokens: 5, total_tokens: 5 }))
+  assert.throws(() =>
+    projectUsageReport({
+      ...report,
+      series: [{ ...report.series[0], thinking_tokens: 6 }],
+    }),
+  )
+})
+
+test('report distributions retain strict identity, totals and field validation', () => {
+  const report = usageReport()
   assert.equal(projectUsageReport(report).distributions.model.requests.items[0]?.model, 'model')
   const row = report.breakdown.rows[0]
   for (const history of [
