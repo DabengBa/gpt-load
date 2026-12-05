@@ -92,10 +92,15 @@ func (cache *preparedRequestCache) get(selection scheduler.Selection) preparedRe
 			break
 		}
 	}
-	body, configured, overridden, applied, err := prepare.Request(
-		selection.Group.ParameterOverrides, cache.dialect.Protocol(), cache.metadata.Operation,
-		cache.externalModel, cache.parsed.Body, entryEffort, cache.metadata.Reasoning.Effort,
-	)
+	body, configured, overridden, applied, err := prepare.Request(prepare.RequestOptions{
+		Rules:        selection.Group.ParameterOverrides,
+		Client:       cache.dialect.Protocol(),
+		Operation:    cache.metadata.Operation,
+		Model:        cache.externalModel,
+		Body:         cache.parsed.Body,
+		EntryEffort:  entryEffort,
+		ClientEffort: cache.metadata.Reasoning.Effort,
+	})
 	if err != nil {
 		prepared.err = err
 		cache.cached = &prepared

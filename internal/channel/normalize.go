@@ -102,14 +102,6 @@ func rejectDuplicateFields(raw []byte) error {
 	return nil
 }
 
-func normalizeNonEmpty(value string) (string, error) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return "", errors.New("must not be empty")
-	}
-	return value, nil
-}
-
 func normalizeBaseURL(value string) (string, error) {
 	value = strings.TrimSpace(value)
 	parsed, err := url.Parse(value)

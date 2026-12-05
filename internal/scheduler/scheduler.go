@@ -547,53 +547,6 @@ func (iterator *Iterator) preferredHealthExcluded(now time.Time) bool {
 // order as ordinary scheduling and returns the affinity route once it is found.
 // Each bucket already applies the hard eligibility filters through
 // weightedTierPool, so a filtered, cooled-down or blacklisted target is never
-// forced back into scheduling. A remembered route that no longer exists in the
-// snapshot is never forced into scheduling; the gateway owns invalidating
-// bindings after permanent configuration changes.
-func (iterator *Iterator) preferredSelection(now time.Time) (weightedCandidate, bool) {
-	if iterator.preferredCredentialID == 0 {
-		return weightedCandidate{}, false
-	}
-	for _, tier := range iterator.tiers {
-		for _, pool := range []*candidatePool{&iterator.regular, &iterator.storeDowngraded} {
-			for _, modes := range iterator.routeModeTiers {
-				weighted, _ := iterator.weightedTierPool(pool, modes, tier, now)
-				if selected, found := iterator.preferredCandidate(weighted); found {
-					return selected, true
-				}
-			}
-		}
-	}
-	return weightedCandidate{}, false
-}
-
-// preferredCandidate resolves the session-affinity route inside the current
-// weighted bucket. The binding pins the credential, exact entry and upstream
-// model; the same credential's other models
-// stay ordinary candidates.
-func (iterator *Iterator) preferredCandidate(weighted []weightedCandidate) (weightedCandidate, bool) {
-	if iterator == nil || iterator.preferredCredentialID == 0 {
-		return weightedCandidate{}, false
-	}
-	for _, candidate := range weighted {
-		if iterator.isPreferredRoute(candidate) {
-			return candidate, true
-		}
-	}
-	return weightedCandidate{}, false
-}
-
-// isPreferredRoute reports whether the candidate is exactly the remembered
-// route: same credential identity, same entry and same upstream model.
-func (iterator *Iterator) isPreferredRoute(candidate weightedCandidate) bool {
-	if iterator == nil || iterator.preferredCredentialID == 0 || iterator.preferredEntryID == "" ||
-		candidate.credential.ID != iterator.preferredCredentialID {
-		return false
-	}
-	return candidate.target.target.EntryID == iterator.preferredEntryID &&
-		candidate.target.target.UpstreamModelID == iterator.preferredUpstreamModel
-}
-
 func filterTargetsWithReason(
 	snapshot *state.ConfigSnapshot,
 	query Query,
@@ -625,67 +578,6 @@ func filterTargetsWithReason(
 		})
 	}
 	return targets, staticReason
-}
-
-func normalizeQuery(query Query) normalizedQuery {
-	clientProtocol := query.ClientProtocol
-	operation := query.Operation
-	if operation == "" {
-		if clientProtocol == protocol.OpenAIImages {
-			// Images endpoints always select generate or edit explicitly. Keep an
-			// omitted operation invalid instead of silently changing the action.
-		} else if clientProtocol == protocol.OpenAIResponses {
-			if query.ExternalModel == nil {
-				operation = execution.OperationResponsesRetrieve
-			} else {
-				operation = execution.OperationResponsesCreate
-			}
-		} else {
-			operation = execution.OperationChatCompletion
-		}
-	}
-	return normalizedQuery{
-		clientProtocol:           clientProtocol,
-		operation:                operation,
-		routeRequirement:         query.RouteRequirement.Normalize(),
-		responsesStorePreference: query.ResponsesStorePreference,
-		responsesWebsocket:       cloneWebsocketCapabilities(query.ResponsesWebsocket),
-		externalModel:            cloneString(query.ExternalModel),
-		accessKey:                query.AccessKey,
-		allowedCredentialIDs:     cloneAllowedCredentialIDs(query),
-	}
-}
-
-func cloneWebsocketCapabilities(value *execution.WebsocketCapabilities) *execution.WebsocketCapabilities {
-	if value == nil {
-		return nil
-	}
-	copy := *value
-	return &copy
-}
-
-func newSelection(credential state.CredentialMeta, target candidateTarget) Selection {
-	upstreamModelID := optionalModel(target.target.UpstreamModelID)
-	resolvedTarget := target.target.ResolvedTarget
-	resolvedTarget.TargetConfig = append([]byte(nil), resolvedTarget.TargetConfig...)
-	return Selection{
-		CredentialID:             credential.ID,
-		GroupID:                  credential.GroupID,
-		ChannelID:                resolvedTarget.ChannelID,
-		ResolvedTarget:           resolvedTarget,
-		RouteMode:                target.target.Mode,
-		UpstreamModelID:          upstreamModelID,
-		EntryID:                  target.target.EntryID,
-		Group:                    cloneGroupView(target.group),
-		ResponsesStoreDowngraded: target.responsesStoreDowngraded,
-	}
-}
-
-func optionalModel(value string) *string {
-	if value == "" {
-		return nil
-	}
-	return cloneString(&value)
 }
 
 func cloneRouteTarget(target state.RouteTarget) state.RouteTarget {

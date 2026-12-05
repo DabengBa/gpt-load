@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
-	"strings"
 
 	"gpt-load/internal/channel/spec"
 	"gpt-load/internal/execution"
@@ -73,104 +72,6 @@ func compileModuleExtensions(channelModule spec.Module) (compiledExtensions, err
 		result.routeResolvers[id] = extension
 	}
 	return result, nil
-}
-
-func compileModule(source spec.Definition, extensions compiledExtensions) (definition, error) {
-	id := string(source.ID)
-	if id == "" || strings.Trim(id, "abcdefghijklmnopqrstuvwxyz0123456789_") != "" ||
-		strings.HasPrefix(id, "_") || strings.HasSuffix(id, "_") {
-		return definition{}, fmt.Errorf("invalid channel ID %q", id)
-	}
-	if strings.TrimSpace(source.Name) == "" || strings.TrimSpace(source.Mark) == "" {
-		return definition{}, fmt.Errorf("channel %q has incomplete metadata", id)
-	}
-	icon := strings.TrimSpace(source.Icon)
-	if icon == "" {
-		icon = id
-	}
-	if !source.Provider.ProviderKind.Valid() {
-		return definition{}, fmt.Errorf("channel %q has invalid provider kind %q", id, source.Provider.ProviderKind)
-	}
-	if err := validateConnection(source); err != nil {
-		return definition{}, err
-	}
-	params, err := compileSchema(id, "params", source.Params)
-	if err != nil {
-		return definition{}, err
-	}
-	credentials, err := compileSchema(id, "credential", source.Credentials)
-	if err != nil {
-		return definition{}, err
-	}
-	validateParams, err := resolveParamsNormalizer(id, source.ParamsNormalizer, extensions)
-	if err != nil {
-		return definition{}, err
-	}
-	validateCredential, err := resolveCredentialValidator(id, source.CredentialValidator, extensions)
-	if err != nil {
-		return definition{}, err
-	}
-	modes, resolvers, responsesStoreHandlings, publicRoutes, err := compileRoutes(
-		id,
-		source.Routes,
-		extensions,
-	)
-	if err != nil {
-		return definition{}, err
-	}
-	if err := validateProbeContract(source, modes); err != nil {
-		return definition{}, err
-	}
-	if err := validateTargetPolicy(source, params); err != nil {
-		return definition{}, err
-	}
-
-	fixedBaseURL := ""
-	var fixedTargetConfig json.RawMessage
-	if source.Provider.FixedBaseURL != "" {
-		fixedBaseURL, err = normalizeBaseURL(source.Provider.FixedBaseURL)
-		if err != nil {
-			return definition{}, fmt.Errorf("channel %q has invalid fixed base URL: %w", id, err)
-		}
-		fixedTargetConfig = canonicalJSON(map[string]string{"base_url": fixedBaseURL})
-	}
-
-	return definition{
-		responsesWebsocket: source.ResponsesWebsocket,
-		descriptor: Descriptor{
-			ID:               source.ID,
-			Name:             source.Name,
-			Mark:             source.Mark,
-			Icon:             icon,
-			SearchTerms:      append([]string(nil), source.SearchTerms...),
-			Description:      source.Description,
-			ParamFields:      params.descriptors(),
-			CredentialFields: credentials.descriptors(),
-			Connection: ConnectionDescriptor{
-				CredentialInput: source.Connection.CredentialInput,
-			},
-			Capabilities: publicCapabilities(
-				source.Routes,
-				source.Provider.ProviderKind,
-			),
-			Routes:          publicRoutes,
-			ClientProtocols: orderedProtocols(modes),
-		},
-		params:                  params,
-		validateParams:          validateParams,
-		credentials:             credentials,
-		validateCredential:      validateCredential,
-		catalogProviderID:       source.Provider.CatalogProviderID,
-		providerKind:            source.Provider.ProviderKind,
-		probeContract:           source.Provider.ProbeContract,
-		connection:              cloneConnection(source.Connection),
-		endpointPolicy:          source.Provider.EndpointPolicy,
-		fixedBaseURL:            fixedBaseURL,
-		fixedTargetConfig:       fixedTargetConfig,
-		modes:                   modes,
-		resolvers:               resolvers,
-		responsesStoreHandlings: responsesStoreHandlings,
-	}, nil
 }
 
 func validateConnection(source spec.Definition) error {

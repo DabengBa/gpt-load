@@ -206,8 +206,6 @@ func TestInspectRequiresModelWhenAccessKeyHasModelFilter(t *testing.T) {
 	}
 }
 
-func floatPointer(value float64) *float64 { return &value }
-
 func TestApplyEffectiveSharesUsesLowestAvailableTier(t *testing.T) {
 	groups := []GroupInspection{
 		{Priority: 1, Routable: false, Credentials: []CredentialInspection{{Available: true, EffectiveWeight: 100}}},

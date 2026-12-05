@@ -9,14 +9,30 @@ import (
 	"gpt-load/internal/reasoning"
 )
 
+// RequestOptions carries the inputs for one request preparation.
+type RequestOptions struct {
+	Rules        parameteroverride.Rules
+	Client       protocol.Protocol
+	Operation    execution.Operation
+	Model        string
+	Body         []byte
+	EntryEffort  string
+	ClientEffort string
+}
+
 // Request prepares one client-protocol body, preserving configured field ownership.
-func Request(rules parameteroverride.Rules, client protocol.Protocol, operation execution.Operation, model string, body []byte, entryEffort, clientEffort string) ([]byte, []string, bool, bool, error) {
+func Request(options RequestOptions) ([]byte, []string, bool, bool, error) {
+	rules := options.Rules
+	client := options.Client
+	operation := options.Operation
+	model := options.Model
+	body := options.Body
 	body, applied, err := rules.Apply(client, operation, model, body)
 	if err != nil {
 		return nil, nil, false, false, err
 	}
 	configured := rules.ConfiguredFields(client, operation, model)
-	effort, source, err := reasoning.ResolveEffort(entryEffort, clientEffort)
+	effort, source, err := reasoning.ResolveEffort(options.EntryEffort, options.ClientEffort)
 	if err != nil {
 		return nil, nil, false, false, err
 	}

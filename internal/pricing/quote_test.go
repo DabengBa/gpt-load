@@ -320,7 +320,7 @@ func TestQuoteWithReceiptFreezesExactTieredCalculation(t *testing.T) {
 	if receipt == nil || receipt.SchemaVersion != 7 || receipt.Method != "unit_rate_sum" ||
 		receipt.MethodVersion != 1 || receipt.Currency != "USD" ||
 		receipt.PricingMode != ModeStandard ||
-		receipt.Rule != (ReceiptRule{ChannelID: identity.ChannelID, ModelID: identity.ModelID}) || receipt.ContextThresholdTokens == nil ||
+		receipt.Rule != (ReceiptRule(identity)) || receipt.ContextThresholdTokens == nil ||
 		*receipt.ContextThresholdTokens != threshold || receipt.TotalNanoUSD != 27 {
 		t.Fatalf("QuoteWithReceipt() receipt = %#v", receipt)
 	}
