@@ -91,12 +91,3 @@ func safeInspectResponseModels(
 	}()
 	return inspector.InspectResponseModels(bytes.Clone(payload))
 }
-
-func applyResponseModelObservation(result *UpstreamResult, observation responseModelObservation) {
-	if result == nil {
-		return
-	}
-	result.UpstreamReportedModel = observation.reported
-	result.ResponseModelObserved = observation.observed
-	result.ResponseModelMismatch = observation.mismatch
-}

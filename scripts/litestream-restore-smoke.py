@@ -130,6 +130,83 @@ def seed_group(name, channel="openai", credential="u002-smoke-credential"):
     return data
 
 
+def record_restore_point(args, litestream, socket, db, work, keys_env):
+    rehearsal.stop_container(args.container)
+    print("checkpoint_1", json.dumps(force_checkpoint(db)))
+    first = sync_point(litestream, socket, db)
+    txid_hex = format(first["txid"], "016x")
+    print("saved_restore_point", json.dumps(first), txid_hex)
+
+    start_args = rehearsal.docker_start_args(args.image, work, args.container, keys_env)
+    start_args[2:2] = ["--user", f"{os.getuid()}:{os.getgid()}"]
+    rehearsal.command(start_args, timeout=120, stdout=subprocess.DEVNULL)
+    health = wait_health(args.container)
+    print("second_start_health", json.dumps(health, sort_keys=True))
+    seed_group2 = seed_group(args.container, "anthropic", "u002-smoke-second-start")
+    print("second_start_seed", json.dumps(seed_group2, sort_keys=True))
+    rehearsal.stop_container(args.container)
+    print("checkpoint_2", json.dumps(force_checkpoint(db)))
+    final = sync_point(litestream, socket, db)
+    print("final_sync", json.dumps(final))
+    if final["txid"] <= first["txid"]:
+        raise RuntimeError("second start did not create a later committed TXID")
+
+    return txid_hex
+
+
+def restore_saved_point(litestream, config, db, root, txid_hex):
+    plan = json.loads(
+        command(
+            [
+                litestream,
+                "restore",
+                "-config",
+                config,
+                "-txid",
+                txid_hex,
+                "-dry-run",
+                "-json",
+                db,
+            ]
+        ).stdout
+    )
+    print("restore_plan", json.dumps(plan))
+    if plan["max_txid"] != txid_hex:
+        raise RuntimeError("saved TXID is outside the restore plan")
+
+    restored = root / "restored.db"
+    output = command(
+        [
+            litestream,
+            "restore",
+            "-config",
+            config,
+            "-txid",
+            txid_hex,
+            "-o",
+            restored,
+            "-force",
+            "-integrity-check",
+            "quick",
+            "-json",
+            db,
+        ]
+    ).stdout
+    result = json.loads(output[output.find("{") :])
+    print("restore_result", json.dumps(result))
+    if result["txid"] != txid_hex or result["integrity_check"] != "quick":
+        raise RuntimeError("restore did not land on the saved TXID")
+
+    with sqlite3.connect(restored) as connection:
+        integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+        groups = connection.execute(
+            "SELECT count(*) FROM sqlite_master WHERE type='table'"
+        ).fetchone()[0]
+    print("restored_db", json.dumps({"integrity": integrity, "tables": groups}))
+    if integrity != "ok" or groups <= 0:
+        raise RuntimeError("restored database failed integrity check")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--litestream", required=True, help="Litestream v0.5.18 binary")
@@ -190,80 +267,11 @@ def main():
             if not socket.exists():
                 raise RuntimeError("Litestream control socket timeout")
 
-            rehearsal.stop_container(args.container)
-            print("checkpoint_1", json.dumps(force_checkpoint(db)))
-            first = sync_point(litestream, socket, db)
-            txid_hex = format(first["txid"], "016x")
-            print("saved_restore_point", json.dumps(first), txid_hex)
-
-            start_args = rehearsal.docker_start_args(
-                args.image, work, args.container, keys_env
+            txid_hex = record_restore_point(
+                args, litestream, socket, db, work, keys_env
             )
-            start_args[2:2] = ["--user", f"{os.getuid()}:{os.getgid()}"]
-            rehearsal.command(start_args, timeout=120, stdout=subprocess.DEVNULL)
-            health = wait_health(args.container)
-            print("second_start_health", json.dumps(health, sort_keys=True))
-            seed_group2 = seed_group(
-                args.container, "anthropic", "u002-smoke-second-start"
-            )
-            print("second_start_seed", json.dumps(seed_group2, sort_keys=True))
-            rehearsal.stop_container(args.container)
-            print("checkpoint_2", json.dumps(force_checkpoint(db)))
-            final = sync_point(litestream, socket, db)
-            print("final_sync", json.dumps(final))
-            if final["txid"] <= first["txid"]:
-                raise RuntimeError("second start did not create a later committed TXID")
 
-            plan = json.loads(
-                command(
-                    [
-                        litestream,
-                        "restore",
-                        "-config",
-                        config,
-                        "-txid",
-                        txid_hex,
-                        "-dry-run",
-                        "-json",
-                        db,
-                    ]
-                ).stdout
-            )
-            print("restore_plan", json.dumps(plan))
-            if plan["max_txid"] != txid_hex:
-                raise RuntimeError("saved TXID is outside the restore plan")
-
-            restored = root / "restored.db"
-            output = command(
-                [
-                    litestream,
-                    "restore",
-                    "-config",
-                    config,
-                    "-txid",
-                    txid_hex,
-                    "-o",
-                    restored,
-                    "-force",
-                    "-integrity-check",
-                    "quick",
-                    "-json",
-                    db,
-                ]
-            ).stdout
-            result = json.loads(output[output.find("{") :])
-            print("restore_result", json.dumps(result))
-            if result["txid"] != txid_hex or result["integrity_check"] != "quick":
-                raise RuntimeError("restore did not land on the saved TXID")
-
-            with sqlite3.connect(restored) as connection:
-                integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
-                groups = connection.execute(
-                    "SELECT count(*) FROM sqlite_master WHERE type='table'"
-                ).fetchone()[0]
-            print("restored_db", json.dumps({"integrity": integrity, "tables": groups}))
-            if integrity != "ok" or groups <= 0:
-                raise RuntimeError("restored database failed integrity check")
+            restore_saved_point(litestream, config, db, root, txid_hex)
         finally:
             process.terminate()
             try:

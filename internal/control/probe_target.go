@@ -10,7 +10,6 @@ import (
 
 	"gpt-load/internal/channel"
 	"gpt-load/internal/execution"
-	"gpt-load/internal/outboundproxy"
 	"gpt-load/internal/protocol"
 	"gpt-load/internal/state"
 )
@@ -37,16 +36,6 @@ type groupValidationTarget struct {
 	preparedBody              []byte
 	configuredParameters      []string
 	reasoningEffortOverridden bool
-}
-
-func validationAttemptProxy(
-	groupProxy outboundproxy.Effective,
-) (outboundproxy.Effective, string, error) {
-	effective, err := outboundproxy.NormalizeEffective(groupProxy)
-	if err != nil {
-		return outboundproxy.Effective{}, "", err
-	}
-	return effective, "", nil
 }
 
 func buildGroupValidationTarget(group state.GroupView) (groupValidationTarget, bool) {

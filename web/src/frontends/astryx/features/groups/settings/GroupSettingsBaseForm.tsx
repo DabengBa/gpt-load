@@ -181,46 +181,17 @@ export function GroupSettingsBaseForm({
             onClick={() => onTemporaryKeyOpenChange(!temporaryKeyOpen)}
           />
         </div>
-        {temporaryKeyOpen && (
-          <div id={temporaryKeyId} {...stylex.props(styles.temporaryKeyPanel)}>
-            <h4 {...stylex.props(styles.temporaryKeyTitle)}>
-              {t('group.settings.baseURLHint.temporaryKeyTitle')}
-            </h4>
-            <p {...stylex.props(styles.hint)}>
-              {t('group.settings.baseURLHint.temporaryKeyHelp')}
-            </p>
-            <TextInput
-              label={t('group.settings.baseURLHint.credential')}
-              isLabelHidden
-              type="password"
-              value={temporaryCredential}
-              placeholder={t('group.settings.baseURLHint.credentialPlaceholder')}
-              isDisabled={pending || paramsDisabled || baseURLTestPending}
-              autoComplete="off"
-              onChange={onTemporaryCredentialChange}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  onTestBaseURLWithTemporaryKey()
-                }
-              }}
-              controlXstyle={styles.mono}
-            />
-            <Button
-              size="sm"
-              variant="secondary"
-              label={t('group.settings.baseURLHint.test')}
-              isDisabled={
-                pending ||
-                paramsDisabled ||
-                baseURLTestPending ||
-                temporaryCredential.trim() === '' ||
-                baseURLTestHint !== undefined
-              }
-              onClick={onTestBaseURLWithTemporaryKey}
-            />
-          </div>
-        )}
+        <TemporaryKeyControls
+          temporaryKeyOpen={temporaryKeyOpen}
+          temporaryKeyId={temporaryKeyId}
+          temporaryCredential={temporaryCredential}
+          pending={pending}
+          paramsDisabled={paramsDisabled}
+          baseURLTestPending={baseURLTestPending}
+          baseURLTestHint={baseURLTestHint}
+          onTemporaryCredentialChange={onTemporaryCredentialChange}
+          onTestBaseURLWithTemporaryKey={onTestBaseURLWithTemporaryKey}
+        />
         {savedCredentialUnavailable && (
           <p {...stylex.props(styles.warning)} role="status">
             {t('group.settings.baseURLHint.channelChanged')}
@@ -400,6 +371,64 @@ export function GroupSettingsBaseForm({
     </section>
   )
 }
+
+function TemporaryKeyControls({ temporaryKeyOpen, temporaryKeyId, temporaryCredential, pending, paramsDisabled, baseURLTestPending, baseURLTestHint, onTemporaryCredentialChange, onTestBaseURLWithTemporaryKey }: {
+  temporaryKeyOpen: boolean
+  temporaryKeyId: string
+  temporaryCredential: string
+  pending: boolean
+  paramsDisabled: boolean
+  baseURLTestPending: boolean
+  baseURLTestHint?: string
+  onTemporaryCredentialChange(value: string): void
+  onTestBaseURLWithTemporaryKey(): void
+}) {
+  const t = useT()
+    return (
+      <>
+        {temporaryKeyOpen && (
+          <div id={temporaryKeyId} {...stylex.props(styles.temporaryKeyPanel)}>
+            <h4 {...stylex.props(styles.temporaryKeyTitle)}>
+              {t('group.settings.baseURLHint.temporaryKeyTitle')}
+            </h4>
+            <p {...stylex.props(styles.hint)}>
+              {t('group.settings.baseURLHint.temporaryKeyHelp')}
+            </p>
+            <TextInput
+              label={t('group.settings.baseURLHint.credential')}
+              isLabelHidden
+              type="password"
+              value={temporaryCredential}
+              placeholder={t('group.settings.baseURLHint.credentialPlaceholder')}
+              isDisabled={pending || paramsDisabled || baseURLTestPending}
+              autoComplete="off"
+              onChange={onTemporaryCredentialChange}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  onTestBaseURLWithTemporaryKey()
+                }
+              }}
+              controlXstyle={styles.mono}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              label={t('group.settings.baseURLHint.test')}
+              isDisabled={
+                pending ||
+                paramsDisabled ||
+                baseURLTestPending ||
+                temporaryCredential.trim() === '' ||
+                baseURLTestHint !== undefined
+              }
+              onClick={onTestBaseURLWithTemporaryKey}
+            />
+          </div>
+        )}
+      </>
+    )
+  }
 
 const styles = stylex.create({
   section: {

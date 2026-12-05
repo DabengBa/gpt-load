@@ -9,7 +9,6 @@ import (
 	"mime"
 	"net"
 	"net/http"
-	"net/textproto"
 	"strings"
 	"time"
 
@@ -621,13 +620,6 @@ func deleteHeaderField(headers http.Header, name string) {
 			delete(headers, actualName)
 		}
 	}
-}
-
-func canonicalHeaderIdentity(name string) string {
-	if name == "" {
-		return ""
-	}
-	return strings.ToLower(textproto.CanonicalMIMEHeaderKey(name))
 }
 
 func isDebugHeader(name string) bool {

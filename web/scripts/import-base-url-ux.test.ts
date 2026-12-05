@@ -13,7 +13,9 @@ function read(relativePath: string): string {
 const connectionSection = read(
   '../src/frontends/astryx/features/import/ImportConnectionSection.tsx',
 )
-const newGroupImport = read('../src/frontends/astryx/features/import/NewGroupImport.tsx')
+const importEditing = read('../src/frontends/astryx/features/import/newGroupImportEditing.ts')
+const importState = read('../src/frontends/astryx/features/import/useNewGroupImportState.ts')
+const importDiscovery = read('../src/frontends/astryx/features/import/newGroupImportDiscovery.ts')
 const suggestionNotice = read('../src/frontends/astryx/features/import/BaseURLSuggestionNotice.tsx')
 const existingGroupImport = read('../src/frontends/astryx/features/import/ExistingGroupImport.tsx')
 
@@ -48,31 +50,33 @@ test('R4: the suggestion card disappears once the draft already uses it', () => 
 
 test('R5: new-group import holds the suggestion and clears it on invalidation', () => {
   assert.match(
-    newGroupImport,
+    importState,
     /const \[discoveryBaseURLSuggestion, setDiscoveryBaseURLSuggestion\] =\s*useState<ModelDiscoveryBaseURLSuggestion \| null>\(null\)/,
   )
-  const invalidate = newGroupImport.slice(
-    newGroupImport.indexOf('function invalidateDiscovery'),
-    newGroupImport.indexOf('function cancelDefaultChannel'),
+  const invalidate = importEditing.slice(
+    importEditing.indexOf('function invalidateDiscovery'),
+    importEditing.indexOf('function cancelDefaultChannel'),
   )
   assert.match(invalidate, /setDiscoveryBaseURLSuggestion\(null\)/)
 })
 
 test('R6: a stale discovery response never stores its suggestion', () => {
-  const runDiscovery = newGroupImport.slice(
-    newGroupImport.indexOf('async function runDiscovery'),
-    newGroupImport.indexOf('function confirmCandidates'),
+  const startDiscovery = importEditing.slice(
+    importEditing.indexOf('function startDiscovery'),
+    importEditing.indexOf('function confirmCandidates'),
   )
-  const guard = runDiscovery.indexOf('discoveryRequestIdentityRef.current !== identity')
-  const store = runDiscovery.indexOf('setDiscoveryBaseURLSuggestion(')
+  assert.match(startDiscovery, /isCurrent: \(currentIdentity, currentController\) =>\s*discoveryRefs\.requestIdentity\.current === currentIdentity &&\s*discoveryRefs\.controller\.current === currentController/)
+  assert.match(startDiscovery, /onSuccess: \(result\) => \{[^}]*setDiscoveryBaseURLSuggestion\(result\.base_url_suggestion/)
+  const guard = importDiscovery.indexOf('if (!isCurrent(identity, controller)) return')
+  const store = importDiscovery.indexOf('onSuccess(result)')
   assert.ok(guard >= 0, 'runDiscovery must guard the response identity')
   assert.ok(store > guard, 'the suggestion must be stored after the identity guard')
 })
 
 test('R7: applying a suggestion writes only the draft base_url', () => {
-  const handler = newGroupImport.slice(
-    newGroupImport.indexOf('function applyBaseURLSuggestion'),
-    newGroupImport.indexOf('function startDiscovery'),
+  const handler = importEditing.slice(
+    importEditing.indexOf('function applyBaseURLSuggestion'),
+    importEditing.indexOf('function startDiscovery'),
   )
   assert.match(handler, /setChannelParam\('base_url', baseURL\)/)
   assert.doesNotMatch(handler, /discoverGroupModels|updateGroupSettings/)

@@ -354,7 +354,9 @@ func TestAppStopDoesNotWaitForBlockedExecutionRuntime(t *testing.T) {
 		}
 	case <-time.After(100 * time.Millisecond):
 		releaseOnce.Do(func() { close(release) })
-		<-stopResult
+		if err := <-stopResult; err != nil {
+			t.Logf("Stop() after release: %v", err)
+		}
 		t.Fatal("Stop() waited for blocked execution runtime shutdown")
 	}
 }
@@ -665,7 +667,7 @@ func TestAppStartMigratesDatabaseAndServesHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET running /health: %v", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("running /health status = %d", response.StatusCode)
 	}
@@ -1172,7 +1174,7 @@ func TestAppStartsRequestLogAfterListenBeforeHTTPServe(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET running /health: %v", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("running /health status = %d", response.StatusCode)
 	}

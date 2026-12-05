@@ -115,7 +115,7 @@ func CapabilitiesFor(db *gorm.DB) (Capabilities, error) {
 			Err:   errors.New("database is nil"),
 		}
 	}
-	return CapabilitiesForDriver(db.Dialector.Name())
+	return CapabilitiesForDriver(db.Name())
 }
 
 type Options struct {

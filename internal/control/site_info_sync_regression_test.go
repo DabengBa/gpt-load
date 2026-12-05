@@ -21,14 +21,14 @@ func TestSiteInfoNullTokenSecondPagePreservesRatio(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/user/self":
-			fmt.Fprint(w, `{"success":true,"data":{"quota":2,"group":"default"}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":2,"group":"default"}}`)
 		case "/api/status":
-			fmt.Fprint(w, `{"success":true,"data":{}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{}}`)
 		case "/api/notice":
-			fmt.Fprint(w, `{"success":true,"data":""}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":""}`)
 		case "/api/token/":
 			if r.URL.Query().Get("p") == "2" {
-				fmt.Fprint(w, `{"success":true,"data":{"items":null}}`)
+				_, _ = fmt.Fprint(w, `{"success":true,"data":{"items":null}}`)
 				return
 			}
 			items := make([]map[string]any, 100)
@@ -38,7 +38,7 @@ func TestSiteInfoNullTokenSecondPagePreservesRatio(t *testing.T) {
 			items[0] = map[string]any{"key": "abcd****lmno", "group": "new"}
 			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "data": map[string]any{"items": items}})
 		case "/api/user/self/groups":
-			fmt.Fprint(w, `{"success":true,"data":{"new":2}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{"new":2}}`)
 		}
 	}))
 	defer server.Close()
@@ -74,15 +74,15 @@ func TestSiteInfoOptionalRatioFailurePreservesSnapshot(t *testing.T) {
 				}
 				switch r.URL.Path {
 				case "/api/user/self":
-					fmt.Fprint(w, `{"success":true,"data":{"quota":2,"group":"default"}}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":2,"group":"default"}}`)
 				case "/api/status":
-					fmt.Fprint(w, `{"success":true,"data":{}}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":{}}`)
 				case "/api/notice":
-					fmt.Fprint(w, `{"success":true,"data":""}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":""}`)
 				case "/api/token/":
-					fmt.Fprint(w, `{"success":true,"data":[{"key":"abcd****lmno","group":"vip"}]}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":[{"key":"abcd****lmno","group":"vip"}]}`)
 				case "/api/user/self/groups":
-					fmt.Fprint(w, `{"success":true,"data":{"vip":null}}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":{"vip":null}}`)
 				default:
 					w.WriteHeader(404)
 				}
@@ -129,10 +129,10 @@ func TestSiteInfoSourceErrorsAreIndependentAndRecover(t *testing.T) {
 		}
 		if code != 200 {
 			w.WriteHeader(code)
-			fmt.Fprint(w, "secret-site-token")
+			_, _ = fmt.Fprint(w, "secret-site-token")
 			return
 		}
-		fmt.Fprintf(w, `{"success":true,"data":%s}`, data)
+		_, _ = fmt.Fprintf(w, `{"success":true,"data":%s}`, data)
 	}))
 	defer server.Close()
 	f := newServiceFixture(t)
@@ -184,11 +184,11 @@ func TestSiteInfoTokenPaginationFindsLaterPage(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/user/self":
-			fmt.Fprint(w, `{"success":true,"data":{"quota":1000000,"group":"default"}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":1000000,"group":"default"}}`)
 		case "/api/status":
-			fmt.Fprint(w, `{"success":true,"data":{}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{}}`)
 		case "/api/notice":
-			fmt.Fprint(w, `{"success":true,"data":""}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":""}`)
 		case "/api/token/":
 			items := make([]map[string]any, 0, 100)
 			if r.URL.Query().Get("p") == "1" {
@@ -200,7 +200,7 @@ func TestSiteInfoTokenPaginationFindsLaterPage(t *testing.T) {
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "data": map[string]any{"items": items}})
 		case "/api/user/self/groups":
-			fmt.Fprint(w, `{"success":true,"data":{"vip":0.75}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{"vip":0.75}}`)
 		default:
 			w.WriteHeader(404)
 		}
@@ -237,13 +237,13 @@ func TestSiteInfoOptionalTimeoutPreservesCoreAndOtherSources(t *testing.T) {
 				}
 				switch r.URL.Path {
 				case "/api/user/self":
-					fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
 				case "/api/status":
-					fmt.Fprint(w, `{"success":true,"data":{"announcements":[{"content":"new announcement"}]}}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":{"announcements":[{"content":"new announcement"}]}}`)
 				case "/api/notice":
-					fmt.Fprint(w, `{"success":true,"data":"new notice"}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":"new notice"}`)
 				case "/api/token/":
-					fmt.Fprint(w, `{"success":true,"data":[]}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":[]}`)
 				default:
 					w.WriteHeader(404)
 				}
@@ -317,9 +317,9 @@ func TestSiteInfoStatusFailureDoesNotPublishDefaultConvertedBalance(t *testing.T
 						}
 						w.WriteHeader(http.StatusServiceUnavailable)
 					case "/api/user/self":
-						fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
+						_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
 					case "/api/notice":
-						fmt.Fprint(w, `{"success":true,"data":"updated notice"}`)
+						_, _ = fmt.Fprint(w, `{"success":true,"data":"updated notice"}`)
 					default:
 						w.WriteHeader(http.StatusNotFound)
 					}
@@ -383,7 +383,7 @@ func TestSiteInfoSaturatedScanPrioritizesNeverAndOldestAttempt(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/api/user/self") {
 			started <- strings.Split(r.URL.Path, "/")[1]
-			fmt.Fprint(w, `{"success":true,"data":{"quota":1}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":1}}`)
 			return
 		}
 		w.WriteHeader(404)
@@ -484,9 +484,9 @@ func TestSiteInfoNonFiniteAmountsDoNotBreakGroupsAPI(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/status":
-			fmt.Fprint(w, `{"success":true,"data":{"quota_per_unit":1e-320}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota_per_unit":1e-320}}`)
 		case "/api/user/self":
-			fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
 		default:
 			w.WriteHeader(404)
 		}

@@ -1,0 +1,261 @@
+import { Button, EmptyState, Skeleton } from '@astryxdesign/core'
+import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
+import * as stylex from '@stylexjs/stylex'
+import { RefreshCw, Settings, TriangleAlert } from 'lucide-react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useT } from '../../../app/i18n'
+import { InlineNotice } from '../../../components/InlineNotice'
+import { SectionHeader } from '../../../components/SectionHeader'
+import { GroupSettingsBaseForm } from './GroupSettingsBaseForm'
+import { GroupSettingsSiteAccessSection } from './GroupSettingsSiteAccessSection'
+import { GroupSettingsSaveBar } from './GroupSettingsSaveBar'
+
+export function GroupSettingsView({
+  unified,
+  recovery,
+  recoverCombined,
+  refreshing,
+  loading,
+  failed,
+  retry,
+  editor,
+  unsavedChangesDialog,
+}: {
+  unified: boolean
+  recovery: 'checking' | 'failed' | 'review' | null
+  recoverCombined: () => Promise<void>
+  refreshing: boolean
+  loading: boolean
+  failed: boolean
+  retry: () => void
+  editor: ComponentProps<typeof GroupSettingsEditor> | null
+  unsavedChangesDialog: ReactNode
+}) {
+  const t = useT()
+  return (
+    <section
+      {...stylex.props(styles.root)}
+      aria-labelledby={unified ? undefined : 'group-settings-heading'}
+      aria-label={unified ? t('group.settings.title') : undefined}
+    >
+      {!unified && (
+        <SectionHeader headingId="group-settings-heading" title={t('group.settings.title')} />
+      )}
+
+      {recovery === 'failed' && (
+        <div role="alert">
+          {t('group.settings.recoveryFailed')}
+          <Button size="sm" label={t('common.retry')} onClick={() => void recoverCombined()} />
+        </div>
+      )}
+      {recovery === 'review' && <div role="alert">{t('group.settings.recoveryReview')}</div>}
+
+      {refreshing && (
+        <div
+          role="status"
+          aria-label={t('group.settings.loading')}
+          {...stylex.props(styles.refreshing)}
+        >
+          <RefreshCw size={13} aria-hidden />
+        </div>
+      )}
+
+      {loading ? (
+        <div
+          role="status"
+          aria-label={t('group.settings.loading')}
+          {...stylex.props(styles.skeleton)}
+        >
+          <Skeleton height={42} radius={2} />
+          <Skeleton height={42} radius={2} />
+          <Skeleton height={42} radius={2} />
+          <Skeleton height={120} radius={2} />
+        </div>
+      ) : failed ? (
+        <div role="alert">
+          <EmptyState
+            title={t('group.settings.loadFailed')}
+            icon={<TriangleAlert size={20} />}
+            actions={
+              <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retry} />
+            }
+          />
+        </div>
+      ) : editor ? (
+        <GroupSettingsEditor {...editor} />
+      ) : null}
+      {unsavedChangesDialog}
+    </section>
+  )
+}
+
+function GroupSettingsEditor({
+  unified,
+  error,
+  siteAccessInvalid,
+  connectionSiteAccessMissing,
+  rootConfirmationRequired,
+  channelParamsDisabled,
+  connectionPanelOpen,
+  onConnectionPanelChange,
+  form,
+  siteAccess,
+  enabledPending,
+  headerActionsTarget,
+  siteAccessSummary,
+  advanced,
+  saveBar,
+}: {
+  unified: boolean
+  error: string
+  siteAccessInvalid: boolean
+  connectionSiteAccessMissing: string | undefined
+  rootConfirmationRequired: boolean
+  channelParamsDisabled: boolean
+  connectionPanelOpen: boolean
+  onConnectionPanelChange: (open: boolean) => void
+  form: Omit<ComponentProps<typeof GroupSettingsBaseForm>, 'section' | 'siteAccessFields'>
+  siteAccess: ComponentProps<typeof GroupSettingsSiteAccessSection>
+  enabledPending: boolean
+  headerActionsTarget: HTMLElement | null
+  siteAccessSummary: ReactNode
+  advanced: ReactNode
+  saveBar: ComponentProps<typeof GroupSettingsSaveBar>
+}) {
+  const t = useT()
+  return (
+    <>
+      {error !== '' && <InlineNotice tone="danger">{error}</InlineNotice>}
+      {siteAccessInvalid && !connectionPanelOpen && connectionSiteAccessMissing && (
+        <InlineNotice tone="danger">{connectionSiteAccessMissing}</InlineNotice>
+      )}
+      {rootConfirmationRequired && (
+        <InlineNotice tone="danger">{t('siteAccess.confirmError')}</InlineNotice>
+      )}
+      {channelParamsDisabled && (
+        <InlineNotice
+          tone="danger"
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              label={t('common.retry')}
+              onClick={form.onChannelsRetry}
+            />
+          }
+        >
+          {t('group.settings.base.channelCatalogUnavailable')}
+        </InlineNotice>
+      )}
+      <div {...stylex.props(styles.layout)}>
+        <div {...stylex.props(styles.content)}>
+          <GroupSettingsBaseForm
+            section="general"
+            showTitle={!unified}
+            showDescription={!unified}
+            unified={unified}
+            hideConnectionFields={unified}
+            {...form}
+            groupConnectionSettings={
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={<Settings size={15} aria-hidden />}
+                label={t('group.settings.baseURLHint.connectionSettings')}
+                isDisabled={form.pending}
+                onClick={() => onConnectionPanelChange(true)}
+              />
+            }
+            enabledPending={enabledPending}
+            headerActionsTarget={unified ? headerActionsTarget : null}
+            siteAccessSummary={unified ? siteAccessSummary : null}
+            siteAccessFields={
+              <GroupSettingsSiteAccessSection
+                {...siteAccess}
+                showCredentials={!unified}
+                showConfirmation={!unified}
+              />
+            }
+          />
+
+          {advanced}
+        </div>
+      </div>
+      {unified && connectionPanelOpen && (
+        <Dialog
+          isOpen={connectionPanelOpen}
+          onOpenChange={(open) => {
+            if (!open) onConnectionPanelChange(false)
+          }}
+          width={560}
+          aria-label={t('group.settings.baseURLHint.connectionSettings')}
+        >
+          <DialogHeader
+            title={t('group.settings.baseURLHint.connectionSettings')}
+            onOpenChange={(open) => {
+              if (!open) onConnectionPanelChange(false)
+            }}
+          />
+          <div {...stylex.props(styles.connectionPanel)}>
+            {siteAccessInvalid && connectionSiteAccessMissing && (
+              <InlineNotice tone="danger">{connectionSiteAccessMissing}</InlineNotice>
+            )}
+            <GroupSettingsBaseForm
+              section="general"
+              showTitle={false}
+              showDescription={false}
+              unified={false}
+              {...form}
+              connectionPanelOpen
+              siteAccessFields={
+                <GroupSettingsSiteAccessSection
+                  {...siteAccess}
+                  renderSummary={() => null}
+                  showProvider={false}
+                  showStatus={false}
+                />
+              }
+            />
+          </div>
+        </Dialog>
+      )}
+      {!unified && <GroupSettingsSaveBar {...saveBar} />}
+    </>
+  )
+}
+
+const styles = stylex.create({
+  root: {
+    display: 'grid',
+    gap: 0,
+    minWidth: 0,
+    paddingTop: 0,
+  },
+  refreshing: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    color: 'var(--color-text-faint)',
+    paddingBottom: 'var(--space-2)',
+  },
+  skeleton: {
+    display: 'grid',
+    gap: 'var(--space-3)',
+  },
+  layout: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    alignItems: 'start',
+    marginTop: 0,
+  },
+  content: {
+    display: 'grid',
+    minWidth: 0,
+    gap: 'var(--space-4)',
+  },
+  connectionPanel: {
+    display: 'grid',
+    minWidth: 0,
+    gap: 'var(--space-4)',
+    padding: 'var(--space-4)',
+  },
+})

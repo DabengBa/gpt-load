@@ -47,7 +47,7 @@ func Validate0019(db *gorm.DB) error {
 	if !db.Migrator().HasIndex(requestLogOperationTable0019, requestLogOperationIndex0019) {
 		return fmt.Errorf("request log operation index %q is missing", requestLogOperationIndex0019)
 	}
-	switch strings.ToLower(db.Dialector.Name()) {
+	switch strings.ToLower(db.Name()) {
 	case "sqlite":
 		var columns []struct {
 			Name string
@@ -87,6 +87,6 @@ func Validate0019(db *gorm.DB) error {
 		}
 		return nil
 	default:
-		return fmt.Errorf("validate request log operation index: unsupported database driver %q", db.Dialector.Name())
+		return fmt.Errorf("validate request log operation index: unsupported database driver %q", db.Name())
 	}
 }

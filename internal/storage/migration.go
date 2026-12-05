@@ -216,8 +216,8 @@ func applyMigrationRegistry(db *gorm.DB, entries []migration) error {
 		return err
 	}
 
-	if !strings.EqualFold(db.Dialector.Name(), "sqlite") {
-		return fmt.Errorf("apply migrations: unsupported database driver %q", db.Dialector.Name())
+	if !strings.EqualFold(db.Name(), "sqlite") {
+		return fmt.Errorf("apply migrations: unsupported database driver %q", db.Name())
 	}
 	return dbtx.Run(context.Background(), db, dbtx.Options{
 		Mode:      dbtx.Write,

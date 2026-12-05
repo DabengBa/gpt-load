@@ -24,9 +24,9 @@ func TestSiteInfoStatusAnnouncementProtocolIsolation(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
 				case "/api/status":
-					fmt.Fprintf(w, `{"success":true,"data":{"system_name":"Example","quota_per_unit":100000,"announcements":%s}}`, tc.announcements)
+					_, _ = fmt.Fprintf(w, `{"success":true,"data":{"system_name":"Example","quota_per_unit":100000,"announcements":%s}}`, tc.announcements)
 				case "/api/user/self":
-					fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
 				default:
 					w.WriteHeader(http.StatusNotFound)
 				}
@@ -90,9 +90,9 @@ func TestSiteInfoAnnouncementOptionalTypesReplaceOld(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/status":
-			fmt.Fprint(w, `{"success":true,"data":{"quota_per_unit":100000,"announcements":[{"content":"numeric","type":1,"publishDate":"2025-01-02T03:04:05Z","extra":{}},{"content":"object","type":{"x":1},"publishDate":"2025-01-02T03:04:05Z"},{"content":"date-invalid","type":"warning","publishDate":42,"extra":false},{"content":"normal","type":"info","publishDate":"2025-01-02T03:04:05Z","extra":"detail"}]}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota_per_unit":100000,"announcements":[{"content":"numeric","type":1,"publishDate":"2025-01-02T03:04:05Z","extra":{}},{"content":"object","type":{"x":1},"publishDate":"2025-01-02T03:04:05Z"},{"content":"date-invalid","type":"warning","publishDate":42,"extra":false},{"content":"normal","type":"info","publishDate":"2025-01-02T03:04:05Z","extra":"detail"}]}}`)
 		case "/api/user/self":
-			fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}

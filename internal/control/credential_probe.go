@@ -157,7 +157,6 @@ func (probe *credentialProbeExecutor) Probe(
 		)
 	}
 	credential, err := normalizeStoredCredential(probe.channels, group.ChannelID, plaintext)
-	plaintext = ""
 	if err != nil {
 		return credentialProbeExecution{}, newCredentialProbeFailure(
 			"credential",
@@ -257,14 +256,6 @@ func probeAttemptProxy(groupProxy outboundproxy.Effective) (outboundproxy.Effect
 	return effective, "", nil
 }
 
-func credentialProbeFailureStage(err error) string {
-	var failure *credentialProbeFailure
-	if errors.As(err, &failure) && failure.stage != "" {
-		return failure.stage
-	}
-	return "probe"
-}
-
 func credentialProbePassed(result execution.AttemptResult) bool {
 	return result.Validate() == nil && result.Error == nil &&
 		result.StatusCode >= http.StatusOK &&
@@ -292,41 +283,41 @@ func classifyCredentialProbeResult(result execution.AttemptResult) (
 
 func classifyCredentialProbeEvidence(result execution.AttemptResult) credentialProbeEvidence {
 	if result.Validate() != nil {
-		return credentialProbeEvidenceWith(
-			ProbeOutcomeInconclusive,
-			ProbeReasonUnknown,
-			health.Decision{},
-		)
+		return credentialProbeEvidenceWith(ProbeOutcomeInconclusive, ProbeReasonUnknown, health.Decision{})
 	}
 	if credentialProbePassed(result) {
 		return credentialProbeEvidence{outcome: ProbeOutcomePassed}
 	}
 	if result.Error == nil {
-		if result.StatusCode >= http.StatusOK && result.StatusCode < http.StatusMultipleChoices {
-			if result.ProbeResponseInvalid {
-				// The upstream answered 2xx but the body cannot be parsed as the
-				// selected protocol's shape. That is response corruption, not
-				// merely a missing answer.
-				return credentialProbeEvidenceWith(
-					ProbeOutcomeFailed,
-					ProbeReasonInvalidResponse,
-					health.Decision{},
-				)
-			}
-			// The upstream accepted the probe but produced no usable text. This is
-			// a definitive negative observation, not an execution failure.
+		return classifyCredentialProbeHTTPResult(result)
+	}
+	return classifyCredentialProbeExecutionFailure(result)
+}
+
+func classifyCredentialProbeHTTPResult(result execution.AttemptResult) credentialProbeEvidence {
+	if result.StatusCode >= http.StatusOK && result.StatusCode < http.StatusMultipleChoices {
+		if result.ProbeResponseInvalid {
+			// The upstream answered 2xx but the body cannot be parsed as the
+			// selected protocol's shape. That is response corruption, not
+			// merely a missing answer.
 			return credentialProbeEvidenceWith(
 				ProbeOutcomeFailed,
-				ProbeReasonNoAnswer,
+				ProbeReasonInvalidResponse,
 				health.Decision{},
 			)
 		}
+		// The upstream accepted the probe but produced no usable text. This is
+		// a definitive negative observation, not an execution failure.
 		return credentialProbeEvidenceWith(
-			ProbeOutcomeInconclusive,
-			ProbeReasonUnknown,
+			ProbeOutcomeFailed,
+			ProbeReasonNoAnswer,
 			health.Decision{},
 		)
 	}
+	return credentialProbeEvidenceWith(ProbeOutcomeInconclusive, ProbeReasonUnknown, health.Decision{})
+}
+
+func classifyCredentialProbeExecutionFailure(result execution.AttemptResult) credentialProbeEvidence {
 	decision := health.JudgeExecution(health.ExecutionAttempt{
 		DispatchState: result.DispatchState,
 		StatusCode:    result.StatusCode,
@@ -336,67 +327,45 @@ func classifyCredentialProbeEvidence(result execution.AttemptResult) credentialP
 	}, health.DecisionContext{Operation: execution.OperationProbe})
 	if credentialProbeLooksLikeRouteNotFound(result) &&
 		decision.Category == health.FailureCategoryClientError {
-		return credentialProbeEvidenceWith(
-			ProbeOutcomeInconclusive,
-			ProbeReasonSuspectedBaseURLPath,
-			decision,
-		)
+		return credentialProbeEvidenceWith(ProbeOutcomeInconclusive, ProbeReasonSuspectedBaseURLPath, decision)
 	}
+	if evidence, ok := classifyCredentialProbeDecision(decision); ok {
+		return evidence
+	}
+	return classifyCredentialProbeErrorKind(result, decision)
+}
+
+func classifyCredentialProbeDecision(decision health.Decision) (credentialProbeEvidence, bool) {
 	switch decision.Category {
 	case health.FailureCategoryInvalidKey:
-		return credentialProbeEvidenceWith(
-			ProbeOutcomeFailed,
-			ProbeReasonInvalidCredential,
-			decision,
-		)
+		return credentialProbeEvidenceWith(ProbeOutcomeFailed, ProbeReasonInvalidCredential, decision), true
 	case health.FailureCategoryBilling:
-		return credentialProbeEvidenceWith(
-			ProbeOutcomeFailed,
-			ProbeReasonInsufficientBalance,
-			decision,
-		)
+		return credentialProbeEvidenceWith(ProbeOutcomeFailed, ProbeReasonInsufficientBalance, decision), true
 	case health.FailureCategoryModelUnavailable:
-		return credentialProbeEvidenceWith(
-			ProbeOutcomeFailed,
-			ProbeReasonModelUnavailable,
-			decision,
-		)
+		return credentialProbeEvidenceWith(ProbeOutcomeFailed, ProbeReasonModelUnavailable, decision), true
 	case health.FailureCategoryRateLimited:
-		return credentialProbeEvidenceWith(
-			ProbeOutcomeInconclusive,
-			ProbeReasonRateLimited,
-			decision,
-		)
+		return credentialProbeEvidenceWith(ProbeOutcomeInconclusive, ProbeReasonRateLimited, decision), true
 	}
+	return credentialProbeEvidence{}, false
+}
+
+func classifyCredentialProbeErrorKind(
+	result execution.AttemptResult,
+	decision health.Decision,
+) credentialProbeEvidence {
 	switch {
 	case result.Error.Kind == execution.ErrorKindTimeout:
-		return credentialProbeEvidenceWith(
-			ProbeOutcomeInconclusive,
-			ProbeReasonTimeout,
-			decision,
-		)
+		return credentialProbeEvidenceWith(ProbeOutcomeInconclusive, ProbeReasonTimeout, decision)
 	case result.Error.Kind == execution.ErrorKindConversionUnsupported ||
 		result.Error.Kind == execution.ErrorKindInvalidRequest:
-		return credentialProbeEvidenceWith(
-			ProbeOutcomeInconclusive,
-			ProbeReasonIncompatible,
-			decision,
-		)
+		return credentialProbeEvidenceWith(ProbeOutcomeInconclusive, ProbeReasonIncompatible, decision)
 	case decision.Category == health.FailureCategoryUpstreamHostError ||
 		result.Error.Kind == execution.ErrorKindTransport ||
 		result.Error.Kind == execution.ErrorKindHTTP ||
 		result.Error.Kind == execution.ErrorKindProvider:
-		return credentialProbeEvidenceWith(
-			ProbeOutcomeInconclusive,
-			ProbeReasonUpstreamError,
-			decision,
-		)
+		return credentialProbeEvidenceWith(ProbeOutcomeInconclusive, ProbeReasonUpstreamError, decision)
 	}
-	return credentialProbeEvidenceWith(
-		ProbeOutcomeInconclusive,
-		ProbeReasonUnknown,
-		decision,
-	)
+	return credentialProbeEvidenceWith(ProbeOutcomeInconclusive, ProbeReasonUnknown, decision)
 }
 
 func credentialProbeEvidenceWith(

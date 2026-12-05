@@ -1399,8 +1399,8 @@ func TestCaptureResponseWriterWriteHeaderNowDelegatesBeforeCapture(t *testing.T)
 func TestCaptureSuccessfulHijackWithoutEventTargetFailsCapture(t *testing.T) {
 	base := gin.CreateTestContextOnly(httptest.NewRecorder(), gin.New()).Writer
 	left, right := net.Pipe()
-	defer left.Close()
-	defer right.Close()
+	defer func() { _ = left.Close() }()
+	defer func() { _ = right.Close() }()
 	var captureErr error
 	writer := newCaptureResponseWriter(&successfulHijackWriter{ResponseWriter: base, conn: left}, &bareCaptureAttempt{}, func(err error) { captureErr = err })
 	_, _, err := writer.Hijack()
@@ -1462,19 +1462,6 @@ func (f *blockingCaptureFactory) StartSession(CaptureSessionMetadata) (CaptureSe
 	return f.session, nil
 }
 
-type capabilityResponseWriter struct{ *httptest.ResponseRecorder }
-
-func newCapabilityResponseWriter() *capabilityResponseWriter {
-	return &capabilityResponseWriter{httptest.NewRecorder()}
-}
-func (w *capabilityResponseWriter) FlushError() error { w.Flush(); return nil }
-func (w *capabilityResponseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
-	return nil, nil, errors.New("not available")
-}
-func (w *capabilityResponseWriter) ReadFrom(r io.Reader) (int64, error) {
-	return io.Copy(w.ResponseRecorder, r)
-}
-
 func (f *blockingCaptureFactory) snapshot() (*captureTestSession, int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -1527,8 +1514,6 @@ func (*bareCaptureSession) StartAttempt(CaptureAttemptMetadata) (CaptureAttempt,
 func (*bareCaptureSession) Complete() error  { return nil }
 func (*bareCaptureSession) Fail(error) error { return nil }
 func (*bareCaptureSession) Wait()            {}
-
-func (w *capabilityResponseWriter) Unwrap() http.ResponseWriter { return w.ResponseRecorder }
 
 // A cancelled request context before the provider can ever run a callback must
 // not leave the forward waiting for an observation that never starts.

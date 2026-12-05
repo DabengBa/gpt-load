@@ -23,7 +23,7 @@ import { pagePath } from '@shared/routing/page-routes'
 import type { SharedRouteQuery } from '@shared/routing/route-query'
 import type { ExistingGroupImportDraft } from '@shared/domain/import/model-draft'
 import type { MessageId } from '@shared/i18n/message-ids'
-import { previewModelListRequestURL } from '@shared/lib/upstream-base-url'
+import { groupModelListURL } from './parts/groupModelListURL'
 
 import { useStableLoading } from '../../app/collection-loading'
 import { useT } from '../../app/i18n'
@@ -34,11 +34,11 @@ import { readSingleCredential } from './single-credential-input'
 import { CredentialTextarea } from './CredentialTextarea'
 import { ImportOperationNotice } from './ImportOperationNotice'
 import { useImportOperationOwner, useOperationSnapshot } from './import-operation'
+import { styles } from './parts/existingGroupImportStyles'
+
 
 const selectorPlaceholder = '__select_group__'
 
-const narrow = '@media (max-width: 860px)'
-const tiny = '@media (max-width: 640px)'
 
 /**
  * Configure an empty group. The stable operation survives mode switches and page
@@ -141,14 +141,7 @@ export function ExistingGroupImport({
       ? (channelsQuery.data?.items.find((channel) => channel.channel_id === channelID) ?? null)
       : null
   })()
-  const modelListURL =
-    selectedGroup && selectedChannel?.capabilities.model_discovery
-      ? previewModelListRequestURL({
-          channelId: selectedChannel.channel_id,
-          baseURL: selectedGroup.params.base_url ?? '',
-          defaultBaseURL: selectedChannel.default_base_url,
-        })
-      : null
+  const modelListURL = groupModelListURL(selectedGroup, selectedChannel)
   const selectedGroupMissing =
     targetGroupID !== undefined && groupsQuery.data !== undefined && selectedGroup === null
 
@@ -659,169 +652,3 @@ export function ExistingGroupImport({
     </div>
   )
 }
-
-const styles = stylex.create({
-  root: {
-    minWidth: 0,
-  },
-  notice: {
-    marginTop: { default: 'var(--space-5)', ':empty': 0 },
-  },
-  intro: {
-    marginTop: '22px',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
-    color: 'var(--color-text-muted)',
-    paddingBottom: '18px',
-    fontSize: 'var(--text-sm)',
-    lineHeight: 1.55,
-  },
-  target: {
-    display: 'grid',
-    gap: 'var(--space-3)',
-    minWidth: 0,
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
-    paddingTop: '22px',
-    paddingBottom: 'var(--space-6)',
-  },
-  sectionHeader: {
-    display: 'flex',
-    alignItems: { default: 'flex-start', [tiny]: 'stretch' },
-    flexDirection: { default: 'row', [tiny]: 'column' },
-    justifyContent: 'space-between',
-    gap: 'var(--space-4)',
-  },
-  sectionTitle: {
-    margin: 0,
-    fontSize: 'var(--title-section)',
-    fontWeight: 650,
-    letterSpacing: 0,
-  },
-  sectionActions: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-  },
-  groupCount: {
-    display: 'inline-flex',
-    minHeight: '23px',
-    alignItems: 'center',
-    gap: '6px',
-    borderRadius: '999px',
-    backgroundColor: 'var(--color-neutral-bg)',
-    color: 'var(--color-neutral-fg)',
-    paddingBlock: '2px',
-    paddingInline: 'var(--space-2)',
-    fontSize: 'var(--text-label-xs)',
-    fontWeight: 590,
-    whiteSpace: 'nowrap',
-    '::before': {
-      width: '6px',
-      height: '6px',
-      flexShrink: 0,
-      borderRadius: '50%',
-      backgroundColor: 'currentColor',
-      content: '""',
-    },
-  },
-  refreshVisible: {
-    minHeight: '18px',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  refreshHidden: {
-    minHeight: '18px',
-    visibility: 'hidden',
-  },
-  skeleton: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-    minHeight: '102px',
-  },
-  queryError: {
-    display: 'flex',
-    alignItems: { default: 'center', [tiny]: 'stretch' },
-    flexDirection: { default: 'row', [tiny]: 'column' },
-    justifyContent: 'space-between',
-    gap: 'var(--space-3)',
-  },
-  targetBody: {
-    display: 'grid',
-    gridTemplateColumns: { default: 'minmax(280px, 0.66fr) minmax(300px, 1fr)', [narrow]: '1fr' },
-    alignItems: 'end',
-    gap: '18px',
-  },
-  groupMeta: {
-    display: 'flex',
-    minHeight: 'var(--control-xs)',
-    minWidth: 0,
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: 'var(--space-4)',
-    borderLeftWidth: { default: '1px', [narrow]: 0 },
-    borderLeftStyle: 'solid',
-    borderLeftColor: 'var(--color-border-subtle)',
-    color: 'var(--color-text-faint)',
-    paddingLeft: { default: '18px', [narrow]: 0 },
-    fontSize: 'var(--text-meta)',
-  },
-  groupMetaTitle: {
-    fontWeight: 560,
-  },
-  missingGroup: {
-    marginTop: 'var(--space-2)',
-  },
-  credentials: {
-    marginTop: 'var(--space-2)',
-  },
-  testRow: {
-    display: 'flex',
-    marginTop: 'var(--space-2)',
-    alignItems: 'center',
-    gap: 'var(--space-3)',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-meta)',
-  },
-  suggestion: {
-    display: 'grid',
-    marginTop: 'var(--space-2)',
-    gap: 'var(--space-2)',
-    justifyItems: 'start',
-  },
-  error: {
-    marginTop: 'var(--space-5)',
-    outlineStyle: 'none',
-  },
-  actions: {
-    display: 'flex',
-    alignItems: { default: 'center', [narrow]: 'stretch' },
-    flexDirection: { default: 'row', [narrow]: 'column' },
-    justifyContent: 'space-between',
-    gap: 'var(--space-4)',
-    minHeight: '64px',
-    borderTopWidth: 1,
-    borderTopStyle: 'solid',
-    borderTopColor: 'var(--color-border-subtle)',
-    marginTop: 'var(--space-5)',
-    paddingTop: 'var(--space-4)',
-  },
-  actionsSummary: {
-    minWidth: 0,
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  actionsSummaryTitle: {
-    display: 'block',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-    fontWeight: 560,
-  },
-  actionsSummaryHelp: {
-    display: 'block',
-    marginTop: '2px',
-  },
-})

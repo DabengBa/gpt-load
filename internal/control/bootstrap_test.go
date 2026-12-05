@@ -106,14 +106,3 @@ func assertBootstrapMarkerCount(t *testing.T, fixture serviceFixture, want int64
 		t.Fatalf("bootstrap marker count = %d, want %d", count, want)
 	}
 }
-
-func assertModelPriceCount(t *testing.T, fixture serviceFixture, want int64) {
-	t.Helper()
-	var count int64
-	if err := fixture.db.Model(&models.ModelPrice{}).Count(&count).Error; err != nil {
-		t.Fatalf("count ModelPrice rows: %v", err)
-	}
-	if count != want {
-		t.Fatalf("ModelPrice count = %d, want %d", count, want)
-	}
-}

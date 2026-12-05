@@ -281,7 +281,7 @@ func encodeZstd(t *testing.T, plain []byte, window int) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer encoder.Close()
+	defer func() { _ = encoder.Close() }()
 	return encoder.EncodeAll(plain, nil)
 }
 

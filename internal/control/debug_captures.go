@@ -254,7 +254,7 @@ func (server *Server) handleDownloadDebugCapture(c *gin.Context) {
 		writeServiceError(c, "download_debug_capture", err)
 		return
 	}
-	defer archive.Close()
+	defer func() { _ = archive.Close() }()
 	// Debug capture storage is supported on Unix; unlink the still-open file
 	// before writing sensitive data so it cannot be left behind on process exit.
 	if err := os.Remove(archive.Name()); err != nil {

@@ -313,7 +313,6 @@ func mapSettingsResponse(
 			if err != nil || config.Mode == outboundproxy.ModeInherit {
 				return SettingsResponse{}, app_errors.ErrInternalServer
 			}
-			plaintext = ""
 			configuredProxy = &config
 		}
 	}

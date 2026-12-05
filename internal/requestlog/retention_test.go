@@ -306,7 +306,7 @@ func TestRetentionSweepStopsOnContextAndDeleteFailure(t *testing.T) {
 		const callbackName = "test:retention_request_log_query_failure"
 		if err := db.Callback().Query().Before("gorm:query").Register(callbackName, func(tx *gorm.DB) {
 			if tx.Statement.Table == "request_logs" {
-				tx.AddError(errors.New("forced expired ID query failure"))
+				_ = tx.AddError(errors.New("forced expired ID query failure"))
 			}
 		}); err != nil {
 			t.Fatalf("register query callback: %v", err)
@@ -337,7 +337,7 @@ func TestRetentionSweepStopsOnContextAndDeleteFailure(t *testing.T) {
 		const callbackName = "test:retention_delete_failure"
 		if err := db.Callback().Delete().Before("gorm:delete").Register(callbackName, func(tx *gorm.DB) {
 			if tx.Statement.Table == "request_logs" {
-				tx.AddError(errors.New("forced retention delete failure"))
+				_ = tx.AddError(errors.New("forced retention delete failure"))
 			}
 		}); err != nil {
 			t.Fatalf("register delete callback: %v", err)

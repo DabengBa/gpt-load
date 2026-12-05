@@ -1000,15 +1000,6 @@ func requestIDs(records []Record) []string {
 	return ids
 }
 
-func containsJSONFragment(encoded []byte, fragment string) bool {
-	for index := 0; index+len(fragment) <= len(encoded); index++ {
-		if string(encoded[index:index+len(fragment)]) == fragment {
-			return true
-		}
-	}
-	return false
-}
-
 func TestDecodeRequestLogRowsNormalizesAffinityObservations(t *testing.T) {
 	base := func() models.RequestLog {
 		return models.RequestLog{

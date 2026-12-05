@@ -10,7 +10,7 @@ import (
 const ID0028 = "0028_usage_client_model"
 
 func Up0028(db *gorm.DB) error {
-	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Name(), "sqlite") {
 		return fmt.Errorf("usage client model migration: unsupported or nil database")
 	}
 	for _, table := range []string{"usage_aggregation_journal", "usage_attempt_aggregation_journals", "usage_stats", "usage_attempt_stats"} {
@@ -35,7 +35,7 @@ func Up0028(db *gorm.DB) error {
 }
 
 func Validate0028(db *gorm.DB) error {
-	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Name(), "sqlite") {
 		return fmt.Errorf("validate usage client model: unsupported or nil database")
 	}
 	for _, table := range []string{"usage_aggregation_journal", "usage_attempt_aggregation_journals", "usage_stats", "usage_attempt_stats"} {

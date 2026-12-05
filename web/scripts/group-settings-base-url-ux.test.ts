@@ -7,9 +7,9 @@ function readSource(relativePath: string): string {
   return readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8')
 }
 
-const tabSource = readSource(
-  '../src/frontends/astryx/features/groups/settings/GroupSettingsTab.tsx',
-)
+const tabSource =
+  readSource('../src/frontends/astryx/features/groups/settings/GroupSettingsTab.tsx') +
+  readSource('../src/frontends/astryx/features/groups/settings/use-group-connection-test.ts')
 const formSource = readSource(
   '../src/frontends/astryx/features/groups/settings/GroupSettingsBaseForm.tsx',
 )

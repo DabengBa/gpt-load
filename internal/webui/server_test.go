@@ -20,10 +20,10 @@ func TestServerServesSameIndexForExplicitPageRoutes(t *testing.T) {
 		"img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; " +
 		"base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
 
-	server := newServer(fstest.MapFS{
+	server := newTestServer(t, fstest.MapFS{
 		"dist/index.html": &fstest.MapFile{Data: []byte("<!doctype html><title>test index</title>")},
 	}, "dist")
-	engine := testEngine(server)
+	engine := testEngine(t, server)
 
 	var firstBody string
 	for _, target := range []string{
@@ -63,7 +63,7 @@ func TestServerServesSameIndexForExplicitPageRoutes(t *testing.T) {
 }
 
 func TestServerRetiresAccessKeysPageRoute(t *testing.T) {
-	engine := testEngine(newServer(fstest.MapFS{
+	engine := testEngine(t, newTestServer(t, fstest.MapFS{
 		"dist/index.html": &fstest.MapFile{Data: []byte("<!doctype html><title>test index</title>")},
 	}, "dist"))
 	request := httptest.NewRequest(http.MethodGet, "/access-keys?action=edit&access_key_id=1", nil)
@@ -76,7 +76,7 @@ func TestServerRetiresAccessKeysPageRoute(t *testing.T) {
 }
 
 func TestServerRetiresModelsPageRoute(t *testing.T) {
-	engine := testEngine(newServer(fstest.MapFS{
+	engine := testEngine(t, newTestServer(t, fstest.MapFS{
 		"dist/index.html": &fstest.MapFile{Data: []byte("<!doctype html><title>models</title>")},
 	}, "dist"))
 
@@ -110,7 +110,7 @@ func TestServerRetiresModelsPageRoute(t *testing.T) {
 }
 
 func TestServerServesGroupsCollectionWithoutCatchingUnknownNestedPaths(t *testing.T) {
-	engine := testEngine(newServer(fstest.MapFS{
+	engine := testEngine(t, newTestServer(t, fstest.MapFS{
 		"dist/index.html": &fstest.MapFile{Data: []byte("<!doctype html><title>groups</title>")},
 	}, "dist"))
 
@@ -131,10 +131,10 @@ func TestServerServesGroupsCollectionWithoutCatchingUnknownNestedPaths(t *testin
 }
 
 func TestServerFallbackReturnsNotFoundForUnknownRequests(t *testing.T) {
-	server := newServer(fstest.MapFS{
+	server := newTestServer(t, fstest.MapFS{
 		"dist/index.html": &fstest.MapFile{Data: []byte("<!doctype html><title>fallback</title>")},
 	}, "dist")
-	engine := testEngine(server)
+	engine := testEngine(t, server)
 
 	browserPage := httptest.NewRecorder()
 	browserPageRequest := httptest.NewRequest(http.MethodGet, "/phase-2-unknown-route", nil)
@@ -194,12 +194,12 @@ func TestServerFallbackReturnsNotFoundForUnknownRequests(t *testing.T) {
 }
 
 func TestServerUsesCompileFallbackWhenIndexIsMissing(t *testing.T) {
-	server := newServer(fstest.MapFS{
+	server := newTestServer(t, fstest.MapFS{
 		"dist/assets/embed-placeholder.txt": &fstest.MapFile{Data: []byte("marker")},
 	}, "dist")
 	recorder := httptest.NewRecorder()
 
-	testEngine(server).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
+	testEngine(t, server).ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/", nil))
 
 	if recorder.Code != http.StatusOK || !strings.Contains(recorder.Body.String(), "前端资源尚未构建") {
 		t.Fatalf("fallback response = %d %q", recorder.Code, recorder.Body.String())
@@ -207,12 +207,12 @@ func TestServerUsesCompileFallbackWhenIndexIsMissing(t *testing.T) {
 }
 
 func TestServerServesAssetsWithImmutableCaching(t *testing.T) {
-	server := newServer(fstest.MapFS{
+	server := newTestServer(t, fstest.MapFS{
 		"dist/assets/app.js":  &fstest.MapFile{Data: []byte("export default true")},
 		"dist/assets/app.css": &fstest.MapFile{Data: []byte("body { color: black; }")},
 		"dist/assets/app":     &fstest.MapFile{Data: []byte{0x00, 0x01}},
 	}, "dist")
-	engine := testEngine(server)
+	engine := testEngine(t, server)
 
 	for _, testCase := range []struct {
 		name           string
@@ -256,13 +256,13 @@ func TestServerServesAssetsWithImmutableCaching(t *testing.T) {
 }
 
 func TestServerServesThemeBootstrapAsExplicitRootAsset(t *testing.T) {
-	server := newServer(fstest.MapFS{
+	server := newTestServer(t, fstest.MapFS{
 		"dist/index.html":         &fstest.MapFile{Data: []byte("<!doctype html>")},
 		"dist/theme-bootstrap.js": &fstest.MapFile{Data: []byte("document.documentElement.dataset.theme = 'dark'")},
 	}, "dist")
 	recorder := httptest.NewRecorder()
 
-	testEngine(server).ServeHTTP(
+	testEngine(t, server).ServeHTTP(
 		recorder,
 		httptest.NewRequest(http.MethodGet, "/theme-bootstrap.js", nil),
 	)
@@ -290,13 +290,13 @@ func TestServerServesThemeBootstrapAsExplicitRootAsset(t *testing.T) {
 
 func TestServerServesFaviconAsExplicitRootAsset(t *testing.T) {
 	want := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h1v1z"/></svg>`)
-	server := newServer(fstest.MapFS{
+	server := newTestServer(t, fstest.MapFS{
 		"dist/index.html":  &fstest.MapFile{Data: []byte("<!doctype html>")},
 		"dist/favicon.svg": &fstest.MapFile{Data: want},
 	}, "dist")
 	recorder := httptest.NewRecorder()
 
-	testEngine(server).ServeHTTP(
+	testEngine(t, server).ServeHTTP(
 		recorder,
 		httptest.NewRequest(http.MethodGet, "/favicon.svg", nil),
 	)
@@ -320,13 +320,13 @@ func TestServerServesFaviconAsExplicitRootAsset(t *testing.T) {
 
 func TestServerDoesNotServeLegacyFaviconAlias(t *testing.T) {
 	legacy := []byte{0x00, 0x00, 0x01, 0x00}
-	server := newServer(fstest.MapFS{
+	server := newTestServer(t, fstest.MapFS{
 		"dist/index.html":  &fstest.MapFile{Data: []byte("<!doctype html>")},
 		"dist/favicon.ico": &fstest.MapFile{Data: legacy},
 	}, "dist")
 	recorder := httptest.NewRecorder()
 
-	testEngine(server).ServeHTTP(
+	testEngine(t, server).ServeHTTP(
 		recorder,
 		httptest.NewRequest(http.MethodGet, "/favicon.ico", nil),
 	)
@@ -344,7 +344,7 @@ func TestServerDoesNotExposeFilesOutsideAssets(t *testing.T) {
 		indexSecret = "outer-index-secret"
 		fileSecret  = "outer-file-secret"
 	)
-	engine := testEngine(newServer(fstest.MapFS{
+	engine := testEngine(t, newTestServer(t, fstest.MapFS{
 		"dist/index.html": &fstest.MapFile{Data: []byte("<!doctype html>" + indexSecret)},
 		"dist/secret":     &fstest.MapFile{Data: []byte(fileSecret)},
 	}, "dist"))
@@ -373,7 +373,7 @@ func TestServerDoesNotExposeFilesOutsideAssets(t *testing.T) {
 }
 
 func TestServerDoesNotHandleBackendOrUnknownRoutes(t *testing.T) {
-	engine := testEngine(newServer(fstest.MapFS{
+	engine := testEngine(t, newTestServer(t, fstest.MapFS{
 		"dist/index.html": &fstest.MapFile{Data: []byte("<!doctype html>")},
 	}, "dist"))
 
@@ -391,16 +391,26 @@ func TestServerDoesNotHandleBackendOrUnknownRoutes(t *testing.T) {
 	}
 }
 
-func testEngine(server *Server) *gin.Engine {
+func newTestServer(t *testing.T, files fstest.MapFS, root string) *Server {
+	t.Helper()
+	server, err := newServer(files, root)
+	if err != nil {
+		t.Fatalf("newServer() error = %v", err)
+	}
+	return server
+}
+
+func testEngine(t *testing.T, server *Server) *gin.Engine {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	engine.RedirectTrailingSlash = false
 	registry, err := httproute.NewRegistry(server.HTTPModule())
 	if err != nil {
-		panic(err)
+		t.Fatalf("NewRegistry() error = %v", err)
 	}
 	if err := registry.Bind(engine); err != nil {
-		panic(err)
+		t.Fatalf("Bind() error = %v", err)
 	}
 	return engine
 }
@@ -414,7 +424,7 @@ func TestServerServesSameIndexRegardlessOfFrontendCookie(t *testing.T) {
 		{Name: "home", Path: "/"},
 		{Name: "settings", Path: "/settings"},
 	})
-	engine := testEngine(server)
+	engine := testEngine(t, server)
 
 	for _, testCase := range []struct {
 		name   string
@@ -460,7 +470,7 @@ func TestServerNotFoundServesIndexRegardlessOfCookie(t *testing.T) {
 	}, "dist", []pageRoute{
 		{Name: "home", Path: "/"},
 	})
-	engine := testEngine(server)
+	engine := testEngine(t, server)
 
 	for _, cookie := range []string{"", "astryx", "classic"} {
 		recorder := httptest.NewRecorder()

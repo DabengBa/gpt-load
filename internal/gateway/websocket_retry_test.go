@@ -57,7 +57,7 @@ func TestWebsocketFrozenReaderPreservesFinalization(t *testing.T) {
 					t.Error(err)
 					return
 				}
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				s := &websocketConnection{handler: &Handler{writeTimeout: time.Second}, conn: conn,
 					ctx: ctx, cancel: cancel, accepting: true, registered: 1, binding: &websocketBinding{}}
 				s.workers.Add(1)
@@ -72,7 +72,7 @@ func TestWebsocketFrozenReaderPreservesFinalization(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			s := <-ready
 			switch mode {
 			case "binding stopped", "binding stopped binary":
@@ -82,7 +82,7 @@ func TestWebsocketFrozenReaderPreservesFinalization(t *testing.T) {
 					t.Fatal("could not reserve reconnect")
 				}
 			case "client disconnected":
-				conn.Close()
+				_ = conn.Close()
 			}
 			if mode != "client disconnected" {
 				kind := websocket.TextMessage
@@ -107,8 +107,8 @@ func TestWebsocketFrozenReaderPreservesFinalization(t *testing.T) {
 			if ctx.Err() != nil {
 				t.Fatal("frozen reader canceled the finalizing turn")
 			}
-			s.closeWith(websocket.CloseTryAgainLater, "Reconnect to retry the request.")
-			conn.SetReadDeadline(time.Now().Add(time.Second))
+			_, _ = s.closeWith(websocket.CloseTryAgainLater, "Reconnect to retry the request.")
+			_ = conn.SetReadDeadline(time.Now().Add(time.Second))
 			if _, _, err := conn.ReadMessage(); !websocket.IsCloseError(err, websocket.CloseTryAgainLater) {
 				t.Fatalf("close = %v, want 1013", err)
 			}
@@ -143,7 +143,7 @@ func TestWebsocketReadFailuresStayRegisteredUntilCanceled(t *testing.T) {
 					t.Error(err)
 					return
 				}
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				s := &websocketConnection{handler: h, conn: conn, ctx: ctx, accepting: true, registered: 1}
 				// 保留一个活动请求，把读错误收尾停在取消前，检验并发重连门禁。
 				s.cancel = sync.OnceFunc(func() { close(stopping); <-release; cancel() })
@@ -158,14 +158,14 @@ func TestWebsocketReadFailuresStayRegisteredUntilCanceled(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			s := <-ready
 			if test.closeCode == 0 {
 				// 声明两个字节的掩码文本帧，只发送一个字节，触发正文读取失败。
 				if _, err := conn.UnderlyingConn().Write([]byte{0x81, 0x82, 1, 2, 3, 4, '{' ^ 1}); err != nil {
 					t.Fatal(err)
 				}
-				conn.Close()
+				_ = conn.Close()
 			} else {
 				kind := websocket.TextMessage
 				if test.binary {
@@ -193,7 +193,7 @@ func TestWebsocketReadFailuresStayRegisteredUntilCanceled(t *testing.T) {
 				t.Fatalf("cleanup: registered=%d input=%d global_input=%d ctx=%v", s.registered, s.inputBytes, h.websocketBudget.input, ctx.Err())
 			}
 			if test.closeCode != 0 {
-				conn.SetReadDeadline(time.Now().Add(time.Second))
+				_ = conn.SetReadDeadline(time.Now().Add(time.Second))
 				if _, _, err := conn.ReadMessage(); !websocket.IsCloseError(err, test.closeCode) {
 					t.Fatalf("close=%v, want %d", err, test.closeCode)
 				}
@@ -315,7 +315,7 @@ func TestWebsocketFirstRejectionRetry(t *testing.T) {
 			server := httptest.NewServer(engine)
 			defer server.Close()
 			conn := dialGatewayWebsocket(t, server.URL)
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			request := map[string]any{"type": "response.create", "model": "public", "input": "hello", "store": false}
 			if err := conn.WriteJSON(request); err != nil {
 				t.Fatal(err)
@@ -595,7 +595,7 @@ func TestWebsocketStreamLimitRejectionStaysRegisteredUntilFinalized(t *testing.T
 	defer server.Close()
 	defer releaseLog()
 	conn := dialGatewayWebsocket(t, server.URL)
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	send := func(lane string) {
 		t.Helper()
 		if err := conn.WriteJSON(map[string]any{"type": "response.create", "model": "public", "stream_id": lane, "input": "hello", "store": false}); err != nil {
@@ -621,7 +621,7 @@ func TestWebsocketStreamLimitRejectionStaysRegisteredUntilFinalized(t *testing.T
 	}
 	// 将超限请求停在日志提交处，再让活动请求遇到可重试错误。
 	close(releaseError)
-	conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 	if _, body, err := conn.ReadMessage(); err != nil || !strings.Contains(string(body), "quota exhausted") {
 		t.Fatalf("active error body=%s err=%v; must not reconnect during another turn's finalization", body, err)
 	}
@@ -719,7 +719,7 @@ func TestWebsocketNativeFirstQuotaErrorRetries(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		if _, _, err = conn.ReadMessage(); err != nil {
 			return
 		}
@@ -753,7 +753,7 @@ func TestWebsocketNativeFirstQuotaErrorRetries(t *testing.T) {
 	server := httptest.NewServer(engine)
 	defer server.Close()
 	conn := dialGatewayWebsocket(t, server.URL)
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	if err := conn.WriteJSON(map[string]any{"type": "response.create", "model": "public", "input": "hello", "store": false}); err != nil {
 		t.Fatal(err)
 	}
@@ -779,7 +779,7 @@ func TestWebsocketNativeBoundQuotaErrorRequestsClientReconnect(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		for {
 			if _, _, err := conn.ReadMessage(); err != nil {
 				return

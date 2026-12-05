@@ -38,7 +38,7 @@ func TestAnnouncementsReadConsistentSnapshotDuringSync(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	defer f.db.Callback().Row().Remove("test:interleave_announcement_sync")
+	defer func() { _ = f.db.Callback().Row().Remove("test:interleave_announcement_sync") }()
 	got, err := f.service.GetAnnouncements(t.Context(), "", "")
 	if writeErr != nil {
 		t.Fatalf("interleaved commit: %v", writeErr)

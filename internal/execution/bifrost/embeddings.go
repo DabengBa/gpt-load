@@ -58,8 +58,8 @@ func buildEmbeddingRequest(
 // Bifrost's typed preflight. The selected provider receives RawRequestBody, so
 // GPT-Load does not impose Go integer bounds on token IDs or rebuild the wire.
 //
-// Bifrost v1.13.0 replaced the old text/texts/embedding/embeddings union with an
-// item list, so every shape becomes the one equivalent item: a string input or a
+// Bifrost expects a single item list, so every shape becomes the one equivalent
+// item: a string input or a
 // text array is one text part, a token array is one token part, and a token matrix
 // is one token part per row.
 //
@@ -76,7 +76,7 @@ func embeddingInputMarker(body []byte) (*schemas.EmbeddingInput, error) {
 	}
 	raw := bytes.TrimSpace(object["input"])
 	if len(raw) == 0 {
-		return nil, fmt.Errorf("Embeddings input is required")
+		return nil, fmt.Errorf("embeddings input is required")
 	}
 	if raw[0] == '"' {
 		var text string
@@ -404,12 +404,16 @@ func materializeEmbeddingLargeResponse(
 		abortEmbeddingLargeResponse(
 			ctx,
 			reader,
-			fmt.Errorf("Embeddings response exceeds size limit"),
+			embeddingsError("Embeddings response exceeds size limit"),
 		)
 		return nil, true, nil
 	}
 	return body, false, nil
 }
+
+type embeddingsError string
+
+func (err embeddingsError) Error() string { return string(err) }
 
 func abortEmbeddingLargeResponse(
 	ctx *schemas.BifrostContext,

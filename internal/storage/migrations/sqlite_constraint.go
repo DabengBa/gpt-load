@@ -12,7 +12,7 @@ import (
 // constraint itself (instead of scanning the whole CREATE TABLE statement)
 // prevents unrelated or same-name tautologies from satisfying validation.
 func sqliteNamedCheckExpression(db *gorm.DB, table, constraint string) (string, error) {
-	if strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if strings.EqualFold(db.Name(), "sqlite") {
 		var ddl string
 		if err := db.Raw("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", table).Scan(&ddl).Error; err != nil {
 			return "", fmt.Errorf("inspect %s constraint %q: %w", table, constraint, err)
@@ -23,7 +23,7 @@ func sqliteNamedCheckExpression(db *gorm.DB, table, constraint string) (string, 
 		}
 		return expression, nil
 	}
-	return "", fmt.Errorf("unsupported named check driver %q", db.Dialector.Name())
+	return "", fmt.Errorf("unsupported named check driver %q", db.Name())
 }
 
 // sqliteCanonicalCheckExpression extracts the CHECK expression from a canonical

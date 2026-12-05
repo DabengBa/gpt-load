@@ -260,11 +260,6 @@ func (reconciler controlAccessQuotaReconciler) ReconcileConfigSnapshot(snapshot 
 	return reconciler.runtime.Reconcile(snapshot.AccessQuotaDefinitions())
 }
 
-func openControlTestDB(t *testing.T) *gorm.DB {
-	t.Helper()
-	return openControlTestDBWithDSN(t, ":memory:")
-}
-
 func openControlTestDBWithDSN(t *testing.T, dsn string) *gorm.DB {
 	t.Helper()
 	db := openControlTestDBWithoutMigration(t, dsn)

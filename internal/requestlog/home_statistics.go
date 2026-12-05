@@ -392,10 +392,7 @@ func mapHomeModelRankings(
 ) []HomeModelRanking {
 	result := make([]HomeModelRanking, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, HomeModelRanking{
-			Model:          row.Model,
-			UsageAggregate: row.UsageAggregate,
-		})
+		result = append(result, HomeModelRanking(row))
 	}
 	return result
 }

@@ -66,6 +66,26 @@ CREATE TABLE debug_capture_chunks (
 """
 
 
+def fixture_inspection(work):
+    return {
+        "migration_ids": ["0001_initial"],
+        "groups": 1,
+        "credentials": [(1, "ciphertext")],
+        "encoding_column": True,
+        "chunks": [
+            (
+                1,
+                verification.CAPTURE_ID,
+                verification.ATTEMPT_ID,
+                "body",
+                "request",
+                b"raw",
+                "identity",
+            )
+        ],
+    }
+
+
 class VerificationTests(unittest.TestCase):
     def test_fixture_is_created_by_old_image_then_target_started_twice(self):
         events = []
@@ -107,23 +127,7 @@ class VerificationTests(unittest.TestCase):
             patch.object(
                 verification,
                 "inspect",
-                side_effect=lambda work: {
-                    "migration_ids": ["0001_initial"],
-                    "groups": 1,
-                    "credentials": [(1, "ciphertext")],
-                    "encoding_column": True,
-                    "chunks": [
-                        (
-                            1,
-                            verification.CAPTURE_ID,
-                            verification.ATTEMPT_ID,
-                            "body",
-                            "request",
-                            b"raw",
-                            "identity",
-                        )
-                    ],
-                },
+                side_effect=fixture_inspection,
             ),
         ):
             verification.scenario(

@@ -4,12 +4,17 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 function readSource(relativePath: string): string {
-  return readFileSync(fileURLToPath(new URL(`../src/frontends/astryx/${relativePath}`, import.meta.url)), 'utf8')
+  return readFileSync(
+    fileURLToPath(new URL(`../src/frontends/astryx/${relativePath}`, import.meta.url)),
+    'utf8',
+  )
 }
 
 const editor = readSource('features/groups/credentials/GroupApiKeyEditor.tsx')
 const card = readSource('features/groups/credentials/GroupCredentialsTab.tsx')
-const settings = readSource('features/groups/settings/GroupSettingsTab.tsx')
+const settings =
+  readSource('features/groups/settings/GroupSettingsTab.tsx') +
+  readSource('features/groups/settings/use-group-connection-test.ts')
 
 test('credential replacement lives only in the central API keys card', () => {
   assert.match(card, /import\s*\{[^}]*GroupApiKeyEditor/s)

@@ -27,11 +27,21 @@ type HTTPObservationLifecycle interface {
 	EndHTTPObservation(string)
 }
 
-// These string keys are shared with the nested CPA module, which cannot import
-// this root module because it is a separate Go module.
+// These string keys are shared with the nested CPA module at the Bifrost
+// context boundary, which cannot import this root module because it is a
+// separate Go module. Standard context keys stay private to this module.
 const (
 	HTTPObserverContextKey  = "gpt-load.http-observer"
 	HTTPAttemptIDContextKey = "gpt-load.http-attempt-id"
+)
+
+// observerContextKey is a private standard-context key. The Bifrost adapter
+// bridges these values back to the public string keys above at the module edge.
+type observerContextKey string
+
+const (
+	observerKey  observerContextKey = observerContextKey(HTTPObserverContextKey)
+	attemptIDKey observerContextKey = observerContextKey(HTTPAttemptIDContextKey)
 )
 
 // WithHTTPObserver attaches an optional observer to an execution context.
@@ -42,7 +52,7 @@ func WithHTTPObserver(ctx context.Context, observer HTTPObserver) context.Contex
 	if observer == nil {
 		return ctx
 	}
-	return context.WithValue(ctx, HTTPObserverContextKey, observer)
+	return context.WithValue(ctx, observerKey, observer)
 }
 
 // HTTPObserverFromContext returns the observer attached to ctx, if any.
@@ -50,7 +60,7 @@ func HTTPObserverFromContext(ctx context.Context) HTTPObserver {
 	if ctx == nil {
 		return nil
 	}
-	observer, _ := ctx.Value(HTTPObserverContextKey).(HTTPObserver)
+	observer, _ := ctx.Value(observerKey).(HTTPObserver)
 	return observer
 }
 
@@ -60,7 +70,7 @@ func WithHTTPAttemptID(ctx context.Context, attemptID string) context.Context {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	return context.WithValue(ctx, HTTPAttemptIDContextKey, attemptID)
+	return context.WithValue(ctx, attemptIDKey, attemptID)
 }
 
 // HTTPAttemptIDFromContext returns the selected upstream attempt identity.
@@ -68,6 +78,6 @@ func HTTPAttemptIDFromContext(ctx context.Context) string {
 	if ctx == nil {
 		return ""
 	}
-	attemptID, _ := ctx.Value(HTTPAttemptIDContextKey).(string)
+	attemptID, _ := ctx.Value(attemptIDKey).(string)
 	return attemptID
 }

@@ -43,11 +43,8 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-// BuildContainer creates the 2.0 runtime foundation dependency graph.
-func BuildContainer() (*dig.Container, error) {
-	dependencyContainer := dig.New()
-
-	providers := []any{
+func coreProviders() []any {
+	return []any{
 		config.Load,
 		func(cfg *config.Config) (encryption.Service, error) {
 			return encryption.NewServiceWithKeyFile(cfg.EncryptionKey, cfg.DataDir)
@@ -80,6 +77,11 @@ func BuildContainer() (*dig.Container, error) {
 				}
 			}
 		},
+	}
+}
+
+func controlProviders() []any {
+	return []any{
 		accessquota.NewRuntime,
 		channel.CompileRegistry,
 		control.NewPriceRuntime,
@@ -158,6 +160,11 @@ func BuildContainer() (*dig.Container, error) {
 			return runtime
 		},
 		func(runtime *control.Runtime) app.ControlRuntime { return runtime },
+	}
+}
+
+func httpProviders() []any {
+	return []any{
 		httpclient.NewHTTPClientManager,
 		newSystemOutboundProxyProvider,
 		releasecheck.NewClient,
@@ -184,6 +191,11 @@ func BuildContainer() (*dig.Container, error) {
 				ExpectContinueTimeout: time.Second,
 			})
 		},
+	}
+}
+
+func executionProviders() []any {
+	return []any{
 		dialect.NewOpenAI,
 		dialect.NewOpenAIResponses,
 		dialect.NewOpenAIImages,
@@ -252,6 +264,16 @@ func BuildContainer() (*dig.Container, error) {
 		},
 		app.NewApp,
 	}
+}
+
+// BuildContainer creates the 2.0 runtime foundation dependency graph.
+func BuildContainer() (*dig.Container, error) {
+	dependencyContainer := dig.New()
+	providers := []any{}
+	providers = append(providers, coreProviders()...)
+	providers = append(providers, controlProviders()...)
+	providers = append(providers, httpProviders()...)
+	providers = append(providers, executionProviders()...)
 
 	for _, provider := range providers {
 		if err := dependencyContainer.Provide(provider); err != nil {

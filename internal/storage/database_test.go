@@ -35,7 +35,7 @@ func TestOpenSQLiteURLUsesCommonLifecycleAndSQLiteRuntime(t *testing.T) {
 		}
 	})
 
-	if !db.Config.TranslateError {
+	if !db.TranslateError {
 		t.Fatal("TranslateError = false, want true")
 	}
 	if err := sqlDB.Ping(); err != nil {

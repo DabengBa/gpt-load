@@ -2024,11 +2024,11 @@ func TestReleaseDockerSmokeDefersOwnedResourceCleanupUntilAfterConflictChecks(t 
 			t.Fatalf("release Docker smoke is missing %s", name)
 		}
 	}
-	if !(tempTrapIndex < containerCheckIndex &&
-		containerCheckIndex < conflictExitIndex &&
-		conflictExitIndex < preflightExitIndex &&
-		preflightExitIndex < fullTrapIndex &&
-		fullTrapIndex < workStartIndex) {
+	if tempTrapIndex >= containerCheckIndex ||
+		containerCheckIndex >= conflictExitIndex ||
+		conflictExitIndex >= preflightExitIndex ||
+		preflightExitIndex >= fullTrapIndex ||
+		fullTrapIndex >= workStartIndex {
 		t.Fatalf(
 			"cleanup ownership order is unsafe: temp=%d container=%d conflict=%d exit=%d full=%d work=%d",
 			tempTrapIndex,

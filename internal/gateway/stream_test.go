@@ -1096,40 +1096,6 @@ func (reader *blockingReadCloser) Close() error {
 	return nil
 }
 
-type controlledReadCloser struct {
-	chunks chan []byte
-	reads  chan struct{}
-	closed chan struct{}
-	once   sync.Once
-}
-
-func newControlledReadCloser() *controlledReadCloser {
-	return &controlledReadCloser{
-		chunks: make(chan []byte), reads: make(chan struct{}, 8), closed: make(chan struct{}),
-	}
-}
-
-func (reader *controlledReadCloser) Read(destination []byte) (int, error) {
-	select {
-	case reader.reads <- struct{}{}:
-	default:
-	}
-	select {
-	case chunk, ok := <-reader.chunks:
-		if !ok {
-			return 0, io.EOF
-		}
-		return copy(destination, chunk), nil
-	case <-reader.closed:
-		return 0, errors.New("upstream body closed")
-	}
-}
-
-func (reader *controlledReadCloser) Close() error {
-	reader.once.Do(func() { close(reader.closed) })
-	return nil
-}
-
 func waitForSignal(t *testing.T, signal <-chan struct{}, name string) {
 	t.Helper()
 	select {

@@ -454,6 +454,12 @@ func validateFrozenObservation(event telemetry.RequestEvent) error {
 		}
 	}
 
+	return validateUsageAttribution(event)
+}
+
+func validateUsageAttribution(event telemetry.RequestEvent) error {
+	result := event.Usage.Result
+	pricingObservation := event.Usage.Pricing
 	usageCredentialID := event.Usage.CredentialID
 	usageBound := event.Usage.GroupID != 0 || usageCredentialID != 0 ||
 		event.Usage.ChannelID != "" ||

@@ -251,7 +251,6 @@ func (s *Service) decodeCredential(group models.Group, row models.Credential) (j
 	}
 
 	validated, err := normalizeStoredCredential(s.channelRegistry, channel.ID(group.ChannelID), plaintext)
-	plaintext = ""
 	if err != nil {
 		return nil, "", fmt.Errorf("validate credential %d: %w", row.ID, app_errors.ErrInternalServer)
 	}

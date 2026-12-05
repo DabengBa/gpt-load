@@ -268,7 +268,7 @@ func TestProbeCaptureHTTPObserverRecordsTerminationKinds(t *testing.T) {
 			attempt := &probeCaptureTestAttempt{}
 			observer := newProbeCaptureHTTPObserver("attempt", attempt)
 			observer.ObserveResponseComplete("attempt", nil, test.complete)
-			observer.SealAndDrain()
+			_ = observer.SealAndDrain()
 			if len(attempt.terminations) != 1 || attempt.terminations[0] != test.termination {
 				t.Fatalf("termination events = %#v, want %q", attempt.terminations, test.termination)
 			}
@@ -279,7 +279,7 @@ func TestProbeCaptureHTTPObserverRecordsTerminationKinds(t *testing.T) {
 		observer := newProbeCaptureHTTPObserver("attempt", attempt)
 		observeProbeTermination(t, observer, "attempt", "closed", "body closed")
 		observer.ObserveResponseComplete("attempt", nil, context.Canceled)
-		observer.SealAndDrain()
+		_ = observer.SealAndDrain()
 		if len(attempt.terminations) != 1 || attempt.terminations[0] != "closed" {
 			t.Fatalf("termination events = %#v, want explicit close", attempt.terminations)
 		}
@@ -303,7 +303,7 @@ func TestProbeCaptureObserverDrainsAcceptedAsyncCallback(t *testing.T) {
 
 	sealed := make(chan struct{})
 	go func() {
-		observer.SealAndDrain()
+		_ = observer.SealAndDrain()
 		close(sealed)
 	}()
 	close(attempt.release)

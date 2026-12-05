@@ -148,7 +148,7 @@ func TestBufferedStreamSpoolBudgetIsReusableByNextAttempt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer second.Close()
+	defer func() { _ = second.Close() }()
 	if _, err := second.Write(bytes.Repeat([]byte("x"), 32)); err != nil {
 		t.Fatalf("next attempt could not reserve released budget: %v", err)
 	}

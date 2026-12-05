@@ -6,8 +6,7 @@ import (
 	"time"
 )
 
-func intPointer(value int) *int           { return &value }
-func floatPointer(value float64) *float64 { return &value }
+func intPointer(value int) *int { return &value }
 
 func testCredential(id, groupID uint) CredentialEntry {
 	return CredentialEntry{ID: id, GroupID: groupID, Version: 1, IdentityGeneration: 1, Fingerprint: "fp", EncryptedValue: "cipher"}

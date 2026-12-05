@@ -72,9 +72,7 @@ func (store *AffinityStore) Lookup(
 		return affinity.Target{}, false, fmt.Errorf("decode affinity binding: %w", err)
 	}
 	if value.EntryID == "" {
-		// A record written before route identity existed cannot name the route
-		// that succeeded. It is not migrated: the key is a plain miss and the
-		// next successful request replaces the row.
+		// Legacy bindings lack route identity and are replaced on the next success.
 		return affinity.Target{}, false, nil
 	}
 	return affinity.Target{

@@ -26,6 +26,33 @@ import { useScriptcatPayload } from './use-scriptcat-payload'
  * recovery-mode redirect below mirrors the classic setup-time replace for the
  * cases validateSearch cannot invent (a recovered draft carrying group_id).
  */
+function recoveredNewImportDraft(
+  effectiveRecovered: ReturnType<ReturnType<typeof useAppServices>['importRecovery']['consume']>,
+  recoveredDraft: ReturnType<ReturnType<typeof useAppServices>['importRecovery']['consume']>,
+  clearedRecoveryOnSwitch: boolean,
+  scriptcatPayload: ReturnType<typeof useScriptcatPayload>,
+  activeMode: ImportOperationMode,
+): ImportDraft | null {
+  return effectiveRecovered?.mode === 'new'
+      ? effectiveRecovered
+      : recoveredDraft === null &&
+          !clearedRecoveryOnSwitch &&
+          scriptcatPayload &&
+          activeMode === 'new'
+        ? {
+            mode: 'new',
+            channel_id: '',
+            params: { base_url: scriptcatPayload.baseURL },
+            proxy: { mode: 'inherit', url: '' },
+            name: scriptcatPayload.groupName,
+            provider_url: scriptcatPayload.providerUrl,
+            site_user_id: '',
+            credentials: scriptcatPayload.apiKey,
+            models: [],
+          }
+        : null
+}
+
 export function ImportView() {
   const t = useT()
   const services = useAppServices()
@@ -152,25 +179,9 @@ export function ImportView() {
   }
 
   const effectiveRecovered = clearedRecoveryOnSwitch ? null : recoveredDraft
-  const recoveredNewDraft: ImportDraft | null =
-    effectiveRecovered?.mode === 'new'
-      ? effectiveRecovered
-      : recoveredDraft === null &&
-          !clearedRecoveryOnSwitch &&
-          scriptcatPayload &&
-          activeMode === 'new'
-        ? {
-            mode: 'new',
-            channel_id: '',
-            params: { base_url: scriptcatPayload.baseURL },
-            proxy: { mode: 'inherit', url: '' },
-            name: scriptcatPayload.groupName,
-            provider_url: scriptcatPayload.providerUrl,
-            site_user_id: '',
-            credentials: scriptcatPayload.apiKey,
-            models: [],
-          }
-        : null
+  const recoveredNewDraft = recoveredNewImportDraft(
+    effectiveRecovered, recoveredDraft, clearedRecoveryOnSwitch, scriptcatPayload, activeMode,
+  )
   const recoveredExistingDraft: ExistingGroupImportDraft | null =
     effectiveRecovered?.mode === 'existing' ? effectiveRecovered : null
 

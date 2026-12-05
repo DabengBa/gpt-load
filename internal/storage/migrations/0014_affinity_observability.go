@@ -143,7 +143,7 @@ func validateAffinityObservabilityColumn0014(db *gorm.DB, column affinityObserva
 }
 
 func affinityColumnDefault0014(db *gorm.DB, columnType gorm.ColumnType, name string) (string, bool) {
-	if strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if strings.EqualFold(db.Name(), "sqlite") {
 		// SQLite 通过 pragma 元数据报告默认值，而非 ColumnType。
 		var defaultValue string
 		if err := db.Raw(

@@ -200,8 +200,12 @@ func TestClientSyncRejectsNonSuccessCancellationAndOversizeBodies(t *testing.T) 
 		client := newClientForTest(&http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
 			return &http.Response{StatusCode: http.StatusBadGateway, Body: body, Request: request}, nil
 		})}, "https://catalog.test/api.json", time.Now)
-		if _, err := client.Sync(context.Background(), Metadata{}); err == nil {
-			t.Fatal("Sync() accepted non-200/304 response")
+		err := func() error {
+			_, err := client.Sync(context.Background(), Metadata{})
+			return err
+		}()
+		if err == nil || !strings.Contains(err.Error(), "Models.dev") || !strings.Contains(err.Error(), "502") {
+			t.Fatalf("Sync() error = %v, want Models.dev HTTP 502", err)
 		}
 		if !body.closed {
 			t.Fatal("non-success response body was not closed")

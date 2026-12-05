@@ -4,7 +4,7 @@ import astryxZhCN from '@astryxdesign/core/locales/zh-CN.json'
 import { useCallback, useSyncExternalStore, type ReactNode } from 'react'
 import { IntlProvider, useIntl, type IntlConfig, type PrimitiveType } from 'react-intl'
 
-import { catalogLoader, flattenMessages } from '@shared/i18n/catalogs'
+import { createAppCatalogs } from './i18nLoader'
 import type { MessageId } from '@shared/i18n/message-ids'
 import type { MessageNamespace } from '@shared/i18n/namespaces'
 import { getBrowserLocale, localeStorageKey, type AppLocale } from '@shared/preferences/locale'
@@ -52,8 +52,7 @@ export async function createAppI18n(): Promise<AppI18n> {
   const locale = getBrowserLocale()
   persistLocale(storage, locale)
 
-  const catalogs = new Map<string, Record<string, string>>()
-  const pending = new Map<string, Promise<void>>()
+  const { catalogs, ensureMerged, ensureRegistered: ensureRegisteredCatalogs } = createAppCatalogs()
   const listeners = new Set<() => void>()
   const namespacesToLoad = new Set<MessageNamespace>()
   let requestedLocale = locale
@@ -74,38 +73,8 @@ export async function createAppI18n(): Promise<AppI18n> {
     for (const listener of listeners) listener()
   }
 
-  async function ensure(targetLocale: AppLocale, namespace: 'core' | MessageNamespace) {
-    const identity = `${targetLocale}:${namespace}`
-    if (catalogs.has(identity)) return
-    const existing = pending.get(identity)
-    if (existing) return existing
-    const request = (async () => {
-      const module = await catalogLoader(targetLocale, namespace)()
-      catalogs.set(identity, flattenMessages(module.default))
-    })().finally(() => pending.delete(identity))
-    pending.set(identity, request)
-    return request
-  }
-
-  // Fetch independently; emit still merges en-US before the active locale.
-  async function ensureMerged(targetLocale: AppLocale, namespace: 'core' | MessageNamespace) {
-    if (targetLocale === 'en-US') {
-      await ensure('en-US', namespace)
-    } else {
-      await Promise.all([ensure('en-US', namespace), ensure(targetLocale, namespace)])
-    }
-  }
-
   async function ensureRegistered(targetLocale: AppLocale) {
-    let count: number
-    do {
-      count = namespacesToLoad.size
-      await Promise.all(
-        ['core' as const, ...namespacesToLoad].map((namespace) =>
-          ensureMerged(targetLocale, namespace),
-        ),
-      )
-    } while (count !== namespacesToLoad.size)
+    await ensureRegisteredCatalogs(targetLocale, namespacesToLoad)
   }
 
   await ensureMerged(locale, 'core')

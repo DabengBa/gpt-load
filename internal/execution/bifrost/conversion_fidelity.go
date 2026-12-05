@@ -17,9 +17,7 @@ func finishConvertedPreparation(spec execution.AttemptSpec, providerKind channel
 		(spec.Operation != execution.OperationChatCompletion && spec.Operation != execution.OperationResponsesCreate) {
 		return prepared, nil
 	}
-	var toolConstraintsValid bool
-	var needsToolHistoryCheck bool
-	prepared, needsToolHistoryCheck, toolConstraintsValid = prepareConvertedToolConstraints(spec.ClientProtocol, providerKind, spec.UpstreamModel, prepared)
+	prepared, needsToolHistoryCheck, toolConstraintsValid := prepareConvertedToolConstraints(spec.ClientProtocol, providerKind, spec.UpstreamModel, prepared)
 	if !toolConstraintsValid {
 		failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, "conversion cannot preserve requested tools or tool choice")
 		return preparedAttempt{}, &failure
@@ -31,32 +29,12 @@ func finishConvertedPreparation(spec execution.AttemptSpec, providerKind channel
 	}
 	chatFallback := providerKind == channel.ProviderOpenAICompatible || providerKind == channel.ProviderGroq ||
 		providerKind == channel.ProviderDeepSeek || vertexChat
-	var toolOutputFailure *execution.AttemptResult
 	if chatFallback {
-		dropsTools, newlyAllowed := chatFallbackToolCompatibility(prepared.responsesRequest)
-		needsToolHistoryCheck = needsToolHistoryCheck || newlyAllowed
-		// Compatible 保持 SDK 的尽力转换行为：不支持的工具及选择可被过滤，
-		// 不因此拒绝整个请求；普通函数白名单仍由前面的准备阶段适配。
-		if dropsTools && providerKind != channel.ProviderOpenAICompatible {
-			failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, "Chat conversion cannot preserve requested tools or tool choice")
-			return preparedAttempt{}, &failure
+		var failure *execution.AttemptResult
+		prepared, needsToolHistoryCheck, failure = applyConvertedChatFallback(prepared, providerKind, needsToolHistoryCheck)
+		if failure != nil {
+			return preparedAttempt{}, failure
 		}
-		// Responses 的 reasoning.effort 会被 Chat Completions 序列化成
-		// reasoning_effort。OpenAI Compatible 上游常把它当成大额 reasoning budget，
-		// 小输出上限模型会直接 400。兼容目标不转发这个字段。
-		if providerKind == channel.ProviderOpenAICompatible {
-			dropCompatibleResponsesReasoning(prepared.responsesRequest)
-			if failure := flattenCompatibleToolOutputs(prepared.responsesRequest); failure != nil {
-				toolOutputFailure = failure
-			}
-		}
-		if providerKind == channel.ProviderDeepSeek && deepSeekConversionDisablesThinking(prepared.responsesRequest) {
-			failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, "DeepSeek conversion cannot preserve explicit thinking with this tool choice or history")
-			return preparedAttempt{}, &failure
-		}
-	}
-	if toolOutputFailure != nil {
-		return preparedAttempt{}, toolOutputFailure
 	}
 	if needsToolHistoryCheck && !convertedTargetPreservesToolHistory(providerKind, spec.UpstreamModel, prepared.responsesRequest) {
 		failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, "conversion cannot preserve requested tool history")
@@ -69,16 +47,48 @@ func finishConvertedPreparation(spec execution.AttemptSpec, providerKind channel
 	if wantSystems == 0 {
 		return prepared, nil
 	}
-	preserved := true
+	if !convertedPreservesSystemMessages(spec, providerKind, prepared, wantSystems, vertexChat) {
+		failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, "conversion cannot preserve mid-conversation system instructions")
+		return preparedAttempt{}, &failure
+	}
+	return prepared, nil
+}
+
+func applyConvertedChatFallback(prepared preparedAttempt, providerKind channel.ProviderKind, needsToolHistoryCheck bool) (preparedAttempt, bool, *execution.AttemptResult) {
+	dropsTools, newlyAllowed := chatFallbackToolCompatibility(prepared.responsesRequest)
+	needsToolHistoryCheck = needsToolHistoryCheck || newlyAllowed
+	// Compatible keeps the SDK best-effort conversion behavior; unsupported
+	// tools and tool choices may be dropped without rejecting the whole request.
+	if dropsTools && providerKind != channel.ProviderOpenAICompatible {
+		failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, "Chat conversion cannot preserve requested tools or tool choice")
+		return prepared, needsToolHistoryCheck, &failure
+	}
+	// Responses reasoning.effort serializes to reasoning_effort on Chat
+	// Completions. OpenAI-compatible upstreams often treat it as a large token
+	// budget, so compatible targets do not forward it.
+	if providerKind == channel.ProviderOpenAICompatible {
+		dropCompatibleResponsesReasoning(prepared.responsesRequest)
+		if failure := flattenCompatibleToolOutputs(prepared.responsesRequest); failure != nil {
+			return prepared, needsToolHistoryCheck, failure
+		}
+	}
+	if providerKind == channel.ProviderDeepSeek && deepSeekConversionDisablesThinking(prepared.responsesRequest) {
+		failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, "DeepSeek conversion cannot preserve explicit thinking with this tool choice or history")
+		return prepared, needsToolHistoryCheck, &failure
+	}
+	return prepared, needsToolHistoryCheck, nil
+}
+
+func convertedPreservesSystemMessages(spec execution.AttemptSpec, providerKind channel.ProviderKind, prepared preparedAttempt, wantSystems int, vertexChat bool) bool {
 	switch providerKind {
 	case channel.ProviderGemini, channel.ProviderAWSBedrock:
-		// 这些现有转换器只能把中途系统指令前移或变成用户文本。
-		preserved = false
+		// Existing SDK converters only hoist or rewrite mid-conversation system instructions.
+		return false
 	case channel.ProviderGoogleVertex:
-		// Vertex 的非 Claude/Gemini 模型使用 OpenAI wire，可以原位保留系统消息。
-		preserved = vertexChat
+		// Non-Claude/Gemini Vertex models use the OpenAI wire and keep systems in place.
+		return vertexChat
 	case channel.ProviderAnthropic:
-		// 仅对此输入形状复用 SDK 的 ModelCaps 和实际位置规则，避免复制模型表或近似工具分组。
+		// Reuse the SDK ModelCaps and placement rules for this exact request shape.
 		ctx := schemas.NewBifrostContext(context.Background(), schemas.NoDeadline)
 		defer ctx.Cancel()
 		var request *anthropic.AnthropicMessageRequest
@@ -96,13 +106,10 @@ func finishConvertedPreparation(spec execution.AttemptSpec, providerKind channel
 				}
 			}
 		}
-		preserved = keptSystems == wantSystems
+		return keptSystems == wantSystems
+	default:
+		return true
 	}
-	if !preserved {
-		failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, "conversion cannot preserve mid-conversation system instructions")
-		return preparedAttempt{}, &failure
-	}
-	return prepared, nil
 }
 
 func vertexUsesChatFallback(model string) bool {

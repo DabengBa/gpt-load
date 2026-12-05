@@ -77,7 +77,7 @@ func siteInfoTokenGroup(rawKey, userGroup string, tokens []siteToken) (string, s
 
 type GroupSiteAccessResponse struct {
 	UserID          string                 `json:"user_id"`
-	TokenConfigured bool                   `json:"token_configured"`
+	TokenConfigured bool                   "json:\"token_configured\""
 	SiteRootURL     string                 `json:"site_root_url"`
 	Snapshot        *GroupSiteInfoSnapshot `json:"snapshot"`
 }
@@ -153,54 +153,12 @@ func (s *Service) updateSiteAccess(tx *gorm.DB, group models.Group, input option
 	if !exists {
 		cfg = models.GroupSiteConfig{GroupID: group.ID, ConfigVersion: 1, CurrencySymbol: "$", Status: "unconfigured"}
 	}
-	if !input.Set && cfg.AccessToken == "" {
-		return false, nil
-	}
-	if input.Set && input.Null {
-		return false, siteInvalidGroupSettings
-	}
-	in := input.Value
-	if in.UserID.Set && in.UserID.Null || in.AccessToken.Set && in.AccessToken.Null {
-		return false, siteInvalidGroupSettings
-	}
-	userID := cfg.UserID
-	if in.UserID.Set {
-		userID = strings.TrimSpace(in.UserID.Value)
-	}
-	token := cfg.AccessToken
-	newToken := in.AccessToken.Set && strings.TrimSpace(in.AccessToken.Value) != ""
-	if in.ClearAccessToken {
-		token = ""
-		newToken = false
-	} else if newToken {
-		token, err = s.encryption.Encrypt(in.AccessToken.Value)
-		if err != nil {
-			return false, app_errors.ErrInternalServer
-		}
-	}
-	root := ""
-	if token != "" && group.ProviderURL != nil {
-		if newToken || userID != cfg.UserID {
-			if _, err := spec.NormalizeProviderURL(*group.ProviderURL); err != nil {
-				return false, siteInvalidGroupSettings
-			}
-		}
-		root, err = spec.ExtractSiteRootURL(*group.ProviderURL)
-		if err != nil {
-			return false, siteInvalidGroupSettings
-		}
-	}
-	if token != "" && (userID == "" || root == "") {
-		return false, siteInvalidGroupSettings
-	}
-	if cfg.AccessToken != "" && !in.ClearAccessToken && !newToken && root != cfg.SiteRootURL && !in.ConfirmSiteRootChange {
-		return false, siteRootChangeConfirmationRequired
+	in, userID, token, root, ok, err := s.resolveSiteAccessUpdate(group, cfg, input)
+	if !ok || err != nil {
+		return false, err
 	}
 	changed := userID != cfg.UserID || token != cfg.AccessToken || (token != "" && root != cfg.SiteRootURL) || in.ClearAccessToken
-	if !exists && !input.Set {
-		return false, nil
-	}
-	if !changed && exists {
+	if !exists && !input.Set || !changed && exists {
 		return false, nil
 	}
 	cfg.UserID = userID
@@ -233,11 +191,68 @@ func (s *Service) updateSiteAccess(tx *gorm.DB, group models.Group, input option
 		cfg.Status = "pending"
 	}
 	cfg.UpdatedAtMS = s.now().UTC().UnixMilli()
-	if err := tx.Where("group_id = ?", group.ID).Delete(&models.SiteAnnouncement{}).Error; err != nil {
-		return false, app_errors.ParseDBError(err)
-	}
-	if err := tx.Save(&cfg).Error; err != nil {
+	if err := persistUpdatedSiteAccess(tx, group.ID, &cfg); err != nil {
 		return false, app_errors.ParseDBError(err)
 	}
 	return token != "", nil
+}
+
+func (s *Service) resolveSiteAccessUpdate(
+	group models.Group,
+	cfg models.GroupSiteConfig,
+	input optionalField[GroupSiteAccessUpdateInput],
+) (GroupSiteAccessUpdateInput, string, string, string, bool, error) {
+	if !input.Set && cfg.AccessToken == "" {
+		return GroupSiteAccessUpdateInput{}, "", "", "", false, nil
+	}
+	if input.Set && input.Null {
+		return GroupSiteAccessUpdateInput{}, "", "", "", false, siteInvalidGroupSettings
+	}
+	in := input.Value
+	if in.UserID.Set && in.UserID.Null || in.AccessToken.Set && in.AccessToken.Null {
+		return GroupSiteAccessUpdateInput{}, "", "", "", false, siteInvalidGroupSettings
+	}
+	userID := cfg.UserID
+	if in.UserID.Set {
+		userID = strings.TrimSpace(in.UserID.Value)
+	}
+	token := cfg.AccessToken
+	newToken := in.AccessToken.Set && strings.TrimSpace(in.AccessToken.Value) != ""
+	if in.ClearAccessToken {
+		token = ""
+		newToken = false
+	} else if newToken {
+		encrypted, err := s.encryption.Encrypt(in.AccessToken.Value)
+		if err != nil {
+			return GroupSiteAccessUpdateInput{}, "", "", "", false, app_errors.ErrInternalServer
+		}
+		token = encrypted
+	}
+	root := ""
+	if token != "" && group.ProviderURL != nil {
+		if newToken || userID != cfg.UserID {
+			if _, err := spec.NormalizeProviderURL(*group.ProviderURL); err != nil {
+				return GroupSiteAccessUpdateInput{}, "", "", "", false, siteInvalidGroupSettings
+			}
+		}
+		var err error
+		root, err = spec.ExtractSiteRootURL(*group.ProviderURL)
+		if err != nil {
+			return GroupSiteAccessUpdateInput{}, "", "", "", false, siteInvalidGroupSettings
+		}
+	}
+	if token != "" && (userID == "" || root == "") {
+		return GroupSiteAccessUpdateInput{}, "", "", "", false, siteInvalidGroupSettings
+	}
+	if cfg.AccessToken != "" && !in.ClearAccessToken && !newToken && root != cfg.SiteRootURL && !in.ConfirmSiteRootChange {
+		return GroupSiteAccessUpdateInput{}, "", "", "", false, siteRootChangeConfirmationRequired
+	}
+	return in, userID, token, root, true, nil
+}
+
+func persistUpdatedSiteAccess(tx *gorm.DB, groupID uint, cfg *models.GroupSiteConfig) error {
+	if err := tx.Where("group_id = ?", groupID).Delete(&models.SiteAnnouncement{}).Error; err != nil {
+		return err
+	}
+	return tx.Save(cfg).Error
 }

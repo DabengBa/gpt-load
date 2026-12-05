@@ -12,7 +12,6 @@ import type {
 } from '@shared/control/types'
 import {
   areAccessKeyCostLimitRulesValid,
-  isAccessKeyDraftDirty,
   isAccessKeyDraftValid,
 } from '@shared/domain/access-keys/access-key-patch'
 import {
@@ -27,11 +26,6 @@ import {
   type AccessKeyScopeMode,
   type GroupCatalogState,
 } from '@shared/domain/access-keys/access-key-scope'
-import {
-  isAccessKeyDrawerCreateOperationActive,
-  isAccessKeyDrawerUnsavedDirty,
-  type AccessKeyDrawerSnapshot,
-} from '@shared/controllers/access-key-drawer'
 import type { PendingAccessKeyCreateOperation } from '@shared/domain/access-keys/access-key-create-operation'
 import type { PendingAccessKeyEditOperation } from '@shared/domain/access-keys/access-key-edit-operation'
 import type { PendingAccessKeyRotateOperation } from '@shared/domain/access-keys/access-key-rotate-operation'
@@ -49,146 +43,11 @@ import { AccessKeyOperationFeedback } from './AccessKeyOperationFeedback'
 import { AccessKeyPolicyFields } from './AccessKeyPolicyFields'
 import { AccessKeyRotateDialog } from './AccessKeyRotateDialog'
 import { AccessKeyScopeEditor, type AccessKeyScopeOption } from './AccessKeyScopeEditor'
+import { styles } from './parts/accessKeyDrawerStyles'
+import { drawerDerived } from './parts/drawerDerived'
 
-const styles = stylex.create({
-  form: {
-    display: 'block',
-    fontSize: 'var(--text-body)',
-  },
-  section: {
-    marginTop: 22,
-    borderTopWidth: 1,
-    borderTopStyle: 'solid',
-    borderTopColor: 'var(--color-border-subtle)',
-    paddingTop: 20,
-  },
-  sectionTitle: {
-    marginTop: 0,
-    marginBottom: 4,
-    fontSize: 'var(--text-meta)',
-  },
-  sectionDescription: {
-    marginTop: 0,
-    marginBottom: 12,
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  scopeLogic: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: '1fr auto 1fr auto 1fr',
-      '@media (max-width: 480px)': '1fr',
-    },
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-    padding: 9,
-    textAlign: 'center',
-  },
-  scopeLogicTerm: {
-    borderRadius: 'var(--radius-tag)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text-muted)',
-    padding: 6,
-    fontSize: 'var(--text-label-xs)',
-  },
-  scopeLogicJoin: {
-    color: 'var(--color-text-faint)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 9,
-  },
-  scopeEditors: {
-    marginTop: 12,
-  },
-  scopeWarning: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: 10,
-    marginTop: 12,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-warning)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-warning-bg)',
-    color: 'var(--color-warning)',
-    paddingBlock: 10,
-    paddingInline: 12,
-    fontSize: 'var(--text-sm)',
-  },
-  scopeWarningGlyph: {
-    display: 'grid',
-    width: 17,
-    height: 17,
-    flexShrink: 0,
-    placeItems: 'center',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'currentColor',
-    borderRadius: '50%',
-    fontFamily: 'var(--font-serif)',
-    fontSize: 'var(--text-label-xs)',
-    fontWeight: 700,
-  },
-  scopeWarningText: {
-    margin: 0,
-  },
-  footer: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-    width: '100%',
-    flexWrap: 'wrap',
-  },
-  management: {
-    display: 'flex',
-    flexShrink: 0,
-    gap: 'var(--space-2)',
-    borderRightWidth: 1,
-    borderRightStyle: 'solid',
-    borderRightColor: 'var(--color-border-subtle)',
-    paddingRight: 'var(--space-2)',
-  },
-  saveBlocker: {
-    minWidth: 0,
-    flexGrow: 1,
-    overflow: 'visible',
-    margin: 0,
-    color: 'var(--color-danger)',
-    fontSize: 'var(--text-label-xs)',
-    lineHeight: 1.35,
-    overflowWrap: 'anywhere',
-  },
-  blockerAction: {
-    display: 'inline',
-    borderWidth: 0,
-    background: 'none',
-    padding: 0,
-    color: 'inherit',
-    font: 'inherit',
-    textDecoration: 'underline',
-    cursor: 'pointer',
-  },
-})
 
-function drawerDerived(snapshot: AccessKeyDrawerSnapshot) {
-  const createOperationActive = isAccessKeyDrawerCreateOperationActive(snapshot)
-  return {
-    editing: snapshot.base !== null,
-    createOperationActive,
-    formLocked:
-      snapshot.pending ||
-      snapshot.rotationPending ||
-      createOperationActive ||
-      snapshot.editReconciliation !== null,
-    closeBlocked: snapshot.pending || snapshot.rotationPending,
-    dirty: isAccessKeyDraftDirty(snapshot.draft, snapshot.base),
-    unsavedDirty: isAccessKeyDrawerUnsavedDirty(snapshot),
-  }
-}
+
 
 export function AccessKeyDrawer({
   open,

@@ -21,8 +21,8 @@ func Up0016(db *gorm.DB) error {
 	if db == nil {
 		return fmt.Errorf("affinity key migration: database is nil")
 	}
-	if !strings.EqualFold(db.Dialector.Name(), "sqlite") {
-		return fmt.Errorf("affinity key migration: unsupported database driver %q", db.Dialector.Name())
+	if !strings.EqualFold(db.Name(), "sqlite") {
+		return fmt.Errorf("affinity key migration: unsupported database driver %q", db.Name())
 	}
 	if err := ValidateRecoverable0016(db); err != nil {
 		return err
@@ -111,7 +111,7 @@ func validateAffinityKeyColumn0016(db *gorm.DB) error {
 }
 
 func affinityKeyColumnDefault0016(db *gorm.DB) (string, bool) {
-	if !strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if !strings.EqualFold(db.Name(), "sqlite") {
 		return "", false
 	}
 	var defaultValue string
@@ -131,11 +131,11 @@ func normalizeAffinityKeyDefault0016(value string) string {
 }
 
 func validateAffinityKeyIndex0016(db *gorm.DB) error {
-	switch strings.ToLower(db.Dialector.Name()) {
+	switch strings.ToLower(db.Name()) {
 	case "sqlite":
 		return validateAffinityKeySQLiteIndex0016(db)
 	default:
-		return fmt.Errorf("validate affinity key index: unsupported database driver %q", db.Dialector.Name())
+		return fmt.Errorf("validate affinity key index: unsupported database driver %q", db.Name())
 	}
 }
 

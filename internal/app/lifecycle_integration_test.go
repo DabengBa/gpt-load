@@ -51,7 +51,7 @@ func TestAppStopWaitsForTrackedControlHandler(t *testing.T) {
 	go func() {
 		response, requestErr := http.Get("http://" + application.Address() + "/blocking")
 		if requestErr == nil {
-			defer response.Body.Close()
+			defer func() { _ = response.Body.Close() }()
 			if response.StatusCode != http.StatusNoContent {
 				requestErr = errors.New("unexpected blocking response status")
 			}
@@ -122,7 +122,7 @@ func TestAppStopCancelsTrackedControlHandlerAndStartsExecutionShutdown(t *testin
 	go func() {
 		response, requestErr := http.Get("http://" + application.Address() + "/blocking")
 		if requestErr == nil {
-			defer response.Body.Close()
+			defer func() { _ = response.Body.Close() }()
 			if response.StatusCode != http.StatusNoContent {
 				requestErr = errors.New("unexpected blocking response status")
 			}
