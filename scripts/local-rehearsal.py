@@ -2,7 +2,7 @@
 """Offline, isolated rehearsal of a Hostinger SQLite online snapshot."""
 
 import argparse
-import hashlib
+import hashlib as hashlib
 import json
 import os
 from pathlib import Path
@@ -13,72 +13,20 @@ import signal
 import sqlite3
 import subprocess
 import sys
-import tarfile
+import tarfile as tarfile
 import time
 import uuid
 
 
-REMOTE = r"""
-import atexit, hashlib, io, json, os, pathlib, shutil, signal, sqlite3, subprocess, sys, tarfile
-os.umask(0o077)
-op, token = sys.argv[1:]
-assert len(token) == 32 and all(c in '0123456789abcdef' for c in token)
-root = pathlib.Path('/opt/gpt-load')
-stage = root / ('.local-rehearsal-' + token)
-src = pathlib.Path('/var/lib/docker/volumes/gpt-load_gpt-load-data/_data')
-if root.is_symlink() or not root.is_dir(): raise SystemExit('unsafe remote root')
-if subprocess.check_output(['findmnt','-n','-o','FSTYPE','-T',str(root)], text=True).strip() in ('tmpfs','ramfs','overlay'):
-    raise SystemExit('remote root is not persistent storage')
-if op == 'size':
-    connection = sqlite3.connect('file:' + str(src / 'gpt-load.db') + '?mode=ro', uri=True, timeout=30)
-    try: print(connection.execute('PRAGMA page_count').fetchone()[0] * connection.execute('PRAGMA page_size').fetchone()[0])
-    finally: connection.close()
-elif op == 'make':
-    if shutil.disk_usage(root).free <= (src / 'gpt-load.db').stat().st_size * 2:
-        raise SystemExit('insufficient remote disk space')
-    info = json.loads(subprocess.check_output(['docker','inspect','gpt-load']))[0]
-    if not info['State']['Running']: raise SystemExit('production container is not running')
-    if not any(m.get('Name') == 'gpt-load_gpt-load-data' and m.get('Destination') == '/app/data' for m in info['Mounts']):
-        raise SystemExit('unexpected production data mount')
-    env = dict(x.split('=',1) for x in info['Config']['Env'] if '=' in x)
-    if env.get('DATABASE_DSN'): raise SystemExit('custom DATABASE_DSN requires manual snapshot')
-    if env.get('DATA_DIR', '/app/data') != '/app/data': raise SystemExit('unexpected production DATA_DIR')
-    secrets = {}
-    for key, filename in [('AUTH_KEY','auth.key'), ('ENCRYPTION_KEY','encryption.key')]:
-        value = env.get(key, '').encode() or (src / filename).read_bytes().strip()
-        if not value: raise SystemExit('missing required key')
-        secrets[filename] = value
-    stage.mkdir(mode=0o700)
-    def cleanup():
-        for name in ('snapshot.db', 'snapshot.db-journal', 'snapshot.db-wal', 'snapshot.db-shm'):
-            path = stage / name
-            if path.is_file() and not path.is_symlink(): path.unlink()
-        stage.rmdir()
-    atexit.register(cleanup)
-    def terminate(signum, frame): raise SystemExit('remote snapshot interrupted')
-    signal.signal(signal.SIGTERM, terminate)
-    signal.signal(signal.SIGHUP, terminate)
-    db = stage / 'snapshot.db'
-    source = sqlite3.connect('file:' + str(src / 'gpt-load.db') + '?mode=ro', uri=True, timeout=30)
-    try:
-        dest = sqlite3.connect(str(db))
-        try: source.backup(dest)
-        finally: dest.close()
-    finally: source.close()
-    os.chmod(db, 0o600)
-    digest = hashlib.sha256()
-    with db.open('rb') as f:
-        for block in iter(lambda: f.read(1024*1024), b''): digest.update(block)
-    manifest = json.dumps({'sha256':digest.hexdigest(), 'size':db.stat().st_size}).encode()
-    with tarfile.open(fileobj=sys.stdout.buffer, mode='w|') as tar:
-        for name, value in [('manifest.json',manifest), *secrets.items()]:
-            info = tarfile.TarInfo(name); info.size = len(value); info.mode = 0o600
-            tar.addfile(info, io.BytesIO(value))
-        tar.add(db, arcname='snapshot.db', recursive=False)
-    cleanup()
-    atexit.unregister(cleanup)
-else: raise SystemExit('invalid remote operation')
-"""
+try:
+    from local_rehearsal_remote import REMOTE
+    from local_rehearsal_archive import receive_archive as receive_archive
+
+except ModuleNotFoundError as exc:
+    if exc.name not in ["local_rehearsal_remote", "local_rehearsal_archive"]:
+        raise
+    from scripts.local_rehearsal_remote import REMOTE
+    from scripts.local_rehearsal_archive import receive_archive as receive_archive
 
 
 def validate_reveal(response, credential_id):
@@ -195,44 +143,6 @@ def ssh(host, op, token, timeout, **kwargs):
         timeout=timeout + 20,
         **kwargs,
     )
-
-
-def receive_archive(archive, snapshot, work):
-    with tarfile.open(archive, "r:") as tar:
-        members = tar.getmembers()
-        expected = {"manifest.json", "snapshot.db", "auth.key", "encryption.key"}
-        if (
-            len(members) != 4
-            or {m.name for m in members} != expected
-            or any(not m.isfile() for m in members)
-        ):
-            raise ValueError("invalid snapshot archive")
-        manifest_file = tar.extractfile("manifest.json")
-        if manifest_file is None or tar.getmember("manifest.json").size > 4096:
-            raise ValueError("missing manifest")
-        manifest = json.load(manifest_file)
-        for name in ("auth.key", "encryption.key"):
-            member = tar.getmember(name)
-            if not 0 < member.size <= 65536:
-                raise ValueError("invalid key size")
-            source = tar.extractfile(member)
-            with (work / name).open("xb") as target:
-                shutil.copyfileobj(source, target)
-        member = tar.getmember("snapshot.db")
-        if member.size <= 0 or member.size != manifest.get("size"):
-            raise ValueError("snapshot size mismatch")
-        if shutil.disk_usage(snapshot.parent).free <= member.size * 2:
-            raise ValueError("insufficient local disk space for snapshot and work copy")
-        digest = hashlib.sha256()
-        with snapshot.open("xb") as target:
-            source = tar.extractfile(member)
-            for block in iter(lambda: source.read(1024 * 1024), b""):
-                target.write(block)
-                digest.update(block)
-        if digest.hexdigest() != manifest.get("sha256"):
-            snapshot.unlink()
-            raise ValueError("snapshot checksum mismatch")
-    os.chmod(snapshot, 0o400)
 
 
 def envelope(value):
@@ -381,7 +291,7 @@ def inspect_db(path):
         db.close()
 
 
-def run(args):
+def prepare_root(args):
     os.umask(0o077)
     if os.geteuid() != 0:
         raise ValueError("run as root to match image UID 10001 and protect data")
@@ -398,6 +308,52 @@ def run(args):
         raise ValueError("output must be on persistent storage")
     if list(root.glob(".active-*")):
         raise ValueError("previous active rehearsal exists; inspect manually")
+    return root
+
+
+def prepare_snapshot(args, root, token, archive, snapshot, work):
+    image_arch = command(
+        ["docker", "image", "inspect", args.image, "--format", "{{.Architecture}}"],
+        stdout=subprocess.PIPE,
+        text=True,
+    ).stdout.strip()
+    host_arch = command(
+        [
+            "ssh",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=15",
+            args.host,
+            "docker info --format '{{.Architecture}}'",
+        ],
+        timeout=30,
+        stdout=subprocess.PIPE,
+        text=True,
+    ).stdout.strip()
+    if {"x86_64": "amd64", "aarch64": "arm64"}.get(host_arch, host_arch) != image_arch:
+        raise ValueError("target image architecture differs from server")
+    size = int(
+        ssh(args.host, "size", token, 30, stdout=subprocess.PIPE, text=True).stdout
+    )
+    if size <= 0 or shutil.disk_usage(root).free <= size * 4:
+        raise ValueError("insufficient local persistent disk space")
+    with archive.open("xb") as output:
+        ssh(args.host, "make", token, args.timeout, stdout=output)
+    receive_archive(archive, snapshot, work)
+    archive.unlink()
+    make_env_file(work)
+    print("original snapshot:", snapshot)
+    print("before:", inspect_db(snapshot))
+    shutil.copyfile(snapshot, work / "gpt-load.db")
+    for path in work.iterdir():
+        os.chmod(path, 0o600)
+        os.chown(path, 10001, 10001)
+    os.chown(work, 10001, 10001)
+
+
+def run(args):
+    root = prepare_root(args)
     token = uuid.uuid4().hex
     name = "local-rehearsal-" + token
     session = root / ("rehearsal-" + token)
@@ -412,46 +368,7 @@ def run(args):
         marker.write_text(name + "\n", encoding="ascii")
         os.chmod(marker, 0o600)
         work.mkdir(mode=0o700)
-        image_arch = command(
-            ["docker", "image", "inspect", args.image, "--format", "{{.Architecture}}"],
-            stdout=subprocess.PIPE,
-            text=True,
-        ).stdout.strip()
-        host_arch = command(
-            [
-                "ssh",
-                "-o",
-                "BatchMode=yes",
-                "-o",
-                "ConnectTimeout=15",
-                args.host,
-                "docker info --format '{{.Architecture}}'",
-            ],
-            timeout=30,
-            stdout=subprocess.PIPE,
-            text=True,
-        ).stdout.strip()
-        if {"x86_64": "amd64", "aarch64": "arm64"}.get(
-            host_arch, host_arch
-        ) != image_arch:
-            raise ValueError("target image architecture differs from server")
-        size = int(
-            ssh(args.host, "size", token, 30, stdout=subprocess.PIPE, text=True).stdout
-        )
-        if size <= 0 or shutil.disk_usage(root).free <= size * 4:
-            raise ValueError("insufficient local persistent disk space")
-        with archive.open("xb") as output:
-            ssh(args.host, "make", token, args.timeout, stdout=output)
-        receive_archive(archive, snapshot, work)
-        archive.unlink()
-        make_env_file(work)
-        print("original snapshot:", snapshot)
-        print("before:", inspect_db(snapshot))
-        shutil.copyfile(snapshot, work / "gpt-load.db")
-        for path in work.iterdir():
-            os.chmod(path, 0o600)
-            os.chown(path, 10001, 10001)
-        os.chown(work, 10001, 10001)
+        prepare_snapshot(args, root, token, archive, snapshot, work)
 
         def start(directory, container):
             command(

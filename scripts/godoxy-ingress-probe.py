@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from collections import OrderedDict
 import ipaddress
 import json
 import logging
@@ -14,246 +13,46 @@ import ssl
 import sys
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlsplit
 
 
-MAX_HEADER_BYTES = 64 * 1024
+try:
+    from godoxy_fixture import (
+        FixtureHandler as FixtureHandler,
+        FixtureServer,
+        FixtureState as FixtureState,
+    )
+    from godoxy_http import (
+        ProbeError,
+        SocketReader,
+        SseParser,
+        iter_body,
+        parse_expected_header,
+        parse_header_option,
+        parse_target,
+        response_headers,
+        MAX_HEADER_BYTES as MAX_HEADER_BYTES,
+    )
+except ModuleNotFoundError as exc:
+    if exc.name not in ["godoxy_fixture", "godoxy_http"]:
+        raise
+    from scripts.godoxy_fixture import (
+        FixtureHandler as FixtureHandler,
+        FixtureServer,
+        FixtureState as FixtureState,
+    )
+    from scripts.godoxy_http import (
+        ProbeError,
+        SocketReader,
+        SseParser,
+        iter_body,
+        parse_expected_header,
+        parse_header_option,
+        parse_target,
+        response_headers,
+        MAX_HEADER_BYTES as MAX_HEADER_BYTES,
+    )
+
 DEFAULT_MAX_BODY_BYTES = 8 * 1024 * 1024
-
-
-class ProbeError(Exception):
-    def __init__(
-        self, error_type: str, message: str, response: dict | None = None
-    ) -> None:
-        super().__init__(message)
-        self.error_type = error_type
-        self.response = response
-
-
-class FixtureState:
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._cases: dict[str, dict] = {}
-
-    def begin_stream(self, case: str) -> None:
-        with self._lock:
-            self._cases[case] = {
-                "case": case,
-                "started_at": time.time(),
-                "headers_sent_at": None,
-                "events_sent": 0,
-                "event_log": [],
-                "disconnect_observed": False,
-                "disconnect_reason": None,
-                "active": True,
-                "finished_at": None,
-            }
-
-    def _case(self, case: str) -> dict:
-        return self._cases.setdefault(
-            case,
-            {
-                "case": case,
-                "started_at": time.time(),
-                "headers_sent_at": None,
-                "events_sent": 0,
-                "event_log": [],
-                "disconnect_observed": False,
-                "disconnect_reason": None,
-                "active": True,
-                "finished_at": None,
-            },
-        )
-
-    def headers_sent(self, case: str) -> None:
-        with self._lock:
-            self._case(case)["headers_sent_at"] = time.time()
-
-    def event_sent(self, case: str, index: int) -> None:
-        with self._lock:
-            current = self._case(case)
-            current["events_sent"] = index
-            current["event_log"].append({"index": index, "sent_at": time.time()})
-
-    def disconnect(self, case: str, reason: str) -> None:
-        with self._lock:
-            current = self._case(case)
-            current["disconnect_observed"] = True
-            current["disconnect_reason"] = reason
-            current["active"] = False
-            current["finished_at"] = time.time()
-
-    def finish(self, case: str) -> None:
-        with self._lock:
-            current = self._case(case)
-            current["active"] = False
-            current["finished_at"] = time.time()
-
-    def snapshot(self, case: str) -> dict | None:
-        with self._lock:
-            current = self._cases.get(case)
-            return None if current is None else json.loads(json.dumps(current))
-
-
-class FixtureHandler(BaseHTTPRequestHandler):
-    protocol_version = "HTTP/1.1"
-    routes = {
-        "/delay-headers": "_delay_headers",
-        "/sse": "_sse",
-        "/status": "_status",
-        "/json-error": "_json_error",
-        "/health": "_health",
-    }
-
-    @property
-    def state(self) -> FixtureState:
-        return self.server.state  # type: ignore[attr-defined]
-
-    def log_message(self, _format: str, *_args: object) -> None:
-        return
-
-    def do_GET(self) -> None:  # noqa: N802 - required by BaseHTTPRequestHandler
-        parsed = urlsplit(self.path)
-        query = parse_qs(parsed.query, keep_blank_values=True)
-        route = self.routes.get(parsed.path)
-        try:
-            if route is None:
-                self._send_text(404, "not found")
-            else:
-                getattr(self, route)(query)
-        except (BrokenPipeError, ConnectionResetError, ssl.SSLError, OSError):
-            self.close_connection = True
-
-    def _health(self, _query: dict[str, list[str]]) -> None:
-        self._send_json(200, {"status": "ok"})
-
-    def _value(self, query: dict[str, list[str]], name: str, default: str) -> str:
-        value = query.get(name, [default])[0]
-        if "\r" in value or "\n" in value:
-            raise ValueError(f"invalid {name}")
-        return value
-
-    def _float_value(
-        self, query: dict[str, list[str]], name: str, default: float, maximum: float
-    ) -> float:
-        value = float(self._value(query, name, str(default)))
-        if value < 0 or value > maximum:
-            raise ValueError(f"{name} must be between 0 and {maximum}")
-        return value
-
-    def _int_value(
-        self,
-        query: dict[str, list[str]],
-        name: str,
-        default: int,
-        minimum: int,
-        maximum: int,
-    ) -> int:
-        value = int(self._value(query, name, str(default)))
-        if value < minimum or value > maximum:
-            raise ValueError(f"{name} must be between {minimum} and {maximum}")
-        return value
-
-    def _delay_headers(self, query: dict[str, list[str]]) -> None:
-        delay = self._float_value(query, "delay", 0, 3600)
-        case = self._value(query, "case", "delay")
-        time.sleep(delay)
-        self._send_text(200, "delayed", {"X-Fixture-Case": case})
-
-    def _sse(self, query: dict[str, list[str]]) -> None:
-        case = self._value(query, "case", "sse")
-        event_count = self._int_value(query, "events", 3, 1, 100)
-        interval = self._float_value(query, "interval", 0.25, 60)
-        self.state.begin_stream(case)
-        disconnected = False
-        self.close_connection = True
-        try:
-            self.send_response(200)
-            self.send_header("Content-Type", "text/event-stream")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "close")
-            self.send_header("X-Fixture-Case", case)
-            self.end_headers()
-            self.wfile.flush()
-            self.state.headers_sent(case)
-            for index in range(1, event_count + 1):
-                if index > 1:
-                    time.sleep(interval)
-                payload = (
-                    f'id: {index}\nevent: fixture\ndata: {{"event": {index}}}\n\n'
-                ).encode("utf-8")
-                self.wfile.write(payload)
-                self.wfile.flush()
-                self.state.event_sent(case, index)
-        except (BrokenPipeError, ConnectionResetError, ssl.SSLError, OSError) as exc:
-            disconnected = True
-            self.state.disconnect(case, type(exc).__name__)
-        finally:
-            if not disconnected:
-                self.state.finish(case)
-
-    def _status(self, query: dict[str, list[str]]) -> None:
-        case = self._value(query, "case", "")
-        if not case:
-            self._send_json(400, {"error": "case is required"})
-            return
-        snapshot = self.state.snapshot(case)
-        if snapshot is None:
-            self._send_json(404, {"error": "unknown case", "case": case})
-            return
-        self._send_json(200, snapshot)
-
-    def _json_error(self, query: dict[str, list[str]]) -> None:
-        status = self._int_value(query, "status", 429, 400, 599)
-        case = self._value(query, "case", "json-error")
-        body = {"error": "synthetic", "case": case}
-        self._send_json(
-            status, body, {"X-Fixture-Error": "synthetic", "X-Fixture-Case": case}
-        )
-
-    def _send_text(
-        self, status: int, body: str, extra_headers: dict[str, str] | None = None
-    ) -> None:
-        encoded = body.encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
-        self.send_header("Content-Length", str(len(encoded)))
-        self.send_header("Connection", "close")
-        for name, value in (extra_headers or {}).items():
-            self.send_header(name, value)
-        self.end_headers()
-        self.wfile.write(encoded)
-        self.wfile.flush()
-        self.close_connection = True
-
-    def _send_json(
-        self, status: int, body: dict, extra_headers: dict[str, str] | None = None
-    ) -> None:
-        encoded = json.dumps(body, separators=(",", ":")).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(encoded)))
-        self.send_header("Connection", "close")
-        for name, value in (extra_headers or {}).items():
-            self.send_header(name, value)
-        self.end_headers()
-        self.wfile.write(encoded)
-        self.wfile.flush()
-        self.close_connection = True
-
-
-class FixtureServer(ThreadingHTTPServer):
-    allow_reuse_address = True
-    daemon_threads = True
-
-    def __init__(
-        self, address: tuple[str, int], tls_context: ssl.SSLContext | None
-    ) -> None:
-        super().__init__(address, FixtureHandler)
-        self.state = FixtureState()
-        if tls_context is not None:
-            self.socket = tls_context.wrap_socket(self.socket, server_side=True)
 
 
 def require_loopback(bind: str) -> None:
@@ -301,231 +100,6 @@ def run_server(args: argparse.Namespace) -> int:
     return 0
 
 
-class SocketReader:
-    def __init__(self, sock: socket.socket) -> None:
-        self.sock = sock
-        self.buffer = bytearray()
-
-    def _receive(
-        self, deadline: float, error_type: str, allow_eof: bool = False
-    ) -> bool:
-        while True:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise ProbeError(error_type, "read deadline exceeded")
-            self.sock.settimeout(min(remaining, 1.0))
-            try:
-                data = self.sock.recv(65536)
-            except socket.timeout as exc:
-                if time.monotonic() >= deadline:
-                    raise ProbeError(error_type, "read deadline exceeded") from exc
-                continue
-            except ssl.SSLWantReadError:
-                continue
-            except ssl.SSLError as exc:
-                raise ProbeError("tls_read_error", "TLS read failed") from exc
-            except OSError as exc:
-                raise ProbeError("read_error", "socket read failed") from exc
-            if not data:
-                if allow_eof:
-                    return False
-                raise ProbeError(
-                    "connection_closed",
-                    "connection closed before response was complete",
-                )
-            self.buffer.extend(data)
-            return True
-
-    def read_until(self, delimiter: bytes, deadline: float, error_type: str) -> bytes:
-        while True:
-            index = self.buffer.find(delimiter)
-            if index >= 0:
-                end = index + len(delimiter)
-                result = bytes(self.buffer[:end])
-                del self.buffer[:end]
-                return result
-            if len(self.buffer) > MAX_HEADER_BYTES:
-                raise ProbeError(
-                    "header_too_large", "response headers exceed the probe limit"
-                )
-            self._receive(deadline, error_type)
-
-    def read_exact(self, size: int, deadline: float, error_type: str) -> bytes:
-        while len(self.buffer) < size:
-            self._receive(deadline, error_type)
-        result = bytes(self.buffer[:size])
-        del self.buffer[:size]
-        return result
-
-    def read_some(self, deadline: float, error_type: str) -> bytes:
-        if self.buffer:
-            result = bytes(self.buffer)
-            self.buffer.clear()
-            return result
-        if not self._receive(deadline, error_type, allow_eof=True):
-            return b""
-        result = bytes(self.buffer)
-        self.buffer.clear()
-        return result
-
-
-class SseParser:
-    def __init__(self) -> None:
-        self._buffer = ""
-        self._event: OrderedDict[str, list[str]] = OrderedDict()
-
-    def feed(self, chunk: bytes) -> list[dict]:
-        self._buffer += chunk.decode("utf-8", errors="replace")
-        events: list[dict] = []
-        while True:
-            separator = self._buffer.find("\n")
-            if separator < 0:
-                break
-            line = self._buffer[:separator]
-            self._buffer = self._buffer[separator + 1 :]
-            if line.endswith("\r"):
-                line = line[:-1]
-            if line == "":
-                event = self._finish_event()
-                if event is not None:
-                    events.append(event)
-                continue
-            if line.startswith(":"):
-                continue
-            field, separator, value = line.partition(":")
-            if not separator:
-                value = ""
-            elif value.startswith(" "):
-                value = value[1:]
-            self._event.setdefault(field, []).append(value)
-        return events
-
-    def _finish_event(self) -> dict | None:
-        if not self._event:
-            return None
-        event = {
-            "event": self._event.get("event", ["message"])[-1],
-            "data": "\n".join(self._event.get("data", [])),
-        }
-        if "id" in self._event:
-            event["id"] = self._event["id"][-1]
-        self._event.clear()
-        return event
-
-
-def parse_target(url: str) -> tuple[str, int, str, str, str]:
-    parsed = urlsplit(url)
-    if parsed.scheme not in {"http", "https"}:
-        raise ProbeError("invalid_url", "URL scheme must be http or https")
-    if parsed.username is not None or parsed.password is not None:
-        raise ProbeError("invalid_url", "URL credentials are not accepted")
-    if parsed.fragment:
-        raise ProbeError("invalid_url", "URL fragments are not sent to the server")
-    if parsed.hostname is None:
-        raise ProbeError("invalid_url", "URL hostname is required")
-    try:
-        port = parsed.port or (443 if parsed.scheme == "https" else 80)
-    except ValueError as exc:
-        raise ProbeError("invalid_url", "URL port is invalid") from exc
-    path = parsed.path or "/"
-    if parsed.query:
-        path += "?" + parsed.query
-    host = parsed.hostname
-    host_header = f"[{host}]" if ":" in host else host
-    if parsed.port is not None:
-        host_header += f":{parsed.port}"
-    return parsed.scheme, port, host, path, host_header
-
-
-def parse_header_option(value: str) -> tuple[str, str]:
-    name, separator, header_value = value.partition(":")
-    if not separator or not name.strip() or "\r" in value or "\n" in value:
-        raise ProbeError("invalid_header", "--header must be NAME:VALUE")
-    return name.strip(), header_value.strip()
-
-
-def parse_expected_header(value: str) -> tuple[str, str]:
-    name, separator, expected = value.partition("=")
-    if not separator or not name.strip():
-        raise ProbeError("invalid_expectation", "--expect-header must be NAME=VALUE")
-    return name.strip().lower(), expected
-
-
-def response_headers(block: bytes) -> tuple[int, str, dict[str, str]]:
-    lines = block[:-4].split(b"\r\n")
-    if not lines or not lines[0].startswith(b"HTTP/"):
-        raise ProbeError("invalid_response", "invalid HTTP status line")
-    status_parts = lines[0].decode("latin-1").split(" ", 2)
-    if len(status_parts) < 2:
-        raise ProbeError("invalid_response", "invalid HTTP status line")
-    try:
-        status = int(status_parts[1])
-    except ValueError as exc:
-        raise ProbeError("invalid_response", "invalid HTTP status code") from exc
-    reason = status_parts[2] if len(status_parts) == 3 else ""
-    headers: dict[str, list[str]] = {}
-    for line in lines[1:]:
-        if not line:
-            continue
-        try:
-            raw_name, raw_value = line.split(b":", 1)
-        except ValueError as exc:
-            raise ProbeError(
-                "invalid_response", "invalid HTTP response header"
-            ) from exc
-        name = raw_name.decode("latin-1").strip().lower()
-        value = raw_value.decode("latin-1").strip()
-        headers.setdefault(name, []).append(value)
-    collapsed: dict[str, str] = {}
-    for name, values in headers.items():
-        collapsed[name] = ", ".join(values)
-    return status, reason, collapsed
-
-
-def iter_body(reader: SocketReader, headers: dict[str, str], read_timeout: float):
-    body_deadline = time.monotonic() + read_timeout
-    transfer_encoding = headers.get("transfer-encoding", "").lower()
-    if "chunked" in transfer_encoding:
-        while True:
-            line = reader.read_until(b"\r\n", body_deadline, "read_timeout")[:-2]
-            try:
-                size = int(line.split(b";", 1)[0].strip(), 16)
-            except ValueError as exc:
-                raise ProbeError("invalid_body", "invalid chunk size") from exc
-            if size == 0:
-                while True:
-                    trailer = reader.read_until(b"\r\n", body_deadline, "read_timeout")
-                    if trailer == b"\r\n":
-                        return
-            chunk = reader.read_exact(size, body_deadline, "read_timeout")
-            terminator = reader.read_exact(2, body_deadline, "read_timeout")
-            if terminator != b"\r\n":
-                raise ProbeError("invalid_body", "invalid chunk terminator")
-            yield chunk
-        return
-
-    if "content-length" in headers:
-        try:
-            remaining = int(headers["content-length"])
-        except ValueError as exc:
-            raise ProbeError("invalid_body", "invalid Content-Length") from exc
-        if remaining < 0:
-            raise ProbeError("invalid_body", "negative Content-Length")
-        while remaining:
-            chunk = reader.read_exact(
-                min(65536, remaining), body_deadline, "read_timeout"
-            )
-            remaining -= len(chunk)
-            yield chunk
-        return
-
-    while True:
-        chunk = reader.read_some(body_deadline, "read_timeout")
-        if not chunk:
-            return
-        yield chunk
-
-
 def make_tls_context(ca_file: str | None) -> ssl.SSLContext:
     try:
         context = ssl.create_default_context(cafile=ca_file)
@@ -536,6 +110,101 @@ def make_tls_context(ca_file: str | None) -> ssl.SSLContext:
     context.check_hostname = True
     context.verify_mode = ssl.CERT_REQUIRED
     return context
+
+
+def read_sse_response(args, reader, headers, header_received_at, response):
+    content_type = headers.get("content-type", "").lower()
+    if "text/event-stream" not in content_type:
+        raise ProbeError(
+            "assertion_failed", "response is not text/event-stream", response
+        )
+    parser = SseParser()
+    events: list[dict] = []
+    event_receive_times: list[float] = []
+    eof_observed = False
+    eof_at: float | None = None
+    cancelled_after_events: int | None = None
+    for chunk in iter_body(reader, headers, args.read_timeout):
+        for event in parser.feed(chunk):
+            receive_time = time.time()
+            event["received_at"] = receive_time
+            event["elapsed_ms"] = round((receive_time - header_received_at) * 1000, 3)
+            events.append(event)
+            event_receive_times.append(receive_time)
+            if args.cancel_after_events and len(events) >= args.cancel_after_events:
+                cancelled_after_events = len(events)
+                break
+        if cancelled_after_events is not None:
+            break
+    else:
+        eof_observed = True
+        eof_at = time.time()
+    if args.expect_events is not None and len(events) != args.expect_events:
+        raise ProbeError(
+            "assertion_failed",
+            f"expected {args.expect_events} SSE events, got {len(events)}",
+            {**response, "events": events, "eof_observed": eof_observed},
+        )
+    if args.cancel_after_events and cancelled_after_events is None:
+        raise ProbeError(
+            "assertion_failed",
+            "SSE stream ended before cancellation threshold",
+            {**response, "events": events, "eof_observed": eof_observed},
+        )
+    events_before_eof = (
+        eof_observed
+        and eof_at is not None
+        and all(received < eof_at for received in event_receive_times)
+    )
+    if eof_observed and not events_before_eof:
+        raise ProbeError(
+            "assertion_failed",
+            "SSE event was not observed before EOF",
+            {
+                **response,
+                "events": events,
+                "eof_observed": eof_observed,
+                "eof_at": eof_at,
+            },
+        )
+    response.update(
+        {
+            "events": events,
+            "eof_observed": eof_observed,
+            "eof_at": eof_at,
+            "events_before_eof": events_before_eof if eof_observed else None,
+            "cancelled_after_events": cancelled_after_events,
+        }
+    )
+
+
+def read_body_response(args, reader, headers, response):
+    body = bytearray()
+    eof_at = None
+    for chunk in iter_body(reader, headers, args.read_timeout):
+        body.extend(chunk)
+        if len(body) > args.max_body_bytes:
+            raise ProbeError(
+                "body_too_large",
+                "response body exceeds the probe limit",
+                response,
+            )
+    eof_at = time.time()
+    body_text = bytes(body).decode("utf-8", errors="replace")
+    response.update(
+        {
+            "body": body_text,
+            "body_bytes": len(body),
+            "eof_observed": True,
+            "eof_at": eof_at,
+        }
+    )
+    if args.expect_body_contains and args.expect_body_contains not in body_text:
+        raise ProbeError(
+            "assertion_failed",
+            "expected response body text was not found",
+            response,
+        )
 
 
 def run_request(args: argparse.Namespace) -> dict:
@@ -616,101 +285,9 @@ def run_request(args: argparse.Namespace) -> dict:
                 )
 
         if args.sse:
-            content_type = headers.get("content-type", "").lower()
-            if "text/event-stream" not in content_type:
-                raise ProbeError(
-                    "assertion_failed", "response is not text/event-stream", response
-                )
-            parser = SseParser()
-            events: list[dict] = []
-            event_receive_times: list[float] = []
-            eof_observed = False
-            eof_at: float | None = None
-            cancelled_after_events: int | None = None
-            for chunk in iter_body(reader, headers, args.read_timeout):
-                for event in parser.feed(chunk):
-                    receive_time = time.time()
-                    event["received_at"] = receive_time
-                    event["elapsed_ms"] = round(
-                        (receive_time - header_received_at) * 1000, 3
-                    )
-                    events.append(event)
-                    event_receive_times.append(receive_time)
-                    if (
-                        args.cancel_after_events
-                        and len(events) >= args.cancel_after_events
-                    ):
-                        cancelled_after_events = len(events)
-                        break
-                if cancelled_after_events is not None:
-                    break
-            else:
-                eof_observed = True
-                eof_at = time.time()
-            if args.expect_events is not None and len(events) != args.expect_events:
-                raise ProbeError(
-                    "assertion_failed",
-                    f"expected {args.expect_events} SSE events, got {len(events)}",
-                    {**response, "events": events, "eof_observed": eof_observed},
-                )
-            if args.cancel_after_events and cancelled_after_events is None:
-                raise ProbeError(
-                    "assertion_failed",
-                    "SSE stream ended before cancellation threshold",
-                    {**response, "events": events, "eof_observed": eof_observed},
-                )
-            events_before_eof = (
-                eof_observed
-                and eof_at is not None
-                and all(received < eof_at for received in event_receive_times)
-            )
-            if eof_observed and not events_before_eof:
-                raise ProbeError(
-                    "assertion_failed",
-                    "SSE event was not observed before EOF",
-                    {
-                        **response,
-                        "events": events,
-                        "eof_observed": eof_observed,
-                        "eof_at": eof_at,
-                    },
-                )
-            response.update(
-                {
-                    "events": events,
-                    "eof_observed": eof_observed,
-                    "eof_at": eof_at,
-                    "events_before_eof": events_before_eof if eof_observed else None,
-                    "cancelled_after_events": cancelled_after_events,
-                }
-            )
+            read_sse_response(args, reader, headers, header_received_at, response)
         else:
-            body = bytearray()
-            eof_at = None
-            for chunk in iter_body(reader, headers, args.read_timeout):
-                body.extend(chunk)
-                if len(body) > args.max_body_bytes:
-                    raise ProbeError(
-                        "body_too_large",
-                        "response body exceeds the probe limit",
-                        response,
-                    )
-            eof_at = time.time()
-            body_text = bytes(body).decode("utf-8", errors="replace")
-            response.update(
-                {
-                    "body": body_text,
-                    "body_bytes": len(body),
-                    "eof_observed": True,
-                    "eof_at": eof_at,
-                }
-            )
-            if args.expect_body_contains and args.expect_body_contains not in body_text:
-                raise ProbeError(
-                    "assertion_failed",
-                    "expected response body text was not found",
-                    response,
-                )
+            read_body_response(args, reader, headers, response)
         return response
     finally:
         if sock is not None:
