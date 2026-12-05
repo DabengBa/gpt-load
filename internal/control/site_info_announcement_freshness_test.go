@@ -26,16 +26,16 @@ func TestAnnouncementSourceFreshness(t *testing.T) {
 			if coreFail {
 				w.WriteHeader(503)
 			} else {
-				fmt.Fprint(w, `{"success":true,"data":{"quota":1}}`)
+				_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":1}}`)
 			}
 		case "/api/status":
 			if fail {
 				w.WriteHeader(503)
 			} else {
-				fmt.Fprint(w, `{"success":true,"data":{"announcements":[{"content":"old"}]}}`)
+				_, _ = fmt.Fprint(w, `{"success":true,"data":{"announcements":[{"content":"old"}]}}`)
 			}
 		case "/api/notice":
-			fmt.Fprint(w, `{"success":true,"data":"notice"}`)
+			_, _ = fmt.Fprint(w, `{"success":true,"data":"notice"}`)
 		default:
 			w.WriteHeader(404)
 		}

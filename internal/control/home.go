@@ -364,15 +364,6 @@ func countHomeCredentials(
 	return count
 }
 
-func countAvailableHomeCredentials(
-	snapshot *state.ConfigSnapshot,
-	persisted []homeCredentialRow,
-	runtime []state.CredentialRuntimeView,
-	now time.Time,
-) (int64, error) {
-	return countAvailableHomeCredentialsInGroups(snapshot, persisted, runtime, now, nil)
-}
-
 func countAvailableHomeCredentialsInGroups(
 	snapshot *state.ConfigSnapshot,
 	persisted []homeCredentialRow,

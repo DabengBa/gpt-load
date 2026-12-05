@@ -1013,7 +1013,6 @@ func TestCatalogSyncRunShutdownCancelsPreRuntimeManualOperation(t *testing.T) {
 	case <-time.After(time.Second):
 		releaseOnce.Do(func() { close(release) })
 		<-runDone
-		<-manualDone
 		t.Fatal("runtime shutdown did not cancel the pre-runtime manual operation")
 	}
 	select {

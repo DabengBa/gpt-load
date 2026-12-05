@@ -121,35 +121,10 @@ func decryptProxyOverride(
 		return nil, app_errors.ErrInternalServer
 	}
 	config, err := outboundproxy.Decode(plaintext)
-	plaintext = ""
 	if err != nil || config.Mode == outboundproxy.ModeInherit {
 		return nil, app_errors.ErrInternalServer
 	}
 	return &config, nil
-}
-
-func storedProxyIdentity(
-	encryptionService encryption.Service,
-	ciphertext *string,
-) (string, string, error) {
-	if ciphertext == nil {
-		return "", "", nil
-	}
-	if encryptionService == nil || *ciphertext == "" {
-		return "", "", app_errors.ErrInternalServer
-	}
-	plaintext, err := encryptionService.Decrypt(*ciphertext)
-	if err != nil {
-		return "", "", app_errors.ErrInternalServer
-	}
-	config, err := outboundproxy.Decode(plaintext)
-	if err != nil || config.Mode == outboundproxy.ModeInherit {
-		plaintext = ""
-		return "", "", app_errors.ErrInternalServer
-	}
-	fingerprint := encryptionService.Hash(plaintext)
-	plaintext = ""
-	return *ciphertext, fingerprint, nil
 }
 
 func (s *Service) loadGlobalProxyConfig(

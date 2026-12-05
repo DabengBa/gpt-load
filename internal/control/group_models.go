@@ -176,70 +176,7 @@ func (s *Service) getGroupModels(ctx context.Context, groupID uint, schedule boo
 	}
 
 	if s.groupModelsRuntimeStale(groupID, groupModels) {
-		var committed []groupModelEntry
-		var committedGroup models.Group
-		_, err = s.writeGroupConfig(ctx, func(tx *gorm.DB) error {
-			row, loadErr := loadGroupRow(tx, groupID)
-			if loadErr != nil {
-				return loadErr
-			}
-			stored := make([]groupModelEntry, 0)
-			if err := decodeGroupDiscoveryJSON(row.Models, &stored); err != nil {
-				return fmt.Errorf("decode group %d models: %w", groupID, err)
-			}
-			testAliasBackfillNeeded := false
-			for _, model := range stored {
-				if model.TestAlias == "" {
-					testAliasBackfillNeeded = true
-					break
-				}
-			}
-			if testAliasBackfillNeeded {
-				if err := stateloader.BackfillTestAliasesInTransaction(tx); err != nil {
-					return err
-				}
-				row, loadErr = loadGroupRow(tx, groupID)
-				if loadErr != nil {
-					return loadErr
-				}
-				stored = make([]groupModelEntry, 0)
-				if err := decodeGroupDiscoveryJSON(row.Models, &stored); err != nil {
-					return fmt.Errorf("decode group %d models: %w", groupID, err)
-				}
-			}
-			used := make(map[string]struct{}, len(stored))
-			for _, model := range stored {
-				if model.EntryID != "" {
-					used[model.EntryID] = struct{}{}
-				}
-			}
-			changed := false
-			for index := range stored {
-				if stored[index].EntryID != "" {
-					continue
-				}
-				entryID, genErr := newEntryID(used)
-				if genErr != nil {
-					return app_errors.ErrInternalServer
-				}
-				stored[index].EntryID = entryID
-				changed = true
-			}
-			if changed {
-				encoded, encodeErr := json.Marshal(stored)
-				if encodeErr != nil {
-					return app_errors.ErrInternalServer
-				}
-				if err := tx.Model(&models.Group{}).
-					Where("id = ?", groupID).
-					Update("models", models.JSON(encoded)).Error; err != nil {
-					return app_errors.ParseDBError(err)
-				}
-			}
-			committed = stored
-			committedGroup = row
-			return nil
-		}, nil)
+		committed, committedGroup, err := s.backfillGroupModelEntryIDs(ctx, groupID)
 		if err != nil {
 			return GroupModelsResponse{}, withControlOperationContext(err, groupID, 0)
 		}
@@ -252,6 +189,95 @@ func (s *Service) getGroupModels(ctx context.Context, groupID uint, schedule boo
 	}
 
 	return mapGroupModelsResponse(group.ChannelID, groupModels, rows, schedule)
+}
+
+func (s *Service) backfillGroupModelEntryIDs(
+	ctx context.Context,
+	groupID uint,
+) ([]groupModelEntry, models.Group, error) {
+	var committed []groupModelEntry
+	var committedGroup models.Group
+	_, err := s.writeGroupConfig(ctx, func(tx *gorm.DB) error {
+		row, loadErr := loadGroupRow(tx, groupID)
+		if loadErr != nil {
+			return loadErr
+		}
+		stored, decodeErr := decodeStoredGroupModels(row.Models, groupID)
+		if decodeErr != nil {
+			return decodeErr
+		}
+		if !hasGroupModelTestAlias(stored) {
+			if err := stateloader.BackfillTestAliasesInTransaction(tx); err != nil {
+				return err
+			}
+			row, loadErr = loadGroupRow(tx, groupID)
+			if loadErr != nil {
+				return loadErr
+			}
+			stored, decodeErr = decodeStoredGroupModels(row.Models, groupID)
+			if decodeErr != nil {
+				return decodeErr
+			}
+		}
+		if err := assignMissingGroupModelEntryIDs(tx, groupID, stored); err != nil {
+			return err
+		}
+		committed = stored
+		committedGroup = row
+		return nil
+	}, nil)
+	return committed, committedGroup, err
+}
+
+func decodeStoredGroupModels(raw models.JSON, groupID uint) ([]groupModelEntry, error) {
+	stored := make([]groupModelEntry, 0)
+	if err := decodeGroupDiscoveryJSON(raw, &stored); err != nil {
+		return nil, fmt.Errorf("decode group %d models: %w", groupID, err)
+	}
+	return stored, nil
+}
+
+func hasGroupModelTestAlias(models []groupModelEntry) bool {
+	for _, model := range models {
+		if model.TestAlias == "" {
+			return false
+		}
+	}
+	return true
+}
+
+func assignMissingGroupModelEntryIDs(tx *gorm.DB, groupID uint, stored []groupModelEntry) error {
+	used := make(map[string]struct{}, len(stored))
+	for _, model := range stored {
+		if model.EntryID != "" {
+			used[model.EntryID] = struct{}{}
+		}
+	}
+	changed := false
+	for index := range stored {
+		if stored[index].EntryID != "" {
+			continue
+		}
+		entryID, err := newEntryID(used)
+		if err != nil {
+			return app_errors.ErrInternalServer
+		}
+		stored[index].EntryID = entryID
+		changed = true
+	}
+	if !changed {
+		return nil
+	}
+	encoded, err := json.Marshal(stored)
+	if err != nil {
+		return app_errors.ErrInternalServer
+	}
+	if err := tx.Model(&models.Group{}).
+		Where("id = ?", groupID).
+		Update("models", models.JSON(encoded)).Error; err != nil {
+		return app_errors.ParseDBError(err)
+	}
+	return nil
 }
 
 // groupModelsRuntimeStale reports whether the published runtime catalog

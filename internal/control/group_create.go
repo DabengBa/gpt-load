@@ -297,8 +297,7 @@ func (s *Service) normalizeGroupCreate(
 	if err != nil {
 		return normalizedGroupCreate{}, err
 	}
-	credentials := normalizedCredentials{}
-	credentials, err = s.normalizeCredentials(request.ChannelID, request.Credentials)
+	credentials, err := s.normalizeCredentials(request.ChannelID, request.Credentials)
 	if err != nil {
 		return normalizedGroupCreate{}, err
 	}

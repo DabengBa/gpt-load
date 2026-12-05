@@ -170,22 +170,23 @@ func (service *Service) probeModelTarget(
 		var body []byte
 		var operation execution.Operation
 		var prepareErr error
-		if probeTarget.protocol == protocol.Rerank {
+		switch probeTarget.protocol {
+		case protocol.Rerank:
 			body = []byte(`{"model":"probe","query":"hello","documents":["hello"],"top_n":1}`)
 			operation = execution.OperationRerank
-		} else if probeTarget.protocol == protocol.GeminiEmbeddings {
+		case protocol.GeminiEmbeddings:
 			body = []byte(`{"content":{"parts":[{"text":"ping"}]}}`)
 			operation = execution.OperationEmbeddingsCreate
-		} else if probeTarget.protocol == protocol.OpenAIEmbeddings {
+		case protocol.OpenAIEmbeddings:
 			body = []byte(`{"model":"probe","input":"hello"}`)
 			operation = execution.OperationEmbeddingsCreate
-		} else if probeTarget.protocol == protocol.Gemini {
+		case protocol.Gemini:
 			body, prepareErr = execution.GeminiProbePreset(probeTarget.maxOutputTokens)
 			operation = execution.OperationChatCompletion
-		} else if probeTarget.protocol == protocol.OpenAICompletions || probeTarget.protocol == protocol.Anthropic {
+		case protocol.OpenAICompletions, protocol.Anthropic:
 			body, prepareErr = execution.ChatProbePreset(target.Model, probeTarget.maxOutputTokens)
 			operation = execution.OperationChatCompletion
-		} else {
+		default:
 			body, prepareErr = execution.ResponsesProbePreset(target.Model, execution.ProbeQuestion, probeTarget.maxOutputTokens)
 			operation = execution.OperationResponsesCreate
 		}

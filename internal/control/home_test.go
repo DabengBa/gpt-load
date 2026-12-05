@@ -332,7 +332,7 @@ func TestReadHomeBaseKeepsDatabaseRowsInOneReadSnapshot(t *testing.T) {
 		t.Fatalf("register query callback: %v", err)
 	}
 	t.Cleanup(func() {
-		fixture.db.Callback().Query().Remove(callbackName)
+		_ = fixture.db.Callback().Query().Remove(callbackName)
 	})
 
 	type readResult struct {

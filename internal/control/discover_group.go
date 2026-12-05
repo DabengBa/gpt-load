@@ -119,31 +119,6 @@ type groupDiscoverySnapshotRows struct {
 	settings    []models.SystemSetting
 }
 
-func (s *Service) buildGroupDiscoveryTarget(
-	ctx context.Context,
-	groupID uint,
-) (discoveryTarget, error) {
-	if err := ctx.Err(); err != nil {
-		return discoveryTarget{}, err
-	}
-	if groupID == 0 {
-		return discoveryTarget{}, app_errors.ErrValidation
-	}
-
-	rows, err := s.readGroupDiscoverySnapshot(ctx, groupID)
-	if parentErr := ctx.Err(); parentErr != nil {
-		return discoveryTarget{}, parentErr
-	}
-	if err != nil {
-		return discoveryTarget{}, err
-	}
-	target, err := s.mapGroupDiscoveryTarget(ctx, rows)
-	if parentErr := ctx.Err(); parentErr != nil {
-		return discoveryTarget{}, parentErr
-	}
-	return target, err
-}
-
 func (s *Service) readGroupDiscoverySnapshot(
 	ctx context.Context,
 	groupID uint,
