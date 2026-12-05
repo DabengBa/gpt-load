@@ -123,8 +123,7 @@ export function previewModelListRequestURL(input: ModelListRequestPreviewInput):
   const { channelId } = input
   if (unverifiableChannelIds.has(channelId)) return null
   const typed = input.baseURL?.trim() ?? ''
-  const fallback = input.defaultBaseURL?.trim() ?? ''
-  const base = typed || fallback
+  const base = typed !== '' ? typed : (input.defaultBaseURL?.trim() ?? '')
   if (!isValidUpstreamBaseURL(base)) return null
   const root = trimTrailingSlashes(base)
 
