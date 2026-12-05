@@ -14,7 +14,6 @@ const styles = stylex.create({
     boxShadow: 'var(--shadow-card)',
     padding: 'var(--space-4)',
   },
-  // Log rows already become individual cards at this breakpoint.
   unframedCards: {
     borderWidth: { default: 1, [CARD_LAYOUT]: 0 },
     borderRadius: { default: 'var(--radius-card)', [CARD_LAYOUT]: 0 },
