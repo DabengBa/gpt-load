@@ -12,7 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
+
 	"sync/atomic"
 
 	"gpt-load/internal/dialect"
@@ -253,15 +253,6 @@ func (writer *bufferedStreamCaptureWriter) Write(data []byte) (int, error) {
 }
 func (*bufferedStreamCaptureWriter) FlushError() error { return nil }
 
-func supportsBufferedStreamProtocol(value protocol.Protocol) bool {
-	switch value {
-	case protocol.OpenAICompletions, protocol.OpenAIResponses, protocol.Anthropic:
-		return true
-	default:
-		return false
-	}
-}
-
 func bufferedStreamReplayEligible(request *dialect.ParsedRequest, selected dialect.Dialect) bool {
 	if request == nil || selected == nil || request.Method != http.MethodPost ||
 		(request.Path != "/v1/chat/completions" && request.Path != "/v1/responses" && request.Path != "/v1/messages") {
@@ -302,18 +293,4 @@ func bufferedStreamReplayEligible(request *dialect.ParsedRequest, selected diale
 		}
 	}
 	return true
-}
-
-func meaningfulJSONField(object map[string]any, key string) bool {
-	value, exists := object[key]
-	if !exists || value == nil {
-		return false
-	}
-	text, ok := value.(string)
-	return !ok || strings.TrimSpace(text) != ""
-}
-
-func jsonBoolValue(value any, want bool) bool {
-	parsed, ok := value.(bool)
-	return ok && parsed == want
 }

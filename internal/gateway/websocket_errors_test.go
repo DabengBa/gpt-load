@@ -22,7 +22,7 @@ func TestWebsocketCapabilityFailureRequiresMatchingRoute(t *testing.T) {
 	server := httptest.NewServer(engine)
 	defer server.Close()
 	conn := dialGatewayWebsocket(t, server.URL)
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	if err := conn.WriteJSON(map[string]any{"type": "response.create", "model": "public", "stream_id": "named", "input": "hello"}); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestWebsocketOverrideFailureSkipsGroupWithoutSpendingForwardBudget(t *testi
 	server := httptest.NewServer(engine)
 	defer server.Close()
 	conn := dialGatewayWebsocket(t, server.URL)
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	if err := conn.WriteJSON(map[string]any{"type": "response.create", "model": "public", "input": "hello"}); err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestWebsocketNoRouteIsNotCapabilityFailure(t *testing.T) {
 			server := httptest.NewServer(engine)
 			defer server.Close()
 			conn := dialGatewayWebsocket(t, server.URL)
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			if err := conn.WriteJSON(map[string]any{"type": "response.create", "model": model, "input": "hello"}); err != nil {
 				t.Fatal(err)
 			}
@@ -143,7 +143,7 @@ func TestWebsocketPreparationFailureSelectsBackup(t *testing.T) {
 		if e != nil {
 			return
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		if _, _, e = c.ReadMessage(); e == nil {
 			_ = c.WriteMessage(websocket.TextMessage, websocketCompleted("resp_backup", ""))
 		}
@@ -173,7 +173,7 @@ func TestWebsocketPreparationFailureSelectsBackup(t *testing.T) {
 	srv := httptest.NewServer(engine)
 	defer srv.Close()
 	c := dialGatewayWebsocket(t, srv.URL)
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	if err := c.WriteJSON(map[string]any{"type": "response.create", "model": "public", "input": "test"}); err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +233,7 @@ func TestWebsocketHandshakeRejectionSelectsBackup(t *testing.T) {
 			server := httptest.NewServer(engine)
 			defer server.Close()
 			conn := dialGatewayWebsocket(t, server.URL)
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			if err := conn.WriteJSON(map[string]any{"type": "response.create", "model": "public", "input": "test"}); err != nil {
 				t.Fatal(err)
 			}

@@ -29,7 +29,7 @@ func TestWebsocketTransportFailureSurvivesExhaustion(t *testing.T) {
 			server := httptest.NewServer(engine)
 			defer server.Close()
 			conn := dialGatewayWebsocket(t, server.URL)
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			if err := conn.WriteJSON(map[string]any{"type": "response.create", "model": "public", "input": "test"}); err != nil {
 				t.Fatal(err)
 			}
@@ -58,7 +58,7 @@ func TestWebsocketMalformedUpstreamIsProtocolFailure(t *testing.T) {
 					t.Error(err)
 					return
 				}
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				if _, _, err := conn.ReadMessage(); err != nil {
 					t.Error(err)
 					return
@@ -76,7 +76,7 @@ func TestWebsocketMalformedUpstreamIsProtocolFailure(t *testing.T) {
 			server := httptest.NewServer(engine)
 			defer server.Close()
 			conn := dialGatewayWebsocket(t, server.URL)
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			if err := conn.WriteJSON(map[string]any{"type": "response.create", "model": "public", "input": "test"}); err != nil {
 				t.Fatal(err)
 			}
@@ -114,7 +114,7 @@ func TestWebsocketQuotaRecoveryMatchesHTTP(t *testing.T) {
 			server := httptest.NewServer(engine)
 			defer server.Close()
 			conn := dialGatewayWebsocket(t, server.URL)
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			if err := conn.WriteJSON(map[string]any{"type": "response.create", "model": "public", "input": "test"}); err != nil {
 				t.Fatal(err)
 			}
@@ -136,7 +136,7 @@ func TestWebsocketQuotaRecoveryMatchesHTTP(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer response.Body.Close()
+			defer func() { _ = response.Body.Close() }()
 			var httpBody accessKeyCostLimitErrorBody
 			if err := json.NewDecoder(response.Body).Decode(&httpBody); err != nil {
 				t.Fatal(err)

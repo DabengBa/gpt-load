@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -12,10 +13,101 @@ import (
 	"github.com/gorilla/websocket"
 
 	"gpt-load/internal/channel"
+	"gpt-load/internal/execution"
+	"gpt-load/internal/parameteroverride"
+	"gpt-load/internal/protocol"
 	"gpt-load/internal/ratelimit"
+	"gpt-load/internal/scheduler"
 	"gpt-load/internal/state"
 	"gpt-load/internal/telemetry"
 )
+
+func TestWebsocketNextCandidateCapabilityRejectionReleasesReservedInput(t *testing.T) {
+	h, _, _ := websocketTestHandler(t, "http://127.0.0.1:1", channel.CLIProxyAPI)
+	h.websocketLimits.input = 1 << 20
+	h.websocketLimits.globalInput = 1 << 20
+	snapshot := h.manager.Current()
+	key := snapshot.AccessKeysByID[1]
+	group := snapshot.Groups[1]
+	group.ParameterOverrides, _ = parameteroverride.Compile([]any{map[string]any{"set": map[string]any{"instructions": strings.Repeat("x", 128)}}})
+	snapshot.Groups[1] = group
+	for _, operations := range snapshot.ExecutionCandidates {
+		for _, byKey := range operations {
+			for _, targets := range byKey {
+				for i := range targets {
+					if targets[i].GroupID == group.ID {
+						targets[i].ResolvedTarget.ResponsesWebsocket = execution.WebsocketCapabilities{Native: true, Continuation: true, Prewarm: true}
+					}
+				}
+			}
+		}
+	}
+	body := []byte(`{"type":"response.create","model":"public","input":"hello","store":true}`)
+	original, err := inspectWebsocketRequest(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := original.metadata.Model
+	query := scheduler.Query{ClientProtocol: protocol.OpenAIResponses, Operation: execution.OperationResponsesCreate, RouteRequirement: execution.RouteRequirementNative, ResponsesStorePreference: original.metadata.ResponsesStorePreference, ExternalModel: model, AccessKey: key, ResponsesWebsocket: &execution.WebsocketCapabilities{}, AllowedCredentialIDs: map[uint]struct{}{1: {}}}
+	refs := h.registry.(*state.CredentialRegistry).CaptureActiveCredentialRefs([]uint{1})
+	if len(refs) != 1 {
+		t.Fatalf("refs=%+v", refs)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	wsServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		_, _, _ = conn.ReadMessage()
+	}))
+	defer wsServer.Close()
+	client, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(wsServer.URL, "http"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = client.Close() }()
+	h.forwarder = websocketScriptForwarder{open: func(context.Context, ForwardInput) (execution.WebsocketSession, execution.WebsocketResult) {
+		t.Fatal("unexpected upstream open")
+		return nil, execution.WebsocketResult{}
+	}}
+	req := httptest.NewRequest(http.MethodGet, "/v1/responses", nil)
+	s := &websocketConnection{handler: h, conn: client, request: req, ctx: ctx, cancel: cancel, write: make(chan struct{}, 1), firstRequest: time.NewTimer(time.Hour)}
+	recorder := newRequestRecorder(nil, "req", time.Now(), 1, protocol.OpenAIResponses, time.Now)
+	access := &requestAccessQuotaAdmission{}
+	prepared := websocketTurnPreparation{snapshot: snapshot, key: key, original: original, query: query, allowedCredentialRefs: map[uint]state.CredentialRef{1: refs[0]}}
+	s.runTurnAttempts(websocketTurn{lane: "lane", body: body}, prepared, websocketTurnExecution{recorder: recorder, admission: access})
+	if recorder.outcome.errorCode != reasonWebsocketCapability.Code {
+		t.Fatalf("outcome error=%q, want %q", recorder.outcome.errorCode, reasonWebsocketCapability.Code)
+	}
+	if s.inputBytes != 0 || h.websocketBudget.input != 0 {
+		t.Fatalf("input leaked after capability rejection: conn=%d global=%d", s.inputBytes, h.websocketBudget.input)
+	}
+}
+
+func TestWebsocketInvokeAttemptCancellationPreservesDispatchEvidence(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	s := &websocketConnection{ctx: ctx}
+	st := &websocketTurnAttemptState{conn: s}
+	attempt := &websocketPreparedAttempt{wsResult: execution.WebsocketResult{
+		DispatchState: execution.DispatchMaybeSent,
+		Header:        http.Header{"X-Upstream": {"kept"}},
+		Error:         &execution.ErrorEvidence{Kind: execution.ErrorKindTransport, Code: "upstream_transport_error"},
+	}}
+	result := st.invokeWebsocketAttempt(websocketAttemptInvocation{attempt: attempt, ctx: context.Background()})
+	if result.DispatchState != execution.DispatchMaybeSent {
+		t.Fatalf("DispatchState=%q, want %q", result.DispatchState, execution.DispatchMaybeSent)
+	}
+	if got := result.Header.Get("X-Upstream"); got != "kept" {
+		t.Fatalf("header=%q, want kept", got)
+	}
+	if result.ExecutionError == nil || result.ExecutionError.Kind != execution.ErrorKindCanceled || result.ExecutionError.Code != "websocket_canceled" {
+		t.Fatalf("ExecutionError=%+v", result.ExecutionError)
+	}
+}
 
 func TestWebsocketErrorPreservesLaneAndRedactsSecrets(t *testing.T) {
 	const lane = "gl-stream123"
@@ -24,7 +116,7 @@ func TestWebsocketErrorPreservesLaneAndRedactsSecrets(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		if _, _, err = conn.ReadMessage(); err != nil {
 			return
 		}
@@ -66,7 +158,7 @@ func TestWebsocketCommittedRateLimitKeepsCandidateUsable(t *testing.T) {
 				if err != nil {
 					return
 				}
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				if _, _, err = conn.ReadMessage(); err != nil {
 					return
 				}
@@ -139,7 +231,7 @@ func TestWebsocketHandshakeUsesFirstByteBudget(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		if _, _, err = conn.ReadMessage(); err != nil {
 			return
 		}
@@ -197,7 +289,7 @@ func TestWebsocketNamedStreamLimitPreservesExistingLanes(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		for index := 0; ; index++ {
 			var request struct {
 				StreamID string `json:"stream_id"`
@@ -217,9 +309,10 @@ func TestWebsocketNamedStreamLimitPreservesExistingLanes(t *testing.T) {
 	conn := dialGatewayWebsocket(t, server.URL)
 	for index := 0; index < 35; index++ {
 		lane := "lane_" + strconv.Itoa(index)
-		if index == 33 {
+		switch index {
+		case 33:
 			lane = "lane_0"
-		} else if index == 34 {
+		case 34:
 			lane = ""
 		}
 		request := map[string]any{"type": "response.create", "model": "public", "input": "hello"}

@@ -54,7 +54,7 @@ func TestBufferedStreamSpoolRejectsHardLimitWithoutAppending(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer spool.Close()
+	defer func() { _ = spool.Close() }()
 	if _, err := spool.Write([]byte("12345")); err == nil {
 		t.Fatal("hard-limit write unexpectedly succeeded")
 	}
@@ -71,7 +71,7 @@ func TestBufferedStreamSpoolReleasesBudgetAfterReservationFailure(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer spool.Close()
+	defer func() { _ = spool.Close() }()
 	if _, err := spool.Write([]byte("budget")); err == nil {
 		t.Fatal("budget-exhausted write unexpectedly succeeded")
 	}

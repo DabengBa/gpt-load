@@ -29,7 +29,7 @@ func TestWebsocketRecoveryMultiplexConcurrentLanes(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		read := func() (string, string, bool) {
 			_, body, err := conn.ReadMessage()
 			if err != nil {
@@ -163,7 +163,7 @@ func TestWebsocketRecoveryLoopback(t *testing.T) {
 				if err != nil {
 					return
 				}
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				for {
 					_, body, err := conn.ReadMessage()
 					if err != nil {
