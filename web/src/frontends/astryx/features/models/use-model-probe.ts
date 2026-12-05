@@ -10,6 +10,37 @@ import { useAppServices } from '../../app/services'
 
 const concurrency = 4
 
+async function runProbeWorkers(
+  apiClient: Parameters<typeof runModelProbe>[0],
+  targets: ModelProbeTargetDto[],
+  controller: AbortController,
+  isCurrent: () => boolean,
+  onResults: (results: ModelProbeResultDto[]) => void,
+  onFailure: () => void,
+): Promise<void> {
+  let index = 0
+  const resultsByTarget: ModelProbeResultDto[][] = Array.from({ length: targets.length }, () => [])
+  async function worker(): Promise<void> {
+    while (!controller.signal.aborted && isCurrent() && index < targets.length) {
+      const targetIndex = index++
+      const target = targets[targetIndex]!
+      try {
+        const results = await runModelProbe(apiClient, [target], controller.signal)
+        if (isCurrent()) {
+          resultsByTarget[targetIndex] = results
+          onResults(resultsByTarget.flat())
+        }
+      } catch {
+        if (!controller.signal.aborted && isCurrent()) {
+          onFailure()
+          controller.abort()
+        }
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, () => worker()))
+}
+
 export interface ModelProbeSummary {
   passed: number
   failed: number
@@ -89,35 +120,14 @@ export function useModelProbe() {
       disabledGroupIds: [...(options.disabledGroupIds ?? [])],
       results: [],
     })
-    let index = 0
-    const resultsByTarget: ModelProbeResultDto[][] = Array.from(
-      { length: targets.length },
-      () => [],
+    await runProbeWorkers(
+      apiClient,
+      targets,
+      controller,
+      () => generationRef.current === current,
+      (results) => setRun((prev) => ({ ...prev, results })),
+      () => setRun((prev) => ({ ...prev, failed: true })),
     )
-    async function worker(): Promise<void> {
-      while (
-        !controller.signal.aborted &&
-        generationRef.current === current &&
-        index < targets.length
-      ) {
-        const targetIndex = index++
-        const target = targets[targetIndex]!
-        try {
-          const results = await runModelProbe(apiClient, [target], controller.signal)
-          if (generationRef.current === current) {
-            resultsByTarget[targetIndex] = results
-            const orderedResults = resultsByTarget.flat()
-            setRun((prev) => ({ ...prev, results: orderedResults }))
-          }
-        } catch {
-          if (!controller.signal.aborted && generationRef.current === current) {
-            setRun((prev) => ({ ...prev, failed: true }))
-            controller.abort()
-          }
-        }
-      }
-    }
-    await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, () => worker()))
     if (generationRef.current === current) {
       controllerRef.current = null
       setRun((prev) => ({ ...prev, pending: false }))
