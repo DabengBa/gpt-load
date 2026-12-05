@@ -229,15 +229,3 @@ func TestDeleteModelPriceIgnoresSameModelReferenceFromDifferentChannel(t *testin
 		t.Fatalf("deleted OpenAI price count = %d", count)
 	}
 }
-
-func mustModelPriceUpdateRequest(t *testing.T, body string) ModelPriceUpdateRequest {
-	t.Helper()
-	var request ModelPriceUpdateRequest
-	if err := json.Unmarshal([]byte(body), &request); err != nil {
-		t.Fatalf("decode model price request: %v", err)
-	}
-	if err := request.validate(); err != nil {
-		t.Fatalf("validate model price request: %v", err)
-	}
-	return request
-}

@@ -428,13 +428,6 @@ func groupCollectionDataError(format string, args ...any) error {
 	return fmt.Errorf("%s: %w", fmt.Sprintf(format, args...), app_errors.ErrInternalServer)
 }
 
-func equalGroupCollectionWeight(left, right *int) bool {
-	if left == nil || right == nil {
-		return left == nil && right == nil
-	}
-	return *left == *right
-}
-
 func validateGroupCollectionModels(values []GroupModel) error {
 	// 同一对外名的多条目是合法路由映射（设计 §3）；仅重复同一
 	// (对外名, 上游模型) 对属于坏数据。

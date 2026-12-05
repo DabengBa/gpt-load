@@ -42,7 +42,7 @@ func TestSiteInfoRejectsNullAndMissingResponseData(t *testing.T) {
 					w.WriteHeader(http.StatusNotFound)
 					return
 				}
-				fmt.Fprintf(w, `{"success":true,"data":%s}`, data)
+				_, _ = fmt.Fprintf(w, `{"success":true,"data":%s}`, data)
 			}))
 			defer server.Close()
 			f := newServiceFixture(t)

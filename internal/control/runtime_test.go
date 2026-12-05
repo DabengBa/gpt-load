@@ -38,10 +38,6 @@ type controlledOperationRecovery struct {
 	returned chan struct{}
 }
 
-type controlledStageCleaner struct {
-	calls chan time.Time
-}
-
 type controlledAffinityCleaner struct {
 	calls    chan time.Time
 	policies chan affinity.DurablePolicy
@@ -54,11 +50,6 @@ func (cleaner *controlledAffinityCleaner) SweepAffinityBindings(
 ) error {
 	cleaner.calls <- now
 	cleaner.policies <- policy
-	return nil
-}
-
-func (cleaner *controlledStageCleaner) CleanupCredentialStages(_ context.Context, now time.Time) error {
-	cleaner.calls <- now
 	return nil
 }
 

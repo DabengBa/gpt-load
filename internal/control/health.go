@@ -124,7 +124,6 @@ type healthAccessKeyCostLimitResponse struct {
 const (
 	// healthLowQuotaRemainingRatio 是「额度快用完」的唯一阈值来源。
 	// 与管理 UI 账号卡的 danger 档保持一致，避免同一句结论在两处算出不同答案。
-	healthLowQuotaRemainingRatio = 0.3
 
 	// healthProblemCredentialDetailLimit 限制健康页「需要关注的凭据」中的
 	// 冷却和拉黑上游凭据明细，避免异常批量出现时放大接口响应和页面渲染。
@@ -240,138 +239,16 @@ func (service *Service) RuntimeHealth() (runtimeHealthResponse, error) {
 			app_errors.ErrInternalServer,
 		)
 	}
-	observedAtMS, err := safeEpochMilliseconds(observation.observedAt)
+	result, err := initializeRuntimeHealthResult(observation)
 	if err != nil {
-		return runtimeHealthResponse{}, fmt.Errorf("map runtime health observed_at_ms: %w", err)
+		return runtimeHealthResponse{}, err
 	}
-	result := runtimeHealthResponse{
-		ObservedAtMS:           observedAtMS,
-		SnapshotRevision:       observation.snapshot.Revision,
-		StatsWindowSeconds:     int64(health.StatsWindow / time.Second),
-		Groups:                 []healthGroupResponse{},
-		CooldownCredentials:    []healthProblemCredentialResponse{},
-		BlacklistedCredentials: []healthProblemCredentialResponse{},
-		BlockedAccessKeys:      []healthAccessKeyCostLimitResponse{},
+	groupIndexes := initializeHealthGroups(result, observation.snapshot.GroupCatalog, sortedHealthGroupIDs(observation))
+	if err := service.addRuntimeHealthCredentials(result, observation, groupIndexes); err != nil {
+		return runtimeHealthResponse{}, err
 	}
-	groupIDs := make([]uint, 0, len(observation.snapshot.GroupCatalog))
-	for groupID := range observation.snapshot.GroupCatalog {
-		groupIDs = append(groupIDs, groupID)
-	}
-	slices.Sort(groupIDs)
-	groupIndexes := make(map[uint]int, len(groupIDs))
-	for _, groupID := range groupIDs {
-		group := observation.snapshot.GroupCatalog[groupID]
-		groupIndexes[groupID] = len(result.Groups)
-		result.Groups = append(result.Groups, healthGroupResponse{
-			ID: group.ID, Name: group.Name, Enabled: group.Enabled,
-		})
-	}
-	for _, key := range observation.keys {
-		group := observation.snapshot.GroupCatalog[key.GroupID]
-		index := groupIndexes[key.GroupID]
-		bucket := classifyHealthKey(group, key, observation.observedAt)
-
-		addHealthCount(&result.Counts, bucket)
-		addHealthCount(&result.Groups[index].Counts, bucket)
-		// 额度只用于管理面展示，不参与健康分桶或调度；低额度凭据在这里单列提示。
-
-		if bucket != healthBucketCooldown && bucket != healthBucketBlacklisted {
-			continue
-		}
-		if (bucket == healthBucketCooldown && len(result.CooldownCredentials) >= healthProblemCredentialDetailLimit) ||
-			(bucket == healthBucketBlacklisted && len(result.BlacklistedCredentials) >= healthProblemCredentialDetailLimit) {
-			continue
-		}
-		groupView := observation.snapshot.Groups[key.GroupID]
-		identity, err := service.healthProblemCredentialIdentity(
-			observation.problemCiphertexts,
-			key.ID,
-			groupView.ChannelID,
-		)
-		if err != nil {
-			return runtimeHealthResponse{}, err
-		}
-		stats := service.stats.Snapshot(key.ID, observation.observedAt)
-		lastFailureCategory := stats.LastFailureCategory
-		lastStatusCode := stats.LastStatusCode
-		if lastFailureCategory == health.FailureCategoryOK {
-			lastFailureCategory = health.FailureCategoryAmbiguous
-			lastStatusCode = 0
-		}
-		detail := healthProblemCredentialResponse{
-			CredentialID:            key.ID,
-			GroupID:                 key.GroupID,
-			GroupName:               group.Name,
-			Identity:                identity,
-			LastFailureCategory:     lastFailureCategory.String(),
-			LastStatusCode:          optionalHealthStatusCode(lastStatusCode),
-			FailureCount:            key.FailureCount,
-			RecentSuccessCount:      stats.Success,
-			RecentProblemCount:      stats.Problem,
-			ConsecutiveProblemCount: stats.ConsecutiveProblem,
-		}
-		if bucket == healthBucketCooldown {
-			cooldownUntilMS, err := optionalSafeEpochMilliseconds(key.CooldownUntil)
-			if err != nil {
-				return runtimeHealthResponse{}, fmt.Errorf(
-					"map runtime health cooldown_until_ms: %w",
-					err,
-				)
-			}
-			detail.CooldownUntilMS = cooldownUntilMS
-			detail.Recovery = healthRecoveryResponse{
-				Automatic: true,
-				Mode:      healthRecoveryModeCooldownExpiry,
-				AtMS:      cooldownUntilMS,
-			}
-			result.CooldownCredentials = append(result.CooldownCredentials, detail)
-		} else {
-			releaseAtMS, err := optionalSafeEpochMilliseconds(key.BlacklistReleaseAt)
-			if err != nil {
-				return runtimeHealthResponse{}, fmt.Errorf(
-					"map runtime health blacklist_release_at_ms: %w",
-					err,
-				)
-			}
-			detail.Recovery = healthRecoveryResponse{
-				Automatic: true,
-				Mode:      healthRecoveryModeScheduledRelease,
-				AtMS:      releaseAtMS,
-			}
-			result.BlacklistedCredentials = append(result.BlacklistedCredentials, detail)
-		}
-	}
-	if observation.accessQuotaViews != nil {
-		accessKeyIDs := make([]uint, 0, len(observation.snapshot.AccessKeysByID))
-		for accessKeyID := range observation.snapshot.AccessKeysByID {
-			accessKeyIDs = append(accessKeyIDs, accessKeyID)
-		}
-		slices.Sort(accessKeyIDs)
-		for _, accessKeyID := range accessKeyIDs {
-			accessKey := observation.snapshot.AccessKeysByID[accessKeyID]
-			if accessKey.Status != state.AccessKeyStatusActive {
-				continue
-			}
-			view := observation.accessQuotaViews[accessKeyID]
-			if view.Allowed {
-				continue
-			}
-			if !validAccessKeySuffix(accessKey.KeySuffix) {
-				return runtimeHealthResponse{}, fmt.Errorf(
-					"map blocked access key %d suffix: %w",
-					accessKeyID,
-					app_errors.ErrInternalServer,
-				)
-			}
-			status := mapAccessKeyCostLimitStatus(view)
-			result.BlockedAccessKeys = append(result.BlockedAccessKeys, healthAccessKeyCostLimitResponse{
-				AccessKeyID: accessKeyID, Name: accessKey.Name,
-				MaskedKey:         maskedAccessKey(accessKey.KeySuffix),
-				Recoverable:       status.Recoverable,
-				NextAvailableAtMS: cloneCostLimitMilliseconds(status.NextAvailableAtMS),
-				BlockingRules:     blockingCostLimitRuleStatuses(status),
-			})
-		}
+	if err := service.addRuntimeHealthAccessKeys(result, observation); err != nil {
+		return runtimeHealthResponse{}, err
 	}
 	requestLog, err := mapRequestLogHealth(service.requestLogStats.Stats())
 	if err != nil {
@@ -388,7 +265,180 @@ func (service *Service) RuntimeHealth() (runtimeHealthResponse, error) {
 			return runtimeHealthResponse{}, fmt.Errorf("map debug capture health: %w", app_errors.ErrInternalServer)
 		}
 	}
-	return result, nil
+	return *result, nil
+}
+
+func initializeRuntimeHealthResult(
+	observation runtimeHealthObservation,
+) (*runtimeHealthResponse, error) {
+	observedAtMS, err := safeEpochMilliseconds(observation.observedAt)
+	if err != nil {
+		return nil, fmt.Errorf("map runtime health observed_at_ms: %w", err)
+	}
+	return &runtimeHealthResponse{
+		ObservedAtMS:           observedAtMS,
+		SnapshotRevision:       observation.snapshot.Revision,
+		StatsWindowSeconds:     int64(health.StatsWindow / time.Second),
+		Groups:                 []healthGroupResponse{},
+		CooldownCredentials:    []healthProblemCredentialResponse{},
+		BlacklistedCredentials: []healthProblemCredentialResponse{},
+		BlockedAccessKeys:      []healthAccessKeyCostLimitResponse{},
+	}, nil
+}
+
+func sortedHealthGroupIDs(observation runtimeHealthObservation) []uint {
+	groupIDs := make([]uint, 0, len(observation.snapshot.GroupCatalog))
+	for groupID := range observation.snapshot.GroupCatalog {
+		groupIDs = append(groupIDs, groupID)
+	}
+	slices.Sort(groupIDs)
+	return groupIDs
+}
+
+func (service *Service) addRuntimeHealthCredentials(
+	result *runtimeHealthResponse,
+	observation runtimeHealthObservation,
+	groupIndexes map[uint]int,
+) error {
+	for _, key := range observation.keys {
+		group := observation.snapshot.GroupCatalog[key.GroupID]
+		index := groupIndexes[key.GroupID]
+		bucket := classifyHealthKey(group, key, observation.observedAt)
+		addHealthCount(&result.Counts, bucket)
+		addHealthCount(&result.Groups[index].Counts, bucket)
+		// 额度只用于管理面展示，不参与健康分桶或调度；低额度凭据在这里单列提示。
+		if bucket != healthBucketCooldown && bucket != healthBucketBlacklisted {
+			continue
+		}
+		if (bucket == healthBucketCooldown && len(result.CooldownCredentials) >= healthProblemCredentialDetailLimit) ||
+			(bucket == healthBucketBlacklisted && len(result.BlacklistedCredentials) >= healthProblemCredentialDetailLimit) {
+			continue
+		}
+		detail, err := service.mapRuntimeHealthProblemCredential(observation, group, key)
+		if err != nil {
+			return err
+		}
+		if bucket == healthBucketCooldown {
+			result.CooldownCredentials = append(result.CooldownCredentials, detail)
+		} else {
+			result.BlacklistedCredentials = append(result.BlacklistedCredentials, detail)
+		}
+	}
+	return nil
+}
+
+func (service *Service) addRuntimeHealthAccessKeys(
+	result *runtimeHealthResponse,
+	observation runtimeHealthObservation,
+) error {
+	if observation.accessQuotaViews == nil {
+		return nil
+	}
+	accessKeyIDs := make([]uint, 0, len(observation.snapshot.AccessKeysByID))
+	for accessKeyID := range observation.snapshot.AccessKeysByID {
+		accessKeyIDs = append(accessKeyIDs, accessKeyID)
+	}
+	slices.Sort(accessKeyIDs)
+	for _, accessKeyID := range accessKeyIDs {
+		accessKey := observation.snapshot.AccessKeysByID[accessKeyID]
+		if accessKey.Status != state.AccessKeyStatusActive {
+			continue
+		}
+		view := observation.accessQuotaViews[accessKeyID]
+		if view.Allowed {
+			continue
+		}
+		if !validAccessKeySuffix(accessKey.KeySuffix) {
+			return fmt.Errorf(
+				"map blocked access key %d suffix: %w",
+				accessKeyID,
+				app_errors.ErrInternalServer,
+			)
+		}
+		status := mapAccessKeyCostLimitStatus(view)
+		result.BlockedAccessKeys = append(result.BlockedAccessKeys, healthAccessKeyCostLimitResponse{
+			AccessKeyID: accessKeyID, Name: accessKey.Name,
+			MaskedKey:         maskedAccessKey(accessKey.KeySuffix),
+			Recoverable:       status.Recoverable,
+			NextAvailableAtMS: cloneCostLimitMilliseconds(status.NextAvailableAtMS),
+			BlockingRules:     blockingCostLimitRuleStatuses(status),
+		})
+	}
+	return nil
+}
+
+func initializeHealthGroups(
+	result *runtimeHealthResponse,
+	catalog map[uint]state.GroupCatalogView,
+	groupIDs []uint,
+) map[uint]int {
+	indexes := make(map[uint]int, len(groupIDs))
+	for _, groupID := range groupIDs {
+		group := catalog[groupID]
+		indexes[groupID] = len(result.Groups)
+		result.Groups = append(result.Groups, healthGroupResponse{
+			ID: group.ID, Name: group.Name, Enabled: group.Enabled,
+		})
+	}
+	return indexes
+}
+
+func (service *Service) mapRuntimeHealthProblemCredential(
+	observation runtimeHealthObservation,
+	group state.GroupCatalogView,
+	key state.CredentialRuntimeView,
+) (healthProblemCredentialResponse, error) {
+	groupView := observation.snapshot.Groups[key.GroupID]
+	identity, err := service.healthProblemCredentialIdentity(
+		observation.problemCiphertexts,
+		key.ID,
+		groupView.ChannelID,
+	)
+	if err != nil {
+		return healthProblemCredentialResponse{}, err
+	}
+	stats := service.stats.Snapshot(key.ID, observation.observedAt)
+	lastFailureCategory := stats.LastFailureCategory
+	lastStatusCode := stats.LastStatusCode
+	if lastFailureCategory == health.FailureCategoryOK {
+		lastFailureCategory = health.FailureCategoryAmbiguous
+		lastStatusCode = 0
+	}
+	detail := healthProblemCredentialResponse{
+		CredentialID:            key.ID,
+		GroupID:                 key.GroupID,
+		GroupName:               group.Name,
+		Identity:                identity,
+		LastFailureCategory:     lastFailureCategory.String(),
+		LastStatusCode:          optionalHealthStatusCode(lastStatusCode),
+		FailureCount:            key.FailureCount,
+		RecentSuccessCount:      stats.Success,
+		RecentProblemCount:      stats.Problem,
+		ConsecutiveProblemCount: stats.ConsecutiveProblem,
+	}
+	if key.RuntimeState(observation.observedAt) == state.CredentialRuntimeCooldown {
+		cooldownUntilMS, err := optionalSafeEpochMilliseconds(key.CooldownUntil)
+		if err != nil {
+			return healthProblemCredentialResponse{}, fmt.Errorf("map runtime health cooldown_until_ms: %w", err)
+		}
+		detail.CooldownUntilMS = cooldownUntilMS
+		detail.Recovery = healthRecoveryResponse{
+			Automatic: true,
+			Mode:      healthRecoveryModeCooldownExpiry,
+			AtMS:      cooldownUntilMS,
+		}
+		return detail, nil
+	}
+	releaseAtMS, err := optionalSafeEpochMilliseconds(key.BlacklistReleaseAt)
+	if err != nil {
+		return healthProblemCredentialResponse{}, fmt.Errorf("map runtime health blacklist_release_at_ms: %w", err)
+	}
+	detail.Recovery = healthRecoveryResponse{
+		Automatic: true,
+		Mode:      healthRecoveryModeScheduledRelease,
+		AtMS:      releaseAtMS,
+	}
+	return detail, nil
 }
 
 func mapRequestLogHealth(stats requestlog.Stats) (requestLogHealthResponse, error) {
