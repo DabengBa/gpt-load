@@ -119,18 +119,18 @@ func (client *Client) Sync(ctx context.Context, previous Metadata) (SyncResult, 
 		return SyncResult{Metadata: metadata, NotModified: true}, nil
 	case http.StatusOK:
 	default:
-		return SyncResult{}, fmt.Errorf("Models.dev catalog returned HTTP %d", response.StatusCode)
+		return SyncResult{}, fmt.Errorf("fetch Models.dev catalog: HTTP %d", response.StatusCode)
 	}
 
 	if response.ContentLength > maxCatalogBodyBytes {
-		return SyncResult{}, fmt.Errorf("Models.dev catalog exceeds 32 MiB limit")
+		return SyncResult{}, fmt.Errorf("read Models.dev catalog: exceeds 32 MiB limit")
 	}
 	raw, err := io.ReadAll(io.LimitReader(response.Body, maxCatalogBodyBytes+1))
 	if err != nil {
 		return SyncResult{}, fmt.Errorf("read Models.dev catalog: %w", err)
 	}
 	if int64(len(raw)) > maxCatalogBodyBytes {
-		return SyncResult{}, fmt.Errorf("Models.dev catalog exceeds 32 MiB limit")
+		return SyncResult{}, fmt.Errorf("read Models.dev catalog: exceeds 32 MiB limit")
 	}
 	modelsDevSnapshot, err := Parse(bytes.NewReader(raw))
 	if err != nil {

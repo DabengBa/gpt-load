@@ -259,14 +259,6 @@ func routeRequirementSatisfied(
 	}
 }
 
-func accessKeyAllowsGroup(accessKey state.AccessKeyView, groupID uint) bool {
-	if len(accessKey.Filters.Groups) == 0 {
-		return true
-	}
-	_, allowed := accessKey.Filters.Groups[groupID]
-	return allowed
-}
-
 func inspectCredential(
 	entryWeight int,
 	credential CredentialRuntimeView,

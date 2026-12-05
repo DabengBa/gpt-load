@@ -980,10 +980,6 @@ func createRuntimeGroup(t *testing.T, db *gorm.DB, name string, p protocol.Proto
 	return group
 }
 
-func stringPtr(value string) *string {
-	return &value
-}
-
 func TestBackfillTestAliasesPersistsStableGlobalValues(t *testing.T) {
 	db := openMigratedDatabase(t)
 	first := models.Group{

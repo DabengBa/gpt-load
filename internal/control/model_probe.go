@@ -196,8 +196,14 @@ func (service *Service) probeModelTarget(
 			if model.ID != target.Model {
 				continue
 			}
-			body, probeTarget.configuredParameters, probeTarget.reasoningEffortOverridden, _, prepareErr = prepare.Request(group.ParameterOverrides, probeTarget.protocol,
-				operation, state.ExternalModelName(model.ID, model.Alias), body, model.ReasoningEffort, "")
+			body, probeTarget.configuredParameters, probeTarget.reasoningEffortOverridden, _, prepareErr = prepare.Request(prepare.RequestOptions{
+				Rules:       group.ParameterOverrides,
+				Client:      probeTarget.protocol,
+				Operation:   operation,
+				Model:       state.ExternalModelName(model.ID, model.Alias),
+				Body:        body,
+				EntryEffort: model.ReasoningEffort,
+			})
 			break
 		}
 		if prepareErr != nil {
