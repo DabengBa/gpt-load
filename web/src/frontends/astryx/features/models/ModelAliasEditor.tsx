@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, IconButton, TextInput, Tooltip } from '@astryxdesign/core'
-import { ChevronDown, ChevronRight, CircleAlert, Plus, Search, X } from 'lucide-react'
+import { Button, IconButton, TextInput } from '@astryxdesign/core'
+import { ChevronDown, ChevronRight, Plus, Search, X } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -12,7 +12,6 @@ import {
 } from 'react'
 
 import {
-  clientModel,
   modelDraftValidity,
   type ModelAliasEditorLabels,
   type ModelDraftKey,
@@ -22,259 +21,14 @@ import {
 
 import { LedgerRecordList, ledgerRecordStyles } from '@app/components/LedgerRecordList'
 
-const narrow = '@media (max-width: 860px)'
-const small = '@media (max-width: 640px)'
-
-const styles = stylex.create({
-  root: {
-    minWidth: 0,
-  },
-  toolbar: {
-    display: 'flex',
-    alignItems: { default: 'flex-end', [small]: 'stretch' },
-    flexDirection: { default: 'row', [small]: 'column' },
-    justifyContent: 'space-between',
-    gap: 'var(--space-3)',
-    paddingBlock: '15px 13px',
-  },
-  search: {
-    display: 'grid',
-    width: { default: 'min(100%, 420px)', [small]: '100%' },
-    minWidth: 0,
-    gap: '5px',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-meta)',
-  },
-  count: {
-    flexShrink: 0,
-    color: 'var(--color-text-faint)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  groupCell: {
-    gridColumn: '1 / -1',
-    display: 'grid',
-    gap: '6px',
-  },
-  groupToggle: {
-    display: 'inline-flex',
-    width: 'fit-content',
-    alignItems: 'center',
-    gap: '7px',
-    paddingBlock: '2px',
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    color: 'var(--color-text)',
-    cursor: { default: 'pointer', ':disabled': 'not-allowed' },
-    opacity: { ':disabled': 0.7 },
-    font: 'inherit',
-    fontWeight: 600,
-    padding: 0,
-  },
-  groupCount: {
-    color: 'var(--color-text-faint)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-meta)',
-    fontWeight: 500,
-  },
-  recordInvalid: {
-    backgroundColor: 'var(--color-danger-bg)',
-  },
-  recordNested: {
-    borderLeftWidth: '2px',
-    borderLeftStyle: 'solid',
-    borderLeftColor: 'var(--color-border-subtle)',
-    paddingLeft: '10px',
-  },
-  idCell: {
-    display: 'grid',
-    alignContent: 'center',
-    gap: '5px',
-    gridColumn: { [narrow]: '1 / -1' },
-  },
-  idCode: {
-    display: 'block',
-    width: '100%',
-    paddingInlineEnd: '38px',
-    overflowWrap: 'anywhere',
-    fontSize: 'var(--text-sm)',
-  },
-  fieldWrap: {
-    position: 'relative',
-    display: 'flex',
-    width: '100%',
-    minHeight: { default: 'var(--control-sm)', [narrow]: 'var(--touch-target)' },
-    maxWidth: { default: '300px', [narrow]: 'none' },
-    alignItems: 'center',
-  },
-  input: {
-    width: '100%',
-    minHeight: 'var(--control-xs)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    paddingBlock: '4px',
-    paddingInline: '9px',
-    paddingInlineEnd: '30px',
-    fontFamily: 'var(--font-mono)',
-    fontSize: { default: 'var(--text-meta)', [narrow]: '16px' },
-  },
-  inputInvalid: {
-    borderColor: 'var(--color-danger)',
-  },
-  errorIndicator: {
-    position: 'absolute',
-    insetInlineEnd: '3px',
-    display: 'grid',
-    width: '28px',
-    height: '28px',
-    placeItems: 'center',
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    color: 'var(--color-danger)',
-    cursor: 'help',
-    padding: 0,
-  },
-  aliasCell: {
-    display: 'grid',
-    gap: 'var(--space-1)',
-    gridColumn: { [narrow]: '1 / -1' },
-    borderTopWidth: { [narrow]: '1px' },
-    borderTopStyle: { [narrow]: 'solid' },
-    borderTopColor: { [narrow]: 'var(--color-border-subtle)' },
-    paddingTop: { [narrow]: '11px' },
-  },
-  aliasControl: {
-    display: 'flex',
-    minHeight: 'var(--control-sm)',
-    alignItems: 'center',
-    gap: '9px',
-  },
-  aliasField: {
-    width: 'min(100%, 300px)',
-    minWidth: 0,
-    flexGrow: 1,
-    maxWidth: { [narrow]: 'none' },
-  },
-  routeCell: {
-    display: 'grid',
-    minWidth: 0,
-    alignContent: 'center',
-    gap: '4px',
-    gridColumn: { [narrow]: '1 / -1' },
-  },
-  routeInputs: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: '8px',
-  },
-  splitRouteInput: {
-    alignItems: 'center',
-  },
-  routeField: {
-    width: 'min(96px, 100%)',
-    position: 'relative',
-  },
-  thirdColumn: {
-    minWidth: 0,
-    gridColumn: { [narrow]: '1 / -1' },
-  },
-  extraColumn: {
-    minWidth: 0,
-    gridColumn: { [narrow]: '1 / -1' },
-    display: 'grid',
-    gap: 4,
-    alignContent: 'center',
-  },
-  actions: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    position: { [narrow]: 'absolute' },
-    top: { [narrow]: '4px' },
-    insetInlineEnd: { [narrow]: '4px' },
-  },
-  expandedActions: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: '8px',
-    gridColumn: { [narrow]: '1 / -1' },
-  },
-  mobileLabel: {
-    display: { default: 'none', [narrow]: 'inline' },
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-    fontWeight: 560,
-  },
-  disabledCell: {
-    opacity: 0.55,
-  },
-  empty: {
-    gridTemplateColumns: 'minmax(0, 1fr)',
-    minHeight: '58px',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-    textAlign: 'center',
-  },
-  emptyCell: {
-    gridColumn: '1 / -1',
-  },
-  add: {
-    marginTop: '10px',
-  },
-  srOnly: {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
-    whiteSpace: 'nowrap',
-  },
-})
+import { styles } from './model-alias-editor-styles'
 
 export interface ModelAliasEditorHandle {
   addManual(): Promise<void>
   focusFirstInvalid(): Promise<void>
 }
-
-interface VisibleRow<T extends ModelDraftValue> {
-  item: T
-  index: number
-}
-
-interface VisibleGroup<T extends ModelDraftValue> {
-  clientModel: string
-  rows: VisibleRow<T>[]
-}
-
-type RenderItem<T extends ModelDraftValue> =
-  | { kind: 'header'; key: string; group: VisibleGroup<T> }
-  | { kind: 'row'; key: ModelDraftKey; item: T; index: number; nested: boolean }
-
-/** CompactFieldError contract: positioned danger indicator (tooltip) + a
- *  visually-hidden error node the control references via aria-describedby. */
-function FieldError({ id, error }: { id: string; error: string }) {
-  return (
-    <>
-      <Tooltip content={error}>
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={error}
-          {...stylex.props(styles.errorIndicator)}
-        >
-          <CircleAlert size={15} aria-hidden />
-        </button>
-      </Tooltip>
-      <span id={`${id}-error`} {...stylex.props(styles.srOnly)}>
-        {error}
-      </span>
-    </>
-  )
-}
+import { FieldError } from './ModelAliasFieldError'
+import { buildRenderList, groupVisibleRows } from './model-alias-editor-groups'
 
 function sameIndexSet(a: Set<number>, b: Set<number>): boolean {
   if (a.size !== b.size) return false
@@ -357,24 +111,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
 
   const validity = modelDraftValidity(value, conflicts)
 
-  const query = searchValue.trim().toLocaleLowerCase()
-  const rows = value.flatMap<VisibleRow<T>>((item, index) =>
-    !query || `${item.id} ${item.name} ${item.alias}`.toLocaleLowerCase().includes(query)
-      ? [{ item, index }]
-      : [],
-  )
-  const visibleGroups: VisibleGroup<T>[] = []
-  const byName = new Map<string, VisibleGroup<T>>()
-  for (const row of rows) {
-    const name = clientModel(row.item) || '\u0000'
-    let group = byName.get(name)
-    if (!group) {
-      group = { clientModel: name, rows: [] }
-      byName.set(name, group)
-      visibleGroups.push(group)
-    }
-    group.rows.push(row)
-  }
+  const visibleGroups = groupVisibleRows(value, searchValue)
   const visibleRowCount = visibleGroups.reduce((total, group) => total + group.rows.length, 0)
   const groupHeaderCount = visibleGroups.filter((group) => group.rows.length > 1).length
 
@@ -386,18 +123,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
     setCollapsedGroups(next)
   }
 
-  const renderList: RenderItem<T>[] = []
-  for (const group of visibleGroups) {
-    const collapsed = collapsedGroups.has(group.clientModel)
-    if (group.rows.length > 1) {
-      renderList.push({ kind: 'header', key: `group:${group.clientModel}`, group })
-      if (collapsed) continue
-    }
-    const nested = group.rows.length > 1
-    for (const row of group.rows) {
-      renderList.push({ kind: 'row', key: row.item.key, item: row.item, index: row.index, nested })
-    }
-  }
+  const renderList = buildRenderList(visibleGroups, collapsedGroups)
 
   type RouteCountField = 'weight' | 'priority'
 
@@ -454,6 +180,29 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
       delete next[key]
       return next
     })
+  }
+
+  function renderPriority(item: T, index: number) {
+    const error = visiblePriorityError(index)
+    const id = `${instanceId}-model-priority-${index}`
+    return (
+      <span {...stylex.props(styles.routeField)}>
+        <input
+          id={id}
+          {...stylex.props(styles.input, error !== '' && styles.inputInvalid)}
+          value={routeCountText(item, 'priority')}
+          aria-label={labels.priority}
+          aria-invalid={error !== '' || undefined}
+          aria-describedby={error !== '' ? `${id}-error` : undefined}
+          data-model-priority-index={index}
+          spellCheck={false}
+          disabled={disabled}
+          onChange={(event) => updateRouteCount(index, 'priority', event.target.value)}
+          onBlur={() => releaseRouteText(item, 'priority')}
+        />
+        {error !== '' && <FieldError id={id} error={error} />}
+      </span>
+    )
   }
 
   function removeRow(index: number): void {
@@ -839,37 +588,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
                     )
                   })()}
                   {!splitRoutingColumns &&
-                    (() => {
-                      const priorityError = visiblePriorityError(render.index)
-                      const priorityId = `${instanceId}-model-priority-${render.index}`
-                      return (
-                        <span {...stylex.props(styles.routeField)}>
-                          <input
-                            id={priorityId}
-                            {...stylex.props(
-                              styles.input,
-                              priorityError !== '' && styles.inputInvalid,
-                            )}
-                            value={routeCountText(render.item, 'priority')}
-                            aria-label={labels.priority}
-                            aria-invalid={priorityError !== '' || undefined}
-                            aria-describedby={
-                              priorityError !== '' ? `${priorityId}-error` : undefined
-                            }
-                            data-model-priority-index={render.index}
-                            spellCheck={false}
-                            disabled={disabled}
-                            onChange={(event) =>
-                              updateRouteCount(render.index, 'priority', event.target.value)
-                            }
-                            onBlur={() => releaseRouteText(render.item, 'priority')}
-                          />
-                          {priorityError !== '' && (
-                            <FieldError id={priorityId} error={priorityError} />
-                          )}
-                        </span>
-                      )
-                    })()}
+                    renderPriority(render.item, render.index)}
                 </div>
               </div>
 
@@ -877,37 +596,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
                 <div {...stylex.props(ledgerRecordStyles.cell, styles.routeCell)} role="cell">
                   <span {...stylex.props(styles.mobileLabel)}>{labels.priority}</span>
                   <div {...stylex.props(styles.routeInputs, styles.splitRouteInput)}>
-                    {(() => {
-                      const priorityError = visiblePriorityError(render.index)
-                      const priorityId = `${instanceId}-model-priority-${render.index}`
-                      return (
-                        <span {...stylex.props(styles.routeField)}>
-                          <input
-                            id={priorityId}
-                            {...stylex.props(
-                              styles.input,
-                              priorityError !== '' && styles.inputInvalid,
-                            )}
-                            value={routeCountText(render.item, 'priority')}
-                            aria-label={labels.priority}
-                            aria-invalid={priorityError !== '' || undefined}
-                            aria-describedby={
-                              priorityError !== '' ? `${priorityId}-error` : undefined
-                            }
-                            data-model-priority-index={render.index}
-                            spellCheck={false}
-                            disabled={disabled}
-                            onChange={(event) =>
-                              updateRouteCount(render.index, 'priority', event.target.value)
-                            }
-                            onBlur={() => releaseRouteText(render.item, 'priority')}
-                          />
-                          {priorityError !== '' && (
-                            <FieldError id={priorityId} error={priorityError} />
-                          )}
-                        </span>
-                      )
-                    })()}
+                    {renderPriority(render.item, render.index)}
                   </div>
                 </div>
               )}

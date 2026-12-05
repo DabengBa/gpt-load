@@ -1,0 +1,436 @@
+import { AlertDialog, Button, EmptyState, Skeleton, Tooltip } from '@astryxdesign/core'
+import * as stylex from '@stylexjs/stylex'
+import type { UseQueryResult } from '@tanstack/react-query'
+import { Plus, RefreshCw, TriangleAlert } from 'lucide-react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
+
+import type {
+  GroupModelsDto,
+  ModelDiscoveryBaseURLSuggestion,
+} from '@shared/control/resources/groups'
+import type { ModelCandidate } from '@shared/control/resources/providers'
+import type {
+  ModelAliasEditorLabels,
+  ModelDiscoveryDrawerLabels,
+} from '@shared/domain/models/model-draft'
+import type { ModelDraftItem, ModelNameConflict } from '@shared/domain/groups/models/model-diff'
+import type { GroupModelsRouteState } from '@shared/routing/group-detail-route'
+
+import { StickySaveBar } from '../../../components/StickySaveBar'
+import { InlineNotice } from '../../../components/InlineNotice'
+import { ModelDiscoveryDrawer } from '../../models/ModelDiscoveryDrawer'
+import type { ModelAliasEditorHandle } from '../../models/ModelAliasEditor'
+import { GroupModelSyncDialog } from './GroupModelSyncDialog'
+import { GroupModelTable } from './GroupModelTable'
+import { styles } from './group-models-tab.styles'
+import { useT } from '../../../app/i18n'
+
+export interface GroupModelsTabViewProps {
+  t: ReturnType<typeof useT>
+  groupId: number
+  scheduleChannelId: string
+
+  unified: boolean
+  query: UseQueryResult<GroupModelsDto>
+  initialLoading: boolean
+  queryRefreshing: boolean
+  supportsModelDiscovery: boolean
+  discoveryDrawerLabels: ModelDiscoveryDrawerLabels
+  routeState: GroupModelsRouteState
+
+  candidates: ModelCandidate[]
+  discoveryError: string
+  discoveryBaseURLSuggestion: ModelDiscoveryBaseURLSuggestion | undefined
+
+  pending: 'discover' | 'save' | 'sync' | null
+  operationBlocked: boolean
+
+  recovery: 'checking' | 'ready' | 'failed' | 'conflict' | null
+  syncDialogOpen: boolean
+  syncMode: 'full' | 'add' | 'cleanup'
+  syncDiff: Pick<ComponentProps<typeof GroupModelSyncDialog>, 'additions' | 'removals'>
+  syncConflicts: ComponentProps<typeof GroupModelSyncDialog>['conflicts']
+  syncError: string
+  syncDisabled: boolean
+  syncDisabledReason: string | undefined
+  emptyConfirmOpen: boolean
+
+  draft: ModelDraftItem[]
+  conflicts: ModelNameConflict[]
+  aliasEditorLabels: ModelAliasEditorLabels
+  modelEditorRef: Ref<ModelAliasEditorHandle>
+  savedModelIDByKey: Map<number, string>
+  scheduleHrefFor(item: ModelDraftItem): string
+  probeDialogs: ReactNode
+  unsavedChangesDialog: ReactNode
+  dirty: boolean
+  canSave: boolean
+  savePending: boolean
+  saveBarError: string
+  savedFeedback: boolean
+  invalidRowCount: number
+  currentModelIDs: string[]
+  probeProps: Pick<
+    ComponentProps<typeof GroupModelTable>,
+    | 'nativeProbeProtocols'
+    | 'probeProtocolOptions'
+    | 'probeProtocol'
+    | 'setProbeProtocol'
+    | 'probePending'
+    | 'probeRowTarget'
+    | 'probeRow'
+    | 'supportsModelFingerprint'
+    | 'fingerprintRowTarget'
+    | 'fingerprintRunning'
+    | 'fingerprintRow'
+  >
+  onRequestDiscovery(): void
+  onAddManual(): void
+  onRefreshRecovery(): void
+  onQueryRetry(): void
+  onCreateManualRow(): ModelDraftItem
+  onUpdateModels(models: ModelDraftItem[]): void
+  onDiscoveryOpenChange(open: boolean): void
+  onDiscoverySearchChange(value: string): void
+  onDiscoveryFilterChange(value: 'unadded' | 'all'): void
+  onConfirmCandidates(candidates: ModelCandidate[]): void
+  onRequestSync(): void
+  onSyncDialogOpenChange(open: boolean): void
+  onSyncModeChange(mode: 'full' | 'add' | 'cleanup'): void
+  onConfirmSync(): void
+  onEmptyConfirmOpenChange(open: boolean): void
+  onEmptyConfirmAction(): void
+  onDiscard(): void
+  onRequestSave(): void
+  onFocusFirstInvalid(): void
+}
+
+export function GroupModelsTabView(props: GroupModelsTabViewProps) {
+  const { t } = props
+  const {
+    query,
+    initialLoading,
+    queryRefreshing,
+    supportsModelDiscovery,
+    pending,
+    operationBlocked,
+    recovery,
+    unsavedChangesDialog,
+  } = props
+  return (
+    <section {...stylex.props(styles.root)} aria-labelledby="group-models-heading">
+      <header {...stylex.props(styles.header)}>
+        <h2 id="group-models-heading" {...stylex.props(styles.heading)}>
+          {t('group.modelEditor.title')}
+        </h2>
+        <div {...stylex.props(styles.headerActions)}>
+          {supportsModelDiscovery && (
+            <Button
+              variant="secondary"
+              size="sm"
+              isLoading={pending === 'discover'}
+              isDisabled={!query.data || operationBlocked}
+              onClick={props.onRequestDiscovery}
+              icon={<RefreshCw size={16} aria-hidden />}
+              label={t('group.modelEditor.discover')}
+            />
+          )}
+          <Button
+            size="sm"
+            isDisabled={!query.data || operationBlocked}
+            onClick={props.onAddManual}
+            icon={<Plus size={16} aria-hidden />}
+            label={t('group.modelEditor.add')}
+          />
+        </div>
+      </header>
+
+      {recovery !== null && (
+        <div role="alert">
+          {t(
+            recovery === 'failed'
+              ? 'group.modelEditor.recoveryFailed'
+              : recovery === 'conflict'
+                ? 'group.modelEditor.recoveryConflict'
+                : recovery === 'checking'
+                  ? 'group.modelEditor.recoveryChecking'
+                  : 'group.modelEditor.recoveryReady',
+          )}
+          {recovery === 'failed' && (
+            <Button
+              size="sm"
+              label={t('common.retry')}
+              onClick={() => void props.onRefreshRecovery()}
+            />
+          )}
+          {(recovery === 'ready' || recovery === 'conflict') && (
+            <Button
+              size="sm"
+              label={t('group.modelEditor.reviewServer')}
+              onClick={props.onDiscard}
+            />
+          )}
+        </div>
+      )}
+
+      {queryRefreshing && (
+        <div
+          role="status"
+          aria-label={t('group.modelEditor.loading')}
+          {...stylex.props(styles.refreshing)}
+        >
+          <RefreshCw size={13} aria-hidden />
+        </div>
+      )}
+
+      {(query.isPending && !query.data) || initialLoading ? (
+        <div
+          role="status"
+          aria-label={t('group.modelEditor.loading')}
+          {...stylex.props(styles.skeleton)}
+        >
+          <Skeleton height={58} radius={2} />
+          <Skeleton height={58} radius={2} />
+          <Skeleton height={58} radius={2} />
+          <Skeleton height={58} radius={2} />
+          <Skeleton height={58} radius={2} />
+          <Skeleton height={58} radius={2} />
+        </div>
+      ) : query.isError && !query.data ? (
+        <div role="alert">
+          <EmptyState
+            title={t('group.modelEditor.loadFailed')}
+            icon={<TriangleAlert size={20} />}
+            actions={
+              <Button
+                variant="secondary"
+                size="sm"
+                label={t('common.retry')}
+                onClick={props.onQueryRetry}
+              />
+            }
+          />
+        </div>
+      ) : query.data ? (
+        <>
+          <GroupModelsTabContent {...props} />
+        </>
+      ) : null}
+      {unsavedChangesDialog}
+    </section>
+  )
+}
+
+function GroupModelsTabContent(props: GroupModelsTabViewProps) {
+  const {
+    t,
+    groupId,
+    scheduleChannelId,
+    supportsModelDiscovery,
+    discoveryDrawerLabels,
+    routeState,
+    candidates,
+    discoveryError,
+    discoveryBaseURLSuggestion,
+    pending,
+    operationBlocked,
+    syncDialogOpen,
+    syncMode,
+    syncDiff,
+    syncConflicts,
+    syncError,
+    syncDisabled,
+    syncDisabledReason,
+    draft,
+    conflicts,
+    aliasEditorLabels,
+    modelEditorRef,
+    savedModelIDByKey,
+    scheduleHrefFor,
+    probeDialogs,
+    currentModelIDs,
+  } = props
+  const {
+    nativeProbeProtocols,
+    probeProtocolOptions,
+    probeProtocol,
+    setProbeProtocol,
+    probePending,
+    probeRowTarget,
+    probeRow,
+    supportsModelFingerprint,
+    fingerprintRowTarget,
+    fingerprintRunning,
+    fingerprintRow,
+  } = props.probeProps
+  return (
+    <>
+      <GroupModelTable
+        modelEditorRef={modelEditorRef}
+        draft={draft}
+        conflicts={conflicts}
+        aliasEditorLabels={aliasEditorLabels}
+        createManualRow={props.onCreateManualRow}
+        operationBlocked={operationBlocked}
+        updateModels={props.onUpdateModels}
+        scheduleChannelId={scheduleChannelId}
+        groupId={groupId}
+        savedModelIDByKey={savedModelIDByKey}
+        scheduleHrefFor={scheduleHrefFor}
+        nativeProbeProtocols={nativeProbeProtocols}
+        probeProtocolOptions={probeProtocolOptions}
+        probeProtocol={probeProtocol}
+        setProbeProtocol={setProbeProtocol}
+        probePending={probePending}
+        probeRowTarget={probeRowTarget}
+        probeRow={probeRow}
+        supportsModelFingerprint={supportsModelFingerprint}
+        fingerprintRowTarget={fingerprintRowTarget}
+        fingerprintRunning={fingerprintRunning}
+        fingerprintRow={fingerprintRow}
+      />
+      {probeDialogs}
+      {supportsModelDiscovery && (
+        <ModelDiscoveryDrawer
+          open={routeState.discoveryOpen}
+          candidates={candidates}
+          currentIds={currentModelIDs}
+          loading={pending === 'discover'}
+          error={discoveryError}
+          diagnostic={
+            discoveryBaseURLSuggestion && (
+              <InlineNotice tone="warning">
+                {t('import.connection.baseURLSuggestionSettings', {
+                  url: discoveryBaseURLSuggestion.base_url,
+                  status: String(discoveryBaseURLSuggestion.status_code),
+                })}
+              </InlineNotice>
+            )
+          }
+          labels={discoveryDrawerLabels}
+          dismissible={!operationBlocked}
+          blocked={operationBlocked}
+          search={routeState.discoverySearch ?? ''}
+          filter={routeState.discoveryFilter}
+          onOpenChange={props.onDiscoveryOpenChange}
+          onSearchChange={props.onDiscoverySearchChange}
+          onFilterChange={props.onDiscoveryFilterChange}
+          onRetry={props.onRequestDiscovery}
+          onConfirm={props.onConfirmCandidates}
+          footerActions={
+            <Tooltip content={syncDisabledReason ?? ''}>
+              <Button
+                variant="secondary"
+                size="sm"
+                isDisabled={syncDisabled}
+                onClick={props.onRequestSync}
+                label={t('group.modelEditor.sync.action')}
+              />
+            </Tooltip>
+          }
+        />
+      )}
+
+      <GroupModelSyncDialog
+        open={syncDialogOpen}
+        mode={syncMode}
+        additions={syncDiff.additions}
+        removals={syncDiff.removals}
+        conflicts={syncConflicts}
+        pending={pending === 'sync'}
+        error={syncError}
+        onOpenChange={props.onSyncDialogOpenChange}
+        onModeChange={props.onSyncModeChange}
+        onConfirm={props.onConfirmSync}
+      />
+
+      <GroupModelsTabSaveControls {...props} />
+    </>
+  )
+}
+
+function GroupModelsTabSaveControls(props: GroupModelsTabViewProps) {
+  const {
+    t,
+    emptyConfirmOpen,
+    pending,
+    unified,
+    dirty,
+    savePending,
+    saveBarError,
+    savedFeedback,
+    invalidRowCount,
+    canSave,
+    recovery,
+  } = props
+  return (
+    <>
+      <AlertDialog
+        isOpen={emptyConfirmOpen}
+        onOpenChange={props.onEmptyConfirmOpenChange}
+        title={t('group.modelEditor.emptyConfirm.title')}
+        description={t('group.modelEditor.emptyConfirm.description')}
+        cancelLabel={t('group.modelEditor.emptyConfirm.cancel')}
+        actionLabel={t('group.modelEditor.emptyConfirm.confirm')}
+        actionVariant="destructive"
+        isActionLoading={pending === 'save'}
+        onAction={props.onEmptyConfirmAction}
+      />
+
+      {!unified && (
+        <StickySaveBar
+          appearance="ledger"
+          errorPlacement="floating"
+          alwaysVisible
+          dirty={dirty}
+          pending={savePending}
+          status={saveBarError ? 'error' : savedFeedback ? 'saved' : 'idle'}
+          error={saveBarError}
+          errorActionLabel={invalidRowCount ? t('group.modelEditor.locateFirstInvalid') : ''}
+          onErrorAction={props.onFocusFirstInvalid}
+          statusContent={
+            <div>
+              <strong>
+                {savePending
+                  ? t('group.modelEditor.saving')
+                  : savedFeedback
+                    ? t('group.modelEditor.savedFeedback')
+                    : dirty
+                      ? t('group.modelEditor.unsaved')
+                      : t('group.modelEditor.saved')}
+              </strong>
+              <span>
+                {savePending
+                  ? t('group.modelEditor.savingNote')
+                  : savedFeedback
+                    ? t('group.modelEditor.savedFeedbackNote')
+                    : dirty
+                      ? invalidRowCount > 0
+                        ? t('group.modelEditor.invalidNote', { count: invalidRowCount })
+                        : t('group.modelEditor.dirtyNote')
+                      : t('group.modelEditor.saveNote')}
+              </span>
+            </div>
+          }
+          actions={
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                isDisabled={savePending || !dirty}
+                onClick={props.onDiscard}
+                label={t('common.discard')}
+              />
+              <Button
+                size="sm"
+                isDisabled={savePending || !canSave || (recovery !== null && recovery !== 'ready')}
+                onClick={props.onRequestSave}
+                label={t('group.modelEditor.save')}
+              />
+            </>
+          }
+        />
+      )}
+    </>
+  )
+}
