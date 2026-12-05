@@ -32,33 +32,67 @@ func (factory *debugCaptureFactory) StartSession(metadata gateway.CaptureSession
 	if factory == nil || factory.store == nil {
 		return nil, errors.New("debug capture factory is unavailable")
 	}
-	var release func()
-	if factory.runtime != nil {
-		var admitted bool
-		release, admitted = factory.runtime.AcquireSession()
-		if !admitted {
-			return nil, errors.New("debug capture runtime is stopping")
-		}
-	}
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			if release != nil {
-				release()
-			}
-			panic(recovered)
-		}
-	}()
-	session, err := factory.store.StartSession(mapSessionMetadata(metadata))
+	release, err := factory.acquireSession()
 	if err != nil {
-		if release != nil {
-			release()
-		}
+		return nil, err
+	}
+	session, err := startSessionReleasingAdmission(factory.store, metadata, release)
+	if err != nil {
 		return nil, err
 	}
 	return &debugCaptureSession{
 		inner:   session,
 		release: release,
 	}, nil
+}
+
+func (factory *debugCaptureFactory) acquireSession() (func(), error) {
+	if factory.runtime == nil {
+		return nil, nil
+	}
+	release, admitted := factory.runtime.AcquireSession()
+	if !admitted {
+		return nil, errors.New("debug capture runtime is stopping")
+	}
+	return release, nil
+}
+
+func startSessionReleasingAdmission(
+	store *debugcapture.Store,
+	metadata gateway.CaptureSessionMetadata,
+	release func(),
+) (session *debugcapture.Session, err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			if release != nil {
+				// The admission release happens before the original panic continues.
+				release()
+			}
+			// Preserve the caller's original failure after cleanup.
+			panic(recovered)
+		}
+	}()
+	session, err = store.StartSession(mapSessionMetadata(metadata))
+	if err != nil && release != nil {
+		release()
+	}
+	return session, err
+}
+
+func failSessionReleasingAdmission(
+	session *debugcapture.Session,
+	cause error,
+	release func(),
+) (err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			// The admission release happens before the original panic continues.
+			release()
+			// Preserve the caller's original failure after cleanup.
+			panic(recovered)
+		}
+	}()
+	return session.Fail(cause)
 }
 
 func (factory *debugCaptureFactory) StartProbeCapture(metadata control.ProbeCaptureSessionMetadata) (control.ProbeCaptureSession, error) {
@@ -113,13 +147,7 @@ func (session *debugCaptureSession) Fail(cause error) error {
 	if session == nil || session.inner == nil {
 		return errors.New("debug capture session is unavailable")
 	}
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			session.releaseAdmission()
-			panic(recovered)
-		}
-	}()
-	err := session.inner.Fail(cause)
+	err := failSessionReleasingAdmission(session.inner, cause, session.releaseAdmission)
 	session.releaseAdmission()
 	return err
 }

@@ -68,7 +68,7 @@ func TestServerServesSuccessFixturesAndRecordsRequests(t *testing.T) {
 			if err != nil {
 				t.Fatalf("请求 fake upstream 失败: %v", err)
 			}
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
@@ -140,7 +140,7 @@ func TestServerServesScriptedErrorsInOrder(t *testing.T) {
 					t.Fatalf("第 %d 个请求失败: %v", i+1, err)
 				}
 				body, readErr := io.ReadAll(resp.Body)
-				resp.Body.Close()
+				_ = resp.Body.Close()
 				if readErr != nil {
 					t.Fatalf("读取第 %d 个响应失败: %v", i+1, readErr)
 				}
@@ -177,7 +177,7 @@ func TestServerStreamsGoldenSSEAndFlushesEveryEvent(t *testing.T) {
 				t.Fatalf("流式请求失败: %v", err)
 			}
 			body, readErr := io.ReadAll(resp.Body)
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			if readErr != nil {
 				t.Fatalf("读取流式响应失败: %v", readErr)
 			}
@@ -234,8 +234,8 @@ func TestServerSupportsDelay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("慢响应请求失败: %v", err)
 	}
-	io.Copy(io.Discard, resp.Body)
-	resp.Body.Close()
+	_, _ = io.Copy(io.Discard, resp.Body)
+	_ = resp.Body.Close()
 	elapsed := time.Since(startedAt)
 	if elapsed < delay {
 		t.Errorf("响应耗时 = %s, want >= %s", elapsed, delay)
@@ -249,7 +249,7 @@ func TestServerSupportsConnectionDrop(t *testing.T) {
 
 	resp, err := server.Client().Post(server.URL+"/v1/messages", "application/json", strings.NewReader(`{}`))
 	if resp != nil {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 	}
 	if err == nil {
 		t.Fatal("断连脚本未让客户端收到错误")
@@ -267,7 +267,7 @@ func TestServerRejectsUnsupportedMethodAndPathWithoutConsumingScript(t *testing.
 	if err != nil {
 		t.Fatalf("GET 请求失败: %v", err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusMethodNotAllowed {
 		t.Errorf("GET 状态 = %d, want 405", resp.StatusCode)
 	}
@@ -276,7 +276,7 @@ func TestServerRejectsUnsupportedMethodAndPathWithoutConsumingScript(t *testing.
 	if err != nil {
 		t.Fatalf("未知路径请求失败: %v", err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusNotFound {
 		t.Errorf("未知路径状态 = %d, want 404", resp.StatusCode)
 	}
@@ -285,7 +285,7 @@ func TestServerRejectsUnsupportedMethodAndPathWithoutConsumingScript(t *testing.
 	if err != nil {
 		t.Fatalf("有效请求失败: %v", err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("无效请求不应消耗脚本，有效请求状态 = %d, want 200", resp.StatusCode)
 	}
@@ -312,7 +312,7 @@ func TestServerServesOpenAIModelListFixture(t *testing.T) {
 		t.Fatalf("请求模型列表失败: %v", err)
 	}
 	body, readErr := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if readErr != nil {
 		t.Fatalf("读取模型列表响应失败: %v", readErr)
 	}
@@ -358,7 +358,7 @@ func TestServerModelListRouteUsesAnthropicVersion(t *testing.T) {
 				t.Fatalf("request models: %v", err)
 			}
 			body, readErr := io.ReadAll(response.Body)
-			response.Body.Close()
+			_ = response.Body.Close()
 			if readErr != nil || response.StatusCode != http.StatusOK {
 				t.Fatalf("response = %d, %v", response.StatusCode, readErr)
 			}
@@ -378,7 +378,7 @@ func TestServerModelListRouteUsesAnthropicVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("POST models: %v", err)
 		}
-		response.Body.Close()
+		_ = response.Body.Close()
 		if response.StatusCode != http.StatusMethodNotAllowed || response.Header.Get("Allow") != http.MethodGet {
 			t.Fatalf("POST response = %d Allow=%q", response.StatusCode, response.Header.Get("Allow"))
 		}
@@ -389,7 +389,7 @@ func TestServerModelListRouteUsesAnthropicVersion(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GET models: %v", err)
 		}
-		response.Body.Close()
+		_ = response.Body.Close()
 		if response.StatusCode != http.StatusOK || len(server.Requests()) != 2 {
 			t.Fatalf("GET response = %d, requests=%d", response.StatusCode, len(server.Requests()))
 		}
@@ -408,7 +408,7 @@ func TestServerGeminiModelsRoute(t *testing.T) {
 	if err != nil {
 		t.Fatalf("POST models: %v", err)
 	}
-	response.Body.Close()
+	_ = response.Body.Close()
 	if response.StatusCode != http.StatusMethodNotAllowed || response.Header.Get("Allow") != http.MethodGet {
 		t.Fatalf("POST response = %d Allow=%q", response.StatusCode, response.Header.Get("Allow"))
 	}
@@ -420,7 +420,7 @@ func TestServerGeminiModelsRoute(t *testing.T) {
 		t.Fatalf("GET models: %v", err)
 	}
 	body, readErr := io.ReadAll(response.Body)
-	response.Body.Close()
+	_ = response.Body.Close()
 	if readErr != nil || response.StatusCode != http.StatusOK {
 		t.Fatalf("GET response = %d, %v", response.StatusCode, readErr)
 	}
@@ -443,7 +443,7 @@ func TestServerGeminiModelsRoute(t *testing.T) {
 	if err != nil {
 		t.Fatalf("POST generation: %v", err)
 	}
-	response.Body.Close()
+	_ = response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		t.Fatalf("generation response = %d", response.StatusCode)
 	}
@@ -490,7 +490,7 @@ func TestServerKeepsConcurrentRequestRecordsAlignedWithScriptSteps(t *testing.T)
 				return
 			}
 			_, _ = io.Copy(io.Discard, resp.Body)
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			responses[requestID] = resp.Header.Get("X-Fake-Step")
 		}()
 	}
