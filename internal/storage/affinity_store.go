@@ -190,7 +190,7 @@ func validateAffinityKey(key affinity.Key) error {
 	}
 	for index := range value {
 		character := value[index]
-		if !((character >= '0' && character <= '9') || (character >= 'a' && character <= 'f')) {
+		if (character < '0' || character > '9') && (character < 'a' || character > 'f') {
 			return errors.New("invalid affinity key")
 		}
 	}

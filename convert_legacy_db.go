@@ -37,19 +37,20 @@ func convertLegacyDatabase(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 
-	fmt.Fprintf(stdout, "converted %s -> %s\n", *source, *target)
+	// The database is already published; reporting is best effort.
+	_, _ = fmt.Fprintf(stdout, "converted %s -> %s\n", *source, *target)
 	tables := make([]string, 0, len(result.Tables))
 	for table := range result.Tables {
 		tables = append(tables, table)
 	}
 	slices.Sort(tables)
 	for _, table := range tables {
-		fmt.Fprintf(stdout, "  %-32s %d rows\n", table, result.Tables[table])
+		_, _ = fmt.Fprintf(stdout, "  %-32s %d rows\n", table, result.Tables[table])
 	}
 	if len(result.RetiredColumns) != 0 {
-		fmt.Fprintf(stdout, "dropped retired columns: %v\n", result.RetiredColumns)
+		_, _ = fmt.Fprintf(stdout, "dropped retired columns: %v\n", result.RetiredColumns)
 	}
-	fmt.Fprintln(stdout, "not migrated: request/usage logs and debug captures")
-	fmt.Fprintln(stdout, "copy your encryption.key into the target DATA_DIR before starting the gateway")
+	_, _ = fmt.Fprintln(stdout, "not migrated: request/usage logs and debug captures")
+	_, _ = fmt.Fprintln(stdout, "copy your encryption.key into the target DATA_DIR before starting the gateway")
 	return nil
 }

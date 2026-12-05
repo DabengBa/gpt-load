@@ -39,7 +39,7 @@ func dispatchCommand(args []string, stdout, stderr io.Writer) int {
 		}
 		return 0
 	case "migrate-keys":
-		fmt.Fprintln(stderr, "migrate-keys will be available in a later release")
+		_, _ = fmt.Fprintln(stderr, "migrate-keys will be available in a later release")
 		return 1
 	default:
 		fmt.Fprintf(stderr, "Unknown command: %s\n", args[0])

@@ -45,8 +45,8 @@ func DisplayKey(key Key) string {
 	}
 	for index := range value {
 		character := value[index]
-		if !((character >= '0' && character <= '9') ||
-			(character >= 'a' && character <= 'f')) {
+		if (character < '0' || character > '9') &&
+			(character < 'a' || character > 'f') {
 			return ""
 		}
 	}
@@ -65,8 +65,8 @@ func ValidDisplayKey(value string) bool {
 			continue
 		}
 		character := value[index]
-		if !((character >= '0' && character <= '9') ||
-			(character >= 'a' && character <= 'f')) {
+		if (character < '0' || character > '9') &&
+			(character < 'a' || character > 'f') {
 			return false
 		}
 	}
