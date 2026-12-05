@@ -30,7 +30,7 @@ func (forwarder *timeoutHTTPForwarder) Forward(ctx context.Context, _ ForwardInp
 	}
 	response, err := forwarder.client.Do(request)
 	if response != nil {
-		response.Body.Close()
+		_ = response.Body.Close()
 	}
 	return completeScriptedUpstreamResult(UpstreamResult{Err: err, RequestWritten: true})
 }
@@ -73,7 +73,7 @@ func TestHandlerUpstreamTimeoutReturnsOpenAIError(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer response.Body.Close()
+			defer func() { _ = response.Body.Close() }()
 			if response.StatusCode != http.StatusRequestTimeout {
 				t.Fatalf("status = %d, want 408", response.StatusCode)
 			}

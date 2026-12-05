@@ -383,7 +383,7 @@ func TestProviderFeedbackMeasuresWebsocketTurnPayload(t *testing.T) {
 	server := httptest.NewServer(engine)
 	defer server.Close()
 	connection := dialGatewayWebsocket(t, server.URL)
-	defer connection.Close()
+	defer func() { _ = connection.Close() }()
 	if err := connection.WriteMessage(websocket.TextMessage, []byte(`{"type":"response.create","model":"public","input":"hello","store":false}`)); err != nil {
 		t.Fatalf("write WebSocket turn: %v", err)
 	}

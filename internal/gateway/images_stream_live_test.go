@@ -65,7 +65,7 @@ func TestOpenAIImagesStreamDeliversFirstEventBeforeEOF(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stream request error = %v", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 
 	select {
 	case <-firstEventSent:
@@ -148,7 +148,7 @@ func TestOpenAIImagesAliasedStreamDeliversFirstEventBeforeEOF(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stream request error = %v", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 
 	select {
 	case <-firstEventSent:

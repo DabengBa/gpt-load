@@ -158,9 +158,10 @@ func scanEmbeddingsCredentialValue(
 		case '[':
 			for decoder.More() {
 				nextLocation := embeddingsJSONOther
-				if location == embeddingsJSONDataArray {
+				switch location {
+				case embeddingsJSONDataArray:
 					nextLocation = embeddingsJSONDataItem
-				} else if location == embeddingsJSONOpaqueVector {
+				case embeddingsJSONOpaqueVector:
 					nextLocation = embeddingsJSONOpaqueVector
 				}
 				remains, valueErr := scanEmbeddingsCredentialValue(decoder, residual, nextLocation)

@@ -71,7 +71,7 @@ func TestWebsocketAffinityFinalFeedbackAndQuarantine(t *testing.T) {
 			server := httptest.NewServer(engine)
 			defer server.Close()
 			conn := dialGatewayWebsocket(t, server.URL)
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"response.create","model":"public","prompt_cache_key":"final-feedback","store":false}`)); err != nil {
 				t.Fatal(err)
 			}
@@ -183,7 +183,7 @@ func TestWebsocketAffinityWaitsForFinalResult(t *testing.T) {
 	server := httptest.NewServer(engine)
 	defer server.Close()
 	conn := dialGatewayWebsocket(t, server.URL)
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"response.create","model":"public","prompt_cache_key":"final-gate","store":false}`)); err != nil {
 		t.Fatal(err)
 	}
