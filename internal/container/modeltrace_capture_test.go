@@ -112,13 +112,14 @@ func (e *modelTraceCaptureExecutor) Execute(ctx context.Context, spec execution.
 		}
 		return execution.AttemptResult{DispatchState: execution.DispatchMaybeSent, Error: &execution.ErrorEvidence{Kind: kind}}
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	responseBody, readErr := io.ReadAll(resp.Body)
 	if observer != nil {
 		observer.ObserveResponse(spec.AttemptID, resp.StatusCode, resp.Header)
 		observer.ObserveResponseBody(spec.AttemptID, responseBody)
 		observer.ObserveResponseComplete(spec.AttemptID, resp.Trailer, readErr)
 	}
+
 	result := execution.AttemptResult{DispatchState: execution.DispatchMaybeSent, ResponseStarted: true, StatusCode: resp.StatusCode, Header: resp.Header, Body: responseBody}
 	if resp.StatusCode == http.StatusOK {
 		result.GeneratedText = "1 2 3"
