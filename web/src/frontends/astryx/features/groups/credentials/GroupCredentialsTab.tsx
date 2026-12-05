@@ -8,19 +8,37 @@ import * as actions from '@shared/control/resources/credentials'
 
 import { applyInvalidationPlan, mutationInvalidationPlans } from '@shared/control/invalidation'
 import type { MessageId } from '@shared/i18n/message-ids'
+import type { CredentialItemDto } from '@shared/control/types'
 import { pagePath } from '@shared/routing/page-routes'
 import { useT } from '../../../app/i18n'
 import { useAppServices } from '../../../app/services'
 import { InlineNotice } from '../../../components/InlineNotice'
 import { GroupCredentialRecord } from './GroupCredentialRecord'
+import { GroupApiKeyEditor } from './GroupApiKeyEditor'
 
 const styles = stylex.create({
-  empty: {
+  cardHeader: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
     gap: 'var(--space-2)',
+    paddingBlock: 'var(--space-2)',
+  },
+  heading: {
+    margin: 0,
+    fontSize: 'var(--text-body)',
+    fontWeight: 650,
+  },
+  content: {
+    paddingBottom: 'var(--space-2)',
+  },
+  empty: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 'var(--space-1)',
     paddingTop: 'var(--space-3)',
     paddingBottom: 'var(--space-3)',
   },
@@ -83,33 +101,54 @@ function CredentialDetail({ groupId }: { groupId: number }) {
     })
   }
 
-  if (query.isPending) return <Skeleton />
-  if (query.isError)
-    return (
-      <EmptyState
-        title={t('group.credentials.loadFailed')}
-        actions={<Button label={t('common.retry')} onClick={() => void query.refetch()} />}
-      />
+  const item = query.data?.credential
+  const restore = (restored: CredentialItemDto) =>
+    void run('restore', () =>
+      actions.restoreCredential(apiClient, groupId, restored.credential_id),
     )
-  const item = query.data.credential
-  if (!item)
-    return (
-      <section {...stylex.props(styles.empty)}>
-        <div {...stylex.props(styles.emptyCopy)}>
-          <h2 {...stylex.props(styles.emptyTitle)}>{t('group.credentials.emptyTitle')}</h2>
-          <p {...stylex.props(styles.emptyDescription)}>
-            {t('group.credentials.emptyDescription')}
-          </p>
-        </div>
-        <Button label={t('group.credentials.add')} icon={<Plus size={16} />} onClick={configure} />
-      </section>
-    )
-  const restore = () =>
-    void run('restore', () => actions.restoreCredential(apiClient, groupId, item.credential_id))
+
   return (
-    <>
-      {error && <InlineNotice tone="danger">{error}</InlineNotice>}
-      <GroupCredentialRecord item={item} busy={!!pending} onRestore={restore} />
-    </>
+    <section aria-labelledby="group-credentials-heading">
+      <header {...stylex.props(styles.cardHeader)}>
+        <h2 id="group-credentials-heading" {...stylex.props(styles.heading)}>
+          {t('group.credentials.apiKeysTitle')}
+        </h2>
+        <Button
+          size="sm"
+          label={t('group.credentials.add')}
+          icon={<Plus size={16} />}
+          onClick={configure}
+        />
+      </header>
+      <div {...stylex.props(styles.content)}>
+        {query.isPending ? (
+          <Skeleton />
+        ) : query.isError ? (
+          <EmptyState
+            title={t('group.credentials.loadFailed')}
+            actions={<Button label={t('common.retry')} onClick={() => void query.refetch()} />}
+          />
+        ) : !item ? (
+          <section {...stylex.props(styles.empty)}>
+            <div {...stylex.props(styles.emptyCopy)}>
+              <h3 {...stylex.props(styles.emptyTitle)}>{t('group.credentials.emptyTitle')}</h3>
+              <p {...stylex.props(styles.emptyDescription)}>
+                {t('group.credentials.emptyDescription')}
+              </p>
+            </div>
+          </section>
+        ) : (
+          <>
+            {error && <InlineNotice tone="danger">{error}</InlineNotice>}
+            <GroupCredentialRecord item={item} busy={!!pending} onRestore={restore} />
+            <GroupApiKeyEditor
+              groupId={groupId}
+              credential={item}
+              disabled={!!pending}
+            />
+          </>
+        )}
+      </div>
+    </section>
   )
 }

@@ -1,6 +1,20 @@
 /* Scope the model-row treatment to group details; the editor is also used by import. */
 
 @media (min-width: 861px) {
+  .group-model-rows [data-testid='ledger-record-list__header'] {
+    border-bottom: 1px solid var(--color-border-control);
+  }
+
+  .group-model-rows [data-testid='ledger-record-list__header'] [role='columnheader'] {
+    white-space: nowrap;
+  }
+
+  .group-model-rows [data-testid='model-alias-editor__record']:first-of-type {
+    border-top: 0;
+  }
+}
+
+@media (min-width: 861px) {
   .group-model-rows [data-testid='model-alias-editor__record'] {
     min-height: 66px;
   }
@@ -95,7 +109,7 @@
 
 .group-model-rows [data-testid='group-models__schedule-link'],
 .group-model-rows .group-model-row-action button,
-.group-model-rows [data-testid='model-alias-editor__record'] > [role='cell']:last-child button {
+.group-model-rows [data-testid='model-alias-editor__record'] > [role='cell']:last-child > button {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -112,7 +126,7 @@
   text-decoration: none;
 }
 
-.group-model-rows [data-testid='model-alias-editor__record'] > [role='cell']:last-child button {
+.group-model-rows [data-testid='model-alias-editor__record'] > [role='cell']:last-child > button {
   width: 32px;
   padding: 0;
   color: var(--color-danger);
@@ -127,18 +141,13 @@
 .group-model-rows
   [data-testid='model-alias-editor__record']
   > [role='cell']:last-child
-  button:not(:disabled):hover {
+  > button:not(:disabled):hover {
   background: var(--color-danger-bg);
   color: var(--color-danger);
 }
 
 @media (max-width: 860px) {
-  /* Keep the Model ID input and its validation indicator clear of the remove button. */
-  .group-model-rows span:has(> [data-model-id-index]) {
-    width: calc(100% - var(--touch-target));
-  }
-
-  .group-model-rows [data-testid='model-alias-editor__record'] > [role='cell']:last-child button {
+  .group-model-rows [data-testid='model-alias-editor__record'] > [role='cell']:last-child > button {
     width: var(--touch-target);
     height: var(--touch-target);
     min-height: var(--touch-target);

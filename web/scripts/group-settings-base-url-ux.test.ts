@@ -80,8 +80,8 @@ test('R3 form renders endpoint preview, migration hint and test action', () => {
   assert.match(formSource, /onTestBaseURLWithTemporaryKey/)
   assert.match(formSource, /hideConnectionFields/)
   assert.match(tabSource, /connectionPanelOpen/)
-  assert.match(tabSource, /credentialQueryOptions/)
-  assert.match(tabSource, /GroupApiKeyEditor/)
+  assert.doesNotMatch(tabSource, /credentialQueryOptions/)
+  assert.doesNotMatch(tabSource, /GroupApiKeyEditor/)
 })
 
 test('R3 exposes only group locale keys in both locales', () => {

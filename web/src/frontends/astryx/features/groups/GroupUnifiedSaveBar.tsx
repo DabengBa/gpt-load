@@ -4,7 +4,6 @@ import type { RefObject } from 'react'
 
 import { useT } from '../../app/i18n'
 import { StickySaveBar } from '../../components/StickySaveBar'
-import { GroupDeleteDialog } from './settings/GroupDeleteDialog'
 import type {
   GroupSettingsEditorHandle,
   GroupEditorState,
@@ -16,13 +15,11 @@ import { ApiError } from '@shared/http/errors'
 
 export interface GroupUnifiedSaveBarProps {
   groupId: number
-  groupName: string
   settingsState: GroupEditorState
   modelsState: GroupEditorState
-  deletePending: boolean
+
   settingsEditorRef: RefObject<GroupSettingsEditorHandle | null>
   modelsEditorRef: RefObject<GroupModelsEditorHandle | null>
-  onDeletePendingChange(pending: boolean): void
   combinedPending: boolean
   onCombinedPendingChange(pending: boolean): void
 }
@@ -54,13 +51,11 @@ const styles = stylex.create({
  */
 export function GroupUnifiedSaveBar({
   groupId,
-  groupName,
   settingsState,
   modelsState,
-  deletePending,
+
   settingsEditorRef,
   modelsEditorRef,
-  onDeletePendingChange,
   combinedPending,
   onCombinedPendingChange,
 }: GroupUnifiedSaveBarProps) {
@@ -68,7 +63,7 @@ export function GroupUnifiedSaveBar({
   const { apiClient } = useAppServices()
 
   const dirty = settingsState.dirty || modelsState.dirty
-  const pending = settingsState.pending || modelsState.pending || deletePending || combinedPending
+  const pending = settingsState.pending || modelsState.pending || combinedPending
   const invalid =
     settingsState.invalid === true ||
     modelsState.invalid === true ||
@@ -121,11 +116,12 @@ export function GroupUnifiedSaveBar({
     if (modelsState.dirty) modelsEditorRef.current?.discard()
   }
 
+  if (!dirty && !pending && !error) return null
+
   return (
     <StickySaveBar
       appearance="ledger"
       xstyle={styles.saveBar}
-      alwaysVisible
       compactOnMobile
       dirty={dirty}
       pending={pending}
@@ -159,12 +155,6 @@ export function GroupUnifiedSaveBar({
             label={t('common.discard')}
             isDisabled={pending || !dirty}
             onClick={discardUnified}
-          />
-          <GroupDeleteDialog
-            groupId={groupId}
-            groupName={groupName}
-            disabled={pending || dirty}
-            onPendingChange={onDeletePendingChange}
           />
           <Button
             size="sm"

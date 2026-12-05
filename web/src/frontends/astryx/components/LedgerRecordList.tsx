@@ -180,14 +180,16 @@ export function LedgerRecordList({
       aria-rowcount={rowCount}
       tabIndex={overflowing ? 0 : undefined}
     >
-      <div
-        {...stylex.props(ledgerListStyles.header)}
-        role="row"
-        data-testid="ledger-record-list__header"
-        aria-rowindex={1}
-      >
-        {header}
-      </div>
+      {header != null && (
+        <div
+          {...stylex.props(ledgerListStyles.header)}
+          role="row"
+          data-testid="ledger-record-list__header"
+          aria-rowindex={1}
+        >
+          {header}
+        </div>
+      )}
       {children}
     </div>
   )

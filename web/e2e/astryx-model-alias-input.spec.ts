@@ -43,7 +43,7 @@ test('model alias is an always available text field, with no checkbox', async ({
   await alias.fill('my-alias')
   await expect(page.getByRole('button', { name: 'Save settings', exact: true })).toBeEnabled()
   await alias.fill('')
-  await expect(page.getByRole('button', { name: 'Save settings', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Save settings', exact: true })).toHaveCount(0)
 })
 
 test('existing aliases survive saves, discard restores them, and clearing disables them', async ({
@@ -88,7 +88,7 @@ test('existing aliases survive saves, discard restores them, and clearing disabl
 test('a newly added model accepts an alias without a toggle', async ({ page }) => {
   const { puts } = await mockGroupModels(page, { models: [] })
   await page.goto('/groups/1?tab=models')
-  await page.getByRole('button', { name: 'Add a model', exact: true }).click()
+  await page.getByRole('button', { name: 'Add model', exact: true }).click()
   const testAlias = page
     .getByTestId('model-alias-editor__record')
     .first()

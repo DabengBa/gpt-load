@@ -86,7 +86,7 @@ test('shared control and tag radii follow the Astryx theme scale', async ({ page
   const input = row.getByLabel('Client alias for gpt-5.4')
   const select = row.locator('select')
   const tag = row.getByText('Configured', { exact: true })
-  const button = page.getByRole('button', { name: 'Add a model', exact: true })
+  const button = page.getByRole('button', { name: 'Add model', exact: true })
   const pill = page.getByText('Available', { exact: true }).locator('..')
   const switchTrack = page.getByRole('switch', { name: 'Group enabled' }).locator('+ div')
   for (const control of [input, select, button])

@@ -1,8 +1,8 @@
 import { Button, EmptyState, Skeleton } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { RefreshCw, TriangleAlert } from 'lucide-react'
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { RefreshCw, Settings, TriangleAlert } from 'lucide-react'
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 
@@ -33,13 +33,11 @@ import {
 import { useStableLoading } from '../../../app/collection-loading'
 import { useT } from '../../../app/i18n'
 import { useAppServices } from '../../../app/services'
-import { credentialQueryOptions } from '@shared/control/resources/credentials'
 import { usePortalTarget } from '../../../app/use-portal-target'
 import { useTransientFlag } from '../../../app/use-transient-flag'
 import { useUnsavedChanges } from '../../../app/use-unsaved-changes'
 import { InlineNotice } from '../../../components/InlineNotice'
 import { SectionHeader } from '../../../components/SectionHeader'
-import { GroupApiKeyEditor } from '../credentials/GroupApiKeyEditor'
 import type { GroupSettingsEditorHandle, GroupEditorState } from '../editor-handles'
 import { GroupSettingsAdvanced } from './GroupSettingsAdvanced'
 import { GroupSettingsBaseForm } from './GroupSettingsBaseForm'
@@ -78,12 +76,14 @@ export function GroupSettingsTab({
   groupId,
   unified = false,
   blocked = false,
+  advancedFooter,
   onStateChange,
   ref,
 }: {
   groupId: number
   unified?: boolean
   blocked?: boolean
+  advancedFooter?: ReactNode
   onStateChange(state: GroupEditorState): void
   ref?: Ref<GroupSettingsEditorHandle>
 }) {
@@ -107,10 +107,6 @@ export function GroupSettingsTab({
   const [testCredential, setTestCredential] = useState('')
   const [temporaryKeyOpen, setTemporaryKeyOpen] = useState(false)
   const [connectionPanelOpen, setConnectionPanelOpen] = useState(false)
-  const connectionPanelCredential = useQuery({
-    ...credentialQueryOptions(apiClient, groupId),
-    enabled: connectionPanelOpen,
-  })
   const [baseURLTestPending, setBaseURLTestPending] = useState(false)
   const [baseURLTestResult, setBaseURLTestResult] = useState<'success' | 'error' | null>(null)
   const [baseURLSuggestion, setBaseURLSuggestion] =
@@ -132,6 +128,16 @@ export function GroupSettingsTab({
 
   const headerActionsTarget = usePortalTarget('group-header-actions')
   const advancedTarget = usePortalTarget('group-settings-advanced-target')
+  const [siteAccessSummary, setSiteAccessSummary] = useState<ReactNode>(null)
+
+  const renderedSummaryKeyRef = useRef('')
+  const renderSiteAccessSummary = (summary: ReactNode, key: string): ReactNode => {
+    if (key !== renderedSummaryKeyRef.current) {
+      renderedSummaryKeyRef.current = key
+      if (unified) queueMicrotask(() => setSiteAccessSummary(summary))
+    }
+    return null
+  }
 
   const timeoutKeys = groupTimeoutKeys
   const policyCountKeys = groupPolicyCountKeys
@@ -247,6 +253,19 @@ export function GroupSettingsTab({
     ((saved.site_access.token_configured && !draft.clearSiteAccessToken) ||
       !!draft.siteAccessToken.trim()) &&
     (!draft.siteUserId.trim() || !extractSiteRootUrl(draft.provider_url ?? ''))
+  const siteAccessMissingLabels =
+    draft === undefined
+      ? []
+      : [
+          ...(!draft.siteUserId.trim() ? [t('siteAccess.userId')] : []),
+          ...(!extractSiteRootUrl(draft.provider_url ?? '')
+            ? [t('siteAccess.missingRoot')]
+            : []),
+        ]
+  const connectionSiteAccessMissing =
+    siteAccessMissingLabels.length === 2
+      ? t('siteAccess.required')
+      : siteAccessMissingLabels[0]
   const providerUrlInvalid =
     !!draft?.provider_url?.trim() &&
     (draft.provider_url !== saved?.provider_url ||
@@ -675,6 +694,7 @@ export function GroupSettingsTab({
   const advanced = saved && draft && (
     <GroupSettingsAdvanced
       standalone={unified}
+      footer={advancedFooter}
       saved={saved}
       draft={draft}
       pending={mutationPending}
@@ -795,8 +815,8 @@ export function GroupSettingsTab({
       ) : saved && draft ? (
         <>
           {error !== '' && <InlineNotice tone="danger">{error}</InlineNotice>}
-          {siteAccessInvalid && (
-            <InlineNotice tone="danger">{t('siteAccess.required')}</InlineNotice>
+          {siteAccessInvalid && !connectionPanelOpen && connectionSiteAccessMissing && (
+            <InlineNotice tone="danger">{connectionSiteAccessMissing}</InlineNotice>
           )}
           {rootConfirmationRequired && (
             <InlineNotice tone="danger">{t('siteAccess.confirmError')}</InlineNotice>
@@ -859,7 +879,8 @@ export function GroupSettingsTab({
                 groupConnectionSettings={
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="secondary"
+                    icon={<Settings size={15} aria-hidden />}
                     label={t('group.settings.baseURLHint.connectionSettings')}
                     isDisabled={!draft || mutationPending}
                     onClick={() => {
@@ -878,10 +899,14 @@ export function GroupSettingsTab({
                 nameError={nameError}
                 paramErrors={paramErrors}
                 headerActionsTarget={unified ? headerActionsTarget : null}
+                siteAccessSummary={unified ? siteAccessSummary : null}
                 siteAccessFields={
                   <GroupSettingsSiteAccessSection
                     groupId={groupId}
                     providerUrlInvalid={providerUrlInvalid}
+                    renderSummary={renderSiteAccessSummary}
+                    showCredentials={!unified}
+                    showConfirmation={!unified}
                     saved={saved}
                     draft={draft}
                     access={query.data?.site_access ?? saved.site_access}
@@ -930,6 +955,9 @@ export function GroupSettingsTab({
                 }}
               />
               <div {...stylex.props(styles.connectionPanel)}>
+                {siteAccessInvalid && connectionSiteAccessMissing && (
+                  <InlineNotice tone="danger">{connectionSiteAccessMissing}</InlineNotice>
+                )}
                 <GroupSettingsBaseForm
                   section="general"
                   showTitle={false}
@@ -978,6 +1006,10 @@ export function GroupSettingsTab({
                     <GroupSettingsSiteAccessSection
                       groupId={groupId}
                       providerUrlInvalid={providerUrlInvalid}
+                      renderSummary={() => null}
+
+                      showProvider={false}
+                      showStatus={false}
                       saved={saved}
                       draft={draft}
                       access={query.data?.site_access ?? saved.site_access}
@@ -989,7 +1021,6 @@ export function GroupSettingsTab({
                       }
                     />
                   }
-                  hideConnectionFields={false}
                   onParamChange={updateParam}
                   onChannelSelect={selectChannel}
                   onChannelsRetry={() => void channelsQuery.refetch()}
@@ -999,15 +1030,6 @@ export function GroupSettingsTab({
 
                   onSetEnabled={(value) => void setGroupEnabled(value)}
                 />
-                {connectionPanelCredential.data?.credential && (
-                  <div {...stylex.props(styles.connectionCredential)}>
-                    <GroupApiKeyEditor
-                      groupId={groupId}
-                      credential={connectionPanelCredential.data.credential}
-                      disabled={mutationPending}
-                    />
-                  </div>
-                )}
               </div>
             </Dialog>
           )}
@@ -1069,11 +1091,5 @@ const styles = stylex.create({
     minWidth: 0,
     gap: 'var(--space-4)',
     padding: 'var(--space-4)',
-  },
-  connectionCredential: {
-    borderTopWidth: '1px',
-    borderTopStyle: 'solid',
-    borderTopColor: 'var(--color-border-subtle)',
-    paddingTop: 'var(--space-3)',
   },
 })

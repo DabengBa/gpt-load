@@ -933,6 +933,10 @@ export function GroupModelsTab({
               createRow={createManualRow}
               disabled={operationBlocked}
               searchable={false}
+              addable={false}
+              hideEmptyHeader
+              hideActionsHeader
+              thirdColumnLabel={t('group.modelEditor.schedulingPricing')}
               onChange={updateModels}
               removeColumnLabel={t('group.modelEditor.removeColumn')}
               removeIcon={<Trash2 size={16} aria-hidden="true" />}
@@ -1042,6 +1046,10 @@ export function GroupModelsTab({
                       {item.circuit_breaker.blacklist_threshold ?? '—'}
                     </span>
                   )}
+                </div>
+              )}
+              renderRowActions={(item) => (
+                <div {...stylex.props(styles.pricingCell)}>
                   <RouteLink
                     to={scheduleHrefFor(item)}
                     {...stylex.props(styles.scheduleLink)}

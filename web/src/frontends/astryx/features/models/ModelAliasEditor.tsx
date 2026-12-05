@@ -196,6 +196,13 @@ const styles = stylex.create({
     top: { [narrow]: '4px' },
     insetInlineEnd: { [narrow]: '4px' },
   },
+  expandedActions: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '8px',
+    gridColumn: { [narrow]: '1 / -1' },
+  },
   mobileLabel: {
     display: { default: 'none', [narrow]: 'inline' },
     color: 'var(--color-text-faint)',
@@ -283,6 +290,9 @@ export interface ModelAliasEditorProps<T extends ModelDraftValue> {
   disabled?: boolean
   searchable?: boolean
   addable?: boolean
+  hideEmptyHeader?: boolean
+  hideActionsHeader?: boolean
+  thirdColumnLabel?: string
   search?: string
   validationMode?: 'immediate' | 'blur'
   showAllErrors?: boolean
@@ -292,6 +302,7 @@ export interface ModelAliasEditorProps<T extends ModelDraftValue> {
   removeColumnLabel?: string
   removeIcon?: ReactNode
   renderThirdColumn?: (item: T, index: number) => ReactNode
+  renderRowActions?: (item: T, index: number) => ReactNode
   onChange(value: T[]): void
   onSearchChange?(value: string): void
   onVisibleValidationChange?(indexes: Set<number>): void
@@ -306,6 +317,9 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
   disabled = false,
   searchable = true,
   addable = true,
+  hideEmptyHeader = false,
+  hideActionsHeader = false,
+  thirdColumnLabel,
   search,
   validationMode = 'immediate',
   showAllErrors = false,
@@ -315,6 +329,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
   removeColumnLabel,
   removeIcon,
   renderThirdColumn,
+  renderRowActions,
   onChange,
   onSearchChange,
   onVisibleValidationChange,
@@ -599,7 +614,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
         rowCount={visibleRowCount + groupHeaderCount + 1}
         grid={
           splitRoutingColumns
-            ? 'minmax(140px, 20fr) minmax(140px, 18fr) minmax(105px, 13fr) minmax(90px, 10fr) minmax(90px, 10fr) minmax(140px, 18fr) minmax(280px, 30fr) 40px'
+            ? 'minmax(140px, 20fr) minmax(140px, 18fr) minmax(105px, 13fr) minmax(100px, 12fr) 64px 64px minmax(126px, 16fr) minmax(180px, 28fr)'
             : extraColumn
               ? 'minmax(140px, 20fr) minmax(140px, 18fr) minmax(105px, 13fr) minmax(110px, 14fr) minmax(280px, 35fr) 40px'
               : 'minmax(160px, 22fr) minmax(180px, 26fr) minmax(110px, 14fr) minmax(280px, 38fr) 40px'
@@ -609,45 +624,49 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
         recordPadding="5px 0"
         columnGap="12px"
         header={
-          <>
-            <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-              {labels.id}
-            </span>
-            <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-              {labels.alias}
-            </span>
-            {extraColumn && (
+          visibleRowCount === 0 && hideEmptyHeader ? null : (
+            <>
               <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-                {extraColumn.label}
+                {labels.id}
               </span>
-            )}
-            {splitRoutingColumns && (
-              <>
-                <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-                  {labels.reasoning ?? 'Reasoning policy'}
-                </span>
-                <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-                  {labels.weight ?? 'Weight'}
-                </span>
-                <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-                  {labels.priority ?? 'Priority'}
-                </span>
-              </>
-            )}
-            {!splitRoutingColumns && (
               <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-                {labels.weight} / {labels.priority}
+                {labels.alias}
               </span>
-            )}
-            <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-              {labels.thirdColumn}
-            </span>
-            <span
-              role="columnheader"
-              aria-label={removeColumnLabel ?? labels.actions}
-              {...stylex.props(ledgerRecordStyles.cell)}
-            />
-          </>
+              {extraColumn && (
+                <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                  {extraColumn.label}
+                </span>
+              )}
+              {splitRoutingColumns && (
+                <>
+                  <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                    {labels.reasoning ?? 'Reasoning policy'}
+                  </span>
+                  <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                    {labels.weight ?? 'Weight'}
+                  </span>
+                  <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                    {labels.priority ?? 'Priority'}
+                  </span>
+                </>
+              )}
+              {!splitRoutingColumns && (
+                <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                  {labels.weight} / {labels.priority}
+                </span>
+              )}
+              <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                {thirdColumnLabel ?? labels.thirdColumn}
+              </span>
+              {!hideActionsHeader && (
+                <span
+                  role="columnheader"
+                  aria-label={removeColumnLabel ?? labels.actions}
+                  {...stylex.props(ledgerRecordStyles.cell)}
+                />
+              )}
+            </>
+          )
         }
       >
         {renderList.map((render, renderIndex) =>
@@ -898,7 +917,14 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
                 {renderThirdColumn?.(render.item, render.index)}
               </div>
 
-              <div {...stylex.props(ledgerRecordStyles.cell, styles.actions)} role="cell">
+              <div
+                {...stylex.props(
+                  ledgerRecordStyles.cell,
+                  renderRowActions ? styles.expandedActions : styles.actions,
+                )}
+                role="cell"
+              >
+                {renderRowActions?.(render.item, render.index)}
                 <IconButton
                   variant="ghost"
                   size="sm"

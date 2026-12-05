@@ -146,15 +146,7 @@ test('unified settings and model edits use a single combined write', async ({ pa
       separateSettingsWrites++
   })
   await page.goto('/groups/1')
-  await page.getByRole('button', { name: 'Connection settings' }).click()
-  await page
-    .getByRole('dialog', { name: 'Connection settings' })
-    .getByRole('combobox', { name: 'Channel', exact: true })
-    .selectOption('gemini')
-  await page
-    .getByRole('dialog', { name: 'Connection settings' })
-    .getByRole('button', { name: 'Close' })
-    .click()
+  await page.getByRole('combobox', { name: 'Channel', exact: true }).selectOption('gemini')
   await page.getByLabel('Reasoning policy for model-a').selectOption('high')
   await page.getByRole('button', { name: 'Save settings', exact: true }).click()
   await expect.poll(() => requests.length).toBe(1)
@@ -172,15 +164,7 @@ test('reasoning options follow the unsaved target channel', async ({ page }) => 
   const reasoning = page.getByLabel('Reasoning policy for model-a')
   await expect(reasoning.locator('option[value="none"]')).toHaveCount(1)
   await expect(page.getByText('Probe protocol', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Connection settings' }).click()
-  await page
-    .getByRole('dialog', { name: 'Connection settings' })
-    .getByRole('combobox', { name: 'Channel', exact: true })
-    .selectOption('gemini')
-  await page
-    .getByRole('dialog', { name: 'Connection settings' })
-    .getByRole('button', { name: 'Close' })
-    .click()
+  await page.getByRole('combobox', { name: 'Channel', exact: true }).selectOption('gemini')
   await expect(reasoning.locator('option[value="none"]')).toHaveCount(0)
   await expect(page.getByText('Probe protocol', { exact: true })).toBeVisible()
 })
@@ -189,7 +173,7 @@ for (const failure of ['lost-response', 'models-get', 'settings-get'] as const) 
   test(`combined commit ${failure} recovers settings before discard`, async ({ page }) => {
     await mockGroupModels(page, { models: [{ id: 'model-a' }], extraChannel: true })
     await page.goto('/groups/1')
-    await page.getByRole('button', { name: 'Connection settings' }).click()
+
     const channel = page.getByRole('combobox', { name: 'Channel', exact: true })
     await expect(channel.locator('option[value="gemini"]')).toHaveText('Gemini')
     const serverSettings = await page.evaluate(async () =>
@@ -234,10 +218,7 @@ for (const failure of ['lost-response', 'models-get', 'settings-get'] as const) 
       await route.fulfill({ json: serverSettings })
     })
     await channel.selectOption('gemini')
-    await page
-      .getByRole('dialog', { name: 'Connection settings' })
-      .getByRole('button', { name: 'Close' })
-      .click()
+
     await page.getByLabel('Reasoning policy for model-a').selectOption('high')
     await page.getByRole('button', { name: 'Save settings', exact: true }).click()
     await expect(

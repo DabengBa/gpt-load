@@ -22,7 +22,7 @@ for (const width of [1440, 375]) {
     if (width === 375) {
       const remove = row.getByRole('button', { name: 'Remove model gpt-5.4' })
       const [inputBox, removeBox] = await Promise.all([id.boundingBox(), remove.boundingBox()])
-      expect(inputBox!.x + inputBox!.width).toBeLessThan(removeBox!.x)
+      expect(inputBox!.y + inputBox!.height).toBeLessThan(removeBox!.y)
     }
 
     for (const name of ['Client alias for gpt-5.4', 'Weight', 'Priority']) {
@@ -48,10 +48,12 @@ for (const width of [1440, 900, 375]) {
     await expect(cells.nth(3).getByLabel('Enable model gpt-5.4')).toBeChecked()
     await expect(cells.nth(4).getByLabel('Weight')).toBeVisible()
     await expect(cells.nth(5).getByLabel('Priority')).toBeVisible()
-    await expect(cells.nth(6).getByRole('link', { name: 'Schedule' })).toBeVisible()
+    await expect(cells.nth(6).getByText('Configured', { exact: true })).toBeVisible()
+    await expect(cells.nth(7).getByRole('link', { name: 'Schedule' })).toBeVisible()
     await expect(cells.nth(7).getByRole('button', { name: 'Remove model gpt-5.4' })).toBeVisible()
     if (width > 860) {
       const headers = table.getByRole('columnheader')
+      await expect(headers).toHaveCount(7)
       await expect(headers).toHaveText([
         'Model ID',
         'Client alias',
@@ -59,10 +61,16 @@ for (const width of [1440, 900, 375]) {
         'Reasoning policy',
         'Weight',
         'Priority',
-        'Scheduling / pricing / actions',
-        '',
+        'Scheduling / pricing',
       ])
-      await expect(headers.nth(7)).toHaveAttribute('aria-label', 'Remove')
+      await expect(headers.nth(6)).not.toHaveAttribute('aria-label', 'Remove')
+      await expect(table.getByRole('columnheader', { name: 'Remove', exact: true })).toHaveCount(
+        0,
+      )
+      const headerStyles = await headers.evaluateAll((items) =>
+        items.map((item) => getComputedStyle(item).whiteSpace),
+      )
+      expect(headerStyles.every((value) => value === 'nowrap')).toBe(true)
       const headerBoxes = await headers.evaluateAll((items) =>
         items.map((item) => {
           const box = item.getBoundingClientRect()
@@ -79,6 +87,17 @@ for (const width of [1440, 900, 375]) {
         expect(Math.abs(headerBoxes[i].x - cellBoxes[i].x)).toBeLessThan(1)
         expect(Math.abs(headerBoxes[i].width - cellBoxes[i].width)).toBeLessThan(1)
       }
+      const headerRow = table.getByTestId('ledger-record-list__header')
+      const borders = await Promise.all([
+        headerRow.evaluate((element) => getComputedStyle(element).borderBottomWidth),
+        row.evaluate((element) => getComputedStyle(element).borderTopWidth),
+      ])
+      expect(borders).toEqual(['1px', '0px'])
+      const [headerRect, rowRect] = await Promise.all([
+        headerRow.boundingBox(),
+        row.boundingBox(),
+      ])
+      expect(Math.abs(headerRect!.y + headerRect!.height - rowRect!.y)).toBeLessThan(1)
     } else {
       await expect(cells.nth(2)).toContainText('Test alias')
       await expect(cells.nth(4).getByText('Weight', { exact: true })).toBeVisible()
@@ -113,6 +132,13 @@ for (const width of [1440, 900, 375]) {
       row.getByRole('button', { name: 'Fingerprint', exact: true }),
       row.getByRole('button', { name: 'Remove model gpt-5.4' }),
     ]
+    if (width !== 375) {
+      const actionCell = row.getByRole('cell').last()
+      await expect(actionCell.getByRole('link', { name: 'Schedule' })).toBeVisible()
+      await expect(actionCell.getByRole('button', { name: 'Probe', exact: true })).toBeVisible()
+      await expect(actionCell.getByRole('button', { name: 'Fingerprint', exact: true })).toBeVisible()
+      await expect(actionCell.getByText('Configured', { exact: true })).toHaveCount(0)
+    }
     const chrome = await Promise.all(
       actions.map((action) =>
         action.evaluate((element) => {
