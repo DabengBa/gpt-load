@@ -60,7 +60,7 @@ func (writer *captureResponseWriter) WriteHeaderNow() {
 	// Gin's writer owns commit semantics; observe the committed state only
 	// after delegating, without synthesizing a second WriteHeader call.
 	writer.ResponseWriter.WriteHeaderNow()
-	status := writer.ResponseWriter.Status()
+	status := writer.Status()
 	if status == 0 {
 		status = http.StatusOK
 	}
@@ -195,6 +195,9 @@ func (writer *captureResponseWriter) recordHijackOutcome(err error) {
 }
 
 func (writer *captureResponseWriter) CloseNotify() <-chan bool {
+	// Deprecated but still part of the concrete writer interface contract: pass
+	// it through so legacy clients keep observing the underlying connection.
+	//nolint:staticcheck // SA1019: intentional compatibility shim.
 	if notifier, ok := writer.ResponseWriter.(http.CloseNotifier); ok {
 		return notifier.CloseNotify()
 	}

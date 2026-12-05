@@ -96,7 +96,7 @@ func TestHTTPModuleCancelsInFlightDataPlaneHandlerOnShutdown(t *testing.T) {
 	go func() {
 		response, requestErr := http.DefaultClient.Do(request)
 		if requestErr == nil {
-			defer response.Body.Close()
+			defer func() { _ = response.Body.Close() }()
 			if response.StatusCode != http.StatusNoContent {
 				requestErr = context.Canceled
 			}

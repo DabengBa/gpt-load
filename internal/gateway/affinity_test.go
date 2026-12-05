@@ -398,7 +398,7 @@ func TestWebsocketBindingOnlyResolvesAffinityButContinuationIsKeyless(t *testing
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		var turns atomic.Int32
 		for {
 			if _, _, err = conn.ReadMessage(); err != nil {
@@ -457,7 +457,7 @@ func TestWebsocketPromptCacheKeyAffinitySeparatesContinuity(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		for {
 			if _, _, err = conn.ReadMessage(); err != nil {
 				return
@@ -640,44 +640,6 @@ func addAffinityModelRoute(
 	route.GroupID = groupID
 	route.UpstreamModelID = externalModel
 	byModel[externalModel] = []state.RouteTarget{route}
-}
-
-func moveSecondAffinityCredentialToGroup(
-	t *testing.T,
-	snapshot *state.ConfigSnapshot,
-	registry *state.CredentialRegistry,
-) {
-	t.Helper()
-	group := snapshot.Groups[1]
-	group.ID = 2
-	group.Name = "openai-two"
-	group.Models = []state.ModelConfig{{ID: "gpt-4o-mini"}}
-	snapshot.Groups[2] = group
-	catalog := snapshot.GroupCatalog[1]
-	catalog.ID = 2
-	catalog.Name = group.Name
-	snapshot.GroupCatalog[2] = catalog
-	addAffinityModelRoute(t, snapshot, "gpt-4o-mini", 2)
-
-	refs := registry.CaptureActiveCredentialRefs([]uint{1, 2})
-	if len(refs) != 2 {
-		t.Fatalf("captured credential refs = %d, want 2", len(refs))
-	}
-	entries := make([]state.CredentialEntry, 0, len(refs))
-	for _, ref := range refs {
-		groupID := uint(1)
-		if ref.ID == 2 {
-			groupID = 2
-		}
-		entries = append(entries, state.CredentialEntry{
-			ID: ref.ID, GroupID: groupID, Version: ref.Version,
-			IdentityGeneration: ref.IdentityGeneration, Fingerprint: ref.Fingerprint,
-			EncryptedValue: ref.EncryptedValue,
-		})
-	}
-	if err := registry.ReplaceCredentials(entries); err != nil {
-		t.Fatalf("ReplaceCredentials() error = %v", err)
-	}
 }
 
 func serveAffinityModelRequest(t *testing.T, engine http.Handler, model string) {

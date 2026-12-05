@@ -1,8 +1,6 @@
 package gateway
 
 import (
-	"bytes"
-	"reflect"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -151,71 +149,6 @@ func safeFinalizeUsage(
 	}()
 	result, finalized = extractor.Finalize()
 	return result, finalized, false
-}
-
-func safeInjectStreamUsage(
-	injector dialect.StreamUsageInjector,
-	request *dialect.ParsedRequest,
-) (result *dialect.ParsedRequest, err error, panicked bool) {
-	defer func() {
-		if recover() != nil {
-			result = nil
-			err = nil
-			panicked = true
-		}
-	}()
-	result, err = injector.InjectStreamUsage(request)
-	return result, err, false
-}
-
-func (boundary *usageCaptureBoundary) injectStreamUsage(
-	selected dialect.Dialect,
-	request *dialect.ParsedRequest,
-) *dialect.ParsedRequest {
-	if boundary == nil || selected == nil || request == nil {
-		return request
-	}
-	injector, ok := selected.(dialect.StreamUsageInjector)
-	if !ok {
-		return request
-	}
-	fallback := cloneParsedRequest(request)
-	working := cloneParsedRequest(fallback)
-	derived, err, panicked := safeInjectStreamUsage(injector, working)
-	if panicked || err != nil || !isValidInjectedRequest(request, fallback, working, derived) ||
-		int64(len(derived.Body)) > maxRequestBodyBytes {
-		boundary.recordFailure("inject", selected.Protocol())
-		return fallback
-	}
-	return cloneParsedRequest(derived)
-}
-
-func cloneParsedRequest(request *dialect.ParsedRequest) *dialect.ParsedRequest {
-	if request == nil {
-		return nil
-	}
-	return &dialect.ParsedRequest{
-		Method:   request.Method,
-		Path:     request.Path,
-		RawQuery: request.RawQuery,
-		Header:   request.Header.Clone(),
-		Body:     bytes.Clone(request.Body),
-	}
-}
-
-func isValidInjectedRequest(
-	request, fallback, working, derived *dialect.ParsedRequest,
-) bool {
-	if request == nil || fallback == nil || working == nil || derived == nil ||
-		derived == request || derived == working ||
-		!reflect.DeepEqual(request, fallback) ||
-		!reflect.DeepEqual(working, fallback) ||
-		derived.Method != fallback.Method || derived.Path != fallback.Path ||
-		derived.RawQuery != fallback.RawQuery ||
-		!reflect.DeepEqual(derived.Header, fallback.Header) {
-		return false
-	}
-	return true
 }
 
 func (boundary *usageCaptureBoundary) newStreamForRequest(

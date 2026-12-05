@@ -267,7 +267,7 @@ func (writer *downstreamHeaderWriter) apply() {
 		return
 	}
 	writer.applied = true
-	headers := writer.ResponseWriter.Header()
+	headers := writer.Header()
 	for _, name := range writer.rules.Remove {
 		deleteHeaderField(headers, name)
 	}
