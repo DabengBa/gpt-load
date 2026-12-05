@@ -213,37 +213,65 @@ func (s *session) readLoop() {
 
 func (s *session) ExecuteTurn(ctx context.Context, payload []byte, emit func(context.Context, []byte) error) execution.WebsocketResult {
 	result := execution.WebsocketResult{DispatchState: execution.DispatchNotSent}
-	var request map[string]json.RawMessage
-	var lane string
-	if len(payload) > MaxMessageBytes || !utf8.Valid(payload) || json.Unmarshal(payload, &request) != nil || request == nil {
-		result.Error = failure(execution.ErrorKindInvalidRequest, "invalid_websocket_request", 0)
-		return result
-	}
-	if raw, exists := request["stream_id"]; exists && (json.Unmarshal(raw, &lane) != nil || lane == "") {
-		result.Error = failure(execution.ErrorKindInvalidRequest, "invalid_stream_id", 0)
-		return result
-	}
-	if len(lane) > 256 || (lane != "" && safeCode(lane) == "") {
-		result.Error = failure(execution.ErrorKindInvalidRequest, "invalid_stream_id", 0)
+	request, lane, parseErr := parseTurnRequest(payload)
+	if parseErr != nil {
+		result.Error = parseErr
 		return result
 	}
 	request["type"] = json.RawMessage(`"response.create"`)
-	body, err := json.Marshal(request)
-	if err != nil || len(body) > MaxMessageBytes {
+	body, marshalErr := json.Marshal(request)
+	if marshalErr != nil || len(body) > MaxMessageBytes {
 		result.Error = failure(execution.ErrorKindInvalidRequest, "websocket_request_too_large", 0)
 		return result
 	}
+	turn, turnErr := s.registerTurn(lane, &result)
+	if turnErr != nil {
+		result.Error = turnErr
+		return result
+	}
+	defer turn.unregister()
+	stopCancel, writeErr := s.writeTurn(ctx, body, &result)
+	if writeErr != nil {
+		if stopCancel != nil {
+			_ = stopCancel()
+		}
+		result.Error = writeErr
+		return result
+	}
+	defer stopCancel()
+	return s.consumeTurn(ctx, emit, turn, &result)
+}
+
+func parseTurnRequest(payload []byte) (map[string]json.RawMessage, string, *execution.ErrorEvidence) {
+	var request map[string]json.RawMessage
+	var lane string
+	if len(payload) > MaxMessageBytes || !utf8.Valid(payload) || json.Unmarshal(payload, &request) != nil || request == nil {
+		return nil, "", failure(execution.ErrorKindInvalidRequest, "invalid_websocket_request", 0)
+	}
+	if raw, exists := request["stream_id"]; exists && (json.Unmarshal(raw, &lane) != nil || lane == "") {
+		return nil, "", failure(execution.ErrorKindInvalidRequest, "invalid_stream_id", 0)
+	}
+	if len(lane) > 256 || (lane != "" && safeCode(lane) == "") {
+		return nil, "", failure(execution.ErrorKindInvalidRequest, "invalid_stream_id", 0)
+	}
+	return request, lane, nil
+}
+
+type activeTurn struct {
+	slot       *turnSlot
+	unregister func()
+}
+
+func (s *session) registerTurn(lane string, result *execution.WebsocketResult) (*activeTurn, *execution.ErrorEvidence) {
 	s.mu.Lock()
 	if s.failure != nil {
 		copy := s.failure.Clone()
-		result.Error = &copy
 		s.mu.Unlock()
-		return result
+		return nil, &copy
 	}
 	if s.turns[lane] != nil {
 		s.mu.Unlock()
-		result.Error = failure(execution.ErrorKindInvalidRequest, "websocket_stream_busy", 0)
-		return result
+		return nil, failure(execution.ErrorKindInvalidRequest, "websocket_stream_busy", 0)
 	}
 	ch := make(chan delivery)
 	slot := &turnSlot{events: ch, done: make(chan struct{})}
@@ -251,7 +279,8 @@ func (s *session) ExecuteTurn(ctx context.Context, payload []byte, emit func(con
 	result.Header, s.header = s.header, nil
 	result.HeaderObservedAt, s.headerObservedAt = s.headerObservedAt, time.Time{}
 	s.mu.Unlock()
-	unregister := func() {
+	turn := &activeTurn{slot: slot}
+	turn.unregister = func() {
 		s.mu.Lock()
 		if s.turns[lane] == slot {
 			delete(s.turns, lane)
@@ -259,32 +288,30 @@ func (s *session) ExecuteTurn(ctx context.Context, payload []byte, emit func(con
 		}
 		s.mu.Unlock()
 	}
-	defer unregister()
+	return turn, nil
+}
+
+func (s *session) writeTurn(ctx context.Context, body []byte, result *execution.WebsocketResult) (func() bool, *execution.ErrorEvidence) {
 	if ctx.Err() != nil {
-		result.Error = contextFailure(ctx.Err())
-		return result
+		return nil, contextFailure(ctx.Err())
 	}
 	select {
 	case s.write <- struct{}{}:
 	case <-ctx.Done():
-		result.Error = contextFailure(ctx.Err())
-		return result
+		return nil, contextFailure(ctx.Err())
 	case <-s.done:
-		result.Error = failure(execution.ErrorKindTransport, "websocket_disconnected", 0)
-		return result
+		return nil, failure(execution.ErrorKindTransport, "websocket_disconnected", 0)
 	}
 	if ctx.Err() != nil {
 		<-s.write
-		result.Error = contextFailure(ctx.Err())
-		return result
+		return nil, contextFailure(ctx.Err())
 	}
 	stop := context.AfterFunc(ctx, func() { s.fail(contextFailure(ctx.Err())) })
-	defer stop()
 	deadline := time.Now().Add(30 * time.Second)
 	if until, ok := ctx.Deadline(); ok && until.Before(deadline) {
 		deadline = until
 	}
-	err = s.conn.SetWriteDeadline(deadline)
+	err := s.conn.SetWriteDeadline(deadline)
 	if err == nil {
 		result.DispatchState = execution.DispatchMaybeSent
 		err = s.conn.WriteMessage(websocket.TextMessage, body)
@@ -292,11 +319,16 @@ func (s *session) ExecuteTurn(ctx context.Context, payload []byte, emit func(con
 	<-s.write
 	if err != nil {
 		s.fail(failure(execution.ErrorKindTransport, "websocket_send_failed", 0))
+		return stop, nil
 	}
+	return stop, nil
+}
+
+func (s *session) consumeTurn(ctx context.Context, emit func(context.Context, []byte) error, turn *activeTurn, result *execution.WebsocketResult) execution.WebsocketResult {
 	responseID := ""
 	for {
 		select {
-		case item := <-ch:
+		case item := <-turn.slot.events:
 			var event envelope
 			_ = json.Unmarshal(item.payload, &event) // readLoop 已校验 JSON。
 			id := event.Response.ID
@@ -328,7 +360,7 @@ func (s *session) ExecuteTurn(ctx context.Context, payload []byte, emit func(con
 			}
 			terminal := event.Type == "response.completed" || event.Type == "response.done" || event.Type == "response.failed" || event.Type == "response.incomplete" || event.Type == "error"
 			if terminal {
-				if event.Type != "response.completed" && !(event.Type == "response.done" && event.Response.Status == "completed") {
+				if event.Type != "response.completed" && (event.Type != "response.done" || event.Response.Status != "completed") {
 					code := safeCode(event.Error.Code)
 					if code == "" {
 						code = safeCode(event.Response.Error.Code)
@@ -348,20 +380,17 @@ func (s *session) ExecuteTurn(ctx context.Context, payload []byte, emit func(con
 				if responseID == "" && result.Error == nil {
 					result.Error = protocolFailure("missing_response_id")
 				}
-			}
-			if terminal {
-				unregister()
+				turn.unregister()
+				close(item.done)
+				return *result
 			}
 			close(item.done)
-			if terminal {
-				return result
-			}
 		case <-s.done:
 			s.mu.Lock()
 			copy := s.failure.Clone()
 			s.mu.Unlock()
 			result.Error = &copy
-			return result
+			return *result
 		}
 	}
 }
@@ -396,7 +425,7 @@ func safeCode(value string) string {
 		return ""
 	}
 	for _, c := range value {
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-' || c == '.') {
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '_' && c != '-' && c != '.' {
 			return ""
 		}
 	}

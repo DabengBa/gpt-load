@@ -17,85 +17,105 @@ func probeResponseHasGeneratedText(clientProtocol protocol.Protocol, body []byte
 	}
 	switch clientProtocol {
 	case protocol.OpenAICompletions:
-		var response struct {
-			Object  string `json:"object"`
-			Choices []struct {
-				Message struct {
-					Role    string          `json:"role"`
-					Content json.RawMessage `json:"content"`
-				} `json:"message"`
-			} `json:"choices"`
-		}
-		if err := json.Unmarshal(body, &response); err != nil || response.Object != "chat.completion" {
-			return false
-		}
-		for _, choice := range response.Choices {
-			if choice.Message.Role == "assistant" && chatMessageContentHasText(choice.Message.Content) {
-				return true
-			}
-		}
+		return chatProbeHasGeneratedText(body)
 	case protocol.OpenAIResponses:
-		var response struct {
-			Object string `json:"object"`
-			Output []struct {
-				Type    string `json:"type"`
-				Content []struct {
-					Type string  `json:"type"`
-					Text *string `json:"text"`
-				} `json:"content"`
-			} `json:"output"`
-		}
-		if err := json.Unmarshal(body, &response); err != nil || response.Object != "response" {
-			return false
-		}
-		for _, output := range response.Output {
-			if output.Type != "message" {
-				continue
-			}
-			for _, content := range output.Content {
-				if content.Type == "output_text" && hasGeneratedText(content.Text) {
-					return true
-				}
-			}
-		}
+		return responsesProbeHasGeneratedText(body)
 	case protocol.Anthropic:
-		var response struct {
+		return anthropicProbeHasGeneratedText(body)
+	case protocol.Gemini:
+		return geminiProbeHasGeneratedText(body)
+	}
+	return false
+}
+
+func chatProbeHasGeneratedText(body []byte) bool {
+	var response struct {
+		Object  string `json:"object"`
+		Choices []struct {
+			Message struct {
+				Role    string          `json:"role"`
+				Content json.RawMessage `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(body, &response); err != nil || response.Object != "chat.completion" {
+		return false
+	}
+	for _, choice := range response.Choices {
+		if choice.Message.Role == "assistant" && chatMessageContentHasText(choice.Message.Content) {
+			return true
+		}
+	}
+	return false
+}
+
+func responsesProbeHasGeneratedText(body []byte) bool {
+	var response struct {
+		Object string `json:"object"`
+		Output []struct {
 			Type    string `json:"type"`
 			Content []struct {
 				Type string  `json:"type"`
 				Text *string `json:"text"`
 			} `json:"content"`
+		} `json:"output"`
+	}
+	if err := json.Unmarshal(body, &response); err != nil || response.Object != "response" {
+		return false
+	}
+	for _, output := range response.Output {
+		if output.Type != "message" {
+			continue
 		}
-		if err := json.Unmarshal(body, &response); err != nil || response.Type != "message" {
-			return false
-		}
-		for _, content := range response.Content {
-			if content.Type == "text" && hasGeneratedText(content.Text) {
+		for _, content := range output.Content {
+			if content.Type == "output_text" && hasGeneratedText(content.Text) {
 				return true
 			}
 		}
-	case protocol.Gemini:
-		var response struct {
-			Candidates []struct {
-				Content struct {
-					Parts []struct {
-						Text    *string `json:"text"`
-						Thought bool    `json:"thought"`
-					} `json:"parts"`
-				} `json:"content"`
-			} `json:"candidates"`
+	}
+	return false
+}
+
+func anthropicProbeHasGeneratedText(body []byte) bool {
+	var response struct {
+		Type    string `json:"type"`
+		Content []struct {
+			Type string  `json:"type"`
+			Text *string `json:"text"`
+		} `json:"content"`
+	}
+	if err := json.Unmarshal(body, &response); err != nil || response.Type != "message" {
+		return false
+	}
+	for _, content := range response.Content {
+		if content.Type == "text" && hasGeneratedText(content.Text) {
+			return true
 		}
-		if err := json.Unmarshal(body, &response); err != nil {
-			return false
-		}
-		for _, candidate := range response.Candidates {
-			for _, part := range candidate.Content.Parts {
-				if part.Thought {
-					continue
-				}
-				if hasGeneratedText(part.Text) {
-					return true
-				}
+	}
+	return false
+}
+
+func geminiProbeHasGeneratedText(body []byte) bool {
+	var response struct {
+		Candidates []struct {
+			Content struct {
+				Parts []struct {
+					Text    *string `json:"text"`
+					Thought bool    `json:"thought"`
+				} `json:"parts"`
+			} `json:"content"`
+		} `json:"candidates"`
+	}
+	if err := json.Unmarshal(body, &response); err != nil {
+		return false
+	}
+	for _, candidate := range response.Candidates {
+		for _, part := range candidate.Content.Parts {
+			if part.Thought {
+				continue
+			}
+			if hasGeneratedText(part.Text) {
+				return true
 			}
 		}
 	}

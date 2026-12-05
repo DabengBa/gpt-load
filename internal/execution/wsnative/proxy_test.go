@@ -29,7 +29,7 @@ func TestWebsocketProxyModes(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		if _, _, err = conn.ReadMessage(); err != nil {
 			return
 		}
@@ -49,13 +49,13 @@ func TestWebsocketProxyModes(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer client.Close()
+		defer func() { _ = client.Close() }()
 		target, err := net.DialTimeout("tcp", u.Host, time.Second)
 		if err != nil {
 			t.Error(err)
 			return
 		}
-		defer target.Close()
+		defer func() { _ = target.Close() }()
 		tunnels.Add(1)
 		_, _ = rw.WriteString("HTTP/1.1 200 Connection Established\r\n\r\n")
 		if rw.Flush() != nil {
@@ -92,7 +92,7 @@ func TestWebsocketProxyModes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer listener.Close()
+		defer func() { _ = listener.Close() }()
 		finished := make(chan struct{})
 		go func() {
 			defer close(finished)
@@ -100,7 +100,7 @@ func TestWebsocketProxyModes(t *testing.T) {
 			if err != nil {
 				return
 			}
-			defer client.Close()
+			defer func() { _ = client.Close() }()
 			_ = client.SetDeadline(time.Now().Add(3 * time.Second))
 			greeting := make([]byte, 2)
 			if _, err = io.ReadFull(client, greeting); err != nil {
@@ -130,7 +130,7 @@ func TestWebsocketProxyModes(t *testing.T) {
 				t.Error(err)
 				return
 			}
-			defer target.Close()
+			defer func() { _ = target.Close() }()
 			if _, err = client.Write([]byte{5, 0, 0, 1, 127, 0, 0, 1, 0, 0}); err != nil {
 				return
 			}
@@ -161,7 +161,7 @@ func runProxyTurn(t *testing.T, endpoint string, effective outboundproxy.Effecti
 	if result.Error != nil || s == nil {
 		t.Fatalf("proxy dial=%+v", result)
 	}
-	defer s.Close()
+	defer func() { _ = s.Close() }()
 	result = s.ExecuteTurn(ctx, []byte(`{"model":"test","input":"proxy"}`), nil)
 	if result.Error != nil {
 		t.Fatalf("proxy turn=%+v", result)

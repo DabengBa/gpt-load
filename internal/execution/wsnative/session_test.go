@@ -21,6 +21,58 @@ func nativeTestProxy() outboundproxy.Effective {
 	return outboundproxy.Effective{Config: outboundproxy.Config{Mode: outboundproxy.ModeDirect}, Source: outboundproxy.SourceDefault}
 }
 
+type pastDeadlineContext struct{}
+
+func (pastDeadlineContext) Deadline() (time.Time, bool) { return time.Now().Add(-time.Hour), true }
+func (pastDeadlineContext) Done() <-chan struct{}       { return nil }
+func (pastDeadlineContext) Err() error                  { return nil }
+func (pastDeadlineContext) Value(any) any               { return nil }
+
+func TestWriteTurnReturnsCancelWatcherOnSendFailure(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		_, _, _ = conn.ReadMessage()
+	}))
+	defer server.Close()
+
+	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), nil)
+	if err != nil {
+		t.Fatalf("dial websocket: %v", err)
+	}
+	s := &session{
+		conn:  conn,
+		write: make(chan struct{}, 1),
+		turns: make(map[string]*turnSlot),
+		done:  make(chan struct{}),
+	}
+	result := execution.WebsocketResult{DispatchState: execution.DispatchNotSent}
+
+	stop, writeErr := s.writeTurn(pastDeadlineContext{}, []byte(`{"type":"response.create"}`), &result)
+	if writeErr != nil {
+		t.Fatalf("writeTurn() error = %+v", writeErr)
+	}
+	if stop == nil {
+		t.Fatal("writeTurn() returned no cancel watcher after send failure")
+	}
+	defer func() { _ = stop() }()
+
+	select {
+	case <-s.done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("send failure did not close the shared session")
+	}
+	s.mu.Lock()
+	failure := s.failure
+	s.mu.Unlock()
+	if failure == nil || failure.Code != "websocket_send_failed" {
+		t.Fatalf("session failure = %+v", failure)
+	}
+}
+
 func TestSessionMultiplexesTurnsOnOneConnection(t *testing.T) {
 	var connections atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -32,7 +84,7 @@ func TestSessionMultiplexesTurnsOnOneConnection(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		connections.Add(1)
 		for i := 0; i < 2; i++ {
 			_, body, err := conn.ReadMessage()
@@ -61,7 +113,7 @@ func TestSessionMultiplexesTurnsOnOneConnection(t *testing.T) {
 	if result.Error != nil || session == nil {
 		t.Fatalf("dial=%+v", result)
 	}
-	defer session.Close()
+	defer func() { _ = session.Close() }()
 	results := make(chan execution.WebsocketResult, 2)
 	for _, lane := range []string{"first", "second"} {
 		go func() {
@@ -123,7 +175,7 @@ func TestSessionRejectsInvalidEventBeforeDelivery(t *testing.T) {
 				if err != nil {
 					return
 				}
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				if _, _, err = conn.ReadMessage(); err == nil {
 					_ = conn.WriteMessage(websocket.TextMessage, []byte(body))
 				}
@@ -136,12 +188,67 @@ func TestSessionRejectsInvalidEventBeforeDelivery(t *testing.T) {
 			if result.Error != nil {
 				t.Fatal(result.Error)
 			}
-			defer s.Close()
+			defer func() { _ = s.Close() }()
 			events := 0
 			result = s.ExecuteTurn(ctx, []byte(`{"model":"model","input":"hello"}`), func(context.Context, []byte) error { events++; return nil })
 			if result.Error == nil || events != 0 {
 				t.Fatalf("invalid event delivered: events=%d result=%+v", events, result)
 			}
 		})
+	}
+}
+
+func TestExecuteTurnCancellationFailsSharedSessionAfterCreatedEvent(t *testing.T) {
+	created := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		if _, _, err = conn.ReadMessage(); err != nil {
+			return
+		}
+		event := []byte(`{"type":"response.created","stream_id":"lane","response":{"id":"resp_lane","object":"response","status":"in_progress"}}`)
+		if err = conn.WriteMessage(websocket.TextMessage, event); err != nil {
+			return
+		}
+		close(created)
+		_, _, _ = conn.ReadMessage()
+	}))
+	defer server.Close()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	session, result := Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http"), nil, nativeTestProxy())
+	if result.Error != nil || session == nil {
+		t.Fatalf("dial=%+v", result)
+	}
+	defer func() { _ = session.Close() }()
+
+	waitWritten := make(chan struct{})
+	go func() {
+		<-created
+		cancel()
+		close(waitWritten)
+	}()
+
+	done := make(chan execution.WebsocketResult, 1)
+	go func() {
+		done <- session.ExecuteTurn(ctx, []byte(`{"model":"test","stream_id":"lane","input":"hello"}`), nil)
+	}()
+
+	select {
+	case result := <-done:
+		if result.Error == nil || result.Error.Code != "websocket_canceled" || result.Error.Kind != execution.ErrorKindCanceled {
+			t.Fatalf("turn=%+v", result)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("canceled turn did not finish")
+	}
+	select {
+	case <-session.Done():
+	case <-time.After(2 * time.Second):
+		t.Fatal("shared session was not closed after cancellation")
 	}
 }

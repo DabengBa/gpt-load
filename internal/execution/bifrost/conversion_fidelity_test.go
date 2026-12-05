@@ -333,9 +333,10 @@ func TestConvertedResponsesKeepsAllGlobalInstructions(t *testing.T) {
 						t.Errorf("global instructions were dropped, duplicated or reordered: %s", body)
 					}
 					_, response, events := nativeFidelityFixture(protocol.OpenAICompletions)
-					if channelID == channel.Anthropic {
+					switch channelID {
+					case channel.Anthropic:
 						response, events = anthropicResponsesConvertedFixture, anthropicResponsesStreamFixture
-					} else if channelID == channel.Gemini {
+					case channel.Gemini:
 						response, events = geminiResponsesConvertedFixture, geminiResponsesStreamFixture
 					}
 					writer.Header().Set("Content-Type", "application/json")
