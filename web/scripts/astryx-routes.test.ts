@@ -12,8 +12,8 @@ const manifestPath = fileURLToPath(
 const shellPath = fileURLToPath(
   new URL('../src/frontends/astryx/app/shell/Shells.tsx', import.meta.url),
 )
-const groupModelsTabPath = fileURLToPath(
-  new URL('../src/frontends/astryx/features/groups/models/GroupModelsTab.tsx', import.meta.url),
+const groupModelTablePath = fileURLToPath(
+  new URL('../src/frontends/astryx/features/groups/models/GroupModelTable.tsx', import.meta.url),
 )
 const routerPath = fileURLToPath(new URL('../src/frontends/astryx/app/router.tsx', import.meta.url))
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
@@ -96,13 +96,13 @@ test('shell nav links schedule and drops the models link', () => {
 // Price deep link moves to schedule with the selected_price_id the schedule
 // query state consumes.
 test('price entry jumps to schedule with selected_price_id', () => {
-  const groupModelsTab = readFileSync(groupModelsTabPath, 'utf8')
+  const groupModelTable = readFileSync(groupModelTablePath, 'utf8')
   assert.ok(
-    groupModelsTab.includes("pagePath('schedule')"),
+    groupModelTable.includes("pagePath('schedule')"),
     'price entry does not target the schedule page',
   )
-  assert.ok(groupModelsTab.includes('selected_price_id'), 'price entry dropped selected_price_id')
-  assert.ok(!groupModelsTab.includes("pagePath('models')"), 'price entry still targets /models')
+  assert.ok(groupModelTable.includes('selected_price_id'), 'price entry dropped selected_price_id')
+  assert.ok(!groupModelTable.includes("pagePath('models')"), 'price entry still targets /models')
 })
 
 // The router must not build a models route any more; otherwise pagePath

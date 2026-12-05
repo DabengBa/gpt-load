@@ -1,37 +1,19 @@
-import {
-  AlertDialog,
-  Button,
-  EmptyState,
-  Selector,
-  Skeleton,
-  Switch,
-  Tooltip,
-} from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { Plus, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
+import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 
 import { ApiError, RequestCancelledError } from '@shared/http/errors'
 import { channelsQueryOptions } from '@shared/control/resources/channels'
-import type { ModelFingerprintTargetDto } from '@shared/control/resources/fingerprint'
 import {
   cacheGroupModels,
   discoverGroupModels,
   groupModelsQueryOptions,
   invalidateGroupModelDependents,
-  invalidateGroupSettingsDependents,
   replaceGroupModelsResource,
-  updateGroupSettings,
   type GroupModelsDto,
   type ModelDiscoveryBaseURLSuggestion,
 } from '@shared/control/resources/groups'
 import type { ModelCandidate } from '@shared/control/resources/providers'
-import { enabledDataProtocols, type ProtocolValue } from '@shared/control/protocols'
-import type { ModelProbeTargetDto } from '@shared/control/resources/model-probe'
-import { reasoningEffortValues } from '@shared/control/resources/model-route-schedule'
-import { isFingerprintDialogOpen } from '@shared/domain/models/fingerprint-run'
 import type {
   ModelAliasEditorLabels,
   ModelDiscoveryDrawerLabels,
@@ -53,59 +35,28 @@ import {
   type ModelNameConflict,
   type ModelSyncMode,
 } from '@shared/domain/groups/models/model-diff'
-import {
-  parseGroupModelsRouteQuery,
-  serializeGroupModelsRouteQuery,
-  type GroupModelsRouteState,
-} from '@shared/routing/group-detail-route'
-import { constrainCollectionSearch, type SharedRouteQuery } from '@shared/routing/route-query'
+import { parseGroupModelsRouteQuery } from '@shared/routing/group-detail-route'
+import type { SharedRouteQuery } from '@shared/routing/route-query'
 import { pagePath } from '@shared/routing/page-routes'
 
 import { useStableLoading } from '../../../app/collection-loading'
 import { useT } from '../../../app/i18n'
-import { RouteLink } from '../../../app/route-link'
 import { stringifySharedRouteSearch } from '../../../app/search-codec'
 import { useAppServices } from '../../../app/services'
 import { useTransientFlag } from '../../../app/use-transient-flag'
 import { useUnsavedChanges } from '../../../app/use-unsaved-changes'
 
-import { StickySaveBar } from '../../../components/StickySaveBar'
-import { ModelDiscoveryDrawer } from '../../models/ModelDiscoveryDrawer'
-import { InlineNotice } from '../../../components/InlineNotice'
-import { ModelFingerprintDialog } from '../../models/ModelFingerprintDialog'
-import { ModelProbeDialog } from '../../models/ModelProbeDialog'
-import { useModelFingerprint } from '../../models/use-model-fingerprint'
-import { useModelProbe } from '../../models/use-model-probe'
 import type { GroupEditorState, GroupModelsEditorHandle } from '../editor-handles'
-import {
-  ModelAliasEditor,
-  type ModelAliasEditorHandle,
-} from '@app/features/models/ModelAliasEditor'
-import { GroupModelSyncDialog } from './GroupModelSyncDialog'
+import type { ModelAliasEditorHandle } from '../../models/ModelAliasEditor'
 import { analyzeModelDraft } from './model-editor-analysis'
 import { buildAliasEditorLabels } from './model-editor-labels'
+import { GroupModelsTabView } from './GroupModelsTabView'
+import { buildDiscoveryDrawerLabels } from './group-model-discovery-labels'
+import { useGroupModelProbe } from './use-group-model-probe'
+import { useGroupModelEditorReport } from './use-group-model-editor-report'
+import { useGroupModelRoute } from './use-group-model-route'
 import './group-model-rows.css'
 
-const nativeDataProbeProtocols = new Set<ProtocolValue>([
-  'openai-embeddings',
-  'gemini-embeddings',
-  'rerank',
-])
-
-// The backend derives the fingerprint challenge route from the channel's probe
-// contract, and a challenge needs generated text. A channel therefore declares
-// fingerprint support exactly when its declared probe route is one of the
-// generative probe protocols.
-const fingerprintProbeProtocols = new Set<ProtocolValue>([
-  'openai-completions',
-  'openai-responses',
-  'anthropic',
-  'gemini',
-])
-
-function groupDetailHref(groupId: number): string {
-  return `${pagePath('groups')}/${groupId}`
-}
 
 /**
  * Classic features/groups/models/GroupModelsTab.vue — model list editor with
@@ -131,9 +82,9 @@ export function GroupModelsTab({
   ref?: Ref<GroupModelsEditorHandle>
 }) {
   const t = useT()
-  const { apiClient, toast } = useAppServices()
+  const { apiClient } = useAppServices()
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
+
   const rawSearch = useRouterState({
     select: (state) => state.location.search as SharedRouteQuery,
   })
@@ -163,107 +114,26 @@ export function GroupModelsTab({
   const savedModelIDByKey = new Map<number, string>()
   for (const item of saved) savedModelIDByKey.set(item.key, item.id.trim())
 
-  const probe = useModelProbe()
-  const fingerprint = useModelFingerprint()
-
-  // Only a channel whose probe route is a generative protocol declares a
-  // fingerprint challenge route; the button itself never probes upstream.
-  const supportsModelFingerprint =
-    channelsQuery.data?.items
-      .find(({ channel_id }) => channel_id === channelId)
-      ?.routes.some(
-        (route) =>
-          route.operation === 'probe' && fingerprintProbeProtocols.has(route.client_protocol),
-      ) ?? false
-
-  // In-flight guard for the probe's "apply enabled" action. Drives the dialog's
-  // controlled `applying` prop and must be reset before returning on every path.
-  const [probeApplying, setProbeApplying] = useState(false)
-  // The enabled state for the only group this tab controls. `enabled` is the
-  // single source of truth for the enabled initial value (default true).
-  const groupEnabledById = new Map<number, boolean>([[groupId, enabled]])
-  const [probeProtocol, setProbeProtocol] = useState<ProtocolValue | ''>('')
-  const nativeProbeProtocols = new Set(
-    (channelsQuery.data?.items.find(({ channel_id }) => channel_id === channelId)?.routes ?? [])
-      .filter((route) => route.operation === 'probe' && route.route_mode === 'native')
-      .map((route) => route.client_protocol)
-      .filter(
-        (value): value is ProtocolValue =>
-          enabledDataProtocols.includes(value) && nativeDataProbeProtocols.has(value),
-      ),
-  )
-  const probeProtocolOptions = [
-    { value: '', label: t('monitor.modelProbe.defaultProtocol') },
-    ...[...nativeProbeProtocols].map((value) => ({
-      value,
-      label: t(
-        value === 'gemini-embeddings'
-          ? 'monitor.modelProbe.protocols.geminiEmbeddings'
-          : value === 'openai-embeddings'
-            ? 'monitor.modelProbe.protocols.openaiEmbeddings'
-            : 'monitor.modelProbe.protocols.rerank',
-      ),
-    })),
-  ]
-
-  // Only a saved, unrenamed row identifies a model that is compiled into the route
-  // targets; probing a draft would return a meaningless target_unavailable.
-  function probeRowTarget(item: ModelDraftItem): ModelProbeTargetDto | null {
-    const id = item.id.trim()
-    if (id === '' || savedModelIDByKey.get(item.key) !== id) return null
-    return {
-      group_id: groupId,
-      model: id,
-      ...(probeProtocol ? { protocol: probeProtocol } : {}),
-    }
-  }
-
-  // Fingerprint detection has no protocol override: the backend executes the
-  // challenges through the target's own route, and only a saved row identifies
-  // a compiled route target.
-  function fingerprintRowTarget(item: ModelDraftItem): ModelFingerprintTargetDto | null {
-    const id = item.id.trim()
-    if (id === '' || savedModelIDByKey.get(item.key) !== id) return null
-    return { group_id: groupId, model: id }
-  }
-
-  const [pendingProbe, setPendingProbe] = useState<ModelProbeTargetDto | null>(null)
-
-  // A disabled group still serves a probe on explicit request, but it asks first so
-  // the upstream call is never a surprise.
-  function probeRow(item: ModelDraftItem): void {
-    const target = probeRowTarget(item)
-    if (target === null) return
-    if (enabled) {
-      void probe.start([target])
-      return
-    }
-    setPendingProbe(target)
-  }
-
-  function confirmProbe(): void {
-    const target = pendingProbe
-    setPendingProbe(null)
-    if (target !== null) void probe.start([target], { disabledGroupIds: [target.group_id] })
-  }
-
-  function viewProbeLog(logId: string): void {
-    void navigate({
-      to: pagePath('logs'),
-      search: { selected_request_id: logId },
-    })
-  }
-
-  function fingerprintRow(item: ModelDraftItem): void {
-    const target = fingerprintRowTarget(item)
-    if (target === null) return
-    void fingerprint.start(target)
-  }
-
-  function retryFingerprint(): void {
-    const target = fingerprint.run.target
-    if (target !== null) void fingerprint.start(target)
-  }
+  const {
+    dialogs: probeDialogs,
+    supportsModelFingerprint,
+    nativeProbeProtocols,
+    probeProtocolOptions,
+    probeProtocol,
+    setProbeProtocol,
+    probePending,
+    probeRowTarget,
+    probeRow,
+    fingerprintRowTarget,
+    fingerprintRunning,
+    fingerprintRow,
+  } = useGroupModelProbe({
+    groupId,
+    channelId,
+    enabled,
+    channels: channelsQuery.data,
+    savedModelIDByKey,
+  })
 
   // 调度跳转：带上对外模型/别名、来源分组与 entry 定位，让调度页精确高亮对应行；
   // entry 标识缺失时仅带来源分组，由调度页在详情加载后按模型/别名解析首行。
@@ -275,30 +145,6 @@ export function GroupModelsTab({
     const entryID = item.entry_id?.trim()
     if (entryID) search.schedule_row = `${groupId}:${entryID}`
     return `${pagePath('schedule')}${stringifySharedRouteSearch(search)}`
-  }
-
-  // Persist the probe's proposed enabled changes per group and invalidate the
-  // affected group representations. Keeps the dialog open on failure so the user
-  // can retry; never reports success unless every write settled.
-  async function onApplyProbeEnabled(changes: Map<number, boolean>): Promise<void> {
-    setProbeApplying(true)
-    const results = await Promise.allSettled(
-      [...changes.entries()].map(async ([targetGroupId, next]) => {
-        await updateGroupSettings(apiClient, targetGroupId, { enabled: next })
-        await invalidateGroupSettingsDependents(queryClient, targetGroupId)
-      }),
-    )
-    const ok = results.every((result) => result.status === 'fulfilled')
-    setProbeApplying(false)
-    if (ok) {
-      toast.show({
-        message: t('monitor.modelProbe.toggle.applied', { count: changes.size }),
-        tone: 'success',
-      })
-      probe.close()
-    } else {
-      toast.show({ message: t('monitor.modelProbe.toggle.applyFailed'), tone: 'danger' })
-    }
   }
 
   const modelEditorRef = useRef<ModelAliasEditorHandle>(null)
@@ -345,38 +191,11 @@ export function GroupModelsTab({
 
   const aliasEditorLabels: ModelAliasEditorLabels = buildAliasEditorLabels(t, pendingPricingCount)
   const discoveryDrawerLabels: ModelDiscoveryDrawerLabels = {
-    title: t('group.modelEditor.drawer.title'),
-    description: t('group.modelEditor.drawer.description'),
-    close: t('group.modelEditor.drawer.close'),
-    loading: t('group.modelEditor.drawer.loading'),
-    search: t('group.modelEditor.drawer.search'),
-    clearSearch: t('group.modelEditor.clearSearch'),
-    filterLabel: t('group.modelEditor.drawer.filterLabel'),
-    filterUnadded: t('group.modelEditor.drawer.filterAvailable'),
-    filterAll: t('group.modelEditor.drawer.filterAll'),
-    alreadyAdded: t('group.modelEditor.drawer.alreadyAdded'),
-    unadded: t('group.modelEditor.drawer.filterAvailable'),
-    noMatches: t('group.modelEditor.drawer.noMatches'),
-    empty: t('group.modelEditor.drawer.empty'),
-    selected: (count) => t('group.modelEditor.drawer.selected', { count }),
+    ...buildDiscoveryDrawerLabels(t),
     selectedDetail: (selected, available) =>
       t('group.modelEditor.drawer.selectedDetail', { selected, available }),
     legendLabel: t('group.modelEditor.drawer.legendLabel'),
     pricingLegend: t('group.modelEditor.drawer.pricingLegend'),
-    selectAll: t('group.modelEditor.drawer.selectAll'),
-    deselectAll: t('group.modelEditor.drawer.deselectAll'),
-    retry: t('common.retry'),
-    cancel: t('common.cancel'),
-    confirm: t('group.modelEditor.drawer.confirm'),
-    pricingStatus: {
-      pending: t('group.modelEditor.pricingStatus.pending'),
-      configured: t('group.modelEditor.pricingStatus.configured'),
-    },
-    pricingDiscovered: (source) => t('group.modelEditor.pricingStatus.discovered', { source }),
-    sources: {
-      catalog: t('group.modelEditor.sources.catalog'),
-      live: t('group.modelEditor.sources.live'),
-    },
   }
 
   const { dialog: unsavedChangesDialog } = useUnsavedChanges({
@@ -420,44 +239,7 @@ export function GroupModelsTab({
   }
   const hydrateModelsRef = useRef(hydrateModels)
   const runDiscoveryRef = useRef<() => Promise<void>>(async () => {})
-  const onStateChangeRef = useRef(onStateChange)
 
-  // Sync pass — must run before every effect that reads the refs above.
-  useEffect(() => {
-    stateRef.current = { dirty, operationBlocked, blocked, saved, draft, pending }
-    hydrateModelsRef.current = hydrateModels
-    runDiscoveryRef.current = runDiscovery
-    onStateChangeRef.current = onStateChange
-  })
-
-  useEffect(() => {
-    hydrateModelsRef.current(query.data)
-  }, [query.data])
-
-  // Classic watch(props.blocked): unblocking re-runs hydration so edits that
-  // arrived while blocked are picked up.
-  const wasBlockedRef = useRef(blocked)
-  useEffect(() => {
-    if (wasBlockedRef.current && !blocked) hydrateModelsRef.current(query.data)
-    wasBlockedRef.current = blocked
-  }, [blocked, query.data])
-
-  // Classic watch(dirty): a fresh edit clears the saved flash.
-  useEffect(() => {
-    if (dirty) clearSavedFeedback()
-  }, [dirty, clearSavedFeedback])
-
-  // Classic watch(props.groupId): switching groups drops discovery state.
-  const lastGroupIdRef = useRef(groupId)
-  useEffect(() => {
-    if (lastGroupIdRef.current === groupId) return
-    lastGroupIdRef.current = groupId
-    setCandidates([])
-    setDiscoveryReady(false)
-    setDiscoveryBaseURLSuggestion(undefined)
-    setSyncDialogOpen(false)
-    setSyncError('')
-  }, [groupId])
 
   async function runDiscovery(): Promise<void> {
     if (!supportsModelDiscovery || stateRef.current.operationBlocked) return
@@ -490,6 +272,44 @@ export function GroupModelsTab({
       }
     }
   }
+
+  // Sync pass — must run before every effect that reads the refs above.
+  useEffect(() => {
+    stateRef.current = { dirty, operationBlocked, blocked, saved, draft, pending }
+    hydrateModelsRef.current = hydrateModels
+    runDiscoveryRef.current = runDiscovery
+
+  })
+
+  useEffect(() => {
+    hydrateModelsRef.current(query.data)
+  }, [query.data])
+
+  // Classic watch(props.blocked): unblocking re-runs hydration so edits that
+  // arrived while blocked are picked up.
+  const wasBlockedRef = useRef(blocked)
+  useEffect(() => {
+    if (wasBlockedRef.current && !blocked) hydrateModelsRef.current(query.data)
+    wasBlockedRef.current = blocked
+  }, [blocked, query.data])
+
+  // Classic watch(dirty): a fresh edit clears the saved flash.
+  useEffect(() => {
+    if (dirty) clearSavedFeedback()
+  }, [dirty, clearSavedFeedback])
+
+  // Classic watch(props.groupId): switching groups drops discovery state.
+  const lastGroupIdRef = useRef(groupId)
+  useEffect(() => {
+    if (lastGroupIdRef.current === groupId) return
+    lastGroupIdRef.current = groupId
+    setCandidates([])
+    setDiscoveryReady(false)
+    setDiscoveryBaseURLSuggestion(undefined)
+    setSyncDialogOpen(false)
+    setSyncError('')
+  }, [groupId])
+
   // Classic watch([discoveryOpen, models, supported]): opening the drawer
   // triggers discovery once; closing aborts an in-flight discover.
   useEffect(() => {
@@ -507,40 +327,9 @@ export function GroupModelsTab({
     }
   }, [routeState.discoveryOpen, query.data, supportsModelDiscovery, discoveryReady])
 
-  function navigateRoute(state: GroupModelsRouteState, replace = false): void {
-    void navigate({
-      to: groupDetailHref(groupId),
-      search: serializeGroupModelsRouteQuery(state),
-      replace,
-    })
-  }
-
-  function updateRoute(patch: Partial<GroupModelsRouteState>, replace = false): void {
-    navigateRoute({ ...routeState, ...patch }, replace)
-  }
-
-  function setDiscoverySearch(value: string): void {
-    if (stateRef.current.operationBlocked) return
-    updateRoute({ discoverySearch: constrainCollectionSearch(value) }, true)
-  }
-
-  function setDiscoveryFilter(value: 'unadded' | 'all'): void {
-    if (stateRef.current.operationBlocked) return
-    updateRoute({ discoveryFilter: value })
-  }
-
-  function setDiscoveryOpen(open: boolean): void {
-    if (stateRef.current.operationBlocked) return
-    updateRoute(
-      open
-        ? { discoveryOpen: true }
-        : {
-            discoveryOpen: false,
-            discoverySearch: undefined,
-            discoveryFilter: 'unadded',
-          },
-    )
-  }
+  const { setDiscoverySearch, setDiscoveryFilter, setDiscoveryOpen } = useGroupModelRoute(
+    groupId, routeState, stateRef,
+  )
 
   function updateModels(models: ModelDraftItem[]): void {
     if (stateRef.current.operationBlocked) return
@@ -812,18 +601,10 @@ export function GroupModelsTab({
     },
   }))
 
-  // Classic watch([dirty, operationBlocked, saveBarError, savedFeedback]):
-  // report aggregate state to the host's unified save bar.
-  useEffect(() => {
-    onStateChangeRef.current({
-      dirty,
-      pending: operationBlocked,
-      error: saveBarError,
-      saved: savedFeedback,
-      invalid: recovery !== null && recovery !== 'ready',
-      invalidRowCount,
-    })
-  }, [dirty, operationBlocked, saveBarError, savedFeedback, invalidRowCount, recovery])
+  useGroupModelEditorReport(onStateChange, {
+    dirty, pending: operationBlocked, error: saveBarError, saved: savedFeedback,
+    invalid: recovery !== null && recovery !== 'ready', invalidRowCount,
+  })
 
   useEffect(
     () => () => {
@@ -832,577 +613,40 @@ export function GroupModelsTab({
     [],
   )
 
-  return (
-    <section {...stylex.props(styles.root)} aria-labelledby="group-models-heading">
-      <header {...stylex.props(styles.header)}>
-        <h2 id="group-models-heading" {...stylex.props(styles.heading)}>
-          {t('group.modelEditor.title')}
-        </h2>
-        <div {...stylex.props(styles.headerActions)}>
-          {supportsModelDiscovery && (
-            <Button
-              variant="secondary"
-              size="sm"
-              isLoading={pending === 'discover'}
-              isDisabled={!query.data || operationBlocked}
-              onClick={requestDiscovery}
-              icon={<RefreshCw size={16} aria-hidden />}
-              label={t('group.modelEditor.discover')}
-            />
-          )}
-          <Button
-            size="sm"
-            isDisabled={!query.data || operationBlocked}
-            onClick={addManual}
-            icon={<Plus size={16} aria-hidden />}
-            label={t('group.modelEditor.add')}
-          />
-        </div>
-      </header>
-
-      {recovery !== null && (
-        <div role="alert">
-          {t(
-            recovery === 'failed'
-              ? 'group.modelEditor.recoveryFailed'
-              : recovery === 'conflict'
-                ? 'group.modelEditor.recoveryConflict'
-                : recovery === 'checking'
-                  ? 'group.modelEditor.recoveryChecking'
-                  : 'group.modelEditor.recoveryReady',
-          )}
-          {recovery === 'failed' && (
-            <Button
-              size="sm"
-              label={t('common.retry')}
-              onClick={() => void refreshAfterUncertainWrite()}
-            />
-          )}
-          {(recovery === 'ready' || recovery === 'conflict') && (
-            <Button size="sm" label={t('group.modelEditor.reviewServer')} onClick={discard} />
-          )}
-        </div>
-      )}
-
-      {queryRefreshing && (
-        <div
-          role="status"
-          aria-label={t('group.modelEditor.loading')}
-          {...stylex.props(styles.refreshing)}
-        >
-          <RefreshCw size={13} aria-hidden />
-        </div>
-      )}
-
-      {(query.isPending && !query.data) || initialLoading ? (
-        <div
-          role="status"
-          aria-label={t('group.modelEditor.loading')}
-          {...stylex.props(styles.skeleton)}
-        >
-          <Skeleton height={58} radius={2} />
-          <Skeleton height={58} radius={2} />
-          <Skeleton height={58} radius={2} />
-          <Skeleton height={58} radius={2} />
-          <Skeleton height={58} radius={2} />
-          <Skeleton height={58} radius={2} />
-        </div>
-      ) : query.isError && !query.data ? (
-        <div role="alert">
-          <EmptyState
-            title={t('group.modelEditor.loadFailed')}
-            icon={<TriangleAlert size={20} />}
-            actions={
-              <Button
-                variant="secondary"
-                size="sm"
-                label={t('common.retry')}
-                onClick={() => void query.refetch()}
-              />
-            }
-          />
-        </div>
-      ) : query.data ? (
-        <>
-          <div className="group-model-rows">
-            <ModelAliasEditor
-              ref={modelEditorRef}
-              value={draft}
-              conflicts={conflicts}
-              labels={aliasEditorLabels}
-              createRow={createManualRow}
-              disabled={operationBlocked}
-              searchable={false}
-              addable={false}
-              hideEmptyHeader
-              hideActionsHeader
-              thirdColumnLabel={t('group.modelEditor.schedulingPricing')}
-              onChange={updateModels}
-              removeColumnLabel={t('group.modelEditor.removeColumn')}
-              removeIcon={<Trash2 size={16} aria-hidden="true" />}
-              extraColumn={{
-                label: t('group.modelEditor.testAlias'),
-                render: (item) => (
-                  <div {...stylex.props(styles.testAlias)} data-testid="group-models__test-alias">
-                    {item.test_alias ? (
-                      <code {...stylex.props(styles.testAliasCode)}>{item.test_alias}</code>
-                    ) : (
-                      <span className="group-model-test-alias-pending">
-                        {t('group.modelEditor.testAliasPending')}
-                      </span>
-                    )}
-                  </div>
-                ),
-              }}
-              splitRoutingColumns
-              renderReasoningColumn={(item) => (
-                <div {...stylex.props(styles.pricingCell)}>
-                  <label {...stylex.props(styles.scheduleControl)}>
-                    <select
-                      aria-label={t('group.modelEditor.reasoningFor', {
-                        id: item.alias.trim() ? `${item.id} (${item.alias})` : item.id,
-                      })}
-                      value={item.reasoning_effort ?? ''}
-                      disabled={operationBlocked}
-                      {...stylex.props(styles.scheduleSelect)}
-                      onChange={(event) =>
-                        updateModels(
-                          draft.map((row) =>
-                            row.key === item.key
-                              ? { ...row, reasoning_effort: event.target.value }
-                              : row,
-                          ),
-                        )
-                      }
-                    >
-                      <option value="">{t('group.modelEditor.reasoningInherit')}</option>
-                      {reasoningEffortValues
-                        .filter(
-                          (value) =>
-                            value !== 'none' ||
-                            (scheduleChannelId !== 'gemini' &&
-                              scheduleChannelId !== 'google_vertex') ||
-                            item.reasoning_effort === 'none',
-                        )
-                        .map((value) => (
-                          <option
-                            key={value}
-                            value={value}
-                            disabled={
-                              value === 'none' &&
-                              (scheduleChannelId === 'gemini' ||
-                                scheduleChannelId === 'google_vertex')
-                            }
-                          >
-                            {value}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <div {...stylex.props(styles.scheduleControl)}>
-                    <Switch
-                      id={`group-model-enabled-${groupId}-${item.key}`}
-                      size="sm"
-                      isLabelHidden
-                      value={item.enabled ?? true}
-                      isDisabled={operationBlocked}
-                      label={t('group.modelEditor.enabledFor', {
-                        id: item.alias.trim() ? `${item.id} (${item.alias})` : item.id,
-                      })}
-                      onChange={(checked) =>
-                        updateModels(
-                          draft.map((row) =>
-                            row.key === item.key ? { ...row, enabled: checked } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                </div>
-              )}
-              renderThirdColumn={(item) => (
-                <div {...stylex.props(styles.pricingCell)}>
-                  {item.pricing_status === 'pending' &&
-                  item.price_id !== undefined &&
-                  savedModelIDByKey.get(item.key) === item.id.trim() ? (
-                    <RouteLink
-                      to={`${pagePath('schedule')}${stringifySharedRouteSearch({ selected_price_id: item.price_id })}`}
-                      {...stylex.props(styles.pricingLink)}
-                    >
-                      <span className="group-model-price-status group-model-price-status--pending">
-                        {t('group.modelEditor.pricingStatus.pending')}
-                      </span>
-                    </RouteLink>
-                  ) : (
-                    <span
-                      className={`group-model-price-status group-model-price-status--${item.pricing_status}`}
-                    >
-                      {t(`group.modelEditor.pricingStatus.${item.pricing_status}`)}
-                    </span>
-                  )}
-                  {item.circuit_breaker && (
-                    <span {...stylex.props(styles.breakerSummary)}>
-                      {t('group.modelEditor.breaker')}:{' '}
-                      {item.circuit_breaker.blacklist_threshold ?? '—'}
-                    </span>
-                  )}
-                </div>
-              )}
-              renderRowActions={(item) => (
-                <div {...stylex.props(styles.pricingCell)}>
-                  <RouteLink
-                    to={scheduleHrefFor(item)}
-                    {...stylex.props(styles.scheduleLink)}
-                    data-testid="group-models__schedule-link"
-                  >
-                    {t('group.modelEditor.schedule')}
-                  </RouteLink>
-                  {nativeProbeProtocols.size > 0 && (
-                    <Selector
-                      size="sm"
-                      variant="input"
-                      label={t('monitor.modelProbe.protocolLabel')}
-                      options={probeProtocolOptions}
-                      value={probeProtocol}
-                      onChange={(value) => setProbeProtocol(value as ProtocolValue | '')}
-                      isDisabled={probe.pending}
-                    />
-                  )}
-                  <span className="group-model-row-action">
-                    <Tooltip
-                      content={
-                        probeRowTarget(item) === null ? t('monitor.modelProbe.draftHint') : ''
-                      }
-                    >
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        isDisabled={probeRowTarget(item) === null || probe.pending}
-                        onClick={() => probeRow(item)}
-                        label={t('monitor.modelProbe.button')}
-                      />
-                    </Tooltip>
-                  </span>
-                  {supportsModelFingerprint && (
-                    <span className="group-model-row-action">
-                      <Tooltip
-                        content={
-                          fingerprintRowTarget(item) === null
-                            ? t('monitor.modelFingerprint.draftHint')
-                            : ''
-                        }
-                      >
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          isDisabled={
-                            fingerprintRowTarget(item) === null ||
-                            fingerprint.run.status === 'running'
-                          }
-                          onClick={() => fingerprintRow(item)}
-                          label={t('monitor.modelFingerprint.button')}
-                        />
-                      </Tooltip>
-                    </span>
-                  )}
-                </div>
-              )}
-            />
-          </div>
-          {!probe.open && probe.targets.length > 0 && (
-            <Button
-              variant="secondary"
-              size="sm"
-              label={t('monitor.modelProbe.viewLast')}
-              onClick={probe.reopen}
-            />
-          )}
-          <ModelProbeDialog
-            open={probe.open}
-            pending={probe.pending}
-            failed={probe.failed}
-            stopped={probe.stopped}
-            results={probe.results}
-            groupEnabledById={groupEnabledById}
-            applying={probeApplying}
-            disabledGroupIds={enabled ? [] : [groupId]}
-            total={probe.total}
-            completed={probe.completed}
-            onOpenChange={(open) => {
-              if (!open) probe.close()
-            }}
-            onStop={probe.stop}
-            onRetry={() =>
-              void probe.start(probe.targets, { disabledGroupIds: enabled ? [] : [groupId] })
-            }
-            onViewLog={viewProbeLog}
-            onApplyEnabled={onApplyProbeEnabled}
-          />
-          <ModelFingerprintDialog
-            open={isFingerprintDialogOpen(fingerprint.run)}
-            pending={fingerprint.run.status === 'running' || fingerprint.run.status === 'retrying'}
-            failure={fingerprint.run.status === 'failed' ? fingerprint.run.failure : null}
-            retryFailure={
-              fingerprint.run.status === 'retry_failed' ? fingerprint.run.failure : null
-            }
-            result={fingerprint.run.result}
-            onOpenChange={(open) => {
-              if (!open) fingerprint.close()
-            }}
-            onRetry={retryFingerprint}
-            onRetryChallenge={(challengeId) => {
-              const result = fingerprint.run.result
-              if (result?.run_id == null) return
-              void fingerprint.retryChallenge({
-                group_id: result.group_id,
-                model: result.model,
-                run_id: result.run_id,
-                challenge_id: challengeId,
-              })
-            }}
-            onViewLog={viewProbeLog}
-          />
-          <AlertDialog
-            isOpen={pendingProbe !== null}
-            onOpenChange={(open) => {
-              if (!open) setPendingProbe(null)
-            }}
-            title={t('monitor.modelProbe.disabledConfirm.title')}
-            description={t('monitor.modelProbe.disabledConfirm.description')}
-            cancelLabel={t('monitor.modelProbe.disabledConfirm.cancel')}
-            actionLabel={t('monitor.modelProbe.disabledConfirm.confirm')}
-            onAction={confirmProbe}
-          />
-          {supportsModelDiscovery && (
-            <ModelDiscoveryDrawer
-              open={drawerOpen}
-              candidates={candidates}
-              currentIds={currentModelIDs}
-              loading={pending === 'discover'}
-              error={discoveryError}
-              diagnostic={
-                discoveryBaseURLSuggestion && (
-                  <InlineNotice tone="warning">
-                    {t('import.connection.baseURLSuggestionSettings', {
-                      url: discoveryBaseURLSuggestion.base_url,
-                      status: String(discoveryBaseURLSuggestion.status_code),
-                    })}
-                  </InlineNotice>
-                )
-              }
-              labels={discoveryDrawerLabels}
-              dismissible={!operationBlocked}
-              blocked={operationBlocked}
-              search={routeState.discoverySearch ?? ''}
-              filter={routeState.discoveryFilter}
-              onOpenChange={setDiscoveryOpen}
-              onSearchChange={setDiscoverySearch}
-              onFilterChange={setDiscoveryFilter}
-              onRetry={requestDiscovery}
-              onConfirm={confirmCandidates}
-              footerActions={
-                <Tooltip content={syncDisabledReason ?? ''}>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    isDisabled={syncDisabled}
-                    onClick={requestSync}
-                    label={t('group.modelEditor.sync.action')}
-                  />
-                </Tooltip>
-              }
-            />
-          )}
-
-          <GroupModelSyncDialog
-            open={syncDialogOpen}
-            mode={syncMode}
-            additions={syncDiff.additions}
-            removals={syncDiff.removals}
-            conflicts={syncConflicts}
-            pending={pending === 'sync'}
-            error={syncError}
-            onOpenChange={setSyncDialogOpenValue}
-            onModeChange={setSyncModeValue}
-            onConfirm={confirmSync}
-          />
-
-          <AlertDialog
-            isOpen={emptyConfirmOpen}
-            onOpenChange={(open) => {
-              setEmptyConfirmOpen(open)
-              if (!open) emptyCombinedActionRef.current = null
-            }}
-            title={t('group.modelEditor.emptyConfirm.title')}
-            description={t('group.modelEditor.emptyConfirm.description')}
-            cancelLabel={t('group.modelEditor.emptyConfirm.cancel')}
-            actionLabel={t('group.modelEditor.emptyConfirm.confirm')}
-            actionVariant="destructive"
-            isActionLoading={pending === 'save'}
-            onAction={() => {
-              const combined = emptyCombinedActionRef.current
-              emptyCombinedActionRef.current = null
-              if (combined) {
-                setEmptyConfirmOpen(false)
-                combined()
-              } else void save()
-            }}
-          />
-
-          {!unified && (
-            <StickySaveBar
-              appearance="ledger"
-              errorPlacement="floating"
-              alwaysVisible
-              dirty={dirty}
-              pending={savePending}
-              status={saveBarError ? 'error' : savedFeedback ? 'saved' : 'idle'}
-              error={saveBarError}
-              errorActionLabel={invalidRowCount ? t('group.modelEditor.locateFirstInvalid') : ''}
-              onErrorAction={() => void modelEditorRef.current?.focusFirstInvalid()}
-              statusContent={
-                <div>
-                  <strong>
-                    {savePending
-                      ? t('group.modelEditor.saving')
-                      : savedFeedback
-                        ? t('group.modelEditor.savedFeedback')
-                        : dirty
-                          ? t('group.modelEditor.unsaved')
-                          : t('group.modelEditor.saved')}
-                  </strong>
-                  <span>
-                    {savePending
-                      ? t('group.modelEditor.savingNote')
-                      : savedFeedback
-                        ? t('group.modelEditor.savedFeedbackNote')
-                        : dirty
-                          ? invalidRowCount > 0
-                            ? t('group.modelEditor.invalidNote', { count: invalidRowCount })
-                            : t('group.modelEditor.dirtyNote')
-                          : t('group.modelEditor.saveNote')}
-                  </span>
-                </div>
-              }
-              actions={
-                <>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    isDisabled={savePending || !dirty}
-                    onClick={discard}
-                    label={t('common.discard')}
-                  />
-                  <Button
-                    size="sm"
-                    isDisabled={
-                      savePending || !canSave || (recovery !== null && recovery !== 'ready')
-                    }
-                    onClick={requestSave}
-                    label={t('group.modelEditor.save')}
-                  />
-                </>
-              }
-            />
-          )}
-        </>
-      ) : null}
-      {unsavedChangesDialog}
-    </section>
-  )
+  return <GroupModelsTabView {...{
+    t, groupId, scheduleChannelId, unified, query, initialLoading, queryRefreshing,
+    supportsModelDiscovery, discoveryDrawerLabels, routeState, candidates, discoveryError,
+    discoveryBaseURLSuggestion, pending, operationBlocked, recovery, syncDialogOpen, syncMode,
+    syncDiff, syncConflicts, syncError, syncDisabled, syncDisabledReason, emptyConfirmOpen,
+    draft, conflicts, aliasEditorLabels, modelEditorRef, savedModelIDByKey, scheduleHrefFor,
+    probeDialogs, unsavedChangesDialog, dirty, canSave, savePending, saveBarError, savedFeedback,
+    invalidRowCount, currentModelIDs,
+    probeProps: {
+      nativeProbeProtocols, probeProtocolOptions, probeProtocol, setProbeProtocol,
+      probePending, probeRowTarget, probeRow, supportsModelFingerprint,
+      fingerprintRowTarget, fingerprintRunning, fingerprintRow,
+    },
+    onRequestDiscovery: requestDiscovery, onAddManual: addManual,
+    onRefreshRecovery: () => void refreshAfterUncertainWrite(),
+    onQueryRetry: () => void query.refetch(), onCreateManualRow: createManualRow,
+    onUpdateModels: updateModels, onDiscoveryOpenChange: setDiscoveryOpen,
+    onDiscoverySearchChange: setDiscoverySearch, onDiscoveryFilterChange: setDiscoveryFilter,
+    onConfirmCandidates: confirmCandidates, onRequestSync: requestSync,
+    onSyncDialogOpenChange: setSyncDialogOpenValue, onSyncModeChange: setSyncModeValue,
+    onConfirmSync: confirmSync,
+    onEmptyConfirmOpenChange: (open) => {
+      setEmptyConfirmOpen(open)
+      if (!open) emptyCombinedActionRef.current = null
+    },
+    onEmptyConfirmAction: () => {
+      const combined = emptyCombinedActionRef.current
+      emptyCombinedActionRef.current = null
+      if (combined) {
+        setEmptyConfirmOpen(false)
+        combined()
+      } else void save()
+    },
+    onDiscard: discard, onRequestSave: requestSave,
+    onFocusFirstInvalid: () => void modelEditorRef.current?.focusFirstInvalid(),
+  }} />
 }
-
-const styles = stylex.create({
-  root: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr)',
-    gap: 0,
-    minWidth: 0,
-    paddingTop: 0,
-  },
-  header: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-3)',
-    marginBottom: 'var(--detail-panel-header-spacing)',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
-    paddingBottom: 'var(--space-4)',
-  },
-  heading: {
-    margin: 0,
-    fontSize: 'var(--title-section)',
-    fontWeight: 650,
-  },
-  headerActions: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: 'var(--space-2)',
-    minWidth: 0,
-  },
-  refreshing: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    color: 'var(--color-text-faint)',
-    paddingBottom: 'var(--space-2)',
-  },
-  skeleton: {
-    display: 'grid',
-    gap: '2px',
-  },
-  pricingCell: {
-    display: 'flex',
-    minWidth: 0,
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: '4px 8px',
-  },
-  scheduleControl: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-meta)',
-  },
-  scheduleSelect: {
-    minHeight: 'var(--control-sm)',
-    maxWidth: '100%',
-    color: 'var(--color-text)',
-    backgroundColor: 'var(--color-surface)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-  },
-  testAlias: {
-    display: 'inline-flex',
-    minWidth: 0,
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: '4px',
-  },
-
-  testAliasCode: {
-    minWidth: 0,
-    overflowWrap: 'anywhere',
-    fontSize: 'var(--text-meta)',
-  },
-  pricingLink: {
-    textDecoration: 'none',
-    color: 'inherit',
-  },
-  scheduleLink: {
-    color: 'var(--color-action)',
-    fontSize: 'var(--text-meta)',
-    fontWeight: 600,
-  },
-  breakerSummary: {
-    color: 'var(--color-text-muted)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-meta)',
-    fontVariantNumeric: 'tabular-nums',
-  },
-})
