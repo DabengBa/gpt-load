@@ -66,7 +66,7 @@ func (writer *bufferedStreamCommitWriter) committedCounts() (int, int) {
 func (writer *bufferedStreamCommitWriter) body() string {
 	writer.mu.Lock()
 	defer writer.mu.Unlock()
-	return writer.ResponseRecorder.Body.String()
+	return writer.Body.String()
 }
 
 // TestBufferedStreamLocalPreDispatchFailureDoesNotCommitHTTP is the U005 red

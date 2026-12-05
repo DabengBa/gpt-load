@@ -32,7 +32,7 @@ func websocketSettingsUpstream(t *testing.T, active bool) *httptest.Server {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		for index := 0; ; index++ {
 			if _, _, err := conn.ReadMessage(); err != nil {
 				return
@@ -78,10 +78,10 @@ func TestWebsocketSwitchInheritanceLeavesHTTPAvailable(t *testing.T) {
 			defer server.Close()
 			conn, response, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/v1/responses", http.Header{"Authorization": {"Bearer gl-client"}})
 			if conn != nil {
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 			}
 			if response != nil && response.Body != nil {
-				defer response.Body.Close()
+				defer func() { _ = response.Body.Close() }()
 			}
 			if test.allowed {
 				if err != nil {
@@ -109,7 +109,7 @@ func TestWebsocketSwitchInheritanceLeavesHTTPAvailable(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer response.Body.Close()
+			defer func() { _ = response.Body.Close() }()
 			if response.StatusCode != http.StatusOK {
 				t.Fatalf("WS switch affected HTTP: status=%d", response.StatusCode)
 			}

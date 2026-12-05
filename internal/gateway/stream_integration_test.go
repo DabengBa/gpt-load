@@ -331,7 +331,7 @@ func TestHandlerStreamIdleAndDisconnectRetriesBeforeRelease(t *testing.T) {
 				if err != nil {
 					return
 				}
-				defer connection.Close()
+				defer func() { _ = connection.Close() }()
 				_, _ = fmt.Fprintf(buffered, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n%x\r\n%s\r\n", len(partialEvent), partialEvent)
 				_ = buffered.Flush()
 			},
@@ -591,7 +591,7 @@ func TestBufferedStreamRealTCPSlowClientStopsDuringRelease(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	select {
 	case result := <-done:
 		if result.Err == nil || result.Stream.EndReason != StreamEndDownstreamWriteFailure {
@@ -635,7 +635,10 @@ func TestBufferedStreamRealTCPRSTCancelsUpstream(t *testing.T) {
 		_ = server.Close()
 		_ = listener.Close()
 		select {
-		case <-serveDone:
+		case serveErr := <-serveDone:
+			if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+				t.Errorf("RST server: %v", serveErr)
+			}
 		case <-time.After(time.Second):
 			t.Error("RST server did not stop")
 		}
@@ -946,7 +949,7 @@ func TestHandlerStreamProgressivelyReleasesAfterValidEOF(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Do: %v", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 
 	// Wait for the upstream to have sent the first event.
 	<-firstEventSent
@@ -1013,7 +1016,7 @@ func TestHandlerAliasedStreamProgressivelyReleasesAfterValidEOF(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Do: %v", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 
 	reader := bufio.NewReader(response.Body)
 	heartbeat, err := reader.ReadString('\n')
@@ -1085,7 +1088,7 @@ func newRecordedStreamUpstream(t *testing.T, payload []byte, headers http.Header
 		_, _ = writer.Write(payload)
 		writer.(http.Flusher).Flush()
 	}))
-	t.Cleanup(upstream.Server.Close)
+	t.Cleanup(upstream.Close)
 	return upstream
 }
 
