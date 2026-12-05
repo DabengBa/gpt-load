@@ -308,6 +308,38 @@ func TestResolveMultiProtocolGatewayTargetURLPreservesEncodedDeploymentPrefix(t 
 	}
 }
 
+func TestNewAPIListModelsVersionedPrefixFirstRequest(t *testing.T) {
+	for _, tc := range []struct{ prefix, want string }{
+		{"/team/v1", "/team/v1/models"},
+		{"/team/v1/v1/", "/team/v1/models"},
+		{"/team/v1beta", "/team/v1beta/v1/models"},
+		{"/team/custom", "/team/custom/v1/models"},
+	} {
+		t.Run(tc.prefix, func(t *testing.T) {
+			var paths []string
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				paths = append(paths, r.URL.Path)
+				if r.Header.Get("Authorization") != "Bearer "+testAPIKey {
+					t.Errorf("unexpected credential")
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"object":"list","data":[{"id":"model-one"}]}`)
+			}))
+			defer server.Close()
+			manager, resolved := newNewAPIManagerForTest(t, server.URL+tc.prefix)
+			spec := utilitySpec(channel.NewAPI, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
+			spec.TargetConfig = resolved.TargetConfig
+			result := manager.Execute(t.Context(), freezeTestAttempt(spec))
+			if result.Error != nil {
+				t.Fatalf("result = %+v", result)
+			}
+			if !reflect.DeepEqual(paths, []string{tc.want}) {
+				t.Fatalf("paths = %v, want first and only %s", paths, tc.want)
+			}
+		})
+	}
+}
+
 func TestNewAPIUtilityOperationsUseGatewayRoot(t *testing.T) {
 	t.Parallel()
 

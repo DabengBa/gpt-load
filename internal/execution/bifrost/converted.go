@@ -552,6 +552,10 @@ func convertedListModelsTarget(providerKind channel.ProviderKind, baseURL string
 	default:
 		return "", "", fmt.Errorf("unsupported provider kind")
 	}
+	if baseURL != "" {
+		target, err := resolveTypedTargetURL(baseURL, resourcePath, rawQuery)
+		return target, upstreamProtocol, err
+	}
 	return appendTypedQuery(resourcePath, rawQuery), upstreamProtocol, nil
 }
 

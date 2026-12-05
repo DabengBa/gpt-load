@@ -173,6 +173,7 @@ for (const failure of ['lost-response', 'models-get', 'settings-get'] as const) 
   test(`combined commit ${failure} recovers settings before discard`, async ({ page }) => {
     await mockGroupModels(page, { models: [{ id: 'model-a' }], extraChannel: true })
     await page.goto('/groups/1')
+
     const channel = page.getByRole('combobox', { name: 'Channel', exact: true })
     await expect(channel.locator('option[value="gemini"]')).toHaveText('Gemini')
     const serverSettings = await page.evaluate(async () =>
@@ -217,6 +218,7 @@ for (const failure of ['lost-response', 'models-get', 'settings-get'] as const) 
       await route.fulfill({ json: serverSettings })
     })
     await channel.selectOption('gemini')
+
     await page.getByLabel('Reasoning policy for model-a').selectOption('high')
     await page.getByRole('button', { name: 'Save settings', exact: true }).click()
     await expect(

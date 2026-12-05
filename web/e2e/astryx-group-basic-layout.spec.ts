@@ -29,7 +29,8 @@ async function setup(page: import('@playwright/test').Page) {
     request_timeout: 60,
     stream_idle_timeout: 30,
     blacklist_threshold: 3,
-    header_rules: { set: {}, remove: [] },
+    header_rules: { set: {}
+, remove: [] },
     affinity_enabled: false,
     responses_websocket_enabled: false,
     responses_reasoning_status_filter_enabled: false,
@@ -169,25 +170,30 @@ for (const width of [390, 1440]) {
     const api = await setup(page)
     await page.goto('/groups/1')
     const form = page.locator('#settings-general')
-    const channel = form.getByRole('combobox', { name: 'Channel', exact: true })
     const name = form.getByRole('textbox', { name: 'Name', exact: true })
     const upstream = form.getByRole('textbox', { name: 'Upstream URL' })
-    const provider = form.getByRole('textbox', { name: 'Provider website' })
-    const userId = form.getByRole('textbox', { name: 'User ID' })
-    const token = form.getByLabel('Access token')
+    const channel = form.getByRole('combobox', { name: 'Channel', exact: true })
+    await expect(upstream).toBeVisible()
+    await expect(upstream).toHaveValue('https://upstream.example/v1')
+    await expect(form.getByRole('heading', { name: 'Site access details' })).toHaveCount(0)
+    const provider = form.getByRole('textbox', { name: /Provider website/ })
     await expect(provider).toBeVisible({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Connection settings' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Connection settings' })
+    await expect(dialog.getByRole('textbox', { name: 'Upstream URL' })).toHaveCount(0)
+    await expect(dialog.getByRole('combobox', { name: 'Channel', exact: true })).toHaveCount(0)
     await expect(channel).toHaveValue('openai')
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-    await upstream.fill('https://draft.example/v1')
-    await upstream.selectText()
-    await upstream.press('Control+C')
-    await expect
-      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .toBe('https://draft.example/v1')
-    await upstream.fill('https://upstream.example/v1')
-    await expect(userId).toBeVisible()
-    await expect(token).toHaveAttribute('type', 'password')
-    await expect(page.getByRole('heading', { name: 'Site access' })).toHaveCount(0)
+
+    await expect(upstream).toHaveValue('https://upstream.example/v1')
+    await expect(dialog.getByRole('textbox', { name: 'User ID' })).toBeVisible()
+    await expect(dialog.getByLabel('Access token')).toHaveAttribute('type', 'password')
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await channel.selectOption('alternative')
+    await page.getByRole('button', { name: 'Connection settings' }).click()
+    await expect(dialog.getByRole('textbox', { name: 'Tenant' })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await channel.selectOption('openai')
+    await expect(page.getByRole('heading', { name: 'Site access', exact: true })).toHaveCount(0)
     const link = form.getByRole('link', {
       name: 'Open provider website https://provider.example in a new tab',
     })
@@ -195,52 +201,47 @@ for (const width of [390, 1440]) {
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     await expect(link).toHaveAttribute('title', /in a new tab/)
-    await expect(provider).toHaveAccessibleDescription(/does not change where requests are sent/)
+    await expect(link).toHaveText('')
+    await expect(form.getByText('https://provider.example', { exact: true })).toHaveCount(0)
+    const summary = form.locator('[data-slot="site-access-summary"]')
+    await expect(summary).toContainText('Auto-refresh: 60m')
+
     await expect(
       page
         .locator('header')
         .filter({ has: page.locator('#group-detail-title') })
         .getByRole('link', { name: /Open provider website/ }),
     ).toHaveCount(0)
-    const [a, b, c, d, e, f, g] = await Promise.all([
+    const [formBox, a, base, d, c] = await Promise.all([
+      form.boundingBox(),
       name.boundingBox(),
       upstream.boundingBox(),
-      provider.boundingBox(),
       link.boundingBox(),
       channel.boundingBox(),
-      userId.boundingBox(),
-      token.boundingBox(),
     ])
-    if (width > 800) {
-      expect(Math.abs(e!.y + e!.height / 2 - (a!.y + a!.height / 2))).toBeLessThan(3)
-      expect(Math.abs(a!.y - b!.y)).toBeLessThan(3)
-      expect(e!.x).toBeLessThan(a!.x)
-      expect(a!.x).toBeLessThan(b!.x)
-      expect(c!.y).toBeGreaterThan(b!.y)
-      expect(Math.abs(c!.y - f!.y)).toBeLessThan(3)
-      expect(Math.abs(f!.y - g!.y)).toBeLessThan(3)
-      expect(c!.x).toBeLessThan(f!.x)
-      expect(f!.x).toBeLessThan(g!.x)
+    expect(a).not.toBeNull()
+    expect(base).not.toBeNull()
+    if (width === 1440) {
+      const nameShare = a!.width / formBox!.width
+      expect(nameShare).toBeGreaterThan(0.40)
+      expect(nameShare).toBeLessThan(0.50)
+      expect(base!.x).toBeGreaterThan(a!.x + a!.width)
+      expect(c!.x).toBeGreaterThan(base!.x + base!.width)
+      expect(Math.abs(base!.y - a!.y)).toBeLessThan(2)
+      expect(Math.abs(c!.y - a!.y)).toBeLessThanOrEqual(10)
     } else {
-      expect(e!.y).toBeLessThan(a!.y)
-      expect(a!.y).toBeLessThan(b!.y)
-      expect(b!.y).toBeLessThan(c!.y)
-      expect(c!.y).toBeLessThan(f!.y)
-      expect(f!.y).toBeLessThan(g!.y)
+      expect(base!.y).toBeGreaterThan(a!.y + a!.height)
+      expect(Math.abs(base!.x - a!.x)).toBeLessThan(2)
+      expect(c!.y).toBeGreaterThan(base!.y + base!.height)
+      expect(Math.abs(c!.x - a!.x)).toBeLessThanOrEqual(12)
     }
-    expect(Math.abs(d!.y - c!.y)).toBeLessThan(c!.height + 5)
+    // Provider action icon is inline in the label row (at/above the input).
+    expect(d!.y).toBeLessThan((await provider.boundingBox())!.y)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     )
     await page.screenshot({ path: testInfo.outputPath(`basic-clean-${width}.png`), fullPage: true })
-    await channel.focus()
-    await expect(channel).toBeFocused()
-    await channel.selectOption('alternative')
-    await expect(channel).toHaveValue('alternative')
-    await expect(upstream).toHaveValue('https://upstream.example/v1')
-    await expect(form.getByRole('textbox', { name: 'Tenant' })).toBeVisible()
-    await channel.selectOption('openai')
-    await expect(form.getByRole('textbox', { name: 'Tenant' })).toHaveCount(0)
+
     await provider.fill('javascript:alert(1)')
     await expect(link).toHaveAttribute('href', 'https://provider.example')
     await provider.fill('https://provider.example')
@@ -263,6 +264,172 @@ for (const width of [390, 1440]) {
     await expect(toggle).toBeEnabled()
     await expect(name).toHaveValue('Unsaved draft')
     await expect(page.getByText('Unable to update the Group settings.').first()).toBeVisible()
+    const connectionButton = page.getByRole('button', { name: 'Connection settings' })
+    await expect(connectionButton).toBeVisible()
+    await upstream.fill('https://api.openai.com/v1/v1/')
+    await connectionButton.click()
+    const connectionDialog = page.getByRole('dialog', { name: 'Connection settings' })
+    await expect(connectionDialog).toBeVisible()
+    await expect(connectionDialog.getByRole('combobox', { name: 'Channel', exact: true })).toHaveCount(0)
+    await expect(connectionDialog.getByRole('textbox', { name: 'Upstream URL' })).toHaveCount(0)
+    await expect(form.getByRole('textbox', { name: 'Upstream URL' })).toBeVisible()
+    await expect(connectionDialog.getByText('https://api.openai.com/v1/models', { exact: false })).toBeVisible()
+    const discoverRequests: unknown[] = []
+    await page.route('**/api/models/discover', (route) => {
+      discoverRequests.push(route.request().postDataJSON())
+      return route.fulfill({
+        json: { code: 0, message: 'ok', data: { models: [], upstream: [] } },
+      })
+    })
+    await connectionDialog.getByRole('button', { name: 'Temporary key' }).click()
+    await connectionDialog
+      .getByPlaceholder('Temporary key used only for this test; nothing is saved')
+      .fill('abandoned-key')
+    await connectionDialog.getByRole('button', { name: 'Temporary key' }).click()
+    await connectionDialog.getByRole('button', { name: 'Test address' }).click()
+    await expect.poll(() => discoverRequests).toHaveLength(1)
+    expect(discoverRequests[0]).toMatchObject({
+      group_id: 1,
+      connection_test: true,
+      credentials_mode: 'saved',
+      channel_id: 'openai',
+      params: { base_url: 'https://api.openai.com/v1/v1/' },
+    })
+    expect(discoverRequests[0]).not.toHaveProperty('credentials')
+    await connectionDialog.getByRole('button', { name: 'Temporary key' }).click()
+    await connectionDialog
+      .getByPlaceholder('Temporary key used only for this test; nothing is saved')
+      .fill('temporary-wire-key')
+    await connectionDialog.getByRole('button', { name: 'Test address' }).last().click()
+    await expect.poll(() => discoverRequests).toHaveLength(2)
+    expect(discoverRequests[1]).toMatchObject({
+      group_id: 1,
+      connection_test: true,
+      credentials_mode: 'temporary',
+      credentials: 'temporary-wire-key',
+      channel_id: 'openai',
+    })
+    await connectionDialog.getByRole('button', { name: 'Temporary key' }).click()
+    await expect(
+      connectionDialog.getByPlaceholder('Temporary key used only for this test; nothing is saved'),
+    ).toHaveValue('')
+    await connectionDialog.getByRole('button', { name: 'Temporary key' }).click()
+    await connectionDialog.getByRole('button', { name: 'Close' }).click()
+    await channel.selectOption('alternative')
+    await connectionButton.click()
+    await expect(
+      connectionDialog.getByText(
+        'The saved key belongs to another channel. Use a temporary key to test.',
+      ),
+    ).toBeVisible()
+    await expect(connectionDialog.getByRole('button', { name: 'Test address' })).toBeDisabled()
+    await connectionDialog.getByRole('button', { name: 'Temporary key' }).click()
+    await connectionDialog
+      .getByPlaceholder('Temporary key used only for this test; nothing is saved')
+      .fill('other-channel-key')
+    await expect(
+      connectionDialog.getByRole('button', { name: 'Test address' }).last(),
+    ).toBeEnabled()
+    await connectionDialog.getByRole('button', { name: 'Test address' }).last().click()
+    await expect.poll(() => discoverRequests).toHaveLength(3)
+    expect(discoverRequests[2]).toMatchObject({
+      channel_id: 'alternative',
+      credentials_mode: 'temporary',
+      credentials: 'other-channel-key',
+    })
+    await connectionDialog.getByRole('button', { name: 'Close' }).click()
+    await channel.selectOption('openai')
+    await expect(connectionDialog).toHaveCount(0)
     await page.screenshot({ path: testInfo.outputPath(`basic-${width}.png`), fullPage: true })
   })
 }
+
+for (const width of [390, 1440]) {
+  test(`temporary key panel stays inside connection dialog at ${width}px`, async ({ page }) => {
+    test.setTimeout(60000)
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 })
+    const api = await setup(page)
+    await page.goto('/groups/1')
+    await page.getByRole('button', { name: 'Connection settings' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Connection settings' })
+    await expect(dialog).toBeVisible()
+    const trigger = dialog.getByRole('button', { name: 'Temporary key' })
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(dialog.getByText('Override the saved key for this test')).toHaveCount(0)
+
+    await trigger.click()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const help = dialog.getByText(
+      'Enter a temporary key to test once. It is never saved. Use a temporary key after changing channels.',
+    )
+    const input = dialog.getByPlaceholder('Temporary key used only for this test; nothing is saved')
+    const testButtons = dialog.getByRole('button', { name: 'Test address' })
+    await expect(help).toBeVisible()
+    await expect(input).toBeVisible()
+    await expect(testButtons).toHaveCount(2)
+    await expect(
+      dialog.getByRole('heading', { name: 'Override the saved key for this test' }),
+    ).toBeVisible()
+
+    const dialogBox = (await dialog.boundingBox())!
+    for (const locator of [help, input, testButtons.last()]) {
+      const box = (await locator.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(dialogBox.x)
+      expect(box.y).toBeGreaterThanOrEqual(dialogBox.y)
+      expect(box.x + box.width).toBeLessThanOrEqual(dialogBox.x + dialogBox.width)
+      expect(box.y + box.height).toBeLessThanOrEqual(dialogBox.y + dialogBox.height)
+    }
+
+    await input.fill('temporary-layout-key')
+    await expect(input).toHaveValue('temporary-layout-key')
+
+    await trigger.click()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(dialog.getByText('Override the saved key for this test')).toHaveCount(0)
+    await expect(
+      dialog.getByPlaceholder('Temporary key used only for this test; nothing is saved'),
+    ).toHaveCount(0)
+    expect(api.requests).toHaveLength(0)
+  })
+}
+
+
+test('draft actions appear only when needed and deletion is independent', async ({ page }, testInfo) => {
+  await setup(page)
+  await page.goto('/groups/1')
+  const name = page.locator('#settings-general').getByRole('textbox', { name: 'Name', exact: true })
+  await expect(name).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Connection settings' }).locator('svg')).toHaveCount(1)
+  const bar = page.locator('footer').filter({ has: page.getByRole('button', { name: 'Save settings' }) })
+  await expect(bar).toHaveCount(0)
+  const advanced = page.locator('#group-settings-advanced-target details').filter({
+    has: page.getByText('Advanced configuration', { exact: true }),
+  })
+  await expect(page.getByRole('button', { name: 'Delete Group' })).toBeHidden()
+  await advanced.getByText('Advanced configuration', { exact: true }).click()
+  const deletion = advanced.getByRole('button', { name: 'Delete Group' })
+  await expect(deletion).toBeVisible()
+  await advanced.getByText('Advanced configuration', { exact: true }).click()
+  await name.fill('Changed group')
+  await expect(bar).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('dirty-draft.png'), fullPage: true })
+  const inset = await bar.evaluate((element) => {
+    const style = getComputedStyle(element)
+    return [style.paddingLeft, style.paddingRight]
+  })
+  expect(inset[0]).toBe(inset[1])
+  await expect(bar.getByRole('button', { name: 'Delete Group' })).toHaveCount(0)
+  await advanced.getByText('Advanced configuration', { exact: true }).click()
+  await expect(deletion).toBeDisabled()
+  await bar.getByRole('button', { name: 'Discard' }).click()
+  await expect(bar).toHaveCount(0)
+  await expect(deletion).toBeEnabled()
+  await deletion.click()
+  const confirmation = page.getByRole('dialog', { name: /Delete/ })
+  await expect(confirmation).toBeVisible()
+  await expect(confirmation.getByRole('button', { name: 'Delete Group' })).toBeDisabled()
+  await confirmation.getByRole('button', { name: 'Cancel' }).click()
+  await name.fill('Saved group')
+  await bar.getByRole('button', { name: 'Save settings' }).click()
+  await expect(bar).toHaveCount(0)
+})

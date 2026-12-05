@@ -927,6 +927,22 @@ func (r *Runtime) prepare(spec execution.AttemptSpec, stream bool) (preparedAtte
 			}
 			passthroughUpstreamURL = explicitPrefix
 		}
+		if spec.Operation == execution.OperationListModels && passthroughPath == "/v1/models" {
+			base, configured, baseErr := targetBaseURL(resolved.TargetConfig)
+			if baseErr == nil && configured {
+				parsed, parseErr := url.Parse(base)
+				if parseErr == nil {
+					basePath := strings.TrimRight(parsed.Path, "/")
+					if normalized, versioned := normalizeListModelsV1Prefix(basePath); versioned {
+						passthroughPath = "/models"
+						if normalized != basePath {
+							parsed.Path, parsed.RawPath = normalized, ""
+							passthroughUpstreamURL = parsed.String()
+						}
+					}
+				}
+			}
+		}
 		if spec.ClientProtocol == protocol.OpenAIImages {
 			explicitPrefix, _, prefixErr := targetBaseURL(resolved.TargetConfig)
 			if prefixErr != nil {
@@ -1928,12 +1944,29 @@ func unsafeUpstreamQueryKey(key string) bool {
 	}
 }
 
+func normalizeListModelsV1Prefix(path string) (string, bool) {
+	if !strings.HasSuffix(strings.ToLower(path), "/v1") {
+		return path, false
+	}
+	version := path[len(path)-3:]
+	for strings.HasSuffix(strings.ToLower(path[:len(path)-3]), "/v1") {
+		path = path[:len(path)-3]
+	}
+	return path[:len(path)-3] + version, true
+}
+
 func resolveTypedTargetURL(baseURL, resourcePath, rawQuery string) (string, error) {
 	parsed, err := url.Parse(baseURL)
 	if err != nil || parsed == nil || !parsed.IsAbs() || parsed.Host == "" || parsed.User != nil || parsed.Fragment != "" {
 		return "", fmt.Errorf("invalid target URL")
 	}
-	parsed.Path = strings.TrimRight(parsed.Path, "/") + resourcePath
+	basePath := strings.TrimRight(parsed.Path, "/")
+	if resourcePath == "/v1/models" {
+		if normalized, versioned := normalizeListModelsV1Prefix(basePath); versioned {
+			basePath, resourcePath = normalized, "/models"
+		}
+	}
+	parsed.Path = basePath + resourcePath
 	parsed.RawPath = ""
 	if rawQuery != "" {
 		parsed.RawQuery = rawQuery

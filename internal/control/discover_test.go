@@ -4,18 +4,24 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
+
 	"gorm.io/gorm"
 
 	"gpt-load/internal/channel"
 	"gpt-load/internal/execution"
+	"gpt-load/internal/execution/bifrost"
 	"gpt-load/internal/outboundproxy"
+	"gpt-load/internal/platform/config"
 	app_errors "gpt-load/internal/platform/errors"
 	"gpt-load/internal/protocol"
 	"gpt-load/internal/state"
@@ -118,6 +124,108 @@ func TestDiscoverModelsWithGroupUsesConfiguredAddressAndProxyButOnlyInputKey(t *
 	request.Params = json.RawMessage(`{"base_url":"https://other.example"}`)
 	if _, err := fixture.service.DiscoverModels(t.Context(), request); !errors.Is(err, app_errors.ErrValidation) || calls != 1 {
 		t.Fatalf("DiscoverModels() with target override error = %v, attempts = %d", err, calls)
+	}
+}
+
+func TestConnectionTestWireUsesSavedOrTemporaryCredential(t *testing.T) {
+	t.Parallel()
+	initControlI18n(t)
+	const authKey = "test-auth-key"
+	fixture := newServiceFixture(t)
+	group := seedPersistedDiscoveryGroup(t, fixture, true, models.JSON(`{}`))
+	seedPersistedDiscoveryCredential(t, fixture, group.ID, 1, "saved-key", "ready")
+	credentials := make(chan string, 2)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" {
+			t.Errorf("upstream path = %q, want /v1/models", r.URL.Path)
+		}
+		select {
+		case credentials <- r.Header.Get("Authorization"):
+		default:
+			t.Error("unexpected additional upstream request")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"object":"list","data":[{"id":"model","object":"model"}]}`))
+	}))
+	defer upstream.Close()
+	runtime, err := bifrost.NewRuntime(t.Context(), fixture.channelRegistry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer runtime.Shutdown()
+	fixture.service.executor = runtime
+	var before models.Credential
+	if err := fixture.db.Where("group_id = ?", group.ID).First(&before).Error; err != nil {
+		t.Fatal(err)
+	}
+	engine := gin.New()
+	NewServer(&config.Config{AuthKey: authKey}, fixture.service).RegisterRoutes(engine)
+	draftParams := fmt.Sprintf(`{"base_url":%q}`, upstream.URL+"/v1")
+
+	run := func(t *testing.T, payload string) *httptest.ResponseRecorder {
+		t.Helper()
+		request := httptest.NewRequest(http.MethodPost, "/api/models/discover", strings.NewReader(payload))
+		request.Header.Set("Authorization", "Bearer "+authKey)
+		request.Header.Set("Content-Type", "application/json")
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, request)
+		return recorder
+	}
+	checkCredential := func(t *testing.T, recorder *httptest.ResponseRecorder, want string) {
+		t.Helper()
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("connection test returned %d: %s", recorder.Code, recorder.Body.String())
+		}
+		select {
+		case got := <-credentials:
+			if got != "Bearer "+want {
+				t.Error("upstream received the wrong credential")
+			}
+		default:
+			t.Error("no upstream connection test request")
+		}
+	}
+
+	t.Run("saved credential comes from server when mode is saved", func(t *testing.T) {
+		payload := fmt.Sprintf(`{"group_id":%d,"connection_test":true,"credentials_mode":"saved","channel_id":"%s","params":%s}`,
+			group.ID, channel.OpenAICompatible, draftParams)
+		checkCredential(t, run(t, payload), "saved-key")
+	})
+
+	t.Run("temporary credential is used only when explicitly supplied", func(t *testing.T) {
+		payload := fmt.Sprintf(`{"group_id":%d,"connection_test":true,"credentials_mode":"temporary","credentials":"temporary-key","channel_id":"%s","params":%s}`,
+			group.ID, channel.OpenAICompatible, draftParams)
+		checkCredential(t, run(t, payload), "temporary-key")
+		var after models.Credential
+		if err := fixture.db.Where("group_id = ?", group.ID).First(&after).Error; err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(before, after) {
+			t.Fatal("temporary connection test modified the saved credential")
+		}
+		var count int64
+		if err := fixture.db.Model(&models.Credential{}).Where("group_id = ?", group.ID).Count(&count).Error; err != nil || count != 1 {
+			t.Fatalf("credential count = %d, error = %v; want one saved credential", count, err)
+		}
+	})
+
+	t.Run("contradictory credential modes are rejected", func(t *testing.T) {
+		payload := fmt.Sprintf(`{"group_id":%d,"connection_test":true,"credentials_mode":"saved","credentials":"temporary-key","channel_id":"%s","params":%s}`,
+			group.ID, channel.OpenAICompatible, draftParams)
+		if recorder := run(t, payload); recorder.Code != http.StatusBadRequest {
+			t.Fatalf("contradictory mode returned %d: %s", recorder.Code, recorder.Body.String())
+		}
+	})
+
+	t.Run("saved credential is rejected for a different draft channel", func(t *testing.T) {
+		payload := fmt.Sprintf(`{"group_id":%d,"connection_test":true,"credentials_mode":"saved","channel_id":"%s","params":%s}`,
+			group.ID, channel.NewAPI, draftParams)
+		if recorder := run(t, payload); recorder.Code != http.StatusConflict {
+			t.Fatalf("cross-channel saved credential returned %d: %s", recorder.Code, recorder.Body.String())
+		}
+	})
+	if len(credentials) != 0 {
+		t.Error("unexpected additional upstream request")
 	}
 }
 

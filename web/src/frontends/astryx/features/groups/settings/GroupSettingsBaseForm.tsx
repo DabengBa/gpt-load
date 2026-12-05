@@ -1,8 +1,7 @@
 import { Button, Switch, TextInput } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
-import { ExternalLink } from 'lucide-react'
-import type { ReactNode } from 'react'
 
+import { type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { ChannelParamsDto } from '@shared/control/types'
@@ -22,9 +21,7 @@ export function GroupSettingsBaseForm({
   paramFields,
   params,
   name,
-  providerUrl,
-  savedProviderUrl,
-  providerUrlInvalid,
+
   baseURLPreview,
   baseURLVersionWarning,
   baseURLMigrationWarning,
@@ -32,9 +29,15 @@ export function GroupSettingsBaseForm({
   baseURLTestPending = false,
   baseURLTestResult = null,
   baseURLTestHint,
-  testCredential = '',
-  onTestCredentialChange,
+  savedCredentialUnavailable = false,
+  temporaryKeyOpen = false,
+  onTemporaryKeyOpenChange,
+  temporaryCredential,
+  onTemporaryCredentialChange,
   onTestBaseURL,
+  onTestBaseURLWithTemporaryKey,
+  connectionPanelOpen = false,
+  groupConnectionSettings,
   onApplyBaseURLSuggestion,
 
   enabled,
@@ -46,13 +49,15 @@ export function GroupSettingsBaseForm({
   showTitle = true,
   showDescription = true,
   unified = false,
+  hideConnectionFields = false,
   headerActionsTarget,
   siteAccessFields,
+  siteAccessSummary,
+
   onParamChange,
   onChannelSelect,
   onChannelsRetry,
   onNameChange,
-  onProviderUrlChange,
 
   onSetEnabled,
 }: {
@@ -65,9 +70,7 @@ export function GroupSettingsBaseForm({
   paramFields: ChannelFieldDto[]
   params: ChannelParamsDto
   name: string
-  providerUrl: string | null
-  savedProviderUrl: string | null
-  providerUrlInvalid: boolean
+
   baseURLPreview: string
   baseURLVersionWarning?: string
   baseURLMigrationWarning?: string
@@ -75,9 +78,15 @@ export function GroupSettingsBaseForm({
   baseURLTestPending?: boolean
   baseURLTestResult?: 'success' | 'error' | null
   baseURLTestHint?: string
-  testCredential?: string
-  onTestCredentialChange(value: string): void
+  savedCredentialUnavailable?: boolean
+  temporaryKeyOpen?: boolean
+  onTemporaryKeyOpenChange(open: boolean): void
+  temporaryCredential: string
+  onTemporaryCredentialChange(value: string): void
   onTestBaseURL(): void
+  onTestBaseURLWithTemporaryKey(): void
+  connectionPanelOpen?: boolean
+  groupConnectionSettings?: ReactNode
   onApplyBaseURLSuggestion(baseURL: string): void
 
   enabled: boolean
@@ -89,17 +98,21 @@ export function GroupSettingsBaseForm({
   showTitle?: boolean
   showDescription?: boolean
   unified?: boolean
+  hideConnectionFields?: boolean
   headerActionsTarget?: HTMLElement | null
   siteAccessFields: ReactNode
+  siteAccessSummary?: ReactNode
+
   onParamChange(key: string, value: string | null): void
   onChannelSelect(channel: ChannelDto): void
   onChannelsRetry(): void
   onNameChange(value: string): void
-  onProviderUrlChange(value: string): void
 
   onSetEnabled(value: boolean): void
 }) {
   const t = useT()
+  // Summary content is supplied through a scoped portal ref from the group tab.
+  const temporaryKeyId = `${section === 'general' && connectionPanelOpen ? 'settings-connection-panel' : 'settings-general'}-temporary-key`
 
   function isOptionalBaseURL(field: ChannelFieldDto): boolean {
     return field.key === 'base_url' && !field.required
@@ -124,10 +137,127 @@ export function GroupSettingsBaseForm({
     return t('group.settings.base.urlWarning')
   }
 
-  function renderParam(field: ChannelFieldDto) {
+  function renderBaseURLTestControls() {
+    return (
+      <>
+        <p {...stylex.props(styles.hint)} data-gptload-mono>
+          {baseURLPreview}
+        </p>
+        {baseURLVersionWarning && (
+          <p {...stylex.props(styles.warning)} role="status">
+            {baseURLVersionWarning}
+          </p>
+        )}
+        {baseURLMigrationWarning && (
+          <p {...stylex.props(styles.warning)} role="status">
+            {baseURLMigrationWarning}
+          </p>
+        )}
+        <div {...stylex.props(styles.testRow)}>
+          <Button
+            size="sm"
+            variant="secondary"
+            label={
+              baseURLTestPending
+                ? t('group.settings.baseURLHint.testing')
+                : t('group.settings.baseURLHint.test')
+            }
+            isDisabled={
+              pending ||
+              paramsDisabled ||
+              baseURLTestPending ||
+              baseURLTestHint !== undefined ||
+              savedCredentialUnavailable
+            }
+            onClick={onTestBaseURL}
+          />
+          <Button
+            size="sm"
+            variant="ghost"
+            label={t('group.settings.baseURLHint.temporaryKey')}
+            aria-expanded={temporaryKeyOpen}
+            aria-controls={temporaryKeyId}
+            isDisabled={pending || paramsDisabled || baseURLTestPending}
+            onClick={() => onTemporaryKeyOpenChange(!temporaryKeyOpen)}
+          />
+        </div>
+        {temporaryKeyOpen && (
+          <div id={temporaryKeyId} {...stylex.props(styles.temporaryKeyPanel)}>
+            <h4 {...stylex.props(styles.temporaryKeyTitle)}>
+              {t('group.settings.baseURLHint.temporaryKeyTitle')}
+            </h4>
+            <p {...stylex.props(styles.hint)}>
+              {t('group.settings.baseURLHint.temporaryKeyHelp')}
+            </p>
+            <TextInput
+              label={t('group.settings.baseURLHint.credential')}
+              isLabelHidden
+              type="password"
+              value={temporaryCredential}
+              placeholder={t('group.settings.baseURLHint.credentialPlaceholder')}
+              isDisabled={pending || paramsDisabled || baseURLTestPending}
+              autoComplete="off"
+              onChange={onTemporaryCredentialChange}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  onTestBaseURLWithTemporaryKey()
+                }
+              }}
+              controlXstyle={styles.mono}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              label={t('group.settings.baseURLHint.test')}
+              isDisabled={
+                pending ||
+                paramsDisabled ||
+                baseURLTestPending ||
+                temporaryCredential.trim() === '' ||
+                baseURLTestHint !== undefined
+              }
+              onClick={onTestBaseURLWithTemporaryKey}
+            />
+          </div>
+        )}
+        {savedCredentialUnavailable && (
+          <p {...stylex.props(styles.warning)} role="status">
+            {t('group.settings.baseURLHint.channelChanged')}
+          </p>
+        )}
+        {baseURLTestResult === 'success' && (
+          <p {...stylex.props(styles.hint)} role="status">
+            {t('group.settings.baseURLHint.success')}
+          </p>
+        )}
+        {baseURLTestResult === 'error' && (
+          <p {...stylex.props(styles.error)} role="alert">
+            {t('group.settings.baseURLHint.error')}
+          </p>
+        )}
+        {baseURLTestHint !== undefined && (
+          <p {...stylex.props(styles.warning)} role="status">
+            {baseURLTestHint}
+          </p>
+        )}
+        {baseURLSuggestion && (
+          <div {...stylex.props(styles.suggestion)}>
+            <BaseURLSuggestionNotice
+              suggestion={baseURLSuggestion}
+              currentBaseURL={params.base_url ?? ''}
+              disabled={pending || paramsDisabled}
+              onApply={onApplyBaseURLSuggestion}
+            />
+          </div>
+        )}
+      </>
+    )
+  }
+
+  function renderParam(field: ChannelFieldDto, compact = false) {
     const error = paramErrors[field.key]
     const label = field.key === 'base_url' ? t('group.settings.base.upstreamUrl') : field.label
-    const isBaseURL = field.key === 'base_url'
     return (
       <div key={field.key} {...stylex.props(styles.field)}>
         <span {...stylex.props(styles.fieldLabel)}>{label}</span>
@@ -140,82 +270,55 @@ export function GroupSettingsBaseForm({
           isRequired={field.required}
           status={error ? { type: 'error', message: error } : undefined}
           description={
-            error === undefined && field.input_kind === 'url' ? parameterHelp(field) : undefined
+            !compact && error === undefined && field.input_kind === 'url'
+              ? parameterHelp(field)
+              : undefined
           }
           onChange={(value) => updateParam(field, value)}
           controlXstyle={styles.mono}
         />
-        {isBaseURL && (
-          <>
-            <p {...stylex.props(styles.hint)} data-gptload-mono>
-              {baseURLPreview}
-            </p>
-            {baseURLVersionWarning && (
-              <p {...stylex.props(styles.warning)} role="status">
-                {baseURLVersionWarning}
-              </p>
-            )}
-            {baseURLMigrationWarning && (
-              <p {...stylex.props(styles.warning)} role="status">
-                {baseURLMigrationWarning}
-              </p>
-            )}
-            <div {...stylex.props(styles.testRow)}>
-              <TextInput
-                label={t('group.settings.baseURLHint.credential')}
-                isLabelHidden
-                type="password"
-                value={testCredential}
-                placeholder={t('group.settings.baseURLHint.credentialPlaceholder')}
-                isDisabled={pending || paramsDisabled || baseURLTestPending}
-                autoComplete="off"
-                onChange={onTestCredentialChange}
-                controlXstyle={styles.mono}
-              />
-              <Button
-                size="sm"
-                variant="secondary"
-                label={
-                  baseURLTestPending
-                    ? t('group.settings.baseURLHint.testing')
-                    : t('group.settings.baseURLHint.test')
-                }
-                isDisabled={
-                  pending ||
-                  paramsDisabled ||
-                  baseURLTestPending ||
-                  testCredential.trim() === '' ||
-                  baseURLTestHint !== undefined
-                }
-                onClick={onTestBaseURL}
-              />
-            </div>
-            {baseURLTestResult === 'success' && (
-              <p {...stylex.props(styles.hint)} role="status">
-                {t('group.settings.baseURLHint.success')}
-              </p>
-            )}
-            {baseURLTestResult === 'error' && (
-              <p {...stylex.props(styles.error)} role="alert">
-                {t('group.settings.baseURLHint.error')}
-              </p>
-            )}
-            {baseURLTestHint !== undefined && (
-              <p {...stylex.props(styles.warning)} role="status">
-                {baseURLTestHint}
-              </p>
-            )}
-            {baseURLSuggestion && (
-              <div {...stylex.props(styles.suggestion)}>
-                <BaseURLSuggestionNotice
-                  suggestion={baseURLSuggestion}
-                  currentBaseURL={params[field.key] ?? ''}
-                  disabled={pending || paramsDisabled}
-                  onApply={onApplyBaseURLSuggestion}
-                />
-              </div>
-            )}
-          </>
+        {!compact && field.key === 'base_url' && renderBaseURLTestControls()}
+      </div>
+    )
+  }
+
+  function renderChannelField(compact = false) {
+    return (
+      <div {...stylex.props(styles.field, compact && styles.channelField)}>
+        <label {...stylex.props(styles.fieldLabel)} htmlFor="settings-channel">
+          {t('group.settings.base.channel')}
+        </label>
+        <select
+          id="settings-channel"
+          {...stylex.props(styles.channelSelect)}
+          value={channelId}
+          disabled={pending || (channels.length === 0 && (channelsLoading || channelsError))}
+          aria-describedby={compact ? undefined : 'settings-channel-help'}
+          onChange={(event) => {
+            const channel = channels.find((item) => item.channel_id === event.target.value)
+            if (channel) onChannelSelect(channel)
+          }}
+        >
+          {!selectedChannel && <option value={channelId}>{channelId}</option>}
+          {channels.map((channel) => (
+            <option key={channel.channel_id} value={channel.channel_id}>
+              {channel.name}
+            </option>
+          ))}
+        </select>
+        {!compact && (
+          <small id="settings-channel-help" {...stylex.props(styles.fieldHint)}>
+            {t('group.settings.base.channelHelp')}
+          </small>
+        )}
+        {channelsLoading && <small role="status">{t('import.presets.loading')}</small>}
+        {channelsError && channels.length === 0 && (
+          <div role="alert">
+            {t('import.presets.loadFailed')}{' '}
+            <button type="button" onClick={onChannelsRetry}>
+              {t('common.retry')}
+            </button>
+          </div>
         )}
       </div>
     )
@@ -241,7 +344,7 @@ export function GroupSettingsBaseForm({
 
   return (
     <section
-      id="settings-general"
+      id={connectionPanelOpen ? 'settings-connection-panel' : 'settings-general'}
       {...stylex.props(styles.section, unified && styles.panelSection)}
     >
       {(showTitle || showDescription) && (
@@ -257,91 +360,42 @@ export function GroupSettingsBaseForm({
         </header>
       )}
       <div {...stylex.props(styles.grid)}>
-        <div {...stylex.props(styles.field)}>
-          <label {...stylex.props(styles.fieldLabel)} htmlFor="settings-channel">
-            {t('group.settings.base.channel')}
-          </label>
-          <select
-            id="settings-channel"
-            {...stylex.props(styles.channelSelect)}
-            value={channelId}
-            disabled={pending || (channels.length === 0 && (channelsLoading || channelsError))}
-            aria-describedby="settings-channel-help"
-            onChange={(event) => {
-              const channel = channels.find((item) => item.channel_id === event.target.value)
-              if (channel) onChannelSelect(channel)
-            }}
-          >
-            {!selectedChannel && <option value={channelId}>{channelId}</option>}
-            {channels.map((channel) => (
-              <option key={channel.channel_id} value={channel.channel_id}>
-                {channel.name}
-              </option>
-            ))}
-          </select>
-          <small id="settings-channel-help" {...stylex.props(styles.fieldHint)}>
-            {t('group.settings.base.channelHelp')}
-          </small>
-          {channelsLoading && <small role="status">{t('import.presets.loading')}</small>}
-          {channelsError && channels.length === 0 && (
-            <div role="alert">
-              {t('import.presets.loadFailed')}{' '}
-              <button type="button" onClick={onChannelsRetry}>
-                {t('common.retry')}
-              </button>
-            </div>
-          )}
-        </div>
-        <div {...stylex.props(styles.field)}>
-          <span {...stylex.props(styles.fieldLabel)}>{t('group.settings.base.name')}</span>
-          <TextInput
-            label={t('group.settings.base.name')}
-            isLabelHidden
-            value={name}
-            isDisabled={pending}
-            status={nameError !== '' ? { type: 'error', message: nameError } : undefined}
-            onChange={onNameChange}
-          />
-        </div>
-
-        {paramFields.filter((field) => field.key === 'base_url').map(renderParam)}
-        <div {...stylex.props(styles.field)}>
-          <span {...stylex.props(styles.fieldLabel)}>{t('group.settings.base.providerUrl')}</span>
-          <div {...stylex.props(styles.providerRow)}>
-            <div {...stylex.props(styles.providerInput)}>
+        {!connectionPanelOpen && (
+          <div {...stylex.props(styles.nameRow, unified && styles.unifiedNameRow)}>
+            <div {...stylex.props(styles.field)}>
+              <span {...stylex.props(styles.fieldLabel)}>{t('group.settings.base.name')}</span>
               <TextInput
-                label={t('group.settings.base.providerUrl')}
+                label={t('group.settings.base.name')}
                 isLabelHidden
-                type="text"
-                value={providerUrl ?? ''}
+                value={name}
                 isDisabled={pending}
-                status={
-                  providerUrlInvalid
-                    ? { type: 'error', message: t('group.settings.base.providerUrlError') }
-                    : undefined
-                }
-                description={t('group.settings.base.providerUrlHelp')}
-                onChange={onProviderUrlChange}
-                controlXstyle={styles.mono}
+                status={nameError !== '' ? { type: 'error', message: nameError } : undefined}
+                onChange={onNameChange}
               />
             </div>
-            {savedProviderUrl && (
-              <a
-                {...stylex.props(styles.providerLink)}
-                href={savedProviderUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t('group.openProviderUrl', { url: savedProviderUrl })}
-                title={t('group.openProviderUrl', { url: savedProviderUrl })}
-              >
-                <ExternalLink size={16} aria-hidden="true" />
-              </a>
-            )}
+            {hideConnectionFields &&
+              paramFields.filter((field) => field.key === 'base_url').map((field) => renderParam(field, true))}
+            {hideConnectionFields && renderChannelField(true)}
           </div>
-        </div>
+        )}
+        {unified && siteAccessSummary && (
+          <span {...stylex.props(styles.nameRowSummary)}>{siteAccessSummary}</span>
+        )}
         {siteAccessFields}
-        {paramFields.filter((field) => field.key !== 'base_url').map(renderParam)}
-        {unified && headerActionsTarget ? createPortal(switchRow, headerActionsTarget) : switchRow}
+
+        {!hideConnectionFields && paramFields.map((field) => {
+          if (field.key !== 'base_url' || !connectionPanelOpen) return renderParam(field)
+          return <div key={field.key} {...stylex.props(styles.field)}>{renderBaseURLTestControls()}</div>
+        })}
+        {unified && headerActionsTarget
+          ? createPortal(
+              <>
+                {groupConnectionSettings}
+                {switchRow}
+              </>,
+              headerActionsTarget,
+            )
+          : !connectionPanelOpen && switchRow}
       </div>
     </section>
   )
@@ -352,10 +406,6 @@ const styles = stylex.create({
     display: 'grid',
     gap: 'var(--space-2)',
     scrollMarginTop: '76px',
-    borderTopWidth: '1px',
-    borderTopStyle: 'solid',
-    borderTopColor: 'var(--color-border-subtle)',
-    paddingTop: 'var(--space-2)',
   },
   sectionHeading: {
     margin: 0,
@@ -365,6 +415,11 @@ const styles = stylex.create({
   panelSection: {
     borderTopWidth: 0,
     paddingTop: 0,
+  },
+  nameRowSummary: {
+    gridColumn: '1 / -1',
+    justifySelf: { default: 'end', '@media (max-width: 800px)': 'start' },
+    minWidth: 0,
   },
   sectionDescription: {
     maxWidth: '580px',
@@ -378,11 +433,28 @@ const styles = stylex.create({
   grid: {
     display: 'grid',
     gridTemplateColumns: {
-      default: 'repeat(3, minmax(0, 1fr))',
+      default: 'minmax(0, 45fr) minmax(0, 55fr)',
       '@media (max-width: 1100px)': 'repeat(2, minmax(0, 1fr))',
       '@media (max-width: 800px)': '1fr',
     },
     gap: 'var(--space-2) var(--space-3)',
+  },
+  nameRow: {
+    minWidth: 0,
+  },
+  unifiedNameRow: {
+    gridColumn: '1 / -1',
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'minmax(0, 44fr) minmax(0, 31fr) minmax(0, 25fr)',
+      '@media (max-width: 800px)': 'minmax(0, 1fr)',
+    },
+    columnGap: 'var(--space-3)',
+    rowGap: 'var(--space-2)',
+    alignItems: 'start',
+  },
+  channelField: {
+    gridColumn: { default: '3', '@media (max-width: 800px)': '1' },
   },
 
   field: {
@@ -421,9 +493,26 @@ const styles = stylex.create({
   },
   testRow: {
     display: 'flex',
+    flexWrap: 'wrap',
     minWidth: 0,
     alignItems: 'center',
     gap: 'var(--space-1)',
+  },
+  temporaryKeyPanel: {
+    display: 'grid',
+    gap: 'var(--space-1)',
+    padding: 'var(--space-2)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--color-border-subtle)',
+    borderRadius: 'var(--radius-control)',
+    backgroundColor: 'var(--color-surface-sunken)',
+  },
+  temporaryKeyTitle: {
+    margin: 0,
+    color: 'var(--color-text)',
+    fontSize: 'var(--text-sm)',
+    fontWeight: 600,
   },
   suggestion: {
     marginTop: 'var(--space-1)',

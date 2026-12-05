@@ -538,7 +538,8 @@ test('populated collection exposes global import and credential deep links', asy
   await credentialAction.click()
   await expect(page).toHaveURL('/groups/2?tab=credentials')
   await expect(page.getByRole('heading', { name: 'Group 0002', level: 1 })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Copy key' })).toContainText('sk-0002-fixture')
+  await expect(page.getByRole('button', { name: 'Update key', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy key' })).toHaveCount(0)
 })
 
 test('credential deep link keeps the empty credential state honest', async ({ page }) => {

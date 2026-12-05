@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -35,6 +36,78 @@ func (s *Service) DiscoverGroupModels(
 	target, err := s.mapGroupDiscoveryTarget(ctx, rows)
 	if err != nil {
 		return ModelDiscoveryResult{}, err
+	}
+	return s.executeModelDiscovery(ctx, target)
+}
+
+// discoverGroupConnectionTest tests an unsaved group target from the
+// authenticated group detail page. The request is scoped to the group and
+// never persists. An empty credentials_mode uses the server's saved credential;
+// "temporary" uses the one-time credential supplied in the request.
+func (s *Service) discoverGroupConnectionTest(
+	ctx context.Context,
+	request ModelDiscoveryRequest,
+) (ModelDiscoveryResult, error) {
+	if request.GroupID == 0 || request.ChannelID == "" || len(request.Params) == 0 {
+		return ModelDiscoveryResult{}, app_errors.ErrValidation
+	}
+	mode := request.CredentialsMode
+	if mode != "saved" && mode != "temporary" {
+		return ModelDiscoveryResult{}, app_errors.ErrValidation
+	}
+	if mode != "temporary" && strings.TrimSpace(request.Credentials) != "" {
+		return ModelDiscoveryResult{}, app_errors.ErrValidation
+	}
+	if _, ok := s.channelRegistry.Get(request.ChannelID); !ok {
+		return ModelDiscoveryResult{}, app_errors.ErrValidation
+	}
+	if request.Proxy != nil && !s.channelRegistry.SupportsOutboundProxy(request.ChannelID) {
+		return ModelDiscoveryResult{}, app_errors.ErrValidation
+	}
+	resolvedTarget, err := s.channelRegistry.Resolve(request.ChannelID, request.Params)
+	if err != nil {
+		return ModelDiscoveryResult{}, app_errors.ErrValidation
+	}
+
+	rows, err := s.readGroupDiscoverySnapshot(ctx, request.GroupID)
+	if err != nil {
+		return ModelDiscoveryResult{}, err
+	}
+	if !rows.found {
+		return ModelDiscoveryResult{}, app_errors.ErrResourceNotFound
+	}
+	// A saved credential is bound to the group's saved channel. It must never be
+	// replayed against a different draft channel with a similar key format.
+	if mode == "saved" &&
+		(channel.ID(rows.group.ChannelID) != request.ChannelID || len(rows.credentials) == 0) {
+		return ModelDiscoveryResult{}, app_errors.ErrNoActiveCredential
+	}
+
+	var credentials []discoveryCredential
+	if mode == "temporary" {
+		credentials, err = s.discoveryInputCredentials(request.ChannelID, request.Credentials)
+		if err != nil {
+			return ModelDiscoveryResult{}, err
+		}
+	}
+
+	target, err := s.mapGroupDiscoveryTargetWithCredentials(ctx, rows, credentials)
+	if err != nil {
+		return ModelDiscoveryResult{}, err
+	}
+	target.channelID = request.ChannelID
+	target.resolvedTarget = resolvedTarget
+
+	network, err := s.groupNetworkContext(ctx, s.db, rows.group)
+	if request.Proxy != nil && err == nil {
+		network, err = s.draftNetworkContext(ctx, request.Proxy)
+	}
+	if err != nil {
+		return ModelDiscoveryResult{}, err
+	}
+	for index := range target.credentials {
+		target.credentials[index].proxy = network.Proxy
+		target.credentials[index].proxyFingerprint = network.Fingerprint
 	}
 	return s.executeModelDiscovery(ctx, target)
 }

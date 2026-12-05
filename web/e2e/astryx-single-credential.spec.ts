@@ -61,7 +61,34 @@ for (const { width, status } of [
           credential_status: credential?.effective_status ?? null,
           model_count: 0,
         }
-      else if (path === '/api/groups/7/credential/test')
+      else if (path === '/api/groups/7/settings') {
+        const runtime = {
+          first_byte_timeout: 30,
+          request_timeout: 60,
+          stream_idle_timeout: 30,
+          blacklist_threshold: 3,
+          header_rules: { set: {}, remove: [] },
+          affinity_enabled: false,
+          responses_websocket_enabled: false,
+          responses_reasoning_status_filter_enabled: false,
+        }
+        data = {
+          name: 'Fixture group',
+          channel_id: 'openai',
+          params: {},
+          provider_url: null,
+          enabled: true,
+          site_access: { user_id: '', token_configured: false, site_root_url: '', snapshot: null },
+          overrides: { ...runtime, parameter_overrides: [] },
+          effective: runtime,
+          proxy: {
+            configured_mode: 'inherit',
+            effective_mode: 'direct',
+            effective_source: 'default',
+            has_auth: false,
+          },
+        }
+      } else if (path === '/api/groups/7/credential/test')
         data = {
           outcome: 'passed',
           model: 'fixture-model',
@@ -102,7 +129,27 @@ for (const { width, status } of [
           }
           data = credential
         } else data = { credential }
-      } else if (path === '/api/channels') data = { items: [] }
+      } else if (path === '/api/channels')
+        data = {
+          items: [
+            {
+              channel_id: 'openai',
+              name: 'OpenAI',
+              mark: 'OA',
+              icon: 'openai',
+              search_terms: [],
+              description: '',
+              default_base_url: 'https://api.openai.com',
+              param_fields: [],
+              credential_fields: [],
+              connection: { credential_input: 'batch_text' },
+              capabilities: { model_discovery: true, outbound_proxy: false },
+              routes: [],
+              client_protocols: [],
+            },
+          ],
+          total: 1,
+        }
       else {
         await route.fulfill({
           status: 404,
@@ -113,25 +160,18 @@ for (const { width, status } of [
       await route.fulfill({ json: { code: 0, message: 'ok', data } })
     })
     await page.goto('/groups/7?tab=credentials', { waitUntil: 'commit' })
-    await expect(page.getByRole('button', { name: 'Copy key' })).toContainText('fixture-mask', {
-      timeout: 60000,
-    })
-    const record = page
-      .locator('article')
-      .filter({ has: page.getByRole('button', { name: 'Copy key' }) })
+    await page.getByRole('button', { name: 'Connection settings' }).click()
+    const connection = page.getByRole('dialog', { name: 'Connection settings' })
     await expect(
-      record.getByText(
-        {
-          blacklisted: 'Blacklisted',
-          cooldown: 'Cooldown',
-          disabled: 'Disabled',
-          available: 'Available',
-        }[status]!,
-        { exact: true },
-      ),
-    ).toBeVisible()
+      connection.getByRole('button', { name: 'Update key', exact: true }),
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole('button', { name: 'Update key', exact: true }),
+    ).toHaveAttribute('data-variant', 'secondary')
+    await connection.getByRole('button', { name: 'Close' }).click()
+    const record = page.locator('article').filter({ hasText: '0 success' })
+    await record.getByText('Expand credential details', { exact: true }).click()
     const metrics = record.locator('dl')
-    await expect(metrics.getByText('0 success · 1 failure', { exact: true })).toBeVisible()
     await expect(metrics.getByText('Consecutive failures', { exact: true })).toBeVisible()
     if (status === 'blacklisted')
       await expect(metrics.getByText('Returns after the local blacklist delay')).toBeVisible()
@@ -140,7 +180,7 @@ for (const { width, status } of [
     await expect(metrics).toHaveCSS('font-variant-numeric', 'tabular-nums')
     // Each label and value reads inline; the group can wrap at narrow widths.
     const pairs = metrics.locator(':scope > div')
-    await expect(pairs).toHaveCount(4)
+    await expect(pairs).toHaveCount(3)
     for (const pair of await pairs.all()) {
       const term = await pair.locator('dt').boundingBox()
       const value = await pair.locator('dd').boundingBox()
@@ -151,12 +191,8 @@ for (const { width, status } of [
       const last = await pairs.last().boundingBox()
       expect(first && last && Math.abs(first.y - last.y)).toBeLessThanOrEqual(3)
     }
-    await expect(page.getByRole('button', { name: 'Update key', exact: true })).toHaveAttribute(
-      'data-variant',
-      'secondary',
-    )
+
     expect(await record.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
-    await expect(metrics).toBeVisible()
     await expect(
       record.getByRole('button', { name: /credential details|More actions/i }),
     ).toHaveCount(0)
@@ -175,7 +211,7 @@ for (const { width, status } of [
       }
     }
     await page.screenshot({ path: test.info().outputPath(`problem-${width}.png`), fullPage: true })
-    await expect(page.locator('input[type=checkbox]')).toHaveCount(0)
+    await expect(page.locator('#settings-general input[type=checkbox]')).toHaveCount(0)
     const restore = record.getByRole('button', { name: 'Restore now', exact: true })
     if (status === 'blacklisted' || status === 'cooldown') {
       await expect(restore).toBeVisible()
@@ -187,15 +223,13 @@ for (const { width, status } of [
         await expect(restore).toBeEnabled()
         await restore.click()
       }
-      await expect(record.getByText('Available', { exact: true })).toBeVisible()
     }
     await expect(restore).toHaveCount(0)
-    await expect(metrics.getByText('0 success · 1 failure', { exact: true })).toBeVisible()
+    await expect(record.locator('span').filter({ hasText: '0 success · 1 failure' })).toBeVisible()
     await page.getByRole('button', { name: 'Update key', exact: true }).click()
     await page.getByPlaceholder('Paste a new API key').fill('fixture-new-value')
     await page.getByRole('button', { name: 'Save key', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Copy key' })).toContainText('updated-mask')
-    await expect(metrics.getByText('42 success', { exact: true })).toBeVisible()
+    await expect(page.locator('article').getByText('42 success', { exact: true })).toBeVisible()
     await page.screenshot({
       path: test.info().outputPath(`credential-${width}.png`),
       fullPage: true,

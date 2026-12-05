@@ -1,5 +1,6 @@
 import { Switch, TextInput } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
+import type { ReactNode } from 'react'
 
 import type {
   AccessProtocol,
@@ -33,6 +34,7 @@ const policyRows = [
 
 export interface GroupSettingsAdvancedProps {
   standalone?: boolean
+  footer?: ReactNode
   saved: GroupSettingsDto
   draft: GroupSettingsDraft
   pending: boolean
@@ -97,6 +99,7 @@ export interface GroupSettingsAdvancedProps {
 
 export function GroupSettingsAdvanced({
   standalone = false,
+  footer,
   saved,
   draft,
   pending,
@@ -436,6 +439,7 @@ export function GroupSettingsAdvanced({
             </SettingBlock>
           </section>
         </div>
+        {footer && <footer {...stylex.props(styles.dangerActions)}>{footer}</footer>}
       </div>
     </details>
   )
@@ -475,6 +479,12 @@ const styles = stylex.create({
       default: 'var(--space-4)',
       '@media (max-width: 860px)': 'var(--space-3)',
     },
+  },
+  dangerActions: {
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: 'var(--color-border-subtle)',
+    paddingTop: 'var(--space-3)',
   },
   section: {
     display: 'grid',
