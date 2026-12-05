@@ -27,8 +27,8 @@ func Up0022(db *gorm.DB) error {
 	if db == nil || db.Dialector == nil {
 		return fmt.Errorf("usage first response migration: database is nil")
 	}
-	if !strings.EqualFold(db.Dialector.Name(), "sqlite") {
-		return fmt.Errorf("usage first response migration: unsupported database driver %q", db.Dialector.Name())
+	if !strings.EqualFold(db.Name(), "sqlite") {
+		return fmt.Errorf("usage first response migration: unsupported database driver %q", db.Name())
 	}
 	for _, table := range usageFirstResponseTables0022 {
 		if !db.Migrator().HasTable(table.table) {
@@ -120,7 +120,7 @@ func validateUsageFirstResponseColumn0022(db *gorm.DB, table, column, constraint
 			return fmt.Errorf("%s.%s is nullable", table, column)
 		}
 		defaultValue, known := definition.DefaultValue()
-		if strings.EqualFold(db.Dialector.Name(), "sqlite") {
+		if strings.EqualFold(db.Name(), "sqlite") {
 			if err := db.Raw("SELECT dflt_value FROM pragma_table_info(?) WHERE name = ?", table, column).Scan(&defaultValue).Error; err != nil {
 				return fmt.Errorf("inspect %s.%s default: %w", table, column, err)
 			}

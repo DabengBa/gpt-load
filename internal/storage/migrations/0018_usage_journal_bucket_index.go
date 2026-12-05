@@ -46,7 +46,7 @@ func Validate0018(db *gorm.DB) error {
 	if !db.Migrator().HasIndex(usageJournalTable0018, usageJournalIndex0018) {
 		return fmt.Errorf("usage journal index %q is missing", usageJournalIndex0018)
 	}
-	switch strings.ToLower(db.Dialector.Name()) {
+	switch strings.ToLower(db.Name()) {
 	case "sqlite":
 		var columns []struct {
 			Name string
@@ -72,6 +72,6 @@ func Validate0018(db *gorm.DB) error {
 		}
 		return nil
 	default:
-		return fmt.Errorf("validate usage journal bucket index: unsupported database driver %q", db.Dialector.Name())
+		return fmt.Errorf("validate usage journal bucket index: unsupported database driver %q", db.Name())
 	}
 }

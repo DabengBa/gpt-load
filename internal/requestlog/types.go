@@ -232,7 +232,8 @@ const (
 	UsageBreakdownSortTotalTokens          UsageBreakdownSort = "total_tokens"
 	UsageBreakdownSortEstimatedCost        UsageBreakdownSort = "estimated_cost_nano_usd"
 	UsageBreakdownSortCacheRate            UsageBreakdownSort = "cache_rate"
-	UsageBreakdownSortTokenEfficiency      UsageBreakdownSort = "token_efficiency"
+	// aislop-ignore-next-line ai-slop/hardcoded-id -- Stable breakdown_sort wire value, not a deployment ID
+	UsageBreakdownSortTokenEfficiency UsageBreakdownSort = "token_efficiency"
 )
 
 type UsageBreakdownSortDirection string

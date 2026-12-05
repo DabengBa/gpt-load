@@ -1,6 +1,7 @@
 package requestlog
 
 import (
+	"cmp"
 	"fmt"
 	"sort"
 	"strings"
@@ -418,8 +419,8 @@ func compareUsageBreakdownSamplePresence(left, right usageBreakdownCandidate, so
 	if sortBy != UsageBreakdownSortAverageFirstResponse && sortBy != UsageBreakdownSortCacheRate && sortBy != UsageBreakdownSortTokenEfficiency {
 		return 0
 	}
-	leftHasSamples := left.row.UsageAggregate.FirstResponseSampleCount > 0
-	rightHasSamples := right.row.UsageAggregate.FirstResponseSampleCount > 0
+	leftHasSamples := left.row.FirstResponseSampleCount > 0
+	rightHasSamples := right.row.FirstResponseSampleCount > 0
 	if sortBy == UsageBreakdownSortCacheRate {
 		leftHasSamples = left.row.UncachedInputTokens+left.row.CacheReadTokens > 0
 		rightHasSamples = right.row.UncachedInputTokens+right.row.CacheReadTokens > 0
@@ -453,15 +454,6 @@ func compareRatios(leftN, leftD, rightN, rightD float64) int {
 }
 
 func compareUsageBreakdownPrimary(left, right usageBreakdownCandidate, sortBy UsageBreakdownSort) (int, error) {
-	compareInt64 := func(a, b int64) int {
-		if a < b {
-			return -1
-		}
-		if a > b {
-			return 1
-		}
-		return 0
-	}
 	leftAggregate, rightAggregate := left.row.UsageAggregate, right.row.UsageAggregate
 	switch sortBy {
 	case UsageBreakdownSortModel:
@@ -471,21 +463,28 @@ func compareUsageBreakdownPrimary(left, right usageBreakdownCandidate, sortBy Us
 	case UsageBreakdownSortChannel:
 		return strings.Compare(left.channelName, right.channelName), nil
 	case UsageBreakdownSortRequestCount:
-		return compareInt64(leftAggregate.RequestCount, rightAggregate.RequestCount), nil
+		return cmp.Compare(leftAggregate.RequestCount, rightAggregate.RequestCount), nil
 	case UsageBreakdownSortSuccessCount:
-		return compareInt64(leftAggregate.SuccessCount, rightAggregate.SuccessCount), nil
+		return cmp.Compare(leftAggregate.SuccessCount, rightAggregate.SuccessCount), nil
 	case UsageBreakdownSortFailureCount:
-		return compareInt64(leftAggregate.FailureCount, rightAggregate.FailureCount), nil
+		return cmp.Compare(leftAggregate.FailureCount, rightAggregate.FailureCount), nil
 	case UsageBreakdownSortAttemptCount:
-		return compareInt64(left.row.AttemptCount, right.row.AttemptCount), nil
+		return cmp.Compare(left.row.AttemptCount, right.row.AttemptCount), nil
 	case UsageBreakdownSortAttemptFailureCount:
-		return compareInt64(left.row.AttemptFailureCount, right.row.AttemptFailureCount), nil
+		return cmp.Compare(left.row.AttemptFailureCount, right.row.AttemptFailureCount), nil
 	case UsageBreakdownSortNormalAttemptCount:
-		return compareInt64(left.row.NormalAttemptCount, right.row.NormalAttemptCount), nil
+		return cmp.Compare(left.row.NormalAttemptCount, right.row.NormalAttemptCount), nil
 	case UsageBreakdownSortSlowAttemptCount:
-		return compareInt64(left.row.SlowAttemptCount, right.row.SlowAttemptCount), nil
+		return cmp.Compare(left.row.SlowAttemptCount, right.row.SlowAttemptCount), nil
 	case UsageBreakdownSortFaultyAttemptCount:
-		return compareInt64(left.row.FaultyAttemptCount, right.row.FaultyAttemptCount), nil
+		return cmp.Compare(left.row.FaultyAttemptCount, right.row.FaultyAttemptCount), nil
+	default:
+		return compareUsageBreakdownRates(leftAggregate, rightAggregate, sortBy)
+	}
+}
+
+func compareUsageBreakdownRates(leftAggregate, rightAggregate UsageAggregate, sortBy UsageBreakdownSort) (int, error) {
+	switch sortBy {
 	case UsageBreakdownSortSuccessRate:
 		leftRate, rightRate := float64(leftAggregate.SuccessCount), float64(rightAggregate.SuccessCount)
 		if leftAggregate.RequestCount > 0 {
@@ -541,18 +540,25 @@ func compareUsageBreakdownPrimary(left, right usageBreakdownCandidate, sortBy Us
 		}
 		return compareRatios(float64(leftAggregate.SuccessOutputTokens), float64(leftAggregate.SuccessDurationMsTotal),
 			float64(rightAggregate.SuccessOutputTokens), float64(rightAggregate.SuccessDurationMsTotal)), nil
+	default:
+		return compareUsageBreakdownTokens(leftAggregate, rightAggregate, sortBy)
+	}
+}
+
+func compareUsageBreakdownTokens(leftAggregate, rightAggregate UsageAggregate, sortBy UsageBreakdownSort) (int, error) {
+	switch sortBy {
 	case UsageBreakdownSortUncachedInputTokens:
-		return compareInt64(leftAggregate.UncachedInputTokens, rightAggregate.UncachedInputTokens), nil
+		return cmp.Compare(leftAggregate.UncachedInputTokens, rightAggregate.UncachedInputTokens), nil
 	case UsageBreakdownSortCacheReadTokens:
-		return compareInt64(leftAggregate.CacheReadTokens, rightAggregate.CacheReadTokens), nil
+		return cmp.Compare(leftAggregate.CacheReadTokens, rightAggregate.CacheReadTokens), nil
 	case UsageBreakdownSortCacheWrite5MTokens:
-		return compareInt64(leftAggregate.CacheWrite5MTokens, rightAggregate.CacheWrite5MTokens), nil
+		return cmp.Compare(leftAggregate.CacheWrite5MTokens, rightAggregate.CacheWrite5MTokens), nil
 	case UsageBreakdownSortCacheWrite1HTokens:
-		return compareInt64(leftAggregate.CacheWrite1HTokens, rightAggregate.CacheWrite1HTokens), nil
+		return cmp.Compare(leftAggregate.CacheWrite1HTokens, rightAggregate.CacheWrite1HTokens), nil
 	case UsageBreakdownSortCacheWriteUnknown:
-		return compareInt64(leftAggregate.CacheWriteUnknownTokens, rightAggregate.CacheWriteUnknownTokens), nil
+		return cmp.Compare(leftAggregate.CacheWriteUnknownTokens, rightAggregate.CacheWriteUnknownTokens), nil
 	case UsageBreakdownSortOutputTokens:
-		return compareInt64(leftAggregate.OutputTokens, rightAggregate.OutputTokens), nil
+		return cmp.Compare(leftAggregate.OutputTokens, rightAggregate.OutputTokens), nil
 	case UsageBreakdownSortTotalTokens:
 		leftTokens, err := usageAggregateTotalTokens(leftAggregate)
 		if err != nil {
@@ -562,9 +568,9 @@ func compareUsageBreakdownPrimary(left, right usageBreakdownCandidate, sortBy Us
 		if err != nil {
 			return 0, fmt.Errorf("right total tokens: %w", err)
 		}
-		return compareInt64(leftTokens, rightTokens), nil
+		return cmp.Compare(leftTokens, rightTokens), nil
 	case UsageBreakdownSortEstimatedCost:
-		return compareInt64(leftAggregate.EstimatedCostNanoUSD, rightAggregate.EstimatedCostNanoUSD), nil
+		return cmp.Compare(leftAggregate.EstimatedCostNanoUSD, rightAggregate.EstimatedCostNanoUSD), nil
 	default:
 		return 0, nil
 	}
