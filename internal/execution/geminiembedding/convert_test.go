@@ -27,6 +27,45 @@ func assertJSON(t *testing.T, got []byte, want string) {
 	}
 }
 
+func TestConvertRequestErrorIdentityIsPerCall(t *testing.T) {
+	t.Parallel()
+	_, _, first := ConvertRequest([]byte("[]"), "m")
+	_, _, second := ConvertRequest([]byte("[]"), "m")
+	if first == nil || second == nil || first == second || errors.Is(first, second) {
+		t.Fatalf("independent request errors must not share identity: first=%v second=%v", first, second)
+	}
+	if first.Error() != "Embeddings request must be a JSON object" || second.Error() != first.Error() {
+		t.Fatalf("unexpected error text: first=%q second=%q", first, second)
+	}
+}
+
+// TestGeminiEmbeddingErrorSummariesAreStable pins the client-visible error
+// summaries without relying on linters or suppressions.
+func TestGeminiEmbeddingErrorSummariesAreStable(t *testing.T) {
+	t.Parallel()
+
+	if got := ErrInvalidResponse.Error(); got != "Gemini embeddings response could not be converted" {
+		t.Fatalf("ErrInvalidResponse = %q", got)
+	}
+	for _, test := range []struct {
+		name    string
+		payload string
+		model   string
+		want    string
+	}{
+		{name: "non object", payload: `[]`, model: "gemini-embedding-001", want: "Embeddings request must be a JSON object"},
+		{name: "missing model", payload: `{"input":"hello"}`, want: "Gemini embeddings conversion requires an upstream model"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			_, _, err := ConvertRequest([]byte(test.payload), test.model)
+			if err == nil || err.Error() != test.want {
+				t.Fatalf("ConvertRequest() error = %v, want %q", err, test.want)
+			}
+		})
+	}
+}
+
 func TestConvertRequestBuildsBatchEmbedContents(t *testing.T) {
 	t.Parallel()
 

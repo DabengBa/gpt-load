@@ -32,7 +32,7 @@ func TestNativeWebsocketUsesChannelEndpointAndCredential(t *testing.T) {
 						t.Error(err)
 						return
 					}
-					defer conn.Close()
+					defer func() { _ = conn.Close() }()
 					if _, _, err = conn.ReadMessage(); err != nil {
 						return
 					}
@@ -74,7 +74,7 @@ func TestNativeWebsocketUsesChannelEndpointAndCredential(t *testing.T) {
 				if result.Error != nil || s == nil {
 					t.Fatalf("open: %+v", result)
 				}
-				defer s.Close()
+				defer func() { _ = s.Close() }()
 				result = s.ExecuteTurn(t.Context(), spec.Body, func(context.Context, []byte) error { return nil })
 				if result.Error != nil {
 					t.Fatalf("execute: %+v", result)

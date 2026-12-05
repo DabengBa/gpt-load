@@ -25,7 +25,15 @@ const (
 	defaultMaxUnaryResponseBodyBytes = execution.DefaultUnaryResponseBodyLimitBytes
 )
 
-var errKeyPoolDisabled = errors.New("Bifrost key pool is disabled; DirectKey is required")
+// keyPoolDisabledError keeps the compatibility-sensitive DirectKey guidance
+// while giving the sentinel a meaningful domain identity.
+type keyPoolDisabledError string
+
+func (keyPoolDisabledError) Error() string {
+	return "Bifrost key pool is disabled; DirectKey is required"
+}
+
+var errKeyPoolDisabled error = keyPoolDisabledError("")
 
 // Runtime owns one long-lived Bifrost Core and executes attempts with explicit credentials.
 type Runtime struct {

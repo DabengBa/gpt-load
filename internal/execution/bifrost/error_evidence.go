@@ -36,8 +36,8 @@ func providerErrorEnvelope(body []byte) providerErrorValues {
 		Message string          `json:"message"`
 	}
 	var payload struct {
-		errorFields
-		Error errorFields `json:"error"`
+		errorFields `json:",inline"`
+		Error       errorFields `json:"error"`
 	}
 	if err := json.Unmarshal(body, &payload); err != nil {
 		return providerErrorValues{}
@@ -49,10 +49,10 @@ func providerErrorEnvelope(body []byte) providerErrorValues {
 		return top
 	}
 	return providerErrorValues{
-		typeValue:    preferred(evidenceScalar(payload.Error.Type), evidenceScalar(payload.errorFields.Type)),
-		codeValue:    preferred(evidenceScalar(payload.Error.Code), evidenceScalar(payload.errorFields.Code)),
-		statusValue:  preferred(evidenceScalar(payload.Error.Status), evidenceScalar(payload.errorFields.Status)),
-		messageValue: preferred(payload.Error.Message, payload.errorFields.Message),
+		typeValue:    preferred(evidenceScalar(payload.Error.Type), evidenceScalar(payload.Type)),
+		codeValue:    preferred(evidenceScalar(payload.Error.Code), evidenceScalar(payload.Code)),
+		statusValue:  preferred(evidenceScalar(payload.Error.Status), evidenceScalar(payload.Status)),
+		messageValue: preferred(payload.Error.Message, payload.Message),
 	}
 }
 

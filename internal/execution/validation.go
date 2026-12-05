@@ -68,6 +68,28 @@ func (s AttemptSpec) Validate() error {
 	if !s.RouteRequirement.Valid() {
 		return validationError("route_requirement", "unsupported value")
 	}
+	if err := s.validateResponsesStore(); err != nil {
+		return err
+	}
+	if err := s.validateModels(); err != nil {
+		return err
+	}
+	if err := s.validateOperationWire(); err != nil {
+		return err
+	}
+	if err := validateHeader(s.Header); err != nil {
+		return validationError("header", "contains an invalid name or value")
+	}
+	if len(s.TargetConfig) > 0 && !json.Valid(s.TargetConfig) {
+		return validationError("target_config", "must contain valid JSON")
+	}
+	if err := s.Timeouts.Validate(); err != nil {
+		return err
+	}
+	return s.Credential.Validate()
+}
+
+func (s AttemptSpec) validateResponsesStore() error {
 	if !s.ResponsesStorePreference.Valid() {
 		return validationError("responses_store_preference", "unsupported value")
 	}
@@ -82,19 +104,28 @@ func (s AttemptSpec) Validate() error {
 			s.RouteRequirement.Normalize() != RouteRequirementAny) {
 		return validationError("responses_store_downgraded", "requires a Responses Create stateless route")
 	}
-	if operationRequiresModel(s.Operation) {
-		if strings.TrimSpace(s.ClientModel) == "" {
-			return validationError("client_model", "must not be empty for this operation")
-		}
-		if strings.TrimSpace(s.UpstreamModel) == "" {
-			return validationError("upstream_model", "must not be empty for this operation")
-		}
+	return nil
+}
+
+func (s AttemptSpec) validateModels() error {
+	if !operationRequiresModel(s.Operation) {
+		return nil
 	}
+	if strings.TrimSpace(s.ClientModel) == "" {
+		return validationError("client_model", "must not be empty for this operation")
+	}
+	if strings.TrimSpace(s.UpstreamModel) == "" {
+		return validationError("upstream_model", "must not be empty for this operation")
+	}
+	return nil
+}
+
+func (s AttemptSpec) validateOperationWire() error {
 	if s.Operation == OperationProbe {
 		if len(s.ProbePreparedBody) > 0 && !json.Valid(s.ProbePreparedBody) {
 			return validationError("probe_prepared_body", "must contain valid JSON")
 		}
-		if s.Method != "" || s.Path != "" || len(s.Query) != 0 || s.RawQuery != "" || len(s.Body) != 0 {
+		if hasProviderWireFields(s) {
 			return validationError("probe", "must not contain provider wire fields")
 		}
 		if probeGenerationProtocol(s.ClientProtocol) && s.ProbeMaxOutputTokens <= 0 {
@@ -103,12 +134,15 @@ func (s AttemptSpec) Validate() error {
 				"must be greater than zero for a generation probe",
 			)
 		}
-	} else if len(s.ProbePreparedBody) > 0 {
+		return nil
+	}
+	if len(s.ProbePreparedBody) > 0 {
 		return validationError("probe_prepared_body", "requires a probe")
-	} else if s.Operation == OperationModelTrace {
+	}
+	if s.Operation == OperationModelTrace {
 		// A fingerprint challenge owns its prompt: the control plane supplies the
 		// text and the budget, so the attempt carries no provider wire fields.
-		if s.Method != "" || s.Path != "" || len(s.Query) != 0 || s.RawQuery != "" || len(s.Body) != 0 {
+		if hasProviderWireFields(s) {
 			return validationError("modeltrace", "must not contain provider wire fields")
 		}
 		if strings.TrimSpace(s.PromptText) == "" {
@@ -120,35 +154,30 @@ func (s AttemptSpec) Validate() error {
 				"must be greater than zero for a fingerprint challenge",
 			)
 		}
-	} else {
-		if !validHTTPToken(s.Method) {
-			return validationError("method", "must be a valid HTTP method")
+		return nil
+	}
+	if !validHTTPToken(s.Method) {
+		return validationError("method", "must be a valid HTTP method")
+	}
+	if err := validateRequestPath(s.Path); err != nil {
+		return validationError("path", "must be an absolute request path without query or fragment")
+	}
+	if s.RawQuery != "" {
+		if len(s.Query) != 0 {
+			return validationError("raw_query", "must not be combined with query")
 		}
-		if err := validateRequestPath(s.Path); err != nil {
-			return validationError("path", "must be an absolute request path without query or fragment")
-		}
-		if s.RawQuery != "" {
-			if len(s.Query) != 0 {
-				return validationError("raw_query", "must not be combined with query")
-			}
-			if strings.Contains(s.RawQuery, "#") || containsControl(s.RawQuery) {
-				return validationError("raw_query", "contains a fragment or control characters")
-			}
-		}
-		if err := validateValues(s.Query); err != nil {
-			return validationError("query", "contains invalid control characters")
+		if strings.Contains(s.RawQuery, "#") || containsControl(s.RawQuery) {
+			return validationError("raw_query", "contains a fragment or control characters")
 		}
 	}
-	if err := validateHeader(s.Header); err != nil {
-		return validationError("header", "contains an invalid name or value")
+	if err := validateValues(s.Query); err != nil {
+		return validationError("query", "contains invalid control characters")
 	}
-	if len(s.TargetConfig) > 0 && !json.Valid(s.TargetConfig) {
-		return validationError("target_config", "must contain valid JSON")
-	}
-	if err := s.Timeouts.Validate(); err != nil {
-		return err
-	}
-	return s.Credential.Validate()
+	return nil
+}
+
+func hasProviderWireFields(s AttemptSpec) bool {
+	return s.Method != "" || s.Path != "" || len(s.Query) != 0 || s.RawQuery != "" || len(s.Body) != 0
 }
 
 // Validate validates error evidence.

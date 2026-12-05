@@ -16,8 +16,20 @@ import (
 	"gpt-load/internal/usage"
 )
 
+// invalidResponseError is the sentinel for an unconvertible Gemini response.
+// Its exact text is client-visible, so it is rendered by a domain error type.
+type invalidResponseError string
+
+func (err invalidResponseError) Error() string { return string(err) }
+
 // ErrInvalidResponse 表示上游响应无法转换为与输入一一对应的向量，错误不包含上游正文。
-var ErrInvalidResponse = errors.New("Gemini embeddings response could not be converted")
+var ErrInvalidResponse error = invalidResponseError("Gemini embeddings response could not be converted")
+
+// requestError keeps each compatibility-sensitive request error distinct so
+// callers cannot accidentally treat independent failures as the same value.
+type requestError struct{ message string }
+
+func (err *requestError) Error() string { return err.message }
 
 // unsupportedRequestError 沿用执行器的转换失败分类，允许尝试其他上游候选。
 type unsupportedRequestError string
@@ -54,10 +66,10 @@ type geminiEmbedRequest struct {
 func ConvertRequest(payload []byte, upstreamModel string) ([]byte, Conversion, error) {
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal(payload, &object); err != nil || object == nil {
-		return nil, Conversion{}, errors.New("Embeddings request must be a JSON object")
+		return nil, Conversion{}, &requestError{message: "Embeddings request must be a JSON object"}
 	}
 	if upstreamModel == "" {
-		return nil, Conversion{}, errors.New("Gemini embeddings conversion requires an upstream model")
+		return nil, Conversion{}, &requestError{message: "Gemini embeddings conversion requires an upstream model"}
 	}
 	texts, err := inputTexts(object["input"])
 	if err != nil {
@@ -67,7 +79,7 @@ func ConvertRequest(payload []byte, upstreamModel string) ([]byte, Conversion, e
 	if raw := bytes.TrimSpace(object["dimensions"]); len(raw) > 0 && !bytes.Equal(raw, []byte("null")) {
 		var value int64
 		if err := json.Unmarshal(raw, &value); err != nil || value <= 0 {
-			return nil, Conversion{}, errors.New("Embeddings dimensions must be a positive integer")
+			return nil, Conversion{}, &requestError{message: "Embeddings dimensions must be a positive integer"}
 		}
 		dimensions = &value
 	}
@@ -75,7 +87,7 @@ func ConvertRequest(payload []byte, upstreamModel string) ([]byte, Conversion, e
 	if raw := bytes.TrimSpace(object["encoding_format"]); len(raw) > 0 && !bytes.Equal(raw, []byte("null")) {
 		var format string
 		if err := json.Unmarshal(raw, &format); err != nil || (format != "float" && format != "base64") {
-			return nil, Conversion{}, errors.New("Embeddings encoding_format must be float or base64")
+			return nil, Conversion{}, &requestError{message: "Embeddings encoding_format must be float or base64"}
 		}
 		conversion.Base64 = format == "base64"
 	}
@@ -99,7 +111,7 @@ func ConvertRequest(payload []byte, upstreamModel string) ([]byte, Conversion, e
 func inputTexts(raw json.RawMessage) ([]string, error) {
 	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 {
-		return nil, errors.New("Embeddings input is required")
+		return nil, &requestError{message: "Embeddings input is required"}
 	}
 	if raw[0] == '"' {
 		var text string
@@ -113,7 +125,7 @@ func inputTexts(raw json.RawMessage) ([]string, error) {
 		return nil, errors.New("decode Embeddings input")
 	}
 	if len(items) == 0 {
-		return nil, errors.New("Embeddings input must not be empty")
+		return nil, &requestError{message: "Embeddings input must not be empty"}
 	}
 	texts := make([]string, len(items))
 	for index, item := range items {

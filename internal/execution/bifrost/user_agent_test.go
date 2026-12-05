@@ -67,9 +67,10 @@ func TestRequestUserAgentOnWire(t *testing.T) {
 			for _, policy := range []string{"default", "client", "configured", "removed", "empty", "whitespace"} {
 				name := route + "/" + operation + "/" + policy
 				want := "GPT-Load/" + version.Version
-				if policy == "configured" {
+				switch policy {
+				case "configured":
 					want = "operator/2.0"
-				} else if policy == "client" {
+				case "client":
 					want = "client/1.0"
 				}
 				t.Run(name, func(t *testing.T) {
@@ -137,9 +138,10 @@ func TestRequestUserAgentOnWire(t *testing.T) {
 func TestWebsocketUserAgentOnWire(t *testing.T) {
 	for _, policy := range []string{"default", "client", "configured", "removed", "empty", "whitespace"} {
 		want := "GPT-Load/" + version.Version
-		if policy == "configured" {
+		switch policy {
+		case "configured":
 			want = "operator/2.0"
-		} else if policy == "client" {
+		case "client":
 			want = "client/1.0"
 		}
 		t.Run(policy, func(t *testing.T) {
@@ -151,7 +153,7 @@ func TestWebsocketUserAgentOnWire(t *testing.T) {
 					t.Error(err)
 					return
 				}
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				_, _, _ = conn.ReadMessage()
 			}))
 			defer server.Close()
@@ -181,7 +183,7 @@ func TestWebsocketUserAgentOnWire(t *testing.T) {
 			if result.Error != nil || session == nil {
 				t.Fatalf("websocket failed: %+v", result)
 			}
-			defer session.Close()
+			defer func() { _ = session.Close() }()
 			if got := <-seen; got != want {
 				t.Errorf("wire User-Agent = %q, want %q", got, want)
 			}

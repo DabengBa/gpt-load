@@ -89,10 +89,10 @@ func (o *wiringObserver) ObserveResponseTermination(id string, termination strin
 	o.terminations = append(o.terminations, termination)
 }
 
-func (o *wiringObserver) snapshot() ([]byte, []byte, int, error, []string, map[string]bool) {
+func (o *wiringObserver) snapshot() ([]byte, []byte, int, []string, map[string]bool, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	return bytes.Clone(o.requestBodies), bytes.Clone(o.responseBodies), o.completions, o.completionErr, append([]string(nil), o.terminations...), map[string]bool(o.attemptIDs)
+	return bytes.Clone(o.requestBodies), bytes.Clone(o.responseBodies), o.completions, append([]string(nil), o.terminations...), map[string]bool(o.attemptIDs), o.completionErr
 }
 
 func (o *wiringObserver) responseCount() int {
@@ -169,7 +169,7 @@ func TestForkObservesThroughSDKContext(t *testing.T) {
 		t.Fatalf("unexpected error: %v", bifrostErr)
 	}
 
-	requestBytes, responseBytes, completions, completionErr, terminations, attemptIDs := observer.snapshot()
+	requestBytes, responseBytes, completions, terminations, attemptIDs, completionErr := observer.snapshot()
 	if !bytes.Equal(requestBytes, requestBody) {
 		t.Fatalf("request body = %q, want %q", requestBytes, requestBody)
 	}
@@ -233,7 +233,7 @@ func TestForkStreamingSSEBytesAndDrainThroughSDKContext(t *testing.T) {
 
 	utils.ReleaseStreamingResponse(sdkContext, response)
 
-	_, responseBytes, completions, completionErr, terminations, attemptIDs := observer.snapshot()
+	_, responseBytes, completions, terminations, attemptIDs, completionErr := observer.snapshot()
 	if !bytes.Equal(responseBytes, fixture) {
 		t.Fatalf("observed streaming bytes\n got %q\nwant %q", responseBytes, fixture)
 	}
@@ -276,7 +276,7 @@ func TestForkObservesConnectionFailureWithoutChangingError(t *testing.T) {
 		t.Fatal("expected provider error")
 	}
 
-	requestBytes, responseBytes, completions, completionErr, terminations, _ := observer.snapshot()
+	requestBytes, responseBytes, completions, terminations, _, completionErr := observer.snapshot()
 	if !bytes.Equal(requestBytes, []byte("payload")) {
 		t.Fatalf("request bytes lost: %q", requestBytes)
 	}

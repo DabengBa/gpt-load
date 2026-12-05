@@ -377,7 +377,7 @@ func TestConvertedToolCompatibilityPreservesHistoryAndIsolation(t *testing.T) {
 		chat := prepared.responsesRequest.ToChatRequest()
 		if len(chat.Input) != 4 || chat.Input[1].ChatAssistantMessage == nil || len(chat.Input[1].ToolCalls) != 1 ||
 			chat.Input[2].ChatToolMessage == nil || chat.Input[2].Content == nil || chat.Input[2].Content.ContentStr == nil ||
-			*chat.Input[2].Content.ContentStr != "" || *chat.Input[2].ChatToolMessage.ToolCallID != "call_1" {
+			*chat.Input[2].Content.ContentStr != "" || *chat.Input[2].ToolCallID != "call_1" {
 			t.Fatalf("function history was not preserved: %#v", chat.Input)
 		}
 	})
@@ -597,9 +597,10 @@ func convertedToolArrayPath(kind channel.ProviderKind) string {
 func targetHasOnlyLookupTool(kind channel.ProviderKind, wire []byte) bool {
 	path := convertedToolArrayPath(kind)
 	namePath := path + ".0.name"
-	if kind == channel.ProviderOpenAICompatible {
+	switch kind {
+	case channel.ProviderOpenAICompatible:
 		namePath = path + ".0.function.name"
-	} else if kind == channel.ProviderAWSBedrock {
+	case channel.ProviderAWSBedrock:
 		namePath = path + ".0.toolSpec.name"
 	}
 	return gjson.GetBytes(wire, namePath).String() == "lookup"

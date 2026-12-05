@@ -2,7 +2,7 @@ package bifrost
 
 import (
 	"encoding/json"
-	"fmt"
+	"errors"
 	"math"
 
 	"github.com/maximhq/bifrost/core/schemas"
@@ -90,7 +90,7 @@ func (capture *anthropicWireUsage) applyResponses(target *schemas.ResponsesRespo
 	tokens := evidence.Normalized.Tokens
 	total, ok := usage.CheckedTotal(tokens)
 	if !ok || total > int64(math.MaxInt) {
-		return fmt.Errorf("Anthropic usage exceeds SDK token range")
+		return errors.New("anthropic usage exceeds SDK token range")
 	}
 	target.InputTokens = int(total - tokens.Output)
 	target.OutputTokens = int(tokens.Output)

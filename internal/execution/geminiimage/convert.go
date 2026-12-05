@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -16,8 +15,20 @@ import (
 	"gpt-load/internal/usage"
 )
 
+// invalidResponseError is the sentinel for an unconvertible Gemini image
+// response. Its exact text is client-visible, so a domain error type renders it.
+type invalidResponseError string
+
+func (err invalidResponseError) Error() string { return string(err) }
+
 // ErrInvalidResponse 表示上游响应无法转换为有效的单张图片，错误不包含上游正文。
-var ErrInvalidResponse = errors.New("Gemini image response could not be converted")
+var ErrInvalidResponse error = invalidResponseError("Gemini image response could not be converted")
+
+// requestError keeps validation failures distinct per call while preserving
+// their client-visible summaries.
+type requestError struct{ message string }
+
+func (err *requestError) Error() string { return err.message }
 
 // unsupportedRequestError 沿用执行器的转换失败分类，允许尝试其他上游候选。
 type unsupportedRequestError string
@@ -37,11 +48,11 @@ func ValidateRequest(payload []byte) error {
 func generationPrompt(payload []byte) (string, error) {
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal(payload, &object); err != nil || object == nil {
-		return "", errors.New("Gemini image conversion requires a JSON object")
+		return "", &requestError{message: "Gemini image conversion requires a JSON object"}
 	}
 	var prompt string
 	if err := json.Unmarshal(object["prompt"], &prompt); err != nil || strings.TrimSpace(prompt) == "" {
-		return "", errors.New("Gemini image conversion requires a non-empty prompt")
+		return "", &requestError{message: "Gemini image conversion requires a non-empty prompt"}
 	}
 	var conversionErr error
 	for name, raw := range object {
@@ -50,7 +61,7 @@ func generationPrompt(payload []byte) (string, error) {
 		case "n":
 			var count int
 			if json.Unmarshal(raw, &count) != nil || count < 1 {
-				return "", errors.New("Images n must be a positive integer")
+				return "", &requestError{message: "Images n must be a positive integer"}
 			}
 			if count != 1 {
 				conversionErr = unsupportedRequestError("Gemini image conversion only supports n=1")
@@ -58,7 +69,7 @@ func generationPrompt(payload []byte) (string, error) {
 		case "stream":
 			var stream *bool
 			if json.Unmarshal(raw, &stream) != nil || stream == nil {
-				return "", errors.New("Images stream must be a boolean")
+				return "", &requestError{message: "Images stream must be a boolean"}
 			}
 			if *stream {
 				conversionErr = unsupportedRequestError("Gemini image conversion does not support streaming")
@@ -70,7 +81,7 @@ func generationPrompt(payload []byte) (string, error) {
 			}
 			var value *string
 			if json.Unmarshal(raw, &value) != nil || value == nil {
-				return "", fmt.Errorf("Images %s must be a string", name)
+				return "", &requestError{message: fmt.Sprintf("Images %s must be a string", name)}
 			}
 			if *value != want {
 				conversionErr = unsupportedRequestError(fmt.Sprintf("Gemini image conversion only supports %s=%s", name, want))
@@ -102,26 +113,23 @@ type imageData struct {
 	Data          string `json:"data"`
 }
 
-// ConvertResponse 返回 Images 正文及保留原 Gemini 计价语义的用量证据。
-func ConvertResponse(payload []byte) ([]byte, *execution.UsageEvidence, error) {
-	var root struct {
-		ModelVersion  string          `json:"modelVersion"`
-		UsageMetadata json.RawMessage `json:"usageMetadata"`
-		Candidates    []struct {
-			Content struct {
-				Parts []struct {
-					Thought         bool       `json:"thought"`
-					InlineData      *imageData `json:"inlineData"`
-					SnakeInlineData *imageData `json:"inline_data"`
-				} `json:"parts"`
-			} `json:"content"`
-		} `json:"candidates"`
-	}
-	if err := json.Unmarshal(payload, &root); err != nil {
-		return nil, nil, ErrInvalidResponse
-	}
+type imageResponse struct {
+	ModelVersion  string          `json:"modelVersion"`
+	UsageMetadata json.RawMessage `json:"usageMetadata"`
+	Candidates    []struct {
+		Content struct {
+			Parts []struct {
+				Thought         bool       `json:"thought"`
+				InlineData      *imageData `json:"inlineData"`
+				SnakeInlineData *imageData `json:"inline_data"`
+			} `json:"parts"`
+		} `json:"content"`
+	} `json:"candidates"`
+}
+
+func inlineImage(response imageResponse) (string, error) {
 	image := ""
-	for _, candidate := range root.Candidates {
+	for _, candidate := range response.Candidates {
 		for _, part := range candidate.Content.Parts {
 			if part.Thought {
 				continue
@@ -140,28 +148,73 @@ func ConvertResponse(payload []byte) ([]byte, *execution.UsageEvidence, error) {
 			switch mimeType {
 			case "image/png", "image/jpeg", "image/webp":
 			default:
-				return nil, nil, ErrInvalidResponse
+				return "", ErrInvalidResponse
 			}
 			if image != "" || data.Data == "" {
-				return nil, nil, ErrInvalidResponse
+				return "", ErrInvalidResponse
 			}
 			// 流式校验 Base64，避免额外分配整张解码图片。
 			decoded, err := io.Copy(io.Discard, base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(data.Data)))
 			if err != nil || decoded == 0 {
-				return nil, nil, ErrInvalidResponse
+				return "", ErrInvalidResponse
 			}
 			image = data.Data
 		}
 	}
 	if image == "" {
-		return nil, nil, ErrInvalidResponse
+		return "", ErrInvalidResponse
 	}
+	return image, nil
+}
+
+func imageUsage(payload []byte) usage.Result {
 	normalized, err := dialect.NewGemini().ExtractUsage(payload)
 	if err != nil {
 		// 用量算术失败不丢弃已生成的图片，但不能据此产生正常报价。
 		normalized = usage.Result{State: usage.StateMissing}
 		normalized.Diagnostics.Add(usage.DiagnosticInvalidNumber)
 	}
+	return normalized
+}
+
+func addImageUsage(response imageResponse, payload []byte, body map[string]any) error {
+	normalized := imageUsage(payload)
+	// 对外只映射可信计数；内部保留原始 Gemini 的完整状态和缓存计价语义。
+	if normalized.State == usage.StateMissing || normalized.Diagnostics != (usage.Diagnostics{}) {
+		return nil
+	}
+	var metadata map[string]json.RawMessage
+	if err := json.Unmarshal(response.UsageMetadata, &metadata); err != nil {
+		return ErrInvalidResponse
+	}
+	wireUsage := map[string]any{}
+	if raw, ok := metadata["promptTokenCount"]; ok {
+		wireUsage["input_tokens"] = raw
+	}
+	if _, candidates := metadata["candidatesTokenCount"]; candidates || metadata["thoughtsTokenCount"] != nil {
+		wireUsage["output_tokens"] = normalized.Tokens.Output
+	}
+	if raw, ok := metadata["totalTokenCount"]; ok {
+		wireUsage["total_tokens"] = raw
+	}
+	if _, ok := metadata["cachedContentTokenCount"]; ok {
+		wireUsage["input_tokens_details"] = map[string]int64{"cached_tokens": normalized.Tokens.CacheRead}
+	}
+	body["usage"] = wireUsage
+	return nil
+}
+
+// ConvertResponse 返回 Images 正文及保留原 Gemini 计价语义的用量证据。
+func ConvertResponse(payload []byte) ([]byte, *execution.UsageEvidence, error) {
+	var root imageResponse
+	if err := json.Unmarshal(payload, &root); err != nil {
+		return nil, nil, ErrInvalidResponse
+	}
+	image, err := inlineImage(root)
+	if err != nil {
+		return nil, nil, err
+	}
+	normalized := imageUsage(payload)
 	evidence := &execution.UsageEvidence{Normalized: normalized, Raw: bytes.Clone(root.UsageMetadata)}
 	response := map[string]any{
 		"created": time.Now().Unix(), "data": []map[string]string{{"b64_json": image}},
@@ -169,26 +222,8 @@ func ConvertResponse(payload []byte) ([]byte, *execution.UsageEvidence, error) {
 	if model := strings.TrimSpace(root.ModelVersion); model != "" {
 		response["model"] = model
 	}
-	// 对外只映射可信计数；内部保留原始 Gemini 的完整状态和缓存计价语义。
-	if normalized.State != usage.StateMissing && normalized.Diagnostics == (usage.Diagnostics{}) {
-		var metadata map[string]json.RawMessage
-		if err := json.Unmarshal(root.UsageMetadata, &metadata); err != nil {
-			return nil, nil, ErrInvalidResponse
-		}
-		wireUsage := map[string]any{}
-		if raw, ok := metadata["promptTokenCount"]; ok {
-			wireUsage["input_tokens"] = raw
-		}
-		if _, candidates := metadata["candidatesTokenCount"]; candidates || metadata["thoughtsTokenCount"] != nil {
-			wireUsage["output_tokens"] = normalized.Tokens.Output
-		}
-		if raw, ok := metadata["totalTokenCount"]; ok {
-			wireUsage["total_tokens"] = raw
-		}
-		if _, ok := metadata["cachedContentTokenCount"]; ok {
-			wireUsage["input_tokens_details"] = map[string]int64{"cached_tokens": normalized.Tokens.CacheRead}
-		}
-		response["usage"] = wireUsage
+	if err := addImageUsage(root, payload, response); err != nil {
+		return nil, nil, err
 	}
 	body, err := json.Marshal(response)
 	if err != nil {
