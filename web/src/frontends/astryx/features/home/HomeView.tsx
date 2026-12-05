@@ -164,47 +164,9 @@ export function HomeView() {
   const selectedAccessKeyID =
     accessKeys.find(({ id }) => id === routeState.accessKeyID)?.id ?? accessKeys[0]?.id ?? null
 
-  // Canonicalize non-canonical query params (junk, duplicated keys, raw ints).
-  useEffect(() => {
-    // Pending transition: the outgoing route still renders while location has
-    // moved — a late canonicalization must not resurrect this page.
-    if (pathname !== homePath) return
-    if (!isCanonicalHomeRouteQuery(rawSearch, routeState)) {
-      void navigate({
-        to: homePath,
-        search: serializeHomeRouteQuery(routeState),
-        replace: true,
-        resetScroll: false,
-      })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the URL string
-  }, [searchStr])
+  useHomeRouteSynchronization({ pathname, homePath, rawSearch, routeState, searchStr, base, accessKeys, navigate })
 
-  // A requested access key that isn't in the loaded list drops from the URL —
-  // the selector falls back to the first available key.
-  const requestedAccessKeyID = routeState.accessKeyID
-  useEffect(() => {
-    if (pathname !== homePath) return
-    if (!base || requestedAccessKeyID === undefined) return
-    if (accessKeys.some(({ id }) => id === requestedAccessKeyID)) return
-    void navigate({
-      to: homePath,
-      search: serializeHomeRouteQuery({ ...routeState, accessKeyID: undefined }),
-      replace: true,
-      resetScroll: false,
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the loaded key list
-  }, [base, requestedAccessKeyID])
-
-  function navigateHome(patch: Partial<HomeRouteState>, replace = false): void {
-    const next = { ...routeState, ...patch }
-    void navigate({
-      to: homePath,
-      search: serializeHomeRouteQuery(next),
-      replace,
-      resetScroll: false,
-    })
-  }
+  const navigateHome = createHomeNavigator(navigate, homePath, routeState)
 
   const welcomeMode = Boolean(isEmpty && !isAccessKey && base)
 
@@ -310,4 +272,62 @@ export function HomeView() {
       </div>
     </section>
   )
+}
+
+function useHomeRouteSynchronization({ pathname, homePath, rawSearch, routeState, searchStr, base, accessKeys, navigate }: {
+  pathname: string
+  homePath: string
+  rawSearch: SharedRouteQuery
+  routeState: HomeRouteState
+  searchStr: string
+  base: import('@shared/control/resources/home').HomeBaseDto | undefined
+  accessKeys: import('@shared/control/resources/home').HomeBaseDto['access_keys']
+  navigate: ReturnType<typeof useNavigate>
+}) {
+  // Canonicalize non-canonical query params (junk, duplicated keys, raw ints).
+  useEffect(() => {
+    // Pending transition: the outgoing route still renders while location has
+    // moved — a late canonicalization must not resurrect this page.
+    if (pathname !== homePath) return
+    if (!isCanonicalHomeRouteQuery(rawSearch, routeState)) {
+      void navigate({
+        to: homePath,
+        search: serializeHomeRouteQuery(routeState),
+        replace: true,
+        resetScroll: false,
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the URL string
+  }, [searchStr])
+
+  // A requested access key that isn't in the loaded list drops from the URL —
+  // the selector falls back to the first available key.
+  const requestedAccessKeyID = routeState.accessKeyID
+  useEffect(() => {
+    if (pathname !== homePath) return
+    if (!base || requestedAccessKeyID === undefined) return
+    if (accessKeys.some(({ id }) => id === requestedAccessKeyID)) return
+    void navigate({
+      to: homePath,
+      search: serializeHomeRouteQuery({ ...routeState, accessKeyID: undefined }),
+      replace: true,
+      resetScroll: false,
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the loaded key list
+  }, [base, requestedAccessKeyID])
+
+}
+
+function createHomeNavigator(navigate: ReturnType<typeof useNavigate>, homePath: string, routeState: HomeRouteState) {
+  function navigateHome(patch: Partial<HomeRouteState>, replace = false): void {
+    const next = { ...routeState, ...patch }
+    void navigate({
+      to: homePath,
+      search: serializeHomeRouteQuery(next),
+      replace,
+      resetScroll: false,
+    })
+  }
+
+  return navigateHome
 }

@@ -13,6 +13,8 @@ import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
 import { ContentPanel } from '../../components/ContentPanel'
 import { groupDetailHref } from '../groups/group-detail-href'
+import { AnnouncementItemList, SourceStatusList } from './announcementParts'
+import { styles } from './announcementsStyles'
 
 export function AnnouncementsView() {
   const t = useT()
@@ -143,229 +145,26 @@ export function AnnouncementsView() {
                 />
               </div>
             )}
-            {sources
-              .filter((source) => !site || source.site_root_url === site)
-              .map((source) => (
-                <div
-                  key={source.group.id}
-                  {...stylex.props(
-                    styles.source,
-                    (source.announcement.status !== 'ok' || source.notice.status !== 'ok') &&
-                      styles.sourceWarning,
-                  )}
-                >
-                  <strong>
-                    {source.site_name || source.site_root_url} · {source.group.name}
-                  </strong>
-                  <span>
-                    {t('announcements.sourceAnnouncement')}:{' '}
-                    {t(`announcements.sourceStatus.${source.announcement.status}`)}
-                  </span>
-                  <span>
-                    {t('announcements.sourceNotice')}:{' '}
-                    {t(`announcements.sourceStatus.${source.notice.status}`)}
-                  </span>
-                  {(source.announcement.status === 'error' || source.notice.status === 'error') && (
-                    <>
-                      {source.announcement.status === 'error' && (
-                        <span {...stylex.props(styles.sourceHelp)}>
-                          {t('announcements.sourceAnnouncement')}:{' '}
-                          {source.announcement.last_error || t('announcements.sourceFailureHelp')}
-                        </span>
-                      )}
-                      {source.notice.status === 'error' && (
-                        <span {...stylex.props(styles.sourceHelp)}>
-                          {t('announcements.sourceNotice')}:{' '}
-                          {source.notice.last_error || t('announcements.sourceFailureHelp')}
-                        </span>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        label={t('announcements.retry')}
-                        isLoading={retry.isPending}
-                        onClick={() => retry.mutate(source.group.id)}
-                      />
-                    </>
-                  )}
-                </div>
-              ))}
-            {items.length === 0 ? (
-              <EmptyState
-                headingLevel={2}
-                title={q.trim() || site ? t('announcements.noMatches') : t('announcements.empty')}
-                actions={
-                  (q.trim() || site) && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      label={t('announcements.clearFilters')}
-                      onClick={() => {
-                        setQ('')
-                        setSite('')
-                        const url = new URL(window.location.href)
-                        url.searchParams.delete('site')
-                        window.history.replaceState(window.history.state, '', url)
-                      }}
-                    />
-                  )
-                }
-              />
-            ) : (
-              <div {...stylex.props(styles.list)}>
-                {items.map((item) => (
-                  <article key={item.id} {...stylex.props(styles.item)}>
-                    <div {...stylex.props(styles.meta)}>
-                      <a
-                        {...stylex.props(styles.siteLink)}
-                        href={item.site_root_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {item.site_name || item.site_root_url}
-                      </a>
-                      {item.groups.map((group) => (
-                        <Button
-                          key={group.id}
-                          size="sm"
-                          variant="ghost"
-                          label={group.name}
-                          onClick={() => void navigate({ to: groupDetailHref(group.id) })}
-                        />
-                      ))}
-                      {item.level && (
-                        <Badge
-                          variant={
-                            item.level === 'error'
-                              ? 'error'
-                              : item.level === 'success'
-                                ? 'success'
-                                : 'neutral'
-                          }
-                          label={item.level}
-                        />
-                      )}
-                      <time
-                        {...stylex.props(styles.time)}
-                        dateTime={new Date(item.event_at_ms).toISOString()}
-                      >
-                        {intl.formatDate(item.event_at_ms, {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                        })}
-                      </time>
-                    </div>
-                    <p {...stylex.props(styles.content)}>{item.content}</p>
-                    {item.extra && (
-                      <p {...stylex.props(styles.content, styles.extra)}>{item.extra}</p>
-                    )}
-                  </article>
-                ))}
-              </div>
-            )}
+            <SourceStatusList
+              sources={sources}
+              site={site}
+              retryPending={retry.isPending}
+              onRetry={(id) => retry.mutate(id)}
+              t={t}
+            />
+            <AnnouncementItemList
+              items={items}
+              q={q}
+              site={site}
+              setQ={setQ}
+              setSite={setSite}
+              onGroupClick={(id) => void navigate({ to: groupDetailHref(id) })}
+              intl={intl}
+              t={t}
+            />
           </>
         )}
       </ContentPanel>
     </section>
   )
 }
-const styles = stylex.create({
-  page: {
-    minWidth: 0,
-    padding: 'var(--stage-padding-top) var(--stage-padding-inline) var(--stage-padding-bottom)',
-  },
-  heading: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-    paddingBottom: 'var(--space-2)',
-  },
-  title: { margin: 0, fontSize: 'var(--text-heading-2-size, 20px)', fontWeight: 650 },
-  toolbar: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'repeat(2, minmax(0, 1fr))',
-      '@media (max-width: 680px)': 'minmax(0, 1fr)',
-    },
-    gap: 'var(--space-2)',
-    marginBottom: 'var(--space-3)',
-  },
-  list: {
-    minWidth: 0,
-  },
-  item: {
-    minWidth: 0,
-    paddingBlock: 'var(--space-3)',
-    borderBottomWidth: { default: 1, ':last-child': 0 },
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
-  },
-  meta: {
-    display: 'flex',
-    gap: 'var(--space-1) var(--space-2)',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    minWidth: 0,
-  },
-  siteLink: {
-    color: 'var(--color-action)',
-    fontWeight: 650,
-    overflowWrap: 'anywhere',
-    minWidth: 0,
-    textDecorationLine: 'underline',
-    textUnderlineOffset: 3,
-    outlineColor: 'var(--color-focus)',
-  },
-  time: {
-    marginLeft: { default: 'auto', '@media (max-width: 680px)': 0 },
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-meta)',
-    fontFamily: 'var(--font-mono)',
-    fontVariantNumeric: 'tabular-nums',
-  },
-  content: {
-    maxWidth: '75ch',
-    whiteSpace: 'pre-wrap',
-    overflowWrap: 'anywhere',
-    marginTop: 'var(--space-2)',
-    marginBottom: 0,
-    lineHeight: 'var(--line-normal)',
-  },
-  extra: { color: 'var(--color-text-muted)' },
-  loading: { display: 'grid', gap: 'var(--space-2)' },
-  source: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 'var(--space-2)',
-    padding: 'var(--space-2) var(--space-3)',
-    marginBottom: 'var(--space-2)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--text-meta)',
-  },
-  sourceWarning: {
-    borderColor: 'var(--color-warning)',
-    backgroundColor: 'var(--color-warning-bg)',
-  },
-  sourceHelp: { color: 'var(--color-text-muted)' },
-  stale: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 'var(--space-2)',
-    padding: 'var(--space-2) var(--space-3)',
-    marginBottom: 'var(--space-3)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-warning)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-warning-bg)',
-    color: 'var(--color-text)',
-    fontSize: 'var(--text-meta)',
-  },
-})
