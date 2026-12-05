@@ -1,0 +1,5 @@
+imports:
+  provided:
+    - '@app/app'
+    - '@app/components'
+    - '@app/features'
