@@ -7,11 +7,46 @@ import (
 	"testing"
 	"time"
 
+	"gorm.io/gorm"
+
 	"gpt-load/internal/agent"
 	app_errors "gpt-load/internal/platform/errors"
 	"gpt-load/internal/state"
 	"gpt-load/internal/storage/models"
 )
+
+func TestProposalApplyReadsSnapshotAfterLoadingProposal(t *testing.T) {
+	f := newServiceFixture(t)
+	id := createGroupWithCredentials(t, f, "proposal-snapshot")
+	entry := loadCreatedGroupModels(t, f, id)[0]
+	principal := agent.Principal{CredentialID: 7, Scopes: []agent.Scope{agent.ScopeChangesPropose, agent.ScopeChangesApply}}
+	proposal, err := f.service.CreateChangeProposal(t.Context(), principal, agent.CreateChangeProposalInput{
+		Updates: []agent.ChangeProposalUpdateInput{{GroupID: id, EntryID: entry.EntryID, Weight: agent.ProposalInt{Set: true, Value: 2}, Priority: agent.ProposalInt{Set: true, Value: 1}, ExpectedWeight: agent.ProposalInt{Set: true, Value: 1}, ExpectedPriority: agent.ProposalInt{Set: true, Value: 1}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.ApproveChangeProposal(t.Context(), proposal.ProposalID, ApproveChangeProposalInput{ApprovedBy: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+	const callback = "test:proposal-snapshot-publication"
+	published := false
+	if err := f.db.Callback().Query().Before("gorm:query").Register(callback, func(db *gorm.DB) {
+		if !published && db.Statement.Table == "agent_change_proposals" {
+			published = true
+			if _, err := f.manager.Publish(state.CompileInput{}); err != nil {
+				_ = db.AddError(err)
+			}
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.db.Callback().Query().Remove(callback) }()
+	_, err = f.service.ApplyChangeProposal(t.Context(), principal, proposal.ProposalID, "33333333-3333-4333-8333-333333333333")
+	if !published || !errors.Is(err, errAgentChangeProposalRevisionConflict) {
+		t.Fatalf("published=%v, error=%v; want revision conflict", published, err)
+	}
+}
 
 func TestChangeProposalLifecycleBindsOneOperation(t *testing.T) {
 	fixture := newServiceFixture(t)
@@ -47,14 +82,16 @@ func TestChangeProposalLifecycleBindsOneOperation(t *testing.T) {
 	}
 
 	const firstKey = "11111111-1111-4111-8111-111111111111"
-	first, err := fixture.service.ApplyChangeProposal(t.Context(), principal, proposal.ProposalID, firstKey)
+	executor := principal
+	executor.CredentialID = 8
+	first, err := fixture.service.ApplyChangeProposal(t.Context(), executor, proposal.ProposalID, firstKey)
 	if err != nil {
 		t.Fatalf("first ApplyChangeProposal() error = %v", err)
 	}
 	if first.Execution.State != agent.ProposalExecutionApplied || first.Execution.OperationID == nil {
 		t.Fatalf("first apply = %#v, want applied operation", first)
 	}
-	sameKeyReplay, err := fixture.service.ApplyChangeProposal(t.Context(), principal, proposal.ProposalID, firstKey)
+	sameKeyReplay, err := fixture.service.ApplyChangeProposal(t.Context(), executor, proposal.ProposalID, firstKey)
 	if err != nil {
 		t.Fatalf("same-key replay error = %v", err)
 	}

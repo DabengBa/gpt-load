@@ -10,7 +10,7 @@ import (
 
 const (
 	accessKeyCollectionMaxPageSize   int64 = 100
-	accessKeyCollectionMaxQueryRunes       = 200
+	accessKeyCollectionMaxQueryRunes int   = 200
 )
 
 func (s *Server) handleListAccessKeyCollection(c *gin.Context) {

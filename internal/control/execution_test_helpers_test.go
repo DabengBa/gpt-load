@@ -33,12 +33,6 @@ func (executor *recordingCredentialRuntimeExecutor) RetireCredential(credentialI
 	executor.mu.Unlock()
 }
 
-func (executor *recordingCredentialRuntimeExecutor) retiredCredentialIDs() []uint {
-	executor.mu.Lock()
-	defer executor.mu.Unlock()
-	return append([]uint(nil), executor.retired...)
-}
-
 func (executor controlHTTPExecutor) Execute(
 	ctx context.Context,
 	spec execution.AttemptSpec,
@@ -47,7 +41,7 @@ func (executor controlHTTPExecutor) Execute(
 	if err != nil {
 		return controlExecutionFailure(execution.ErrorKindTransport)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	body, err := io.ReadAll(response.Body)
 	if err != nil {
 		return controlExecutionFailure(execution.ErrorKindTransport)
@@ -78,7 +72,7 @@ func (executor controlHTTPExecutor) ExecuteStream(
 	if err != nil {
 		return controlStreamExecutionFailure(execution.ErrorKindTransport)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	body, err := io.ReadAll(response.Body)
 	if err != nil {
 		return controlStreamExecutionFailure(execution.ErrorKindTransport)

@@ -60,7 +60,9 @@ func TestSiteInfoAuthenticatedFetchRetry(t *testing.T) {
 	var data struct {
 		Quota int64 `json:"quota"`
 	}
-	if err := fetchSiteJSON(context.Background(), server.Client(), server.URL, "/api/user/self", "42", "secret", &data); err != nil {
+	if err := fetchSiteJSON(context.Background(), server.Client(), siteJSONRequest{
+		root: server.URL, path: "/api/user/self", userID: "42", token: "secret", result: &data,
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if data.Quota != 123 || strings.Join(headers, ",") != "secret,Bearer secret" {

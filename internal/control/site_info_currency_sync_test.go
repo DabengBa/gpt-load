@@ -31,11 +31,11 @@ func TestSiteInfoCurrencyAndAnnouncementSync(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
 				case "/api/user/self":
-					fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":{"quota":1000000}}`)
 				case "/api/status":
-					fmt.Fprintf(w, `{"success":true,"data":%s}`, tc.status[:len(tc.status)-1]+`,"announcements":[{"content":"new"}]}`)
+					_, _ = fmt.Fprintf(w, `{"success":true,"data":%s}`, tc.status[:len(tc.status)-1]+`,"announcements":[{"content":"new"}]}`)
 				case "/api/notice":
-					fmt.Fprint(w, `{"success":true,"data":""}`)
+					_, _ = fmt.Fprint(w, `{"success":true,"data":""}`)
 				default:
 					w.WriteHeader(404)
 				}

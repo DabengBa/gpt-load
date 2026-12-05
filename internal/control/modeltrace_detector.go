@@ -28,7 +28,7 @@ func loadModelTraceData(ctx context.Context, bank, detector []byte) (*lmfpd.Dete
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	if err = os.WriteFile(filepath.Join(dir, "unified_bank.json"), bank, 0o600); err != nil {
 		return nil, err
 	}

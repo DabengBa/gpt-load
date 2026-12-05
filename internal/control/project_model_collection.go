@@ -162,7 +162,6 @@ func (s *Service) ListProjectModels(ctx context.Context, query ProjectModelListQ
 	if err := ctx.Err(); err != nil {
 		return ProjectModelListResponse{}, err
 	}
-
 	s.writeMu.RLock()
 	var catalogSnapshot *catalog.Snapshot
 	if s.catalogRuntime != nil {
@@ -180,16 +179,13 @@ func (s *Service) ListProjectModels(ctx context.Context, query ProjectModelListQ
 		groups = cloneGroupRows(groups)
 		return nil
 	})
-	protocolOverrides := map[uint][]protocol.Protocol(nil)
+	var protocolOverrides map[uint][]protocol.Protocol
 	if err == nil && query.AccessKeyID != nil {
 		if s.manager == nil {
 			err = app_errors.ErrInternalServer
 		} else {
 			groups, protocolOverrides, err = scopeProjectModelGroups(
-				groups,
-				s.manager.Current(),
-				*query.AccessKeyID,
-				s.channelRegistry,
+				groups, s.manager.Current(), *query.AccessKeyID, s.channelRegistry,
 			)
 		}
 	}
@@ -200,162 +196,11 @@ func (s *Service) ListProjectModels(ctx context.Context, query ProjectModelListQ
 	if err != nil {
 		return ProjectModelListResponse{}, err
 	}
-
-	references, err := buildPriceReferenceSnapshot(groups)
+	records, priceRecords, err := loadProjectModelListRecords(ctx, s, query, catalogSnapshot, groups, prices, protocolOverrides)
 	if err != nil {
 		return ProjectModelListResponse{}, err
 	}
-	groupRecords, groupDTOs, err := projectModelGroups(
-		groups,
-		s.channelRegistry,
-		protocolOverrides,
-		query.AccessKeyID == nil,
-	)
-	if err != nil {
-		return ProjectModelListResponse{}, err
-	}
-	priceRecords := make(map[pricing.Identity]modelPriceListRecord, len(prices))
-	for _, row := range prices {
-		identity, err := PriceIdentityForChannelModel(row.ChannelID, row.ModelID)
-		if err != nil {
-			return ProjectModelListResponse{}, fmt.Errorf("validate persisted price identity: %w", app_errors.ErrInternalServer)
-		}
-		if query.AccessKeyID != nil {
-			if _, referenced := references.references[identity]; !referenced {
-				continue
-			}
-		}
-		if _, duplicate := priceRecords[identity]; duplicate {
-			return ProjectModelListResponse{}, fmt.Errorf("duplicate persisted price identity: %w", app_errors.ErrInternalServer)
-		}
-		record, err := projectModelPriceRow(row, references, catalogSnapshot)
-		if err != nil {
-			return ProjectModelListResponse{}, err
-		}
-		priceRecords[identity] = record
-	}
-
-	records := make(map[string]*projectModelRecord)
-	for _, group := range groupRecords {
-		if !projectModelGroupVisible(group.row, query.GroupStatus) {
-			continue
-		}
-		for _, model := range group.models {
-			if err := ctx.Err(); err != nil {
-				return ProjectModelListResponse{}, err
-			}
-			identity, err := PriceIdentityForChannelModel(group.row.ChannelID, model.ID)
-			if err != nil {
-				return ProjectModelListResponse{}, fmt.Errorf("validate group %d model %q: %w", group.row.ID, model.ID, app_errors.ErrInternalServer)
-			}
-			priceRecord, exists := priceRecords[identity]
-			if !exists {
-				return ProjectModelListResponse{}, fmt.Errorf("missing model price row for %s: %w", identity.ModelID, app_errors.ErrInternalServer)
-			}
-			clientModel := model.ID
-			if strings.TrimSpace(model.Alias) != "" {
-				clientModel = model.Alias
-			}
-			root := records[clientModel]
-			if root == nil {
-				root = &projectModelRecord{
-					clientModel: clientModel,
-					protocols:   []protocol.Protocol{},
-					upstreams:   make(map[pricing.Identity]*projectModelUpstreamRecord),
-				}
-				records[clientModel] = root
-			}
-			root.protocols = mergeProjectModelProtocols(root.protocols, group.dto.ClientProtocols)
-			upstream := root.upstreams[identity]
-			if upstream == nil {
-				affectedGroups, err := projectModelAffectedGroups(identity, references, groupDTOs)
-				if err != nil {
-					return ProjectModelListResponse{}, err
-				}
-				upstream = &projectModelUpstreamRecord{
-					modelID: model.ID, aliasApplied: strings.TrimSpace(model.Alias) != "",
-					price: priceRecord.dto, affectedGroups: affectedGroups,
-					catalogReference: projectModelCatalogReference(priceRecord.dto, identity, catalogSnapshot),
-					groupSeen:        make(map[uint]struct{}),
-				}
-				root.upstreams[identity] = upstream
-			}
-			if _, duplicate := upstream.groupSeen[group.row.ID]; !duplicate {
-				upstream.groupSeen[group.row.ID] = struct{}{}
-				upstream.routeGroups = append(upstream.routeGroups, group.dto)
-			}
-		}
-	}
-
-	summary := projectModelSummary(records, priceRecords)
-	result := make([]ProjectModelDTO, 0, len(records))
-	for _, record := range records {
-		dto := ProjectModelDTO{
-			ClientModel:    record.clientModel,
-			Protocols:      append([]protocol.Protocol(nil), record.protocols...),
-			UpstreamModels: []ProjectUpstreamModelDTO{},
-		}
-		for _, upstream := range record.upstreams {
-			if !projectModelPricingVisible(upstream.price.PricingStatus, query.PricingStatus) {
-				continue
-			}
-			sortProjectModelGroups(upstream.routeGroups)
-			// 分组信息只对管理员可见；访问密钥范围整条不发，而不是发一条
-			// 身份被抹空的占位记录——id=0/channel_id="" 这类占位值会违反
-			// 前端 projectSafeInteger/projectChannelID 的强校验，把整个
-			// 模型页判定为无效响应，比不发这条数据本身还糟。
-			routeGroups := []ProjectModelGroupDTO{}
-			affectedGroups := []ProjectModelGroupDTO{}
-			if query.AccessKeyID == nil {
-				routeGroups = append(routeGroups, upstream.routeGroups...)
-				affectedGroups = append(affectedGroups, upstream.affectedGroups...)
-			}
-			upstreamDTO := ProjectUpstreamModelDTO{
-				ModelID: upstream.modelID, AliasApplied: upstream.aliasApplied,
-				Price: upstream.price, RouteGroups: routeGroups,
-				AffectedGroups:   affectedGroups,
-				CatalogReference: upstream.catalogReference,
-			}
-			dto.UpstreamModels = append(dto.UpstreamModels, upstreamDTO)
-		}
-		sort.SliceStable(dto.UpstreamModels, func(left, right int) bool {
-			if dto.UpstreamModels[left].ModelID != dto.UpstreamModels[right].ModelID {
-				return dto.UpstreamModels[left].ModelID < dto.UpstreamModels[right].ModelID
-			}
-			return dto.UpstreamModels[left].Price.ChannelID < dto.UpstreamModels[right].Price.ChannelID
-		})
-		if len(dto.UpstreamModels) == 0 || !projectModelSearchMatch(dto, query.Search) {
-			continue
-		}
-		result = append(result, dto)
-	}
-	sort.SliceStable(result, func(left, right int) bool { return result[left].ClientModel < result[right].ClientModel })
-	totalItems := int64(len(result))
-	start := (query.Page - 1) * query.PageSize
-	end := start + query.PageSize
-	if start > totalItems {
-		start = totalItems
-	}
-	if end > totalItems {
-		end = totalItems
-	}
-	items := append([]ProjectModelDTO{}, result[start:end]...)
-	catalogStatus := ProjectModelCatalogStatusDTO{Available: catalogSnapshot != nil}
-	if s.catalogSync != nil {
-		status := s.catalogSync.readStatus()
-		catalogStatus.CheckedAtMS = status.CheckedAtMS
-		catalogStatus.SuccessfulFetchAtMS = status.SuccessfulFetchAtMS
-		catalogStatus.ErrorCode = status.ErrorCode
-	}
-	return ProjectModelListResponse{
-		Summary: summary,
-		Catalog: catalogStatus,
-		Items:   items,
-		Pagination: ProjectModelPaginationDTO{
-			Page: query.Page, PageSize: query.PageSize, TotalItems: totalItems,
-			TotalPages: projectModelTotalPages(totalItems, query.PageSize),
-		},
-	}, nil
+	return mapProjectModelListResult(s, query, catalogSnapshot, records, priceRecords)
 }
 
 func (s *Service) GetUpstreamModelDetail(ctx context.Context, priceID uint) (UpstreamModelDetailDTO, error) {

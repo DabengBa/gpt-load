@@ -757,7 +757,3 @@ func TestGroupSettingsProviderURLRejectsInvalidURL(t *testing.T) {
 		t.Fatalf("provider_url with query = %v, want preserved URL", got.ProviderURL)
 	}
 }
-
-func settingsWeightPointer(value int) *int {
-	return &value
-}

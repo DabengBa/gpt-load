@@ -220,14 +220,6 @@ func (s *Service) captureCredentials(ctx context.Context, groupID uint) (credent
 	return credentialCapture{group: group, rows: rows, views: views, observedAt: observedAt}, nil
 }
 
-func credentialIDs(rows []models.Credential) []uint {
-	ids := make([]uint, len(rows))
-	for index := range rows {
-		ids[index] = rows[index].ID
-	}
-	return ids
-}
-
 func validateCredentialCapture(capture credentialCapture) (credentialObservation, error) {
 	groupID := capture.group.ID
 	byID := make(map[uint]state.CredentialRuntimeView, len(capture.views))
@@ -259,7 +251,6 @@ func (s *Service) decodeCredential(group models.Group, row models.Credential) (j
 	}
 
 	validated, err := normalizeStoredCredential(s.channelRegistry, channel.ID(group.ChannelID), plaintext)
-	plaintext = ""
 	if err != nil {
 		return nil, "", fmt.Errorf("validate credential %d: %w", row.ID, app_errors.ErrInternalServer)
 	}
