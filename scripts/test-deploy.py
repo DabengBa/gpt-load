@@ -14,14 +14,15 @@ COMMIT = "a" * 40
 SHORT = "abc1234"
 VERSION = "dev-" + SHORT
 
-STUB = f'''#!{sys.executable}
+STUB = (
+    f"""#!{sys.executable}
 import os, sys, pathlib
 
 name = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
 with open(os.environ["CALLS"], "a") as log:
     log.write(name + " " + " ".join(args) + "\\n")
-if name == "docker":
+def handle_docker():
     if args[:2] == ["context", "inspect"]: print("unix:///var/run/docker.sock")
     if "build" in args: sys.stdin.buffer.read()
     if "build" in args and os.environ["FAIL"] == "build": sys.exit(1)
@@ -32,7 +33,8 @@ if name == "docker":
         print("sha256:" + "c" * 64)
     if "save" in args: sys.stdout.buffer.write(b"image")
     if args == ["load"]: sys.stdin.buffer.read()
-elif name == "ssh":
+
+def handle_ssh():
     if "uname -m" in args: print("x86_64")
     elif any(".Image" in arg for arg in args): print("sha256:" + "b" * 64)
     elif "docker save" in args or any(arg.startswith("docker save ") for arg in args): sys.stdout.buffer.write(b"image")
@@ -42,15 +44,25 @@ elif name == "ssh":
     elif os.environ.get("SSH_REPARSE") == "1":
         sys.stdin.buffer.read()
         import subprocess
-        subprocess.run(["bash", "-c", ''' + repr('bash() { printf "%s\\0" "$@" > "$REMOTE"; }; ') + f''' + " ".join(args[1:])], check=True)
+        subprocess.run(["bash", "-c", """
+    + repr('bash() { printf "%s\\0" "$@" > "$REMOTE"; }; ')
+    + f''' + " ".join(args[1:])], check=True)
     else:
         pathlib.Path(os.environ["REMOTE"]).write_text(sys.stdin.read())
-elif name == "curl":
+
+def handle_curl():
     print('{{"status":"ok","version":"{VERSION}"}}')
-elif name == "python3":
+
+def handle_python3():
     if args and args[0].endswith("release-with-lm-detector.py") and os.environ["FAIL"] == "gate": sys.exit(73)
     if os.environ["FAIL"] == "verify": sys.exit(1)
+
+handlers = {{"docker": handle_docker, "ssh": handle_ssh, "curl": handle_curl, "python3": handle_python3}}
+handler = handlers.get(name)
+if handler is not None:
+    handler()
 '''
+)
 
 
 class DeployTest(unittest.TestCase):
@@ -62,26 +74,49 @@ class DeployTest(unittest.TestCase):
             "DEPLOY_LITESTREAM_DB": "/srv/data/gpt-load.db",
             "DEPLOY_LITESTREAM_SOCKET": "/srv/litestream.sock",
             "DEPLOY_LITESTREAM_CONTAINER": "litestream-sidecar",
-
             "DEPLOY_LITESTREAM_TIMEOUT": "7",
         }
         result, calls, remote = self.run_deploy(extra_env={**env, "SSH_REPARSE": "1"})
         self.assertEqual(result.returncode, 0, result.stderr)
         expected = [
-            "gpt-load:" + VERSION, "sha256:" + "c" * 64, "sha256:" + "b" * 64,
-            VERSION, "fast", "7", env["DEPLOY_LITESTREAM_CONFIG"],
-            env["DEPLOY_LITESTREAM_DB"], env["DEPLOY_LITESTREAM_SOCKET"],
-            env["DEPLOY_LITESTREAM_CONTAINER"], "",
+            "gpt-load:" + VERSION,
+            "sha256:" + "c" * 64,
+            "sha256:" + "b" * 64,
+            VERSION,
+            "fast",
+            "7",
+            env["DEPLOY_LITESTREAM_CONFIG"],
+            env["DEPLOY_LITESTREAM_DB"],
+            env["DEPLOY_LITESTREAM_SOCKET"],
+            env["DEPLOY_LITESTREAM_CONTAINER"],
+            "",
         ]
         self.assertEqual(remote.split("\0")[:-1], ["-s", "--", *expected], calls)
 
-        empty_result, empty_calls, empty_remote = self.run_deploy(extra_env={"SSH_REPARSE": "1"})
+        empty_result, empty_calls, empty_remote = self.run_deploy(
+            extra_env={"SSH_REPARSE": "1"}
+        )
         self.assertEqual(empty_result.returncode, 0, empty_result.stderr)
-        self.assertEqual(empty_remote.split("\0")[:-1], ["-s", "--", *expected[:4],
-            "", "", "/etc/litestream/litestream.yml", "/app/data/gpt-load.db",
-            "/app/data/.litestream.sock", "litestream-sidecar", ""], empty_calls)
+        self.assertEqual(
+            empty_remote.split("\0")[:-1],
+            [
+                "-s",
+                "--",
+                *expected[:4],
+                "",
+                "",
+                "/etc/litestream/litestream.yml",
+                "/app/data/gpt-load.db",
+                "/app/data/.litestream.sock",
+                "litestream-sidecar",
+                "",
+            ],
+            empty_calls,
+        )
 
-    def run_deploy(self, fail="", endpoint="unix:///var/run/docker.sock", extra_env=None):
+    def run_deploy(
+        self, fail="", endpoint="unix:///var/run/docker.sock", extra_env=None
+    ):
         return self.run_script(fail, endpoint, [], internal=True, extra_env=extra_env)
 
     def run_script(
@@ -107,7 +142,6 @@ class DeployTest(unittest.TestCase):
                 PATH=f"{root}:{os.environ['PATH']}",
                 CALLS=str(root / "calls"),
                 REMOTE=str(root / "remote"),
-
                 FAIL=fail,
                 MISSING_IMAGE="1" if missing_image else "0",
             )
@@ -129,8 +163,12 @@ class DeployTest(unittest.TestCase):
                 fds = (read_fd,)
             try:
                 result = subprocess.run(
-                    ["bash", str(SCRIPT), *args], env=env, pass_fds=fds,
-                    capture_output=True, text=True, timeout=60,
+                    ["bash", str(SCRIPT), *args],
+                    env=env,
+                    pass_fds=fds,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
                 )
             finally:
                 if internal:
@@ -141,13 +179,21 @@ class DeployTest(unittest.TestCase):
             return result, calls, remote
 
     def test_public_entry_delegates_all_modes_before_any_deployment(self):
-        for args, suffix in (((), ""), (("dev",), ""),
-                             (("dev", "--prepare-only"), " --prepare-only"),
-                             (("dev", "--activate-only", COMMIT), " --activate-only " + COMMIT)):
+        for args, suffix in (
+            ((), ""),
+            (("dev",), ""),
+            (("dev", "--prepare-only"), " --prepare-only"),
+            (("dev", "--activate-only", COMMIT), " --activate-only " + COMMIT),
+        ):
             with self.subTest(args=args):
                 result, calls, remote = self.run_script(args=args)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn("python3 " + str(REPO / "scripts/release-with-lm-detector.py") + suffix, calls)
+                self.assertIn(
+                    "python3 "
+                    + str(REPO / "scripts/release-with-lm-detector.py")
+                    + suffix,
+                    calls,
+                )
                 self.assertNotIn("docker ", calls)
                 self.assertEqual(remote, "")
 
@@ -229,7 +275,9 @@ class DeployTest(unittest.TestCase):
         self.assertIn("--expected-version " + VERSION, calls)
 
     def test_prepare_only_verifies_and_uploads_but_does_not_switch(self):
-        result, calls, remote = self.run_script(args=("dev", "--prepare-only"), internal=True)
+        result, calls, remote = self.run_script(
+            args=("dev", "--prepare-only"), internal=True
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertLess(
             calls.index("docker build"), calls.index("verify-built-image.py")
@@ -241,7 +289,9 @@ class DeployTest(unittest.TestCase):
 
     def test_activate_only_still_verifies_before_switching(self):
         # 切换不是绕开验证的捷径：必须重新验证本地镜像，且不上传、不构建。
-        result, calls, remote = self.run_script(args=("dev", "--activate-only", COMMIT), internal=True)
+        result, calls, remote = self.run_script(
+            args=("dev", "--activate-only", COMMIT), internal=True
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("docker build", calls)
         self.assertNotIn("docker save gpt-load:", calls)

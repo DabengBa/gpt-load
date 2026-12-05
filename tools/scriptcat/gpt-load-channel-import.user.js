@@ -13,6 +13,7 @@
 // @storageName  gpt-load-channel-import
 // ==/UserScript==
 
+/* global GM, GM_openInTab */
 (async () => {
   "use strict";
 
@@ -133,7 +134,7 @@
     return visibleText.match(/\bsk-(?:fx-)?[A-Za-z0-9_-]{8,}\b/u)?.[0] ?? "";
   }
 
-  function createWidget() {
+  function createWidgetSurface() {
     const host = document.createElement("div");
     host.id = "gpt-load-scriptcat-widget";
     const shadow = host.attachShadow({ mode: "open" });
@@ -229,61 +230,10 @@
       </section>
     `;
     shadow.append(style, surface);
+    return { host, shadow };
+  }
 
-    const launcher = shadow.querySelector(".launcher");
-    const panel = shadow.querySelector(".panel");
-    const close = shadow.querySelector(".close");
-    const form = shadow.querySelector("form");
-    const apiKeyInput = shadow.querySelector("#sc-api-key");
-    const groupNameInput = shadow.querySelector("#sc-group-name");
-    const baseURLInput = shadow.querySelector("#sc-base-url");
-    const targetURLInput = shadow.querySelector("#sc-target-url");
-    const reveal = shadow.querySelector(".reveal");
-    const submit = shadow.querySelector(".submit");
-    const status = shadow.querySelector(".status");
-    let fieldsInitialized = false;
-
-    const setStatus = (message, state = "") => {
-      status.textContent = message;
-      status.dataset.state = state;
-    };
-    const setOpen = (open) => {
-      launcher.hidden = open;
-      launcher.setAttribute("aria-expanded", String(open));
-      panel.hidden = !open;
-      if (open) {
-        if (!fieldsInitialized) {
-          apiKeyInput.value = suggestedAPIKey();
-          groupNameInput.value = location.hostname;
-          baseURLInput.value = location.origin;
-          fieldsInitialized = true;
-          setStatus("");
-        }
-        apiKeyInput.focus();
-        GM.getValue(targetOriginKey).then(
-          (savedOrigin) => {
-            if (!targetURLInput.value && savedOrigin) {
-              targetURLInput.value = savedOrigin;
-            }
-          },
-        );
-      } else {
-        launcher.focus();
-      }
-    };
-
-    launcher.addEventListener("click", () => setOpen(true));
-    close.addEventListener("click", () => setOpen(false));
-    reveal.addEventListener("click", () => {
-      const visible = apiKeyInput.type === "text";
-      apiKeyInput.type = visible ? "password" : "text";
-      reveal.textContent = visible ? "显示" : "隐藏";
-      reveal.setAttribute("aria-label", `${visible ? "显示" : "隐藏"} API Key`);
-    });
-    shadow.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !panel.hidden) setOpen(false);
-    });
-    form.addEventListener("submit", async (event) => {
+  async function submitWidget(event, { apiKeyInput, groupNameInput, baseURLInput, targetURLInput, submit, setStatus }) {
       event.preventDefault();
       const apiKey = apiKeyInput.value.trim();
       const groupName = groupNameInput.value.trim();
@@ -353,7 +303,66 @@
       } finally {
         submit.disabled = false;
       }
+  }
+
+  function createWidget() {
+    const { host, shadow } = createWidgetSurface();
+    const launcher = shadow.querySelector(".launcher");
+    const panel = shadow.querySelector(".panel");
+    const close = shadow.querySelector(".close");
+    const form = shadow.querySelector("form");
+    const apiKeyInput = shadow.querySelector("#sc-api-key");
+    const groupNameInput = shadow.querySelector("#sc-group-name");
+    const baseURLInput = shadow.querySelector("#sc-base-url");
+    const targetURLInput = shadow.querySelector("#sc-target-url");
+    const reveal = shadow.querySelector(".reveal");
+    const submit = shadow.querySelector(".submit");
+    const status = shadow.querySelector(".status");
+    let fieldsInitialized = false;
+
+    const setStatus = (message, state = "") => {
+      status.textContent = message;
+      status.dataset.state = state;
+    };
+    const setOpen = (open) => {
+      launcher.hidden = open;
+      launcher.setAttribute("aria-expanded", String(open));
+      panel.hidden = !open;
+      if (open) {
+        if (!fieldsInitialized) {
+          apiKeyInput.value = suggestedAPIKey();
+          groupNameInput.value = location.hostname;
+          baseURLInput.value = location.origin;
+          fieldsInitialized = true;
+          setStatus("");
+        }
+        apiKeyInput.focus();
+        GM.getValue(targetOriginKey).then(
+          (savedOrigin) => {
+            if (!targetURLInput.value && savedOrigin) {
+              targetURLInput.value = savedOrigin;
+            }
+          },
+        );
+      } else {
+        launcher.focus();
+      }
+    };
+
+    launcher.addEventListener("click", () => setOpen(true));
+    close.addEventListener("click", () => setOpen(false));
+    reveal.addEventListener("click", () => {
+      const visible = apiKeyInput.type === "text";
+      apiKeyInput.type = visible ? "password" : "text";
+      reveal.textContent = visible ? "显示" : "隐藏";
+      reveal.setAttribute("aria-label", `${visible ? "显示" : "隐藏"} API Key`);
     });
+    shadow.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !panel.hidden) setOpen(false);
+    });
+    form.addEventListener("submit", (event) => submitWidget(event, {
+      apiKeyInput, groupNameInput, baseURLInput, targetURLInput, submit, setStatus,
+    }));
 
     document.documentElement.append(host);
     return host;
