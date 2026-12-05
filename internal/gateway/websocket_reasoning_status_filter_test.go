@@ -41,7 +41,7 @@ func TestWebsocketFiltersReasoningStatusWhenGroupEnabled(t *testing.T) {
 			defer server.Close()
 
 			conn := dialGatewayWebsocket(t, server.URL)
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 			if err := conn.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
 				t.Fatal(err)
 			}
@@ -79,7 +79,7 @@ func httptestWebsocketServer(t *testing.T, handler func(*websocket.Conn)) *httpt
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		handler(conn)
 	}))
 }

@@ -89,80 +89,10 @@ func (stream *sseRewriteStream) Read(target []byte) (int, error) {
 			stream.mu.Unlock()
 			return 0, io.EOF
 		}
-		if len(stream.output) > 0 {
-			read := copy(target, stream.output)
-			stream.output = stream.output[read:]
-			if len(stream.output) == 0 {
-				stream.output = nil
-				if stream.outputEndsEvent {
-					stream.readEndedTerminal = stream.readEndedTerminal || stream.outputEndsTerminal
-				}
-				stream.outputEndsEvent = false
-				stream.outputEndsTerminal = false
+		if read, err, handled := stream.readAvailableLocked(target); handled {
+			if read != 0 || err != nil {
+				return read, err
 			}
-			stream.mu.Unlock()
-			return read, nil
-		}
-		optionalLF, overflow := stream.scanner.ConsumeOptionalLineFeed(
-			stream.pending,
-			stream.deferredErr != nil,
-			stream.maxEventBytes,
-		)
-		if overflow {
-			stream.finishLocked()
-			stream.mu.Unlock()
-			return 0, errSSEEventTooLarge
-		}
-		if optionalLF > 0 {
-			stream.pending = stream.pending[optionalLF:]
-			if len(stream.pending) == 0 {
-				stream.pending = nil
-			}
-			stream.output = []byte{'\n'}
-			stream.outputEndsEvent = false
-			stream.outputEndsTerminal = false
-			stream.mu.Unlock()
-			continue
-		}
-
-		eventEnd, complete := stream.scanner.Find(stream.pending)
-		if complete {
-			if eventEnd > stream.maxEventBytes {
-				stream.finishLocked()
-				stream.mu.Unlock()
-				return 0, errSSEEventTooLarge
-			}
-			event := bytes.Clone(stream.pending[:eventEnd])
-			stream.pending = stream.pending[eventEnd:]
-			if len(stream.pending) == 0 {
-				stream.pending = nil
-			}
-			rewrite := stream.rewrite
-			stream.mu.Unlock()
-
-			rewritten, err := rewriteSSEEventWithMetadata(event, rewrite)
-			if err != nil {
-				stream.mu.Lock()
-				stream.finishLocked()
-				stream.mu.Unlock()
-				return 0, err
-			}
-			if len(rewritten.body) > stream.maxEventBytes {
-				stream.mu.Lock()
-				stream.finishLocked()
-				stream.mu.Unlock()
-				return 0, errSSEEventTooLarge
-			}
-			stream.mu.Lock()
-			if stream.closed {
-				stream.mu.Unlock()
-				return 0, io.ErrClosedPipe
-			}
-			stream.scanner.AfterEvent(eventEnd, len(rewritten.body))
-			stream.output = rewritten.body
-			stream.outputEndsEvent = true
-			stream.outputEndsTerminal = rewritten.terminal
-			stream.mu.Unlock()
 			continue
 		}
 		if len(stream.pending) > stream.maxEventBytes {
@@ -223,15 +153,86 @@ func (stream *sseRewriteStream) Read(target []byte) (int, error) {
 	}
 }
 
-func (stream *sseRewriteStream) consumeReadTerminalBoundary() bool {
-	if stream == nil {
-		return false
+// readAvailableLocked consumes buffered output or one complete event. It unlocks
+// when handled, otherwise leaves stream.mu held for the caller.
+func (stream *sseRewriteStream) readAvailableLocked(target []byte) (int, error, bool) {
+	if len(stream.output) > 0 {
+		read := copy(target, stream.output)
+		stream.output = stream.output[read:]
+		if len(stream.output) == 0 {
+			stream.output = nil
+			if stream.outputEndsEvent {
+				stream.readEndedTerminal = stream.readEndedTerminal || stream.outputEndsTerminal
+			}
+			stream.outputEndsEvent = false
+			stream.outputEndsTerminal = false
+		}
+		stream.mu.Unlock()
+		return read, nil, true
 	}
-	stream.mu.Lock()
-	defer stream.mu.Unlock()
-	ended := stream.readEndedTerminal
-	stream.readEndedTerminal = false
-	return ended
+	optionalLF, overflow := stream.scanner.ConsumeOptionalLineFeed(
+		stream.pending,
+		stream.deferredErr != nil,
+		stream.maxEventBytes,
+	)
+	if overflow {
+		stream.finishLocked()
+		stream.mu.Unlock()
+		return 0, errSSEEventTooLarge, true
+	}
+	if optionalLF > 0 {
+		stream.pending = stream.pending[optionalLF:]
+		if len(stream.pending) == 0 {
+			stream.pending = nil
+		}
+		stream.output = []byte{'\n'}
+		stream.outputEndsEvent = false
+		stream.outputEndsTerminal = false
+		stream.mu.Unlock()
+		return 0, nil, true
+	}
+
+	eventEnd, complete := stream.scanner.Find(stream.pending)
+	if complete {
+		if eventEnd > stream.maxEventBytes {
+			stream.finishLocked()
+			stream.mu.Unlock()
+			return 0, errSSEEventTooLarge, true
+		}
+		event := bytes.Clone(stream.pending[:eventEnd])
+		stream.pending = stream.pending[eventEnd:]
+		if len(stream.pending) == 0 {
+			stream.pending = nil
+		}
+		rewrite := stream.rewrite
+		stream.mu.Unlock()
+
+		rewritten, err := rewriteSSEEventWithMetadata(event, rewrite)
+		if err != nil {
+			stream.mu.Lock()
+			stream.finishLocked()
+			stream.mu.Unlock()
+			return 0, err, true
+		}
+		if len(rewritten.body) > stream.maxEventBytes {
+			stream.mu.Lock()
+			stream.finishLocked()
+			stream.mu.Unlock()
+			return 0, errSSEEventTooLarge, true
+		}
+		stream.mu.Lock()
+		if stream.closed {
+			stream.mu.Unlock()
+			return 0, io.ErrClosedPipe, true
+		}
+		stream.scanner.AfterEvent(eventEnd, len(rewritten.body))
+		stream.output = rewritten.body
+		stream.outputEndsEvent = true
+		stream.outputEndsTerminal = rewritten.terminal
+		stream.mu.Unlock()
+		return 0, nil, true
+	}
+	return 0, nil, false
 }
 
 func (stream *sseRewriteStream) Close() error {

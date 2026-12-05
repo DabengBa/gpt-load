@@ -86,7 +86,7 @@ func TestWebsocketIdleUpstreamDisconnectClosesClient(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		if _, _, err = conn.ReadMessage(); err != nil {
 			return
 		}
@@ -122,7 +122,7 @@ func TestWebsocketQuotaCountsConcurrentTurnsOnceWithoutReservation(t *testing.T)
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		var lanes []string
 		for len(lanes) < 2 {
 			var req struct {
@@ -205,7 +205,7 @@ func TestWebsocketHandlerRemainsTrackedUntilShutdown(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		for {
 			if _, _, err = conn.ReadMessage(); err != nil {
 				return
@@ -249,7 +249,7 @@ func TestWebsocketStoredAndTemporaryOwnershipRemainSeparate(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		connections.Add(1)
 		for {
 			var req map[string]any
@@ -318,7 +318,7 @@ func TestWebsocketBoundSerialTargetRejectsNamedFlow(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		for {
 			if _, _, err = conn.ReadMessage(); err != nil {
 				return
@@ -413,7 +413,7 @@ func TestWebsocketTerminalEvidence(t *testing.T) {
 				if err != nil {
 					return
 				}
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				if _, _, err = conn.ReadMessage(); err == nil {
 					_ = conn.WriteMessage(websocket.TextMessage, []byte(test.payload))
 				}
@@ -511,7 +511,7 @@ func TestWebsocketStreamFieldKeepsNativeEventsAcrossChannels(t *testing.T) {
 				if err != nil {
 					return
 				}
-				defer conn.Close()
+				defer func() { _ = conn.Close() }()
 				for index := 0; index < 3; index++ {
 					var request map[string]any
 					if conn.ReadJSON(&request) != nil {
@@ -580,7 +580,7 @@ func TestWebsocketForkAndParentCacheErrorBoundaries(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		cache := map[string]string{}
 		for {
 			var req struct{ StreamID, Input, Previous string }
@@ -661,7 +661,7 @@ func TestWebsocketQueuedTurnUsesCurrentModelAndRevocation(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		for n := 1; n <= 2; n++ {
 			var req struct {
 				Model string `json:"model"`
@@ -723,7 +723,7 @@ func TestWebsocketCascadePreservesNativeFlow(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		var req map[string]any
 		if conn.ReadJSON(&req) != nil {
 			return
@@ -756,7 +756,7 @@ func TestWebsocketCascadePreservesNativeFlow(t *testing.T) {
 		}
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	_ = conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"response.create","model":"public","stream_id":"lane","input":"warm","generate":false}`))
 	var event struct {
@@ -775,7 +775,7 @@ func TestWebsocketBoundsNormalizedInputBeforeDispatch(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		if _, _, err = conn.ReadMessage(); err == nil {
 			sends.Add(1)
 			_ = conn.WriteMessage(websocket.TextMessage, websocketCompleted("resp_1", ""))
@@ -815,7 +815,7 @@ func TestWebsocketQueueOverflowClosesWithoutInjectingSameLaneError(t *testing.T)
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		if _, _, err = conn.ReadMessage(); err == nil {
 			close(started)
 		}
@@ -943,7 +943,7 @@ func TestWebsocketDefaultLaneFIFOAndContinuation(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		connections.Add(1)
 		for {
 			_, body, err := conn.ReadMessage()
@@ -1010,7 +1010,7 @@ func TestWebsocketConcurrentFirstTurnsShareOneSession(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		connections.Add(1)
 		lanes := []string{}
 		for len(lanes) < 2 {
@@ -1063,7 +1063,7 @@ func TestWebsocketFirstEventTimeoutClosesSession(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		defer close(closed)
 		for {
 			if _, _, err = conn.ReadMessage(); err != nil {
