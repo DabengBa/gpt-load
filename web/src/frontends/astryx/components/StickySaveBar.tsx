@@ -64,7 +64,7 @@ const styles = stylex.create({
       '0 2px 8px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.4)), 0 12px 28px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.28))',
     paddingTop: { default: '9px', [ledgerNarrow]: '6px' },
     paddingBottom: { default: '9px', [ledgerNarrow]: 'calc(6px + env(safe-area-inset-bottom))' },
-    paddingInline: '14px 11px',
+    paddingInline: '14px',
     backdropFilter: 'blur(10px)',
   },
   barLedgerCompact: {

@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react'
 import type { CredentialItemDto } from '@shared/control/types'
 import {
   cacheCredentialItem,
-  revealCredential,
   updateCredential,
 } from '@shared/control/resources/credentials'
 import { invalidateGroupSettingsDependents } from '@shared/control/resources/groups'
@@ -15,7 +14,6 @@ import { controlQueryKeys } from '@shared/control/query-keys'
 import { useT } from '../../../app/i18n'
 import { useAppServices } from '../../../app/services'
 import { InlineNotice } from '../../../components/InlineNotice'
-import { CopyChip } from '@app/components/CopyChip'
 import { credentialStatusBadgeVariant } from '../credential-status'
 import type { MessageId } from '@shared/i18n/message-ids'
 
@@ -100,7 +98,6 @@ export function GroupApiKeyEditor({
   const t = useT()
   const { apiClient } = useAppServices()
   const queryClient = useQueryClient()
-  const copyControllersRef = useRef(new Set<AbortController>())
   const updateControllerRef = useRef<AbortController | undefined>(undefined)
   const [editing, setEditing] = useState(false)
   const [nextCredential, setNextCredential] = useState('')
@@ -108,23 +105,6 @@ export function GroupApiKeyEditor({
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const statusVariant = credentialStatusBadgeVariant(credential.effective_status)
-
-  async function resolveCopyValue(): Promise<string> {
-    const controller = new AbortController()
-    copyControllersRef.current.add(controller)
-    try {
-      const result = await revealCredential(
-        apiClient,
-        groupId,
-        credential.credential_id,
-        controller.signal,
-      )
-      const values = Object.values(result.credential)
-      return values.length === 1 ? values[0]! : JSON.stringify(result.credential)
-    } finally {
-      copyControllersRef.current.delete(controller)
-    }
-  }
 
   function startEditing(): void {
     if (disabled) return
@@ -214,15 +194,12 @@ export function GroupApiKeyEditor({
     if (lastWatchKey === watchKey) return
     updateControllerRef.current?.abort()
     updateControllerRef.current = undefined
-    for (const controller of copyControllersRef.current) controller.abort()
-    copyControllersRef.current.clear()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the row signature
   }, [watchKey])
 
   useEffect(
     () => () => {
       updateControllerRef.current?.abort()
-      for (const controller of copyControllersRef.current) controller.abort()
     },
     [],
   )
@@ -230,14 +207,6 @@ export function GroupApiKeyEditor({
   return (
     <div {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.summary)}>
-        <CopyChip
-          key={credential.secret_version}
-          value={credential.mask}
-          label={t('group.credentials.copy')}
-          successLabel={t('common.copied')}
-          failureLabel={t('common.copyFailed')}
-          resolveValue={resolveCopyValue}
-        />
         <span
           {...stylex.props(
             styles.status,

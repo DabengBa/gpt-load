@@ -171,6 +171,9 @@ const styles = stylex.create({
     alignItems: 'flex-start',
     gap: '8px',
   },
+  splitRouteInput: {
+    alignItems: 'center',
+  },
   routeField: {
     width: 'min(96px, 100%)',
     position: 'relative',
@@ -192,6 +195,13 @@ const styles = stylex.create({
     position: { [narrow]: 'absolute' },
     top: { [narrow]: '4px' },
     insetInlineEnd: { [narrow]: '4px' },
+  },
+  expandedActions: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '8px',
+    gridColumn: { [narrow]: '1 / -1' },
   },
   mobileLabel: {
     display: { default: 'none', [narrow]: 'inline' },
@@ -280,13 +290,19 @@ export interface ModelAliasEditorProps<T extends ModelDraftValue> {
   disabled?: boolean
   searchable?: boolean
   addable?: boolean
+  hideEmptyHeader?: boolean
+  hideActionsHeader?: boolean
+  thirdColumnLabel?: string
   search?: string
   validationMode?: 'immediate' | 'blur'
   showAllErrors?: boolean
   extraColumn?: { label: string; render: (item: T, index: number) => ReactNode }
+  splitRoutingColumns?: boolean
+  renderReasoningColumn?: (item: T, index: number) => ReactNode
   removeColumnLabel?: string
   removeIcon?: ReactNode
   renderThirdColumn?: (item: T, index: number) => ReactNode
+  renderRowActions?: (item: T, index: number) => ReactNode
   onChange(value: T[]): void
   onSearchChange?(value: string): void
   onVisibleValidationChange?(indexes: Set<number>): void
@@ -301,13 +317,19 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
   disabled = false,
   searchable = true,
   addable = true,
+  hideEmptyHeader = false,
+  hideActionsHeader = false,
+  thirdColumnLabel,
   search,
   validationMode = 'immediate',
   showAllErrors = false,
   extraColumn,
+  splitRoutingColumns = false,
+  renderReasoningColumn,
   removeColumnLabel,
   removeIcon,
   renderThirdColumn,
+  renderRowActions,
   onChange,
   onSearchChange,
   onVisibleValidationChange,
@@ -591,39 +613,60 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
         label={labels.tableLabel}
         rowCount={visibleRowCount + groupHeaderCount + 1}
         grid={
-          extraColumn
-            ? 'minmax(140px, 20fr) minmax(140px, 18fr) minmax(105px, 13fr) minmax(110px, 14fr) minmax(280px, 35fr) 40px'
-            : 'minmax(160px, 22fr) minmax(180px, 26fr) minmax(110px, 14fr) minmax(280px, 38fr) 40px'
+          splitRoutingColumns
+            ? 'minmax(140px, 20fr) minmax(140px, 18fr) minmax(105px, 13fr) minmax(100px, 12fr) 64px 64px minmax(126px, 16fr) minmax(180px, 28fr)'
+            : extraColumn
+              ? 'minmax(140px, 20fr) minmax(140px, 18fr) minmax(105px, 13fr) minmax(110px, 14fr) minmax(280px, 35fr) 40px'
+              : 'minmax(160px, 22fr) minmax(180px, 26fr) minmax(110px, 14fr) minmax(280px, 38fr) 40px'
         }
         cardGrid="minmax(0, 0.7fr) minmax(0, 1.3fr)"
         recordMinHeight="58px"
         recordPadding="5px 0"
         columnGap="12px"
         header={
-          <>
-            <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-              {labels.id}
-            </span>
-            <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-              {labels.alias}
-            </span>
-            {extraColumn && (
+          visibleRowCount === 0 && hideEmptyHeader ? null : (
+            <>
               <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-                {extraColumn.label}
+                {labels.id}
               </span>
-            )}
-            <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-              {labels.weight} / {labels.priority}
-            </span>
-            <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
-              {labels.thirdColumn}
-            </span>
-            <span
-              role="columnheader"
-              aria-label={removeColumnLabel ?? labels.actions}
-              {...stylex.props(ledgerRecordStyles.cell)}
-            />
-          </>
+              <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                {labels.alias}
+              </span>
+              {extraColumn && (
+                <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                  {extraColumn.label}
+                </span>
+              )}
+              {splitRoutingColumns && (
+                <>
+                  <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                    {labels.reasoning ?? 'Reasoning policy'}
+                  </span>
+                  <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                    {labels.weight ?? 'Weight'}
+                  </span>
+                  <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                    {labels.priority ?? 'Priority'}
+                  </span>
+                </>
+              )}
+              {!splitRoutingColumns && (
+                <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                  {labels.weight} / {labels.priority}
+                </span>
+              )}
+              <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+                {thirdColumnLabel ?? labels.thirdColumn}
+              </span>
+              {!hideActionsHeader && (
+                <span
+                  role="columnheader"
+                  aria-label={removeColumnLabel ?? labels.actions}
+                  {...stylex.props(ledgerRecordStyles.cell)}
+                />
+              )}
+            </>
+          )
         }
       >
         {renderList.map((render, renderIndex) =>
@@ -752,11 +795,25 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
                 </div>
               )}
 
+              {splitRoutingColumns && (
+                <div {...stylex.props(ledgerRecordStyles.cell, styles.thirdColumn)} role="cell">
+                  <span {...stylex.props(styles.mobileLabel)}>
+                    {labels.reasoning ?? 'Reasoning policy'}
+                  </span>
+                  {renderReasoningColumn?.(render.item, render.index)}
+                </div>
+              )}
+
               <div {...stylex.props(ledgerRecordStyles.cell, styles.routeCell)} role="cell">
                 <span {...stylex.props(styles.mobileLabel)}>
-                  {labels.weight} / {labels.priority}
+                  {splitRoutingColumns ? labels.weight : `${labels.weight} / ${labels.priority}`}
                 </span>
-                <div {...stylex.props(styles.routeInputs)}>
+                <div
+                  {...stylex.props(
+                    styles.routeInputs,
+                    splitRoutingColumns && styles.splitRouteInput,
+                  )}
+                >
                   {(() => {
                     const weightError = visibleWeightError(render.index)
                     const weightId = `${instanceId}-model-weight-${render.index}`
@@ -781,46 +838,93 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
                       </span>
                     )
                   })()}
-                  {(() => {
-                    const priorityError = visiblePriorityError(render.index)
-                    const priorityId = `${instanceId}-model-priority-${render.index}`
-                    return (
-                      <span {...stylex.props(styles.routeField)}>
-                        <input
-                          id={priorityId}
-                          {...stylex.props(
-                            styles.input,
-                            priorityError !== '' && styles.inputInvalid,
+                  {!splitRoutingColumns &&
+                    (() => {
+                      const priorityError = visiblePriorityError(render.index)
+                      const priorityId = `${instanceId}-model-priority-${render.index}`
+                      return (
+                        <span {...stylex.props(styles.routeField)}>
+                          <input
+                            id={priorityId}
+                            {...stylex.props(
+                              styles.input,
+                              priorityError !== '' && styles.inputInvalid,
+                            )}
+                            value={routeCountText(render.item, 'priority')}
+                            aria-label={labels.priority}
+                            aria-invalid={priorityError !== '' || undefined}
+                            aria-describedby={
+                              priorityError !== '' ? `${priorityId}-error` : undefined
+                            }
+                            data-model-priority-index={render.index}
+                            spellCheck={false}
+                            disabled={disabled}
+                            onChange={(event) =>
+                              updateRouteCount(render.index, 'priority', event.target.value)
+                            }
+                            onBlur={() => releaseRouteText(render.item, 'priority')}
+                          />
+                          {priorityError !== '' && (
+                            <FieldError id={priorityId} error={priorityError} />
                           )}
-                          value={routeCountText(render.item, 'priority')}
-                          aria-label={labels.priority}
-                          aria-invalid={priorityError !== '' || undefined}
-                          aria-describedby={
-                            priorityError !== '' ? `${priorityId}-error` : undefined
-                          }
-                          data-model-priority-index={render.index}
-                          spellCheck={false}
-                          disabled={disabled}
-                          onChange={(event) =>
-                            updateRouteCount(render.index, 'priority', event.target.value)
-                          }
-                          onBlur={() => releaseRouteText(render.item, 'priority')}
-                        />
-                        {priorityError !== '' && (
-                          <FieldError id={priorityId} error={priorityError} />
-                        )}
-                      </span>
-                    )
-                  })()}
+                        </span>
+                      )
+                    })()}
                 </div>
               </div>
+
+              {splitRoutingColumns && (
+                <div {...stylex.props(ledgerRecordStyles.cell, styles.routeCell)} role="cell">
+                  <span {...stylex.props(styles.mobileLabel)}>{labels.priority}</span>
+                  <div {...stylex.props(styles.routeInputs, styles.splitRouteInput)}>
+                    {(() => {
+                      const priorityError = visiblePriorityError(render.index)
+                      const priorityId = `${instanceId}-model-priority-${render.index}`
+                      return (
+                        <span {...stylex.props(styles.routeField)}>
+                          <input
+                            id={priorityId}
+                            {...stylex.props(
+                              styles.input,
+                              priorityError !== '' && styles.inputInvalid,
+                            )}
+                            value={routeCountText(render.item, 'priority')}
+                            aria-label={labels.priority}
+                            aria-invalid={priorityError !== '' || undefined}
+                            aria-describedby={
+                              priorityError !== '' ? `${priorityId}-error` : undefined
+                            }
+                            data-model-priority-index={render.index}
+                            spellCheck={false}
+                            disabled={disabled}
+                            onChange={(event) =>
+                              updateRouteCount(render.index, 'priority', event.target.value)
+                            }
+                            onBlur={() => releaseRouteText(render.item, 'priority')}
+                          />
+                          {priorityError !== '' && (
+                            <FieldError id={priorityId} error={priorityError} />
+                          )}
+                        </span>
+                      )
+                    })()}
+                  </div>
+                </div>
+              )}
 
               <div {...stylex.props(ledgerRecordStyles.cell, styles.thirdColumn)} role="cell">
                 <span {...stylex.props(styles.mobileLabel)}>{labels.thirdColumn}</span>
                 {renderThirdColumn?.(render.item, render.index)}
               </div>
 
-              <div {...stylex.props(ledgerRecordStyles.cell, styles.actions)} role="cell">
+              <div
+                {...stylex.props(
+                  ledgerRecordStyles.cell,
+                  renderRowActions ? styles.expandedActions : styles.actions,
+                )}
+                role="cell"
+              >
+                {renderRowActions?.(render.item, render.index)}
                 <IconButton
                   variant="ghost"
                   size="sm"

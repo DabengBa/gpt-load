@@ -20,7 +20,13 @@ const cases: Array<{ label: string; channelId: string; baseURL: string; expected
       label: 'openai preserves the configured deployment prefix',
       channelId: 'openai',
       baseURL: 'https://api.openai.com/v1',
-      expected: 'https://api.openai.com/v1/v1/models',
+      expected: 'https://api.openai.com/v1/models',
+    },
+    {
+      label: 'openai removes adjacent duplicate version segments',
+      channelId: 'openai',
+      baseURL: 'https://api.openai.com/v1/v1/v1',
+      expected: 'https://api.openai.com/v1/models',
     },
     {
       label: 'anthropic keeps /v1 from the base prefix',
@@ -83,10 +89,16 @@ const cases: Array<{ label: string; channelId: string; baseURL: string; expected
       expected: 'https://newapi.example.com/v1/models',
     },
     {
-      label: 'gateway preserves a version-looking deployment prefix',
+      label: 'gateway keeps non-v1 version deployment prefixes',
       channelId: 'newapi',
-      baseURL: 'https://newapi.example.com/team/v1',
-      expected: 'https://newapi.example.com/team/v1/v1/models',
+      baseURL: 'https://newapi.example.com/team/v1beta',
+      expected: 'https://newapi.example.com/team/v1beta/v1/models',
+    },
+    {
+      label: 'gateway removes only an adjacent duplicate v1',
+      channelId: 'newapi',
+      baseURL: 'https://newapi.example.com/team/v1/v1',
+      expected: 'https://newapi.example.com/team/v1/models',
     },
     {
       label: 'opencode fixed base keeps its own prefix',

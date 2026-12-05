@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge } from '@astryxdesign/core'
+import { Badge, Icon } from '@astryxdesign/core'
 import { ArrowLeft } from 'lucide-react'
 
 import type { GroupSummaryDto } from '@shared/control/resources/groups'
@@ -83,15 +83,19 @@ const styles = stylex.create({
 
   actionsTarget: {
     display: 'inline-flex',
+    flexWrap: 'wrap',
+    gap: 'var(--space-2)',
     minHeight: '24px',
     alignItems: 'center',
   },
+  availableBadge: {
+    backgroundColor: 'var(--color-success-bg)',
+    color: 'var(--color-success)',
+  },
 })
 
-function serviceBadgeVariant(
-  status: GroupSummaryDto['service_status'],
-): 'success' | 'error' | 'neutral' {
-  return status === 'available' ? 'success' : status === 'unavailable' ? 'error' : 'neutral'
+function serviceBadgeVariant(status: GroupSummaryDto['service_status']): 'error' | 'neutral' {
+  return status === 'unavailable' ? 'error' : 'neutral'
 }
 
 export function GroupHeader({ group }: { group: GroupSummaryDto }) {
@@ -111,6 +115,14 @@ export function GroupHeader({ group }: { group: GroupSummaryDto }) {
             </h1>
             <Badge
               variant={serviceBadgeVariant(group.service_status)}
+              {...(group.service_status === 'available'
+                ? { xstyle: styles.availableBadge }
+                : {})}
+              icon={
+                group.service_status === 'available' ? (
+                  <Icon icon="success" size="sm" aria-hidden="true" />
+                ) : undefined
+              }
               label={t(`groups.collection.status.${group.service_status}`)}
             />
             {group.service_status === 'unavailable' && group.service_status_reason && (

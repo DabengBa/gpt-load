@@ -13,6 +13,7 @@ export function buildAliasEditorLabels(
     tableLabel: t('group.modelEditor.tableLabel'),
     id: t('group.modelEditor.id'),
     alias: t('group.modelEditor.alias'),
+    reasoning: t('group.modelEditor.reasoning'),
     thirdColumn: t('group.modelEditor.schedulingPricingActions'),
     actions: t('group.modelEditor.actions'),
     search: t('group.modelEditor.searchPlaceholder'),

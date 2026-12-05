@@ -1,14 +1,15 @@
 import { Button, EmptyState, Skeleton } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { RefreshCw, TriangleAlert } from 'lucide-react'
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { RefreshCw, Settings, TriangleAlert } from 'lucide-react'
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
+import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 
 import type { AccessProtocol, GroupSettingsDto, ProxyConfigInput } from '@shared/control/types'
 import type { ChannelFieldDto } from '@shared/control/resources/channels'
 import { channelsQueryOptions } from '@shared/control/resources/channels'
-import { isValidProxyURL } from '@shared/control/resources/proxy'
+
 import {
   cacheGroupSettings,
   cacheRecoveredGroupSettings,
@@ -24,7 +25,6 @@ import {
 import { ApiError, RequestCancelledError } from '@shared/http/errors'
 import {
   expectsVersionedModelListPath,
-  hasGatewayBaseURLVersionSuffix,
   hasUpstreamBaseURLVersionMismatch,
   isValidUpstreamBaseURL,
   previewModelListRequestURL,
@@ -76,12 +76,14 @@ export function GroupSettingsTab({
   groupId,
   unified = false,
   blocked = false,
+  advancedFooter,
   onStateChange,
   ref,
 }: {
   groupId: number
   unified?: boolean
   blocked?: boolean
+  advancedFooter?: ReactNode
   onStateChange(state: GroupEditorState): void
   ref?: Ref<GroupSettingsEditorHandle>
 }) {
@@ -103,6 +105,8 @@ export function GroupSettingsTab({
   const [recovery, setRecovery] = useState<'checking' | 'failed' | 'review' | null>(null)
   const [forceSiteRootConfirmation, setForceSiteRootConfirmation] = useState(false)
   const [testCredential, setTestCredential] = useState('')
+  const [temporaryKeyOpen, setTemporaryKeyOpen] = useState(false)
+  const [connectionPanelOpen, setConnectionPanelOpen] = useState(false)
   const [baseURLTestPending, setBaseURLTestPending] = useState(false)
   const [baseURLTestResult, setBaseURLTestResult] = useState<'success' | 'error' | null>(null)
   const [baseURLSuggestion, setBaseURLSuggestion] =
@@ -121,10 +125,19 @@ export function GroupSettingsTab({
   const controllerRef = useRef<AbortController | undefined>(undefined)
   const baseURLTestControllerRef = useRef<AbortController | undefined>(undefined)
   const baseURLTestIdentityRef = useRef(0)
-  const baseURLTestSignatureRef = useRef('')
 
   const headerActionsTarget = usePortalTarget('group-header-actions')
   const advancedTarget = usePortalTarget('group-settings-advanced-target')
+  const [siteAccessSummary, setSiteAccessSummary] = useState<ReactNode>(null)
+
+  const renderedSummaryKeyRef = useRef('')
+  const renderSiteAccessSummary = (summary: ReactNode, key: string): ReactNode => {
+    if (key !== renderedSummaryKeyRef.current) {
+      renderedSummaryKeyRef.current = key
+      if (unified) queueMicrotask(() => setSiteAccessSummary(summary))
+    }
+    return null
+  }
 
   const timeoutKeys = groupTimeoutKeys
   const policyCountKeys = groupPolicyCountKeys
@@ -165,10 +178,10 @@ export function GroupSettingsTab({
   })
   const baseURLVersionWarning =
     draft && selectedChannel && isValidUpstreamBaseURL(draft.params.base_url ?? '')
-      ? hasGatewayBaseURLVersionSuffix(draft.channel_id, draft.params.base_url ?? '') ||
-        hasUpstreamBaseURLVersionMismatch(
+      ? hasUpstreamBaseURLVersionMismatch(
           selectedChannel.default_base_url,
           draft.params.base_url ?? '',
+          effectiveChannelId,
         )
         ? t('group.settings.baseURLHint.versionWarning')
         : undefined
@@ -184,44 +197,11 @@ export function GroupSettingsTab({
     if (proxyState.dirty) {
       return proxyState.value ?? undefined
     }
-    if (!draft || !proxySupported || proxyPendingRestore || !saved) return undefined
-    if (saved.proxy.configured_mode !== 'inherit') {
-      // Keep the saved override for an unchanged draft. Saved custom URLs are only
-      // used when no credentials are hidden behind the redacted display value.
-      return saved.proxy.configured_mode === 'custom'
-        ? saved.proxy.has_auth || saved.proxy.display_url === undefined
-          ? undefined
-          : isValidProxyURL(saved.proxy.display_url)
-            ? { mode: 'custom', url: saved.proxy.display_url }
-            : undefined
-        : { mode: 'direct' }
-    }
-    if (
-      saved.proxy.effective_mode === 'custom' &&
-      !saved.proxy.has_auth &&
-      saved.proxy.display_url !== undefined &&
-      isValidProxyURL(saved.proxy.display_url)
-    ) {
-      return { mode: 'custom', url: saved.proxy.display_url }
-    }
-    return saved.proxy.effective_mode === 'direct' ? { mode: 'direct' } : undefined
+    return undefined
   })()
   const baseURLTestHint = (() => {
     if (!draft || !proxySupported || !saved) return undefined
-    if (proxyState.dirty && proxyState.invalid) {
-      return t('group.settings.baseURLHint.proxyUnavailable')
-    }
-    if (
-      (proxyState.dirty && proxyState.value !== undefined) ||
-      proxyPendingRestore ||
-      saved.proxy.configured_mode === 'inherit' ||
-      saved.proxy.configured_mode === 'direct'
-    ) {
-      return undefined
-    }
-    if (baseURLTestProxy !== undefined) return undefined
-    if (saved.proxy.has_auth || saved.proxy.effective_mode === 'custom') {
-      if (saved.proxy.has_auth) return t('group.settings.baseURLHint.proxyEditRequired')
+    if (proxyPendingRestore || (proxyState.dirty && (proxyState.invalid || !proxyState.value))) {
       return t('group.settings.baseURLHint.proxyUnavailable')
     }
     return undefined
@@ -273,6 +253,19 @@ export function GroupSettingsTab({
     ((saved.site_access.token_configured && !draft.clearSiteAccessToken) ||
       !!draft.siteAccessToken.trim()) &&
     (!draft.siteUserId.trim() || !extractSiteRootUrl(draft.provider_url ?? ''))
+  const siteAccessMissingLabels =
+    draft === undefined
+      ? []
+      : [
+          ...(!draft.siteUserId.trim() ? [t('siteAccess.userId')] : []),
+          ...(!extractSiteRootUrl(draft.provider_url ?? '')
+            ? [t('siteAccess.missingRoot')]
+            : []),
+        ]
+  const connectionSiteAccessMissing =
+    siteAccessMissingLabels.length === 2
+      ? t('siteAccess.required')
+      : siteAccessMissingLabels[0]
   const providerUrlInvalid =
     !!draft?.provider_url?.trim() &&
     (draft.provider_url !== saved?.provider_url ||
@@ -544,46 +537,56 @@ export function GroupSettingsTab({
     setBaseURLSuggestion(null)
   }
 
-  function startBaseURLTest(): void {
-    if (
-      !draft ||
-      !effectiveChannelId ||
-      testCredential.trim() === '' ||
-      baseURLTestPending ||
-      mutationPending
-    ) {
+  function startBaseURLTest(temporaryCredentialInput = ''): void {
+    if (!draft || !effectiveChannelId || baseURLTestPending || mutationPending) {
       return
     }
-    const request: ModelDiscoveryRequest = {
-      channel_id: effectiveChannelId,
-      params: draft.params,
-      credentials: testCredential.trim(),
-      ...(baseURLTestProxy === undefined ? {} : { proxy: baseURLTestProxy }),
+    const temporaryCredential = temporaryCredentialInput.trim()
+    if (!temporaryCredential && saved && saved.channel_id !== effectiveChannelId) {
+      setBaseURLTestResult('error')
+      return
     }
-    const signature = JSON.stringify(request)
+    const request: ModelDiscoveryRequest =
+      temporaryCredential === ''
+        ? {
+            group_id: groupId,
+            connection_test: true,
+            channel_id: effectiveChannelId,
+            params: draft.params,
+            credentials_mode: 'saved',
+            ...(baseURLTestProxy === undefined ? {} : { proxy: baseURLTestProxy }),
+          }
+        : {
+            group_id: groupId,
+            connection_test: true,
+            channel_id: effectiveChannelId,
+            params: draft.params,
+            credentials: temporaryCredential,
+            credentials_mode: 'temporary',
+            ...(baseURLTestProxy === undefined ? {} : { proxy: baseURLTestProxy }),
+          }
     cancelBaseURLTest()
     const controller = new AbortController()
     baseURLTestControllerRef.current = controller
-    baseURLTestSignatureRef.current = signature
     const identity = ++baseURLTestIdentityRef.current
     setBaseURLTestPending(true)
     setBaseURLTestResult(null)
     setBaseURLSuggestion(null)
-    void runBaseURLTest(request, controller, identity, signature)
+    setTemporaryKeyOpen(false)
+    setTestCredential('')
+    void runBaseURLTest(request, controller, identity)
   }
 
   async function runBaseURLTest(
     request: ModelDiscoveryRequest,
     controller: AbortController,
     identity: number,
-    signature: string,
   ): Promise<void> {
     try {
       const result = await discoverModels(apiClient, request, controller.signal)
       if (
         baseURLTestIdentityRef.current !== identity ||
         baseURLTestControllerRef.current !== controller ||
-        baseURLTestSignatureRef.current !== signature ||
         controller.signal.aborted
       ) {
         return
@@ -597,7 +600,6 @@ export function GroupSettingsTab({
         cause instanceof RequestCancelledError ||
         baseURLTestIdentityRef.current !== identity ||
         baseURLTestControllerRef.current !== controller ||
-        baseURLTestSignatureRef.current !== signature ||
         controller.signal.aborted
       ) {
         return
@@ -607,7 +609,6 @@ export function GroupSettingsTab({
       if (
         baseURLTestIdentityRef.current === identity &&
         baseURLTestControllerRef.current === controller &&
-        baseURLTestSignatureRef.current === signature &&
         !controller.signal.aborted
       ) {
         baseURLTestControllerRef.current = undefined
@@ -674,10 +675,10 @@ export function GroupSettingsTab({
   )
 
   const baseURLTestSignature = JSON.stringify({
+    groupId,
     channelId: effectiveChannelId,
     params: draft?.params ?? {},
     proxy: baseURLTestProxy ?? null,
-    credentials: testCredential.trim(),
   })
   const previousBaseURLTestSignatureRef = useRef(baseURLTestSignature)
   useEffect(() => {
@@ -693,6 +694,7 @@ export function GroupSettingsTab({
   const advanced = saved && draft && (
     <GroupSettingsAdvanced
       standalone={unified}
+      footer={advancedFooter}
       saved={saved}
       draft={draft}
       pending={mutationPending}
@@ -813,8 +815,8 @@ export function GroupSettingsTab({
       ) : saved && draft ? (
         <>
           {error !== '' && <InlineNotice tone="danger">{error}</InlineNotice>}
-          {siteAccessInvalid && (
-            <InlineNotice tone="danger">{t('siteAccess.required')}</InlineNotice>
+          {siteAccessInvalid && !connectionPanelOpen && connectionSiteAccessMissing && (
+            <InlineNotice tone="danger">{connectionSiteAccessMissing}</InlineNotice>
           )}
           {rootConfirmationRequired && (
             <InlineNotice tone="danger">{t('siteAccess.confirmError')}</InlineNotice>
@@ -841,6 +843,7 @@ export function GroupSettingsTab({
                 showTitle={!unified}
                 showDescription={!unified}
                 unified={unified}
+                hideConnectionFields={unified}
                 channelId={draft.channel_id}
                 channels={channelsQuery.data?.items ?? []}
                 selectedChannel={selectedChannel ?? null}
@@ -849,9 +852,7 @@ export function GroupSettingsTab({
                 paramFields={channelParamFields}
                 params={draft.params}
                 name={draft.name}
-                providerUrl={draft.provider_url}
-                savedProviderUrl={saved.provider_url}
-                providerUrlInvalid={providerUrlInvalid}
+
                 baseURLPreview={
                   baseURLPreview === null
                     ? t('group.settings.baseURLHint.requestPending')
@@ -863,9 +864,32 @@ export function GroupSettingsTab({
                 baseURLTestPending={baseURLTestPending}
                 baseURLTestResult={baseURLTestResult}
                 baseURLTestHint={baseURLTestHint}
-                testCredential={testCredential}
-                onTestCredentialChange={setTestCredential}
-                onTestBaseURL={startBaseURLTest}
+                savedCredentialUnavailable={!!saved && saved.channel_id !== draft.channel_id}
+                temporaryKeyOpen={temporaryKeyOpen}
+                onTemporaryKeyOpenChange={(open) => {
+                  setTemporaryKeyOpen(open)
+                  if (!open) setTestCredential('')
+                }}
+                temporaryCredential={testCredential}
+                onTemporaryCredentialChange={setTestCredential}
+                onTestBaseURL={() => startBaseURLTest()}
+                onTestBaseURLWithTemporaryKey={() => {
+                  if (testCredential.trim()) startBaseURLTest(testCredential)
+                }}
+                groupConnectionSettings={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Settings size={15} aria-hidden />}
+                    label={t('group.settings.baseURLHint.connectionSettings')}
+                    isDisabled={!draft || mutationPending}
+                    onClick={() => {
+                      setTemporaryKeyOpen(false)
+                      setTestCredential('')
+                      setConnectionPanelOpen(true)
+                    }}
+                  />
+                }
                 onApplyBaseURLSuggestion={applyBaseURLSuggestion}
 
                 enabled={saved.enabled}
@@ -875,12 +899,18 @@ export function GroupSettingsTab({
                 nameError={nameError}
                 paramErrors={paramErrors}
                 headerActionsTarget={unified ? headerActionsTarget : null}
+                siteAccessSummary={unified ? siteAccessSummary : null}
                 siteAccessFields={
                   <GroupSettingsSiteAccessSection
                     groupId={groupId}
+                    providerUrlInvalid={providerUrlInvalid}
+                    renderSummary={renderSiteAccessSummary}
+                    showCredentials={!unified}
+                    showConfirmation={!unified}
                     saved={saved}
                     draft={draft}
                     access={query.data?.site_access ?? saved.site_access}
+
                     forceConfirmation={forceSiteRootConfirmation}
                     disabled={mutationPending}
                     onChange={(value) =>
@@ -894,13 +924,6 @@ export function GroupSettingsTab({
                 onNameChange={(value) =>
                   setDraft((current) => (current ? { ...current, name: value } : current))
                 }
-                onProviderUrlChange={(value) =>
-                  setDraft((current) =>
-                    current
-                      ? { ...current, provider_url: value, confirmSiteRootChange: false }
-                      : current,
-                  )
-                }
 
                 onSetEnabled={(value) => void setGroupEnabled(value)}
               />
@@ -908,6 +931,108 @@ export function GroupSettingsTab({
               {unified && advancedTarget ? createPortal(advanced, advancedTarget) : advanced}
             </div>
           </div>
+          {unified && connectionPanelOpen && (
+            <Dialog
+              isOpen={connectionPanelOpen}
+              onOpenChange={(open) => {
+                if (!open) {
+                  setTemporaryKeyOpen(false)
+                  setTestCredential('')
+                }
+                setConnectionPanelOpen(open)
+              }}
+              width={560}
+              aria-label={t('group.settings.baseURLHint.connectionSettings')}
+            >
+              <DialogHeader
+                title={t('group.settings.baseURLHint.connectionSettings')}
+                onOpenChange={(open) => {
+                  if (!open) {
+                    setConnectionPanelOpen(false)
+                    setTemporaryKeyOpen(false)
+                    setTestCredential('')
+                  }
+                }}
+              />
+              <div {...stylex.props(styles.connectionPanel)}>
+                {siteAccessInvalid && connectionSiteAccessMissing && (
+                  <InlineNotice tone="danger">{connectionSiteAccessMissing}</InlineNotice>
+                )}
+                <GroupSettingsBaseForm
+                  section="general"
+                  showTitle={false}
+                  showDescription={false}
+                  unified={false}
+                  channelId={draft.channel_id}
+                  channels={channelsQuery.data?.items ?? []}
+                  selectedChannel={selectedChannel ?? null}
+                  channelsLoading={channelsQuery.isFetching}
+                  channelsError={channelsQuery.isError}
+                  paramFields={channelParamFields}
+                  params={draft.params}
+                  name={draft.name}
+
+                  baseURLPreview={
+                    baseURLPreview === null
+                      ? t('group.settings.baseURLHint.requestPending')
+                      : t('group.settings.baseURLHint.request', { url: baseURLPreview })
+                  }
+                  baseURLVersionWarning={baseURLVersionWarning}
+                  baseURLMigrationWarning={baseURLMigrationWarning}
+                  baseURLSuggestion={baseURLSuggestion}
+                  baseURLTestPending={baseURLTestPending}
+                  baseURLTestResult={baseURLTestResult}
+                  baseURLTestHint={baseURLTestHint}
+                  savedCredentialUnavailable={!!saved && saved.channel_id !== draft.channel_id}
+                  temporaryKeyOpen={temporaryKeyOpen}
+                  onTemporaryKeyOpenChange={(open) => {
+                    setTemporaryKeyOpen(open)
+                    if (!open) setTestCredential('')
+                  }}
+                  temporaryCredential={testCredential}
+                  onTemporaryCredentialChange={setTestCredential}
+                  onTestBaseURL={() => startBaseURLTest()}
+                  onTestBaseURLWithTemporaryKey={() => {
+                    if (testCredential.trim()) startBaseURLTest(testCredential)
+                  }}
+                  connectionPanelOpen
+                  onApplyBaseURLSuggestion={applyBaseURLSuggestion}
+                  enabled={saved.enabled}
+                  pending={mutationPending}
+                  paramsDisabled={channelParamsDisabled}
+                  nameError={nameError}
+                  paramErrors={paramErrors}
+                  siteAccessFields={
+                    <GroupSettingsSiteAccessSection
+                      groupId={groupId}
+                      providerUrlInvalid={providerUrlInvalid}
+                      renderSummary={() => null}
+
+                      showProvider={false}
+                      showStatus={false}
+                      saved={saved}
+                      draft={draft}
+                      access={query.data?.site_access ?? saved.site_access}
+
+                      forceConfirmation={forceSiteRootConfirmation}
+                      disabled={mutationPending}
+                      onChange={(value) =>
+                        setDraft((current) => (current ? { ...current, ...value } : current))
+                      }
+                    />
+                  }
+                  onParamChange={updateParam}
+                  onChannelSelect={selectChannel}
+                  onChannelsRetry={() => void channelsQuery.refetch()}
+                  onNameChange={(value) =>
+                    setDraft((current) => (current ? { ...current, name: value } : current))
+                  }
+
+                  onSetEnabled={(value) => void setGroupEnabled(value)}
+                />
+              </div>
+            </Dialog>
+          )}
           {!unified && (
             <GroupSettingsSaveBar
               groupId={groupId}
@@ -960,5 +1085,11 @@ const styles = stylex.create({
     display: 'grid',
     minWidth: 0,
     gap: 'var(--space-4)',
+  },
+  connectionPanel: {
+    display: 'grid',
+    minWidth: 0,
+    gap: 'var(--space-4)',
+    padding: 'var(--space-4)',
   },
 })

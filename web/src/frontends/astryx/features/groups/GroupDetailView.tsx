@@ -24,6 +24,7 @@ import { GroupSettingsTab } from './settings/GroupSettingsTab'
 import { GroupModelsTab } from './models/GroupModelsTab'
 import { GroupHeader } from './GroupHeader'
 import { GroupUnifiedSaveBar } from './GroupUnifiedSaveBar'
+import { GroupDeleteDialog } from './settings/GroupDeleteDialog'
 import type {
   GroupSettingsEditorHandle,
   GroupEditorState,
@@ -150,6 +151,7 @@ const styles = stylex.create({
   advancedPanel: {
     display: { default: 'block', ':has(#group-settings-advanced-target:empty)': 'none' },
   },
+
   refreshing: {
     color: 'var(--color-text-faint)',
     animationName: {
@@ -257,6 +259,14 @@ export function GroupDetailView() {
                     unified
                     blocked={deletePending || combinedPending}
                     onStateChange={setSettingsState}
+                    advancedFooter={
+                      <GroupDeleteDialog
+                        groupId={groupId}
+                        groupName={summaryQuery.data.name}
+                        disabled={settingsState.dirty || modelsState.dirty || settingsState.pending || modelsState.pending || deletePending || combinedPending}
+                        onPendingChange={setDeletePending}
+                      />
+                    }
                   />
                 </ContentPanel>
                 <ContentPanel>
@@ -284,13 +294,10 @@ export function GroupDetailView() {
                 </div>
                 <GroupUnifiedSaveBar
                   groupId={groupId}
-                  groupName={summaryQuery.data.name}
                   settingsState={settingsState}
                   modelsState={modelsState}
-                  deletePending={deletePending}
                   settingsEditorRef={settingsEditorRef}
                   modelsEditorRef={modelsEditorRef}
-                  onDeletePendingChange={setDeletePending}
                   combinedPending={combinedPending}
                   onCombinedPendingChange={setCombinedPending}
                 />

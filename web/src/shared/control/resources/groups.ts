@@ -190,7 +190,16 @@ export interface GroupInUseData {
 
 export type ModelDiscoveryRequest =
   | { channel_id: string; params: ChannelParamsDto; credentials?: string; proxy?: ProxyConfigInput }
-  | { group_id: number; credentials: string }
+  | { group_id: number; credentials?: string }
+  | {
+      group_id: number
+      connection_test: true
+      channel_id: string
+      params: ChannelParamsDto
+      credentials?: string
+      credentials_mode?: 'saved' | 'temporary'
+      proxy?: ProxyConfigInput
+    }
 
 export interface ModelDiscoveryResult {
   models: ModelCandidate[]

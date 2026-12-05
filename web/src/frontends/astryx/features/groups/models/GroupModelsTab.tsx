@@ -933,6 +933,10 @@ export function GroupModelsTab({
               createRow={createManualRow}
               disabled={operationBlocked}
               searchable={false}
+              addable={false}
+              hideEmptyHeader
+              hideActionsHeader
+              thirdColumnLabel={t('group.modelEditor.schedulingPricing')}
               onChange={updateModels}
               removeColumnLabel={t('group.modelEditor.removeColumn')}
               removeIcon={<Trash2 size={16} aria-hidden="true" />}
@@ -950,10 +954,10 @@ export function GroupModelsTab({
                   </div>
                 ),
               }}
-              renderThirdColumn={(item) => (
+              splitRoutingColumns
+              renderReasoningColumn={(item) => (
                 <div {...stylex.props(styles.pricingCell)}>
                   <label {...stylex.props(styles.scheduleControl)}>
-                    <span>{t('group.modelEditor.reasoning')}</span>
                     <select
                       aria-label={t('group.modelEditor.reasoningFor', {
                         id: item.alias.trim() ? `${item.id} (${item.alias})` : item.id,
@@ -1013,11 +1017,11 @@ export function GroupModelsTab({
                         )
                       }
                     />
-                    <label htmlFor={`group-model-enabled-${groupId}-${item.key}`}>
-                      {t('group.modelEditor.enabled')}
-                    </label>
                   </div>
-
+                </div>
+              )}
+              renderThirdColumn={(item) => (
+                <div {...stylex.props(styles.pricingCell)}>
                   {item.pricing_status === 'pending' &&
                   item.price_id !== undefined &&
                   savedModelIDByKey.get(item.key) === item.id.trim() ? (
@@ -1042,6 +1046,10 @@ export function GroupModelsTab({
                       {item.circuit_breaker.blacklist_threshold ?? '—'}
                     </span>
                   )}
+                </div>
+              )}
+              renderRowActions={(item) => (
+                <div {...stylex.props(styles.pricingCell)}>
                   <RouteLink
                     to={scheduleHrefFor(item)}
                     {...stylex.props(styles.scheduleLink)}

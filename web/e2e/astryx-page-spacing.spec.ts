@@ -170,13 +170,14 @@ for (const [theme, width] of [
           const ledger = page.getByRole('table').filter({ hasText: 'No models have been added' })
           await expect(
             ledger.getByRole('columnheader', { name: 'Remove', exact: true }),
-          ).toHaveCount(1)
+          ).toHaveCount(0)
           await expect(
             ledger.getByRole('columnheader', {
               name: 'Scheduling / pricing / actions',
               exact: true,
             }),
-          ).toHaveCount(1)
+          ).toHaveCount(0)
+          await expect(ledger.getByRole('columnheader')).toHaveCount(0)
           const scrollable = await ledger.evaluate(
             (element) => element.scrollWidth > element.clientWidth,
           )

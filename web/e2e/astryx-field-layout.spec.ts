@@ -150,6 +150,7 @@ test('optional upstream address is directly editable without a switch', async ({
 test('group settings exposes optional address without a switch', async ({ page }) => {
   await installFields(page, 'light')
   await page.goto('/groups/1', { waitUntil: 'commit' })
+  await page.getByRole('button', { name: '连接设置', exact: true }).click()
   await expect(page.getByRole('textbox', { name: /上游地址/ })).toBeVisible({ timeout: 10_000 })
   await expect(page.getByRole('switch', { name: '自定义上游地址' })).toHaveCount(0)
 })
@@ -301,6 +302,7 @@ test('successful group delete navigates before stalled options refetch and survi
   })
   try {
     await page.goto('/groups/1', { waitUntil: 'commit' })
+    await page.getByText('高级配置', { exact: true }).click()
     await expect(page.getByRole('button', { name: '删除分组', exact: true })).toBeVisible({
       timeout: 60_000,
     })
@@ -338,6 +340,7 @@ test('failed group delete keeps detail URL and confirmation dialog', async ({ pa
     })
   })
   await page.goto('/groups/1', { waitUntil: 'commit' })
+  await page.getByText('高级配置', { exact: true }).click()
   await expect(page.getByRole('button', { name: '删除分组', exact: true })).toBeVisible({
     timeout: 60_000,
   })
@@ -413,6 +416,10 @@ for (const width of [375, 1440]) {
       await installFields(page, theme)
       await page.goto('/groups/1', { waitUntil: 'commit' })
       const bar = page.locator('footer[data-status]')
+      const groupName = page.locator('#settings-general').getByRole('textbox').first()
+      await expect(groupName).toBeVisible()
+      await expect(bar).toHaveCount(0)
+      await groupName.fill('Edited group')
       await expect(bar).toBeVisible({ timeout: 60_000 })
       await page.screenshot({ path: testInfo.outputPath('group-sticky.png') })
       await testInfo.attach('save-bar-geometry', {

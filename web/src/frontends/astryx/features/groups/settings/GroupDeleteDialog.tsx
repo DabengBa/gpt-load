@@ -145,7 +145,7 @@ export function GroupDeleteDialog({
         />
       ) : (
         <Button
-          variant="ghost"
+          variant="destructive"
           size="sm"
           isDisabled={disabled}
           label={t('group.settings.delete.open')}

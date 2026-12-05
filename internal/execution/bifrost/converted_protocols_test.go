@@ -403,6 +403,31 @@ func TestDeepSeekNativeTypedTargetsPreserveSafeQuery(t *testing.T) {
 	}
 }
 
+func TestListModelsTargetDeduplicatesAdjacentVersionSegment(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		provider channel.ProviderKind
+		baseURL  string
+		want     string
+	}{
+		{name: "openai", provider: channel.ProviderOpenAI, baseURL: "https://api.openai.com/v1", want: "https://api.openai.com/v1/models?cursor=next"},
+		{name: "openai repeated version", provider: channel.ProviderOpenAI, baseURL: "https://api.openai.com/team/v1/v1/", want: "https://api.openai.com/team/v1/models?cursor=next"},
+		{name: "compatible", provider: channel.ProviderOpenAICompatible, baseURL: "https://example.com/v1", want: "https://example.com/v1/models?cursor=next"},
+		{name: "anthropic", provider: channel.ProviderAnthropic, baseURL: "https://example.com/team/v1", want: "https://example.com/team/v1/models?cursor=next"},
+		{name: "custom prefix", provider: channel.ProviderOpenAICompatible, baseURL: "https://example.com/custom/api", want: "https://example.com/custom/api/models?cursor=next"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			target, _, err := convertedListModelsTarget(test.provider, test.baseURL, "cursor=next")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if target != test.want {
+				t.Fatalf("target = %q, want %q", target, test.want)
+			}
+		})
+	}
+}
+
 func TestNativeOpenAIStyleListModelsTargetsPreserveSafeQuery(t *testing.T) {
 	const rawQuery = "cursor=%2F&limit=10"
 	for _, test := range []struct {

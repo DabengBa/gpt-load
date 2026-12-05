@@ -29,6 +29,7 @@ export interface ModelAliasEditorLabels {
   tableLabel: string
   id: string
   alias: string
+  reasoning?: string
   thirdColumn: string
   actions: string
   search: string

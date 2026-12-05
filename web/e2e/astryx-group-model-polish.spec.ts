@@ -11,11 +11,13 @@ for (const width of [1440, 900, 375]) {
     await mockGroupFingerprint(page)
     await page.goto('/groups/1?tab=models')
     const table = page.getByRole('table', { name: 'Current Group models' })
-    const row = table.getByTestId('model-alias-editor__record').first()
+    const row = page.getByTestId('model-alias-editor__record').filter({
+      has: page.getByLabel('Client alias for gpt-5.4'),
+    })
     const alias = row.getByLabel('Client alias for gpt-5.4')
     const weight = row.getByLabel('Weight', { exact: true })
     const priority = row.getByLabel('Priority', { exact: true })
-    const enabled = row.getByRole('switch', { name: 'Enable model gpt-5.4' })
+    const enabled = row.getByRole('switch', { name: 'Enable model gpt-5.4', exact: true })
     await expect(enabled).toBeChecked()
     await enabled.focus()
     await page.keyboard.press('Space')
@@ -29,7 +31,10 @@ for (const width of [1440, 900, 375]) {
       border: getComputedStyle(el).borderColor,
     }))
     expect(parseFloat(focus.outline)).toBeGreaterThanOrEqual(2)
-    await page.keyboard.press('Tab')
+    // Reasoning and enable controls can precede Weight in the tab order.
+    for (let step = 0; step < 3 && !(await weight.evaluate((el) => el === document.activeElement)); step++) {
+      await page.keyboard.press('Tab')
+    }
     await expect(weight).toBeFocused()
     const sizes = await Promise.all([weight, priority].map((input) => input.boundingBox()))
     expect(Math.abs(sizes[0]!.width - sizes[1]!.width)).toBeLessThan(1)
@@ -56,7 +61,7 @@ for (const width of [1440, 900, 375]) {
   })
 }
 
-test('new test alias is a pill and pending save disables row controls', async ({ page }) => {
+test('new test alias is a pill and pending save disables row controls', async ({ page }, testInfo) => {
   await mockGroupModels(page, { models: [] })
   let release!: () => void
   const waitForRelease = new Promise<void>((resolve) => {
@@ -67,7 +72,15 @@ test('new test alias is a pill and pending save disables row controls', async ({
     await route.fallback()
   })
   await page.goto('/groups/1?tab=models')
-  await page.getByRole('button', { name: 'Add a model', exact: true }).click()
+  await expect(
+    page.getByRole('button', { name: 'Add model', exact: true }),
+  ).toHaveCount(1)
+  await expect(
+    page.getByRole('button', { name: 'Add a model', exact: true }),
+  ).toHaveCount(0)
+  await expect(page.getByText('No models have been added', { exact: true })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('empty-cards.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Add model', exact: true }).click()
   const row = page.getByTestId('model-alias-editor__record').first()
   const pending = row.getByTestId('group-models__test-alias').getByText('Assigned after save')
   await expect(pending).toBeVisible()
