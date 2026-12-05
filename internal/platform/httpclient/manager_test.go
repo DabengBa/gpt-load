@@ -273,7 +273,7 @@ func TestCrossOriginRedirectIsRejectedBeforeReplayingRequest(t *testing.T) {
 
 	resp, err := client.Do(req)
 	if resp != nil {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 	}
 	if err == nil {
 		t.Fatal("cross-origin redirect was followed, want rejection")
@@ -309,8 +309,7 @@ func TestSameOriginRedirectPreservesRequestHeaders(t *testing.T) {
 	if err != nil {
 		t.Fatalf("request failed: %v", err)
 	}
-	resp.Body.Close()
-
+	_ = resp.Body.Close()
 	if hops == 0 {
 		t.Fatal("expected a same-host redirect hop")
 	}
@@ -341,7 +340,7 @@ func TestRedirectToSameHostnameDifferentPortIsRejected(t *testing.T) {
 
 	resp, err := client.Do(req)
 	if resp != nil {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 	}
 	if !errors.Is(err, errCrossOriginRedirect) {
 		t.Fatalf("request error = %v, want %v", err, errCrossOriginRedirect)

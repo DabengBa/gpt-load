@@ -46,12 +46,12 @@ func NewServer() (*Server, error) {
 	return newServerWithPages(embeddedFiles, distRoot, pages), nil
 }
 
-func newServer(files fs.FS, root string) *Server {
+func newServer(files fs.FS, root string) (*Server, error) {
 	pages, err := loadPageRoutes()
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
-	return newServerWithPages(files, root, pages)
+	return newServerWithPages(files, root, pages), nil
 }
 
 func newServerWithPages(files fs.FS, root string, pages []pageRoute) *Server {
