@@ -201,25 +201,13 @@ const styles = stylex.create({
   },
 })
 
-export function LoginView() {
-  const services = useAppServices()
-  const session = services.authSession
-  const router = useRouter()
-  const t = useT()
-  const search = useSearch({ strict: false }) as { redirect?: string; help?: string }
-  const redirect = typeof search.redirect === 'string' ? search.redirect : undefined
-  const helpOpen = search.help === 'auth'
-
-  const [candidate, setCandidate] = useState('')
-  const [visible, setVisible] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [fieldError, setFieldError] = useState('')
-  const [feedback, setFeedback] = useState<Feedback>()
-  const countdown = useCountdown(1)
+function useLoginFocus(
+  active: boolean,
+  feedback: Feedback | undefined,
+  setFeedback: (value: Feedback | undefined) => void,
+) {
   const inputRef = useRef<HTMLInputElement | null>(null)
-
-  // TextInput's ref lands on the field wrapper; the focus target is the inner
-  // input (classic focused the bare <input> directly).
+  const wasLocked = useRef(false)
   function focusKeyInput(): void {
     try {
       inputRef.current?.focus({ preventScroll: true })
@@ -227,43 +215,24 @@ export function LoginView() {
       inputRef.current?.focus()
     }
   }
-
-  const lockActive = feedback === 'locked' && countdown.active
-  const controlsDisabled = submitting || lockActive
-  const instanceOrigin = window.location.origin
-
-  const feedbackMessage =
-    fieldError !== ''
-      ? fieldError
-      : feedback === 'invalid'
-        ? t('auth.invalid')
-        : feedback === 'locked'
-          ? t('auth.locked', { seconds: countdown.seconds })
-          : feedback === 'network'
-            ? t('auth.network')
-            : feedback === 'invalid-response'
-              ? t('auth.invalidResponse')
-              : ''
-  const feedbackTone = feedback === 'locked' ? 'warning' : 'error'
-
-  // Classic clears the lock feedback and refocuses once the countdown ends.
-  const wasLocked = useRef(false)
   useEffect(() => {
-    if (wasLocked.current && !countdown.active && feedback === 'locked') {
+    if (wasLocked.current && !active && feedback === 'locked') {
       setFeedback(undefined)
       focusKeyInput()
     }
-    wasLocked.current = countdown.active && feedback === 'locked'
-  }, [countdown.active, feedback])
-
+    wasLocked.current = active && feedback === 'locked'
+  }, [active, feedback, setFeedback])
   useEffect(() => {
     focusKeyInput()
   }, [])
+  return { inputRef, focusKeyInput }
+}
 
-  function handleInput(): void {
-    setFieldError('')
-    if (feedback !== 'locked') setFeedback(undefined)
-  }
+function useLoginRoute() {
+  const router = useRouter()
+  const search = useSearch({ strict: false }) as { redirect?: string; help?: string }
+  const redirect = typeof search.redirect === 'string' ? search.redirect : undefined
+  const helpOpen = search.help === 'auth'
 
   function setHelpOpen(open: boolean): void {
     if (open === helpOpen) return
@@ -274,6 +243,58 @@ export function LoginView() {
     void router.navigate({
       href: `${pagePath('login')}${qs === '' ? '' : `?${qs}`}`,
     })
+  }
+  return { router, redirect, helpOpen, setHelpOpen }
+}
+
+function loginFeedbackMessage(
+  t: ReturnType<typeof useT>,
+  fieldError: string,
+  feedback: Feedback | undefined,
+  seconds: number,
+): string {
+  if (fieldError !== '') return fieldError
+  switch (feedback) {
+    case 'invalid':
+      return t('auth.invalid')
+    case 'locked':
+      return t('auth.locked', { seconds })
+    case 'network':
+      return t('auth.network')
+    case 'invalid-response':
+      return t('auth.invalidResponse')
+    default:
+      return ''
+  }
+}
+
+function loginFailure(error: unknown): Feedback {
+  if (error instanceof NetworkError) return 'network'
+  if (error instanceof ApiError) {
+    if (error.code === 'UNAUTHORIZED') return 'invalid'
+    if (error.code === 'AUTH_LOCKED') return 'locked'
+  }
+  return 'invalid-response'
+}
+
+function useLogin() {
+  const services = useAppServices()
+  const session = services.authSession
+  const t = useT()
+  const { router, redirect, helpOpen, setHelpOpen } = useLoginRoute()
+  const [candidate, setCandidate] = useState('')
+  const [visible, setVisible] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [fieldError, setFieldError] = useState('')
+  const [feedback, setFeedback] = useState<Feedback>()
+  const countdown = useCountdown(1)
+  const { inputRef, focusKeyInput } = useLoginFocus(countdown.active, feedback, setFeedback)
+
+  const controlsDisabled = submitting || (feedback === 'locked' && countdown.active)
+
+  function handleInput(): void {
+    setFieldError('')
+    if (feedback !== 'locked') setFeedback(undefined)
   }
 
   async function retryFromHelp(): Promise<void> {
@@ -311,16 +332,10 @@ export function LoginView() {
       // replace keeps /login out of history.
       void router.navigate({ href: target, replace: true })
     } catch (error: unknown) {
-      if (error instanceof ApiError && error.code === 'UNAUTHORIZED') {
-        setFeedback('invalid')
-      } else if (error instanceof ApiError && error.code === 'AUTH_LOCKED') {
-        setFeedback('locked')
+      const failure = loginFailure(error)
+      setFeedback(failure)
+      if (failure === 'locked' && error instanceof ApiError)
         countdown.reset(error.retryAfterSeconds ?? 1)
-      } else if (error instanceof NetworkError) {
-        setFeedback('network')
-      } else {
-        setFeedback('invalid-response')
-      }
     } finally {
       setSubmitting(false)
     }
@@ -331,6 +346,41 @@ export function LoginView() {
     void submit()
   }
 
+  return {
+    candidate,
+    setCandidate,
+    visible,
+    setVisible,
+    submitting,
+    controlsDisabled,
+    feedback,
+    fieldError,
+    seconds: countdown.seconds,
+    inputRef,
+    handleInput,
+    helpOpen,
+    setHelpOpen,
+    retryFromHelp,
+    onSubmit,
+  }
+}
+
+export function LoginView() {
+  const { inputRef, ...login } = useLogin()
+  return <LoginBody login={login} inputRef={inputRef} />
+}
+
+function LoginBody({
+  login,
+  inputRef,
+}: {
+  login: Omit<ReturnType<typeof useLogin>, 'inputRef'>
+  inputRef: ReturnType<typeof useLogin>['inputRef']
+}) {
+  const t = useT()
+  const { candidate, visible, submitting, controlsDisabled } = login
+  const feedbackMessage = loginFeedbackMessage(t, login.fieldError, login.feedback, login.seconds)
+  const feedbackTone = login.feedback === 'locked' ? 'warning' : 'error'
   return (
     <main {...stylex.props(styles.frame)} aria-labelledby="login-intro-title">
       <div {...stylex.props(styles.sheet)}>
@@ -366,7 +416,7 @@ export function LoginView() {
             </h2>
             <p {...stylex.props(styles.authDescription)}>{t('auth.loginDescription')}</p>
 
-            <form {...stylex.props(styles.form)} noValidate onSubmit={onSubmit}>
+            <form {...stylex.props(styles.form)} noValidate onSubmit={login.onSubmit}>
               <InputGroup
                 label={t('auth.keyLabel')}
                 isDisabled={controlsDisabled}
@@ -384,8 +434,8 @@ export function LoginView() {
                   isDisabled={controlsDisabled}
                   value={candidate}
                   onChange={(value) => {
-                    setCandidate(value)
-                    handleInput()
+                    login.setCandidate(value)
+                    login.handleInput()
                   }}
                   ref={inputRef}
                 />
@@ -396,7 +446,7 @@ export function LoginView() {
                   variant="ghost"
                   size="sm"
                   isDisabled={controlsDisabled}
-                  onClick={() => setVisible((current) => !current)}
+                  onClick={() => login.setVisible((current) => !current)}
                 />
               </InputGroup>
 
@@ -424,8 +474,8 @@ export function LoginView() {
             <div {...stylex.props(styles.help)}>
               <Collapsible
                 trigger={t('auth.help.title')}
-                isOpen={helpOpen}
-                onOpenChange={setHelpOpen}
+                isOpen={login.helpOpen}
+                onOpenChange={login.setHelpOpen}
               >
                 <div {...stylex.props(styles.helpSources)}>
                   <div>
@@ -475,7 +525,7 @@ export function LoginView() {
                 type="button"
                 {...stylex.props(styles.recoveryAction)}
                 disabled={controlsDisabled}
-                onClick={() => void retryFromHelp()}
+                onClick={() => void login.retryFromHelp()}
               >
                 {t('auth.recoveryAction')}
               </button>{' '}
@@ -483,7 +533,7 @@ export function LoginView() {
             </p>
 
             <p {...stylex.props(styles.instance)}>
-              {t('auth.instance', { origin: instanceOrigin })}
+              {t('auth.instance', { origin: window.location.origin })}
             </p>
           </div>
         </section>

@@ -29,7 +29,7 @@ test('the labels type carries the legend and scoped-selection contract', async (
 
 for (const caller of [
   '../src/frontends/astryx/features/groups/models/GroupModelsTab.tsx',
-  '../src/frontends/astryx/features/import/NewGroupImport.tsx',
+  '../src/frontends/astryx/features/import/newGroupImportValidation.ts',
 ]) {
   test(`${caller.split('/').at(-1)} wires the discovery legend labels`, async () => {
     const source = await read(caller)
@@ -39,6 +39,14 @@ for (const caller of [
     assert.match(source, /selectedDetail: \(selected, available\) =>/)
   })
 }
+
+test('NewGroupImport wires the built labels into the discovery drawer', async () => {
+  const presentation = await read('../src/frontends/astryx/features/import/newGroupImportPresentation.ts')
+  const drawer = await read('../src/frontends/astryx/features/import/NewGroupImportDiscovery.tsx')
+
+  assert.match(presentation, /discoveryDrawerLabels = buildDiscoveryDrawerLabels\(t\)/)
+  assert.match(drawer, /labels=\{discoveryDrawerLabels\}/)
+})
 
 test('upstream model drawer keeps the save/reset scope in the context notice', async () => {
   const source = await read('../src/frontends/astryx/features/models/ModelUpstreamDrawer.tsx')

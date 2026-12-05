@@ -320,44 +320,13 @@ export function CurrentAccessKeyCard({ accessKey }: { accessKey: AccessKeyCollec
       : accessKey.filters.models.join(', ')
   const costLimits = accessKey.cost_limit_status
 
-  function periodLabel(seconds: number): string {
-    if (seconds % 86_400 === 0) {
-      return t('home.ledger.currentAccessKey.costLimits.periodDays', {
-        count: seconds / 86_400,
-      })
-    }
-    if (seconds % 3_600 === 0) {
-      return t('home.ledger.currentAccessKey.costLimits.periodHours', {
-        count: seconds / 3_600,
-      })
-    }
-    if (seconds % 60 === 0) {
-      return t('home.ledger.currentAccessKey.costLimits.periodMinutes', {
-        count: seconds / 60,
-      })
-    }
-    return t('home.ledger.currentAccessKey.costLimits.periodSeconds', { count: seconds })
-  }
 
-  function ruleLabel(kind: 'total' | 'periodic', periodSeconds: number): string {
-    return kind === 'total'
-      ? t('home.ledger.currentAccessKey.costLimits.total')
-      : t('home.ledger.currentAccessKey.costLimits.periodic', {
-          period: periodLabel(periodSeconds),
-        })
-  }
 
-  function ruleUsageLabel(rule: AccessKeyCostLimitRuleStatusDto): string {
-    return t('home.ledger.currentAccessKey.costLimits.usage', {
-      used: formatUSD(rule.used_usd, intl.locale),
-      limit: formatUSD(rule.limit_usd, intl.locale),
-      remaining: formatUSD(rule.remaining_usd, intl.locale),
-    })
-  }
 
-  function ruleTone(rule: AccessKeyCostLimitRuleStatusDto): 'success' | 'warning' | 'danger' {
-    return quotaProgressTone(remainingPercent(rule), rule.status === 'exhausted')
-  }
+
+
+
+
 
   return (
     <section {...stylex.props(styles.section)} aria-labelledby="current-access-key-title">
@@ -427,7 +396,56 @@ export function CurrentAccessKeyCard({ accessKey }: { accessKey: AccessKeyCollec
         </div>
       </dl>
 
-      {costLimits !== null && costLimits.rules.length > 0 && (
+      <CurrentAccessKeyCostLimits costLimits={costLimits} />
+    </section>
+  )
+}
+
+function CurrentAccessKeyCostLimits({ costLimits }: { costLimits: AccessKeyCollectionItemDto['cost_limit_status'] }) {
+  const t = useT()
+  const intl = useIntl()
+
+function periodLabel(seconds: number): string {
+    if (seconds % 86_400 === 0) {
+      return t('home.ledger.currentAccessKey.costLimits.periodDays', {
+        count: seconds / 86_400,
+      })
+    }
+    if (seconds % 3_600 === 0) {
+      return t('home.ledger.currentAccessKey.costLimits.periodHours', {
+        count: seconds / 3_600,
+      })
+    }
+    if (seconds % 60 === 0) {
+      return t('home.ledger.currentAccessKey.costLimits.periodMinutes', {
+        count: seconds / 60,
+      })
+    }
+    return t('home.ledger.currentAccessKey.costLimits.periodSeconds', { count: seconds })
+  }
+
+function ruleLabel(kind: 'total' | 'periodic', periodSeconds: number): string {
+    return kind === 'total'
+      ? t('home.ledger.currentAccessKey.costLimits.total')
+      : t('home.ledger.currentAccessKey.costLimits.periodic', {
+          period: periodLabel(periodSeconds),
+        })
+  }
+
+function ruleUsageLabel(rule: AccessKeyCostLimitRuleStatusDto): string {
+    return t('home.ledger.currentAccessKey.costLimits.usage', {
+      used: formatUSD(rule.used_usd, intl.locale),
+      limit: formatUSD(rule.limit_usd, intl.locale),
+      remaining: formatUSD(rule.remaining_usd, intl.locale),
+    })
+  }
+
+function ruleTone(rule: AccessKeyCostLimitRuleStatusDto): 'success' | 'warning' | 'danger' {
+    return quotaProgressTone(remainingPercent(rule), rule.status === 'exhausted')
+  }
+
+  return (
+    costLimits !== null && costLimits.rules.length > 0 && (
         <section {...stylex.props(styles.limits)} aria-labelledby="cost-limits-title">
           <header {...stylex.props(styles.limitsHeader)}>
             <div {...stylex.props(styles.limitsTitle)}>
@@ -519,7 +537,6 @@ export function CurrentAccessKeyCard({ accessKey }: { accessKey: AccessKeyCollec
             })}
           </div>
         </section>
-      )}
-    </section>
+      )
   )
 }
