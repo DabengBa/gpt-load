@@ -1283,7 +1283,7 @@ func TestAnthropicGatewayStream(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stream request: %v", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	select {
 	case <-firstEventSent:
 	case <-time.After(time.Second):
@@ -1492,7 +1492,7 @@ func TestGeminiStreamDeliversFirstEventBeforeEOF(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stream request error = %v", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 
 	select {
 	case <-firstEventSent:
@@ -1567,7 +1567,7 @@ func TestGeminiAliasedStreamDeliversFirstEventBeforeEOF(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stream request error = %v", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 
 	select {
 	case <-firstEventSent:

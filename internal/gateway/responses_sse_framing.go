@@ -36,13 +36,13 @@ func newResponsesSSEFramingNormalizer(maxEventBytes int) *responsesSSEFramingNor
 // its immediately following data block proves that it can be merged.
 func (normalizer *responsesSSEFramingNormalizer) push(chunk []byte) ([]byte, error) {
 	if normalizer == nil {
-		return nil, fmt.Errorf("Responses SSE framing normalizer is required")
+		return nil, fmt.Errorf("Responses SSE framing normalizer is required") //nolint:staticcheck // Preserve the established error text.
 	}
 	if normalizer.failed {
-		return nil, fmt.Errorf("Responses SSE framing normalizer is failed")
+		return nil, fmt.Errorf("Responses SSE framing normalizer is failed") //nolint:staticcheck // Preserve the established error text.
 	}
 	if normalizer.finished {
-		return nil, fmt.Errorf("Responses SSE framing normalizer is finished")
+		return nil, fmt.Errorf("Responses SSE framing normalizer is finished") //nolint:staticcheck // Preserve the established error text.
 	}
 
 	var output bytes.Buffer
@@ -70,13 +70,13 @@ func (normalizer *responsesSSEFramingNormalizer) push(chunk []byte) ([]byte, err
 
 func (normalizer *responsesSSEFramingNormalizer) finish() ([]byte, error) {
 	if normalizer == nil {
-		return nil, fmt.Errorf("Responses SSE framing normalizer is required")
+		return nil, fmt.Errorf("Responses SSE framing normalizer is required") //nolint:staticcheck // Preserve the established error text.
 	}
 	if normalizer.failed {
-		return nil, fmt.Errorf("Responses SSE framing normalizer is failed")
+		return nil, fmt.Errorf("Responses SSE framing normalizer is failed") //nolint:staticcheck // Preserve the established error text.
 	}
 	if normalizer.finished {
-		return nil, fmt.Errorf("Responses SSE framing normalizer is finished")
+		return nil, fmt.Errorf("Responses SSE framing normalizer is finished") //nolint:staticcheck // Preserve the established error text.
 	}
 	output, err := normalizer.consume(true)
 	if err != nil {

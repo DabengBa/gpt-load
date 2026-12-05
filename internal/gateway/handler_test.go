@@ -28,7 +28,6 @@ import (
 	"gpt-load/internal/platform/config"
 	"gpt-load/internal/platform/contentcoding"
 	"gpt-load/internal/platform/encryption"
-	platformhttp "gpt-load/internal/platform/httpclient"
 	"gpt-load/internal/platform/utils"
 	"gpt-load/internal/protocol"
 	"gpt-load/internal/ratelimit"
@@ -119,16 +118,6 @@ type streamReadyBlockingForwarder struct {
 	ready       chan struct{}
 	release     chan struct{}
 	releaseOnce sync.Once
-}
-
-type recordingDecryptEncryption struct {
-	encryption.Service
-	ciphertexts []string
-}
-
-func (service *recordingDecryptEncryption) Decrypt(ciphertext string) (string, error) {
-	service.ciphertexts = append(service.ciphertexts, ciphertext)
-	return service.Service.Decrypt(ciphertext)
 }
 
 type blockingRequestBody struct {
@@ -4454,15 +4443,6 @@ func newRealGatewayEngine(t *testing.T, upstreamURL string, upstreamKeys ...stri
 	engine := gin.New()
 	bindGatewayRoutesForTest(t, engine, handler)
 	return engine
-}
-
-func testDialectClientConfig() *platformhttp.Config {
-	return &platformhttp.Config{
-		ConnectTimeout: time.Second, ResponseHeaderTimeout: time.Second,
-		IdleConnTimeout: time.Second, MaxIdleConns: 10, MaxIdleConnsPerHost: 10,
-		DisableCompression: true, ForceAttemptHTTP2: true,
-		TLSHandshakeTimeout: time.Second, ExpectContinueTimeout: time.Second,
-	}
 }
 
 func newHandlerTestRuntime(
