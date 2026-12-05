@@ -88,15 +88,12 @@ func (table *Table) QuoteForModeWithReceipt(
 		{code: "output", tokens: result.Tokens.Output, price: prices.Output, multiplier: directComponentCoefficient},
 	}
 	receipt := &Receipt{
-		SchemaVersion: 7,
-		Method:        ReceiptMethodUnitRateSum,
-		MethodVersion: 1,
-		Currency:      "USD",
-		PricingMode:   selectedMode,
-		Rule: ReceiptRule{
-			ChannelID: identity.ChannelID,
-			ModelID:   identity.ModelID,
-		},
+		SchemaVersion:          7,
+		Method:                 ReceiptMethodUnitRateSum,
+		MethodVersion:          1,
+		Currency:               "USD",
+		PricingMode:            selectedMode,
+		Rule:                   ReceiptRule(identity),
 		ContextThresholdTokens: selectedThreshold,
 		LineItems:              make([]ReceiptLine, 0, len(components)+1),
 	}
