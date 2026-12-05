@@ -69,7 +69,7 @@ func publish(ctx context.Context, destination target, plan stage) (Result, error
 	if err != nil {
 		return Result{}, fmt.Errorf("offline conversion: create target scratch directory: %w", err)
 	}
-	defer os.RemoveAll(workingDirectory)
+	defer func() { _ = os.RemoveAll(workingDirectory) }() // Best-effort cleanup must not change the publish result.
 	workingPath := filepath.Join(workingDirectory, filepath.Base(destination.path))
 
 	result, err := materialize(ctx, workingPath, plan)

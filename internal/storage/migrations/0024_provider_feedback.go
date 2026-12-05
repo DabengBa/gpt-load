@@ -71,8 +71,8 @@ func Up0024(db *gorm.DB) error {
 	if db == nil || db.Dialector == nil {
 		return fmt.Errorf("provider feedback migration: database is nil")
 	}
-	if !strings.EqualFold(db.Dialector.Name(), "sqlite") {
-		return fmt.Errorf("provider feedback migration: unsupported database driver %q", db.Dialector.Name())
+	if !strings.EqualFold(db.Name(), "sqlite") {
+		return fmt.Errorf("provider feedback migration: unsupported database driver %q", db.Name())
 	}
 	for _, table := range []string{
 		"request_log_attempts", "usage_attempt_aggregation_journals", "usage_attempt_stats",
@@ -112,7 +112,7 @@ func ValidateCurrent0024(db *gorm.DB) error {
 }
 
 func validate0024(db *gorm.DB, skipHistoricalScan bool) error {
-	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Name(), "sqlite") {
 		return fmt.Errorf("validate provider feedback migration: unsupported or nil database")
 	}
 	for _, column := range feedbackColumns0024 {

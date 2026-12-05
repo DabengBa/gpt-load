@@ -15,7 +15,7 @@ var affinityDiagnosticColumns0025 = []struct{ name, definition string }{
 }
 
 func Up0025(db *gorm.DB) error {
-	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Name(), "sqlite") {
 		return fmt.Errorf("affinity diagnostics migration: unsupported or nil database")
 	}
 	if !db.Migrator().HasTable("request_logs") {
@@ -32,7 +32,7 @@ func Up0025(db *gorm.DB) error {
 }
 
 func Validate0025(db *gorm.DB) error {
-	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Name(), "sqlite") {
 		return fmt.Errorf("validate affinity diagnostics migration: unsupported or nil database")
 	}
 	for _, column := range affinityDiagnosticColumns0025 {

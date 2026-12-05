@@ -64,8 +64,8 @@ const failureCategoryExpression0006 = "failure_category IN ('ok','rate_limited',
 // Up0006 adds the normalized Judge decision fields and extends the retained
 // legacy failure category with authentication_required.
 func Up0006(db *gorm.DB) error {
-	if !strings.EqualFold(db.Dialector.Name(), "sqlite") {
-		return fmt.Errorf("add error decision: unsupported database driver %q", db.Dialector.Name())
+	if !strings.EqualFold(db.Name(), "sqlite") {
+		return fmt.Errorf("add error decision: unsupported database driver %q", db.Name())
 	}
 	if !db.Migrator().HasTable(requestLogAttemptTable0006) {
 		return fmt.Errorf("add error decision: table %q is missing", requestLogAttemptTable0006)
@@ -181,7 +181,7 @@ func validateDecisionColumns0006(db *gorm.DB) error {
 			return fmt.Errorf("column %q has an incompatible type", column.Name())
 		}
 		if nullable, known := column.Nullable(); known && nullable &&
-			!strings.EqualFold(db.Dialector.Name(), "sqlite") {
+			!strings.EqualFold(db.Name(), "sqlite") {
 			return fmt.Errorf("column %q is nullable", column.Name())
 		}
 	}
@@ -228,7 +228,7 @@ func decisionConstraintNames0006() []string {
 
 func failureCategoryConstraintDefinition0006(db *gorm.DB) (string, error) {
 	var definition string
-	switch strings.ToLower(db.Dialector.Name()) {
+	switch strings.ToLower(db.Name()) {
 	case "sqlite":
 		if err := db.Raw(
 			"SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
@@ -237,7 +237,7 @@ func failureCategoryConstraintDefinition0006(db *gorm.DB) (string, error) {
 			return "", fmt.Errorf("inspect SQLite failure category constraint: %w", err)
 		}
 	default:
-		return "", fmt.Errorf("inspect failure category constraint: unsupported driver %q", db.Dialector.Name())
+		return "", fmt.Errorf("inspect failure category constraint: unsupported driver %q", db.Name())
 	}
 	if strings.TrimSpace(definition) == "" {
 		return "", fmt.Errorf("failure category constraint definition is missing")

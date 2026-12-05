@@ -16,7 +16,7 @@ type SQLiteMaintenanceStatus struct {
 }
 
 func InspectSQLite(ctx context.Context, db *gorm.DB) (SQLiteMaintenanceStatus, error) {
-	if db == nil || db.Dialector == nil || db.Dialector.Name() != "sqlite" {
+	if db == nil || db.Dialector == nil || db.Name() != "sqlite" {
 		return SQLiteMaintenanceStatus{}, fmt.Errorf("inspect SQLite: SQLite database required")
 	}
 	if ctx == nil {

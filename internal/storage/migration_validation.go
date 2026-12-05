@@ -100,7 +100,7 @@ func quoteSQLiteIdentifier(name string) string {
 // migrations inside the migration transaction; a start that only revalidates
 // the ledger leaves existing rows to SQLite's per-write enforcement.
 func validateMigrationForeignKeys(db *gorm.DB) error {
-	if db == nil || db.Dialector == nil || db.Dialector.Name() != "sqlite" {
+	if db == nil || db.Dialector == nil || db.Name() != "sqlite" {
 		return nil
 	}
 	var violations []struct {
@@ -120,7 +120,7 @@ func validateMigrationForeignKeys(db *gorm.DB) error {
 // table set means every pending migration was an add-only change and no FK
 // check is required.
 func validateMigrationForeignKeysScoped(db *gorm.DB, tables []string) error {
-	if db == nil || db.Dialector == nil || db.Dialector.Name() != "sqlite" || len(tables) == 0 {
+	if db == nil || db.Dialector == nil || db.Name() != "sqlite" || len(tables) == 0 {
 		return nil
 	}
 	type violation struct {

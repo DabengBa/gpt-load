@@ -10,7 +10,7 @@ import (
 const ID0027 = "0027_success_usage_efficiency"
 
 func Up0027(db *gorm.DB) error {
-	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Name(), "sqlite") {
 		return fmt.Errorf("success usage efficiency migration: unsupported or nil database")
 	}
 	for _, table := range []string{"usage_aggregation_journal", "usage_stats"} {
@@ -33,7 +33,7 @@ func Up0027(db *gorm.DB) error {
 }
 
 func Validate0027(db *gorm.DB) error {
-	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Name(), "sqlite") {
 		return fmt.Errorf("validate success usage efficiency migration: unsupported or nil database")
 	}
 	for _, table := range []string{"usage_aggregation_journal", "usage_stats"} {
