@@ -42,34 +42,26 @@ const modelRouteSchedulePlan = plan(
 /** Site access changes can rewrite the announcement feed, so its lists go stale too. */
 const announcementsPrefix = ['control', 'announcements'] as const
 
+const groupCollectionMutationPlan = plan(
+  [controlQueryKeys.groups.options(), controlQueryKeys.health()],
+  [
+    controlQueryKeys.groups.collectionAll,
+    announcementsPrefix,
+    controlQueryKeys.home.all,
+    controlQueryKeys.models.all,
+    controlQueryKeys.modelPrices(),
+    controlQueryKeys.modelRouteSchedule.all,
+  ],
+)
+
 export const mutationInvalidationPlans = {
   settings: {
     update: () =>
       plan([], [controlQueryKeys.groups.settingsAll(), controlQueryKeys.modelRouteSchedule.all]),
   },
   group: {
-    create: plan(
-      [controlQueryKeys.groups.options(), controlQueryKeys.health()],
-      [
-        controlQueryKeys.groups.collectionAll,
-        announcementsPrefix,
-        controlQueryKeys.home.all,
-        controlQueryKeys.models.all,
-        controlQueryKeys.modelPrices(),
-        controlQueryKeys.modelRouteSchedule.all,
-      ],
-    ),
-    delete: plan(
-      [controlQueryKeys.groups.options(), controlQueryKeys.health()],
-      [
-        controlQueryKeys.groups.collectionAll,
-        announcementsPrefix,
-        controlQueryKeys.home.all,
-        controlQueryKeys.models.all,
-        controlQueryKeys.modelPrices(),
-        controlQueryKeys.modelRouteSchedule.all,
-      ],
-    ),
+    create: groupCollectionMutationPlan,
+    delete: groupCollectionMutationPlan,
     importCredentials: importedCredentialResourcePlan,
     modelsUpdate: modelRouteSchedulePlan,
     settingsUpdate: plan(

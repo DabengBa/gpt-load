@@ -82,7 +82,7 @@ export function clearAuthenticatedClientState(queryClient: QueryClient): Promise
   return cancellation
 }
 
-export function createAuthSession(deps: AuthSessionDependencies): AuthSession {
+function createAuthSessionCore(deps: AuthSessionDependencies) {
   let credential = readStoredCredential(deps.storage)
   let credentialRevision = 0
   let state: AuthState = {
@@ -91,11 +91,12 @@ export function createAuthSession(deps: AuthSessionDependencies): AuthSession {
     principalType: null,
   }
   const listeners = new Set<() => void>()
+  let validationPromise: Promise<void> | undefined
+
   function setState(patch: Partial<AuthState>): void {
     state = { ...state, ...patch }
     for (const listener of listeners) listener()
   }
-  let validationPromise: Promise<void> | undefined
 
   function clear(): void {
     credential = ''
@@ -131,59 +132,103 @@ export function createAuthSession(deps: AuthSessionDependencies): AuthSession {
     }
   }
 
-  function ensureValidated(): Promise<void> {
-    if (!credential) {
-      return Promise.reject(new ApiError(401, 'UNAUTHORIZED', 'UNAUTHORIZED'))
-    }
-    if (state.phase === 'validated') {
-      return Promise.resolve()
-    }
-    if (validationPromise) return validationPromise
+  return {
+    getCredential: () => credential,
+    setCredential(value: string): void {
+      credential = value
+    },
+    getCredentialRevision: () => credentialRevision,
+    bumpCredentialRevision(): void {
+      credentialRevision += 1
+    },
+    getState: () => state,
+    setState,
+    applyValidationError,
+    clear,
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    getValidationPromise: () => validationPromise,
+    setValidationPromise(promise: Promise<void> | undefined): void {
+      validationPromise = promise
+    },
+  }
+}
 
-    const key = credential
-    const revision = credentialRevision
-    setState({ phase: 'validating', retryAfterSeconds: 0 })
+interface AuthValidationContext {
+  key: string
+  revision: number
+  deps: AuthSessionDependencies
+  core: ReturnType<typeof createAuthSessionCore>
+  applyValidationError(error: unknown): void
+}
 
-    const pending = deps.queryClient
-      .fetchQuery({
-        queryKey: authSessionQueryKey,
-        queryFn: ({ signal }) => deps.validate(key, true, signal),
-        staleTime: Infinity,
-        retry: false,
-      })
-      .then((payload) => {
-        if (!isValidAuthSessionPayload(payload)) {
-          throw new InvalidResponseError()
-        }
-        if (revision === credentialRevision && key === credential) {
-          setState({
-            phase: 'validated',
-            retryAfterSeconds: 0,
-            principalType: payload.principal_type,
-          })
-        }
-      })
-      .catch((error: unknown) => {
-        if (revision !== credentialRevision || key !== credential) {
-          return
-        }
-        applyValidationError(error)
-        throw error
-      })
-
-    const shared = pending.finally(() => {
-      if (validationPromise === shared) {
-        validationPromise = undefined
+function runAuthValidation(context: AuthValidationContext): Promise<void> {
+  const { key, revision, deps, core } = context
+  core.setState({ phase: 'validating', retryAfterSeconds: 0 })
+  const pending = deps.queryClient
+    .fetchQuery({
+      queryKey: authSessionQueryKey,
+      queryFn: ({ signal }) => deps.validate(key, true, signal),
+      staleTime: Infinity,
+      retry: false,
+    })
+    .then((payload) => {
+      if (!isValidAuthSessionPayload(payload)) {
+        throw new InvalidResponseError()
+      }
+      if (revision === core.getCredentialRevision() && key === core.getCredential()) {
+        core.setState({
+          phase: 'validated',
+          retryAfterSeconds: 0,
+          principalType: payload.principal_type,
+        })
       }
     })
-    validationPromise = shared
-    return shared
+    .catch((error: unknown) => {
+      if (revision !== core.getCredentialRevision() || key !== core.getCredential()) {
+        return
+      }
+      context.applyValidationError(error)
+      throw error
+    })
+  const shared = pending.finally(() => {
+    if (core.getValidationPromise() === shared) {
+      core.setValidationPromise(undefined)
+    }
+  })
+  core.setValidationPromise(shared)
+  return shared
+}
+
+export function createAuthSession(deps: AuthSessionDependencies): AuthSession {
+  const core = createAuthSessionCore(deps)
+
+  function ensureValidated(): Promise<void> {
+    const key = core.getCredential()
+    if (!key) {
+      return Promise.reject(new ApiError(401, 'UNAUTHORIZED', 'UNAUTHORIZED'))
+    }
+    if (core.getState().phase === 'validated') {
+      return Promise.resolve()
+    }
+    const activePromise = core.getValidationPromise()
+    if (activePromise) return activePromise
+
+    return runAuthValidation({
+      key,
+      revision: core.getCredentialRevision(),
+      deps,
+      core,
+      applyValidationError: core.applyValidationError,
+    })
   }
 
   function retryValidation(): Promise<void> {
     deps.queryClient.removeQueries({ queryKey: authSessionQueryKey })
-    if (credential) {
-      setState({ phase: 'unvalidated' })
+    if (core.getCredential()) {
+      core.setState({ phase: 'unvalidated' })
     }
     return ensureValidated()
   }
@@ -195,32 +240,27 @@ export function createAuthSession(deps: AuthSessionDependencies): AuthSession {
     }
 
     await clearAuthenticatedClientState(deps.queryClient)
-    credentialRevision += 1
-    credential = candidate
+    core.bumpCredentialRevision()
+    core.setCredential(candidate)
     writeStoredCredential(deps.storage, candidate)
-    setState({ phase: 'validated', retryAfterSeconds: 0, principalType: payload.principal_type })
+    core.setState({
+      phase: 'validated',
+      retryAfterSeconds: 0,
+      principalType: payload.principal_type,
+    })
     deps.queryClient.setQueryData(authSessionQueryKey, payload)
   }
 
   return {
-    getState: () => state,
-    subscribe(listener) {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    getAuthKey() {
-      return credential
-    },
-    getPrincipalType() {
-      return state.principalType
-    },
-    hasCredential() {
-      return credential.length > 0
-    },
+    getState: core.getState,
+    subscribe: core.subscribe,
+    getAuthKey: core.getCredential,
+    getPrincipalType: () => core.getState().principalType,
+    hasCredential: () => core.getCredential().length > 0,
     ensureValidated,
     login,
     retryValidation,
-    clear,
+    clear: core.clear,
   }
 }
 
