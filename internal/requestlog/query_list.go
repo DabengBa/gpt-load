@@ -114,9 +114,10 @@ func applyListMetricFilters(query *gorm.DB, input ListQuery) *gorm.DB {
 		}
 		query = query.Where(expression)
 	}
-	if input.RetryState == RetryStateRetried {
+	switch input.RetryState {
+	case RetryStateRetried:
 		query = query.Where("attempt_count > 1")
-	} else if input.RetryState == RetryStateNotRetried {
+	case RetryStateNotRetried:
 		query = query.Where("attempt_count <= 1")
 	}
 	retryCountExpression := "CASE WHEN attempt_count > 1 THEN attempt_count - 1 ELSE 0 END"

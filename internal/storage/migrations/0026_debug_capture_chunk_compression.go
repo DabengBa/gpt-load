@@ -10,7 +10,7 @@ import (
 const ID0026 = "0026_debug_capture_chunk_compression"
 
 func Up0026(db *gorm.DB) error {
-	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Name(), "sqlite") {
 		return fmt.Errorf("debug capture compression migration: unsupported or nil database")
 	}
 	if !db.Migrator().HasTable("debug_capture_chunks") {
@@ -25,7 +25,7 @@ func Up0026(db *gorm.DB) error {
 }
 
 func Validate0026(db *gorm.DB) error {
-	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Dialector.Name(), "sqlite") {
+	if db == nil || db.Dialector == nil || !strings.EqualFold(db.Name(), "sqlite") {
 		return fmt.Errorf("validate debug capture compression migration: unsupported or nil database")
 	}
 	if !db.Migrator().HasTable("debug_capture_chunks") || !db.Migrator().HasColumn("debug_capture_chunks", "encoding") {

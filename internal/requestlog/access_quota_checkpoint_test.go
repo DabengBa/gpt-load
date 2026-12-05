@@ -121,7 +121,9 @@ func TestRequestLogServiceFlushesAndAcknowledgesQuotaDirtyStateWithoutLogEvent(t
 		t.Fatalf("Admit() = %#v", decision)
 	}
 	runtime.Complete(ticket, 75)
-	service.writeBatch(t.Context(), nil)
+	if err := service.writeBatch(t.Context(), nil); err != nil {
+		t.Fatalf("writeBatch: %v", err)
+	}
 
 	var persisted models.AccessKeyCostLimitState
 	if err := db.First(&persisted, rule.ID).Error; err != nil {

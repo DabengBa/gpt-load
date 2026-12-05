@@ -215,7 +215,7 @@ func NormalizeContextPriceTiers(raw JSON) (JSON, error) {
 	if err := ensureJSONEOF(decoder); err != nil {
 		return nil, err
 	}
-	if decoded == nil || len(decoded) == 0 {
+	if len(decoded) == 0 {
 		return nil, nil
 	}
 	tiers := make([]ContextPriceTier, len(decoded))

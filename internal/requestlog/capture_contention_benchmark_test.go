@@ -81,7 +81,11 @@ func TestSyntheticRunningCleanupContention(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				defer sqlDB.Close()
+				t.Cleanup(func() {
+					if err := sqlDB.Close(); err != nil {
+						t.Errorf("close database: %v", err)
+					}
+				})
 				if err = storage.AutoMigrate(db); err != nil {
 					t.Fatal(err)
 				}
@@ -177,9 +181,7 @@ func TestSyntheticRunningCleanupContention(t *testing.T) {
 				var near []time.Duration
 				var window []time.Duration
 				writer.mu.Lock()
-				for _, v := range writer.latencies {
-					near = append(near, v)
-				}
+				near = append(near, writer.latencies...)
 				for _, e := range writer.events {
 					if !e.started.Before(trigger) && e.started.Before(trigger.Add(2*time.Second)) {
 						window = append(window, e.latency)
@@ -215,7 +217,11 @@ func TestSyntheticCaptureContention(t *testing.T) {
 					t.Fatal(err)
 				}
 				sqlDB, _ := db.DB()
-				defer sqlDB.Close()
+				t.Cleanup(func() {
+					if err := sqlDB.Close(); err != nil {
+						t.Errorf("close database: %v", err)
+					}
+				})
 				if err = storage.AutoMigrate(db); err != nil {
 					t.Fatal(err)
 				}

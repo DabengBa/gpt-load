@@ -348,7 +348,7 @@ func TestServiceStopDeadlineIsHardBoundaryWhenWriterIgnoresCancellation(t *testi
 	case stopErr = <-stopResult:
 	case <-time.After(250 * time.Millisecond):
 		close(releaseWrite)
-		receiveValue(t, stopResult)
+		_ = receiveValue(t, stopResult)
 		t.Fatal("Stop() waited for a writer that ignored cancellation")
 	}
 	if !errors.Is(stopErr, context.DeadlineExceeded) {
@@ -403,8 +403,8 @@ func TestServiceConcurrentStopHonorsOwnDeadlineWithoutDuplicateDrain(t *testing.
 	case shortErr = <-shortStop:
 	case <-time.After(250 * time.Millisecond):
 		close(releaseWrite)
-		receiveValue(t, shortStop)
-		receiveValue(t, backgroundStop)
+		_ = receiveValue(t, shortStop)
+		_ = receiveValue(t, backgroundStop)
 		t.Fatal("second Stop() ignored its own deadline while a shared drain was active")
 	}
 	if !errors.Is(shortErr, context.DeadlineExceeded) {
@@ -650,10 +650,11 @@ func credentialAttemptRow(
 ) models.RequestLogAttempt {
 	action := telemetry.ActionRetry
 	statusCode := http.StatusTooManyRequests
-	if category == telemetry.FailureCategoryOK {
+	switch category {
+	case telemetry.FailureCategoryOK:
 		action = telemetry.ActionTerminate
 		statusCode = http.StatusOK
-	} else if category == telemetry.FailureCategoryDownstreamCancel {
+	case telemetry.FailureCategoryDownstreamCancel:
 		action = telemetry.ActionTerminate
 		statusCode = 499
 	}
@@ -939,7 +940,7 @@ func TestWriteBatchRollsBackRequestLogsAndStatsOnFailure(t *testing.T) {
 		const callbackName = "test:reject_existing_id_query"
 		if err := db.Callback().Query().Before("gorm:query").Register(callbackName, func(tx *gorm.DB) {
 			if tx.Statement.Table == "request_logs" {
-				tx.AddError(errors.New("forced existing ID query failure"))
+				_ = tx.AddError(errors.New("forced existing ID query failure"))
 			}
 		}); err != nil {
 			t.Fatalf("register callback: %v", err)
@@ -974,7 +975,7 @@ func TestWriteBatchRollsBackRequestLogsAndStatsOnFailure(t *testing.T) {
 		const callbackName = "test:reject_existing_usage_stat_query"
 		if err := db.Callback().Query().Before("gorm:query").Register(callbackName, func(tx *gorm.DB) {
 			if tx.Statement.Table == "usage_stats" {
-				tx.AddError(errors.New("forced existing UsageStat query failure"))
+				_ = tx.AddError(errors.New("forced existing UsageStat query failure"))
 			}
 		}); err != nil {
 			t.Fatalf("register callback: %v", err)

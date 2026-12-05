@@ -91,8 +91,12 @@ func TestQueuedSQLiteWriterDoesNotStarveWALReaders(t *testing.T) {
 	}
 	if gate.waiters.Load() != 1 {
 		close(releaseFirstWriter)
-		<-firstWriterDone
-		<-secondWriterDone
+		if err := <-firstWriterDone; err != nil {
+			t.Errorf("first writer: %v", err)
+		}
+		if err := <-secondWriterDone; err != nil {
+			t.Errorf("second writer: %v", err)
+		}
 		t.Fatalf("queued SQLite writers = %d, want 1", gate.waiters.Load())
 	}
 
@@ -156,7 +160,11 @@ func TestDiscardConnectionTreatsBadConnectionAsSuccessfulCleanup(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get database: %v", err)
 	}
-	defer sqlDB.Close()
+	t.Cleanup(func() {
+		if err := sqlDB.Close(); err != nil {
+			t.Errorf("close database: %v", err)
+		}
+	})
 
 	connection, err := sqlDB.Conn(context.Background())
 	if err != nil {

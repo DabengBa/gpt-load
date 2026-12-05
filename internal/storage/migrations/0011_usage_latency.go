@@ -24,8 +24,8 @@ var usageLatencyCanonicalDefinitions0011 = map[string]string{
 
 // Up0011 adds durable latency aggregates to both usage persistence tables.
 func Up0011(db *gorm.DB) error {
-	if !strings.EqualFold(db.Dialector.Name(), "sqlite") {
-		return fmt.Errorf("usage latency migration: unsupported database driver %q", db.Dialector.Name())
+	if !strings.EqualFold(db.Name(), "sqlite") {
+		return fmt.Errorf("usage latency migration: unsupported database driver %q", db.Name())
 	}
 	if err := validateUsageLatencyTables0011(db, false); err != nil {
 		return err
@@ -144,7 +144,7 @@ func validateUsageLatencyColumn0011(db *gorm.DB, table, column, constraint strin
 			return fmt.Errorf("%s.%s is nullable", table, column)
 		}
 		defaultValue, known := definition.DefaultValue()
-		if strings.EqualFold(db.Dialector.Name(), "sqlite") {
+		if strings.EqualFold(db.Name(), "sqlite") {
 			if err := db.Raw("SELECT dflt_value FROM pragma_table_info(?) WHERE name = ?", table, column).Scan(&defaultValue).Error; err != nil {
 				return fmt.Errorf("inspect %s.%s default: %w", table, column, err)
 			}

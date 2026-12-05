@@ -15,8 +15,8 @@ const failureCategoryExpression0023 = "failure_category IN ('ok','rate_limited',
 // billing class so insufficient-balance attempts persist instead of being
 // rejected by the CHECK.
 func Up0023(db *gorm.DB) error {
-	if !strings.EqualFold(db.Dialector.Name(), "sqlite") {
-		return fmt.Errorf("add billing failure category: unsupported database driver %q", db.Dialector.Name())
+	if !strings.EqualFold(db.Name(), "sqlite") {
+		return fmt.Errorf("add billing failure category: unsupported database driver %q", db.Name())
 	}
 	if !db.Migrator().HasTable(requestLogAttemptTable0006) {
 		return fmt.Errorf("add billing failure category: table %q is missing", requestLogAttemptTable0006)
