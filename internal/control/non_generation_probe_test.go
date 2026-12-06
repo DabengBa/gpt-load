@@ -15,7 +15,7 @@ import (
 )
 
 func TestModelProbeTargetUsesExplicitNativeProtocol(t *testing.T) {
-	group := probeTestGroup(channel.Gemini, json.RawMessage(`{}`), "embedding-model")
+	group := probeTestGroup(t, channel.Gemini, json.RawMessage(`{}`), "embedding-model")
 	group.ClientProtocols = []protocol.Protocol{protocol.Gemini, protocol.GeminiEmbeddings}
 	target, ok := buildGroupProbeTarget(group, "embedding-model", protocol.GeminiEmbeddings)
 	if !ok || target.protocol != protocol.GeminiEmbeddings || target.maxOutputTokens != 0 {
@@ -110,7 +110,7 @@ func TestModelProbeManagementCompileHTTPVectorAndProtocolRecovery(t *testing.T) 
 }
 
 func TestEmbeddingOnlyGroupSelectsProbeBeforeDispatch(t *testing.T) {
-	group := probeTestGroup(channel.Gemini, json.RawMessage(`{}`), "arbitrary-model")
+	group := probeTestGroup(t, channel.Gemini, json.RawMessage(`{}`), "arbitrary-model")
 	group.ClientProtocols = []protocol.Protocol{protocol.GeminiEmbeddings}
 	target, ok := buildGroupProbeTarget(group, "", "")
 	if !ok || target.protocol != protocol.Gemini || target.maxOutputTokens == 0 {

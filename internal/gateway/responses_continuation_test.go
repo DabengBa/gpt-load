@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -580,7 +581,7 @@ func setContinuationChannel(t *testing.T, handler *Handler, channelID channel.ID
 		})
 	}
 	if _, err := handler.manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups:          groups,
 		Credentials:     credentials,
 		AccessKeys: []state.AccessKeyConfig{{

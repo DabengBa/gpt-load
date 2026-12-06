@@ -3,6 +3,7 @@ package gateway
 import (
 	"bytes"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -317,7 +318,7 @@ func publishBreakerSnapshot(
 ) {
 	t.Helper()
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 1, Name: "openai", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`),

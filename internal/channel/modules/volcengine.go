@@ -31,7 +31,8 @@ func Volcengine() spec.Module {
 				ProviderKind:      spec.ProviderOpenAICompatible,
 				CatalogProviderID: "volcengine",
 				EndpointPolicy:    spec.EndpointFixedWithOverride,
-				FixedBaseURL:      "https://ark.cn-beijing.volces.com/api/v3",
+				// aislop-ignore-next-line ai-slop/hardcoded-url -- Code-owned provider endpoint.
+				FixedBaseURL: "https://ark.cn-beijing.volces.com/api/v3",
 			},
 			Routes: []spec.Route{
 				spec.NewRoute(protocol.OpenAICompletions, execution.OperationChatCompletion, execution.RouteNative),

@@ -1,6 +1,7 @@
 package bifrost
 
 import (
+	"gpt-load/internal/testutil/channeltest"
 	"testing"
 
 	"gpt-load/internal/channel"
@@ -10,7 +11,7 @@ import (
 
 func TestCohereDeclaredRerankProbeCapability(t *testing.T) {
 	manager := &RuntimeManager{}
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	descriptor, ok := registry.Get(channel.Cohere)
 	if !ok {
 		t.Fatal("Cohere channel is not registered")

@@ -32,7 +32,7 @@ func TestConvertedOverridesReachStreamingUpstream(t *testing.T) {
 	}))
 	defer server.Close()
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, anthropicBaseURL: server.URL})
-	spec := convertedSpec(channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses",
+	spec := convertedSpec(t, channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses",
 		[]byte(`{"model":"client-model","input":[{"role":"developer","content":[{"type":"input_text","text":"stable","cache_control":{"type":"ephemeral"}}]},{"role":"user","content":"hi"}],"stream":true,"max_output_tokens":16,"cache_control":{"type":"ephemeral"}}`))
 	spec.ConfiguredParameters = []string{"cache_control", "max_output_tokens"}
 	result := runtime.ExecuteStream(context.Background(), spec, func(event execution.StreamEvent) error { return event.Validate() })

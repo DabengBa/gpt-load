@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -17,7 +18,6 @@ import (
 	"testing"
 	"time"
 
-	"gpt-load/internal/channel"
 	"gpt-load/internal/control"
 	"gpt-load/internal/debugcapture"
 	"gpt-load/internal/execution"
@@ -178,7 +178,7 @@ func TestModelTraceRealCaptureStore(t *testing.T) {
 			registry := state.NewCredentialRegistry()
 			executor := &modelTraceCaptureExecutor{url: server.URL, mode: mode, ready: make(chan struct{})}
 			sink := &modelTraceCaptureSink{}
-			service := control.NewService(db, manager, registry, nil, nil, nil, encryptiontest.Service(t, "local-test-key-material-2026"), executor, nil, nil, nil, health.NewStatsStore(), health.NewMutationCoordinator(), nil, nil, sink, channel.NewRegistry())
+			service := control.NewService(db, manager, registry, nil, nil, nil, encryptiontest.Service(t, "local-test-key-material-2026"), executor, nil, nil, nil, health.NewStatsStore(), health.NewMutationCoordinator(), nil, nil, sink, channeltest.NewRegistry(t))
 			if mode == "capture_failure" {
 				service.SetProbeCaptureFactory(failingModelTraceCaptureFactory{})
 			} else {

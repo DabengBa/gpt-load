@@ -75,7 +75,7 @@ func TestRealSDKGeminiThinkingPresence(t *testing.T) {
 				}))
 				t.Cleanup(server.Close)
 				runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-				spec := convertedSpec(channel.Gemini, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(fmt.Sprintf(`{"model":"client-model","input":"hello","stream":%t}`, stream)))
+				spec := convertedSpec(t, channel.Gemini, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(fmt.Sprintf(`{"model":"client-model","input":"hello","stream":%t}`, stream)))
 				if stream {
 					result := runtime.ExecuteStream(t.Context(), spec, func(execution.StreamEvent) error { return nil })
 					if result.Error != nil {

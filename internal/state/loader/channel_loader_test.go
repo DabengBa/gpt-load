@@ -3,6 +3,7 @@ package loader_test
 import (
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"strings"
 	"testing"
 	"time"
@@ -43,7 +44,7 @@ func TestValidatedLoaderRejectsWrongEncryptionKeyBeforePublishing(t *testing.T) 
 	}
 	manager := state.NewManager()
 	registry := state.NewCredentialRegistry()
-	channels := channel.NewRegistry()
+	channels := channeltest.NewRegistry(t)
 	err = loader.NewWithCredentialValidation(
 		db, manager, registry, channels, wrong,
 	).Load(t.Context())
@@ -81,7 +82,7 @@ func TestValidatedLoaderRejectsInvalidStoredCredentialShape(t *testing.T) {
 	})
 	manager := state.NewManager()
 	registry := state.NewCredentialRegistry()
-	channels := channel.NewRegistry()
+	channels := channeltest.NewRegistry(t)
 	err = loader.NewWithCredentialValidation(
 		db, manager, registry, channels, service,
 	).Load(t.Context())
@@ -117,7 +118,7 @@ func TestBuildCompileInputMapsChannelAndCredentialMetadata(t *testing.T) {
 	}
 	credential.SecretVersion = 42
 
-	input, err := loader.BuildCompileInput(t.Context(), db, channel.NewRegistry())
+	input, err := loader.BuildCompileInput(t.Context(), db, channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatalf("BuildCompileInput() error = %v", err)
 	}
@@ -214,7 +215,7 @@ func TestLoaderUsesCredentialsAndKeepsCiphertextOutOfSnapshot(t *testing.T) {
 	mustCreate(t, db, &credential)
 	manager := state.NewManager()
 	registry := state.NewCredentialRegistry()
-	if err := loader.New(db, manager, registry, channel.NewRegistry()).Load(t.Context()); err != nil {
+	if err := loader.New(db, manager, registry, channeltest.NewRegistry(t)).Load(t.Context()); err != nil {
 		t.Fatalf("Load() error = %v", err)
 	}
 

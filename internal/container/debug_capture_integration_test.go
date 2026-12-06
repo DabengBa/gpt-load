@@ -5,6 +5,7 @@ package container
 import (
 	"bytes"
 	"context"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -13,7 +14,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
-	"gpt-load/internal/channel"
 	"gpt-load/internal/debugcapture"
 	"gpt-load/internal/platform/config"
 	"gpt-load/internal/platform/i18n"
@@ -65,7 +65,7 @@ func TestBuildContainerCapturesAllowedPreflightAtOutermostBoundary(t *testing.T)
 		t.Fatalf("resolve container dependencies: %v", err)
 	}
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		SystemSettings: config.Settings{
 			state.SettingCORS: map[string]any{
 				"enabled":         true,

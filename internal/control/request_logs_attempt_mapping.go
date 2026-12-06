@@ -148,7 +148,7 @@ func mapRequestLogPricingReceipt(
 		TotalNanoUSD:  strconv.FormatInt(receipt.TotalNanoUSD, 10),
 	}
 	channelID := channel.ID(receipt.Rule.ChannelID)
-	if _, ok := requestLogChannelRegistry.Get(channelID); !ok {
+	if _, ok := channel.BuiltInMetadata(channelID); !ok {
 		return nil, fmt.Errorf("map request log pricing receipt: unknown channel ID")
 	}
 	result.Rule.ChannelID = new(string(channelID))

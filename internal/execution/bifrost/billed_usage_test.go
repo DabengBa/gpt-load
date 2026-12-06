@@ -45,7 +45,7 @@ func TestDeferredToolSearchRetainsUsageAcrossUpstreamCalls(t *testing.T) {
 				defer server.Close()
 
 				runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-				spec := convertedSpec(channel.Gemini, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(fmt.Sprintf(
+				spec := convertedSpec(t, channel.Gemini, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(fmt.Sprintf(
 					`{"model":"client-model","input":"hello","stream":%t,"store":false,"tools":[{"type":"function","name":"lookup","defer_loading":true,"parameters":{"type":"object","properties":{}}}]}`, stream,
 				)))
 				var evidence *execution.UsageEvidence

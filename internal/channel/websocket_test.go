@@ -5,7 +5,7 @@ import (
 )
 
 func TestResponsesWebsocketCapabilitiesAreIndependent(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	for _, test := range []struct {
 		id                        ID
 		params                    string

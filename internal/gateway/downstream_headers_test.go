@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -8,7 +9,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"gpt-load/internal/channel"
 	"gpt-load/internal/platform/config"
 	"gpt-load/internal/state"
 )
@@ -280,7 +280,7 @@ func newDownstreamHeadersTestHandler(t *testing.T, settings config.Settings) *Ha
 	manager := state.NewManager()
 	if _, err := manager.Publish(state.CompileInput{
 		SystemSettings:  settings,
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 	}); err != nil {
 		t.Fatalf("publish test settings: %v", err)
 	}

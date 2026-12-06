@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -27,7 +28,7 @@ import (
 func TestEffectiveProviderConfigMapsHTTPAndSOCKSAttemptProxy(t *testing.T) {
 	t.Parallel()
 
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(channel.OpenAI, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -85,7 +86,7 @@ func TestEffectiveProviderConfigTreatsProxyCredentialsAsPlaintext(t *testing.T) 
 	t.Setenv("GPT_LOAD_PROXY_USER", "resolved-user")
 	t.Setenv("GPT_LOAD_PROXY_PASSWORD", "resolved-password")
 
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(channel.OpenAI, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +117,7 @@ func TestEffectiveProviderConfigTreatsProxyCredentialsAsPlaintext(t *testing.T) 
 func TestEffectiveProviderConfigDoesNotInjectProxyIntoUnsupportedProviders(t *testing.T) {
 	t.Parallel()
 
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	for _, test := range []struct {
 		channelID channel.ID
 		params    json.RawMessage
@@ -165,7 +166,7 @@ func TestRuntimeAcceptsAttemptMatchingProxyConfig(t *testing.T) {
 }
 
 func TestEffectiveProviderConfigUsesSDKProviderAndCanonicalDefaultBaseURL(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 
 	defaultOpenAI := effectiveConfigForTest(t, registry, channel.OpenAI, nil)
 	explicitOpenAI := effectiveConfigForTest(t, registry, channel.OpenAI, json.RawMessage(`{"base_url":"https://api.openai.com/"}`))
@@ -199,7 +200,7 @@ func TestEffectiveProviderConfigUsesSDKProviderAndCanonicalDefaultBaseURL(t *tes
 }
 
 func TestDeepSeekResponsesProbeUsesDedicatedOpenAIRuntimeConfig(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(channel.DeepSeek, json.RawMessage(`{"base_url":"https://deepseek.example/api"}`))
 	if err != nil {
 		t.Fatal(err)
@@ -228,7 +229,7 @@ func TestDeepSeekResponsesProbeUsesDedicatedOpenAIRuntimeConfig(t *testing.T) {
 }
 
 func TestRuntimeManagerPartitionsAzureEntraByCredentialIdentity(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	target, err := registry.Resolve(
 		channel.AzureOpenAI,
 		json.RawMessage(`{"endpoint":"https://resource.openai.azure.com"}`),
@@ -295,7 +296,7 @@ func TestRuntimeManagerPartitionsAzureEntraByCredentialIdentity(t *testing.T) {
 }
 
 func TestRuntimeManagerReusesOneRuntimePerEffectiveConfig(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	config := effectiveConfigForTest(t, registry, channel.DeepSeek, json.RawMessage(`{"base_url":"https://one.example/v1"}`))
 	other := effectiveConfigForTest(t, registry, channel.DeepSeek, json.RawMessage(`{"base_url":"https://two.example/v1"}`))
 	var creates atomic.Int64
@@ -333,7 +334,7 @@ func TestRuntimeManagerReusesOneRuntimePerEffectiveConfig(t *testing.T) {
 }
 
 func TestRuntimeManagerInitializesSameConfigOnceConcurrentlyAndRetriesFailure(t *testing.T) {
-	config := effectiveConfigForTest(t, channel.NewRegistry(), channel.OpenAI, nil)
+	config := effectiveConfigForTest(t, channeltest.NewRegistry(t), channel.OpenAI, nil)
 	var creates atomic.Int64
 	manager := newRuntimeManagerPool(func(context.Context, effectiveProviderConfig) (managedProviderRuntime, error) {
 		call := creates.Add(1)
@@ -384,7 +385,7 @@ func TestRuntimeManagerInitializesSameConfigOnceConcurrentlyAndRetriesFailure(t 
 }
 
 func TestRuntimeManagerSharesInitializationFailureWithCurrentWaiters(t *testing.T) {
-	config := effectiveConfigForTest(t, channel.NewRegistry(), channel.OpenAI, nil)
+	config := effectiveConfigForTest(t, channeltest.NewRegistry(t), channel.OpenAI, nil)
 	initStarted := make(chan struct{})
 	releaseInit := make(chan struct{})
 	initFailure := errors.New("shared init failure")
@@ -435,7 +436,7 @@ func TestRuntimeManagerSharesInitializationFailureWithCurrentWaiters(t *testing.
 }
 
 func TestRuntimeManagerRetiresOnlyAfterLastLeaseAndRejectsAfterShutdown(t *testing.T) {
-	config := effectiveConfigForTest(t, channel.NewRegistry(), channel.Groq, nil)
+	config := effectiveConfigForTest(t, channeltest.NewRegistry(t), channel.Groq, nil)
 	created := make(chan *fakeManagedRuntime, 2)
 	manager := newRuntimeManagerPool(func(context.Context, effectiveProviderConfig) (managedProviderRuntime, error) {
 		runtime := newFakeManagedRuntime()
@@ -464,7 +465,7 @@ func TestRuntimeManagerRetiresOnlyAfterLastLeaseAndRejectsAfterShutdown(t *testi
 }
 
 func TestRuntimeManagerRetiresSupersededProxyRuntime(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(channel.OpenAI, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -519,7 +520,7 @@ func TestRuntimeManagerRetiresSupersededProxyRuntime(t *testing.T) {
 }
 
 func TestRuntimeManagerReconcilesGroupEffectiveProxy(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(channel.OpenAI, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -554,7 +555,7 @@ func TestRuntimeManagerReconcilesGroupEffectiveProxy(t *testing.T) {
 
 func TestNativeMessageRuntimesStayReusableAfterReconcile(t *testing.T) {
 	t.Parallel()
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	for _, channelID := range []channel.ID{channel.DeepSeek, channel.OpenRouter, channel.Groq, channel.XAI} {
 		t.Run(string(channelID), func(t *testing.T) {
 			resolved, err := registry.Resolve(channelID, json.RawMessage(`{"base_url":"https://upstream.example/tenant"}`))
@@ -609,7 +610,7 @@ func TestNativeMessageRuntimesStayReusableAfterReconcile(t *testing.T) {
 }
 
 func TestRuntimeManagerPartitionsCredentialProxyByCredential(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(channel.OpenAI, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -647,7 +648,7 @@ func TestRuntimeManagerPartitionsCredentialProxyByCredential(t *testing.T) {
 func TestRuntimeManagerRetiresCredentialPartitionAfterLastLease(t *testing.T) {
 	base := effectiveConfigForTest(
 		t,
-		channel.NewRegistry(),
+		channeltest.NewRegistry(t),
 		channel.AzureOpenAI,
 		json.RawMessage(`{"endpoint":"https://resource.openai.azure.com"}`),
 	)
@@ -679,7 +680,7 @@ func TestRuntimeManagerRetiresCredentialPartitionAfterLastLease(t *testing.T) {
 }
 
 func TestRuntimeManagerKeepsRuntimesRetiringWhenReconcileArrivesAfterShutdown(t *testing.T) {
-	config := effectiveConfigForTest(t, channel.NewRegistry(), channel.Groq, nil)
+	config := effectiveConfigForTest(t, channeltest.NewRegistry(t), channel.Groq, nil)
 	runtime := newFakeManagedRuntime()
 	manager := newRuntimeManagerPool(func(context.Context, effectiveProviderConfig) (managedProviderRuntime, error) {
 		return runtime, nil
@@ -703,7 +704,7 @@ func TestRuntimeManagerKeepsRuntimesRetiringWhenReconcileArrivesAfterShutdown(t 
 }
 
 func TestRuntimeManagerTreatsUnknownDraftConfigAsEphemeral(t *testing.T) {
-	config := effectiveConfigForTest(t, channel.NewRegistry(), channel.XAI, nil)
+	config := effectiveConfigForTest(t, channeltest.NewRegistry(t), channel.XAI, nil)
 	runtime := newFakeManagedRuntime()
 	manager := newRuntimeManagerPool(func(context.Context, effectiveProviderConfig) (managedProviderRuntime, error) {
 		return runtime, nil
@@ -723,7 +724,7 @@ func TestRuntimeManagerTreatsUnknownDraftConfigAsEphemeral(t *testing.T) {
 }
 
 func TestRuntimeManagerDoesNotImposeACoreCountLimit(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	configs := make([]effectiveProviderConfig, 0, 100)
 	for index := range 100 {
 		configs = append(configs, effectiveConfigForTest(
@@ -756,7 +757,7 @@ func TestRuntimeManagerDoesNotImposeACoreCountLimit(t *testing.T) {
 }
 
 func TestRuntimeManagerRetiringOneCoreDoesNotStopAnother(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	firstConfig := effectiveConfigForTest(t, registry, channel.DeepSeek, json.RawMessage(`{"base_url":"https://first.example"}`))
 	secondConfig := effectiveConfigForTest(t, registry, channel.DeepSeek, json.RawMessage(`{"base_url":"https://second.example"}`))
 	created := make(map[string]*fakeManagedRuntime)
@@ -813,7 +814,7 @@ func TestProductionRuntimeManagerIsolatesDeepSeekURLsAndDirectKeys(t *testing.T)
 	secondServer, secondMu, secondKeys := serverKeys("second")
 	defer secondServer.Close()
 
-	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -905,7 +906,7 @@ func TestProductionRuntimeManagerUsesNativeProviderPathContracts(t *testing.T) {
 			}))
 			defer server.Close()
 
-			manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+			manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -970,7 +971,7 @@ func TestProductionRuntimeManagerUsesDeclaredResponsesOperation(t *testing.T) {
 			}))
 			defer server.Close()
 
-			manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+			manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1036,7 +1037,7 @@ func TestProductionRuntimeManagerPreservesUpstreamManagedResponsesStore(t *testi
 				}))
 				defer server.Close()
 
-				manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+				manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1071,7 +1072,7 @@ func TestProductionRuntimeManagerUsesDeepSeekNativeAnthropicEndpoint(t *testing.
 	}))
 	defer server.Close()
 
-	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1097,7 +1098,7 @@ func TestProductionRuntimeManagerRejectsDeepSeekAnthropicContainerBeforeDispatch
 	}))
 	defer server.Close()
 
-	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1147,7 +1148,7 @@ func TestProductionRuntimeManagerPreservesDeepSeekAnthropicEffort(t *testing.T) 
 	}))
 	defer server.Close()
 
-	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1194,7 +1195,7 @@ func TestProductionRuntimeManagerPreservesDeepSeekAnthropicEffortStream(t *testi
 	}))
 	defer server.Close()
 
-	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1239,7 +1240,7 @@ func TestProductionRuntimeManagerUsesDeepSeekNativeResponsesStream(t *testing.T)
 	}))
 	defer server.Close()
 
-	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1310,7 +1311,7 @@ func TestProductionRuntimeManagerUsesNativeProviderListModelsPaths(t *testing.T)
 			}))
 			defer server.Close()
 
-			manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+			manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1354,7 +1355,7 @@ func TestOpenRouterBaseURLCheckOnlyRequestsPrimaryModelList(t *testing.T) {
 		_, _ = io.WriteString(w, `{"object":"list","data":[]}`)
 	}))
 	defer server.Close()
-	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channel.NewRegistry())
+	manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1372,7 +1373,7 @@ func TestOpenRouterBaseURLCheckOnlyRequestsPrimaryModelList(t *testing.T) {
 
 func deepSeekAttempt(t *testing.T, baseURL string, credentialID uint, apiKey string) execution.AttemptSpec {
 	t.Helper()
-	target, err := channel.NewRegistry().Resolve(channel.DeepSeek, json.RawMessage(`{"base_url":"`+baseURL+`"}`))
+	target, err := channeltest.NewRegistry(t).Resolve(channel.DeepSeek, json.RawMessage(`{"base_url":"`+baseURL+`"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1406,7 +1407,7 @@ func deepSeekAttempt(t *testing.T, baseURL string, credentialID uint, apiKey str
 
 func openAIChatAttempt(t *testing.T, channelID channel.ID, baseURL string, apiKey string) execution.AttemptSpec {
 	t.Helper()
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	target, err := registry.Resolve(channelID, json.RawMessage(`{"base_url":"`+baseURL+`"}`))
 	if err != nil {
 		t.Fatal(err)
@@ -1436,7 +1437,7 @@ func openAIChatAttempt(t *testing.T, channelID channel.ID, baseURL string, apiKe
 
 func openAIResponsesAttempt(t *testing.T, channelID channel.ID, baseURL string) execution.AttemptSpec {
 	t.Helper()
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	target, err := registry.Resolve(channelID, json.RawMessage(`{"base_url":"`+baseURL+`"}`))
 	if err != nil {
 		t.Fatal(err)
@@ -1466,7 +1467,7 @@ func openAIResponsesAttempt(t *testing.T, channelID channel.ID, baseURL string) 
 
 func deepSeekAnthropicAttempt(t *testing.T, baseURL string) execution.AttemptSpec {
 	t.Helper()
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	target, err := registry.Resolve(channel.DeepSeek, json.RawMessage(`{"base_url":"`+baseURL+`"}`))
 	if err != nil {
 		t.Fatal(err)
@@ -1496,7 +1497,7 @@ func deepSeekAnthropicAttempt(t *testing.T, baseURL string) execution.AttemptSpe
 
 func listModelsAttempt(t *testing.T, channelID channel.ID, baseURL string) execution.AttemptSpec {
 	t.Helper()
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	target, err := registry.Resolve(channelID, json.RawMessage(`{"base_url":"`+baseURL+`"}`))
 	if err != nil {
 		t.Fatal(err)

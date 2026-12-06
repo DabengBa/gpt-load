@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"math/rand"
 	"net/http"
@@ -406,7 +407,7 @@ func newBufferedFallbackRuntime(
 	}
 	if _, err := manager.Publish(state.CompileInput{
 		SystemSettings:  config.Settings{state.SettingRetryCount: 3},
-		ChannelRegistry: channel.NewRegistry(), Groups: groups, Credentials: credentials,
+		ChannelRegistry: channeltest.NewRegistry(t), Groups: groups, Credentials: credentials,
 		AccessKeys: []state.AccessKeyConfig{{
 			ID: 1, Name: "client", KeyHash: keyService.Hash("gl-client"), Status: state.AccessKeyStatusActive,
 		}},
@@ -418,7 +419,7 @@ func newBufferedFallbackRuntime(
 		t.Fatalf("ReplaceCredentials() error = %v", err)
 	}
 	sink := &recordingRequestLogSink{}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager, registry, keyService, newTestExecutionForwarder(t),
 		dialect.NewSet(dialect.NewOpenAI()), health.NewStatsStore(), health.NewMutationCoordinator(),
 		nil, nil, nil,

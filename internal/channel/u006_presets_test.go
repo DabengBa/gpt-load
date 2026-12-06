@@ -7,7 +7,7 @@ import (
 )
 
 func TestU006PresetCapabilities(t *testing.T) {
-	r := NewRegistry()
+	r := newRegistryForTest(t)
 	for _, id := range []ID{"cerebras", "mistral", "nebius", "parasail", "wafer", "huggingface", "opencode_go", "opencode_zen"} {
 		t.Run(string(id), func(t *testing.T) {
 			d, ok := r.Get(id)

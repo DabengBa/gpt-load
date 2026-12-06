@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -61,7 +62,7 @@ func TestExecutionForwarderAppliesStatelessStoreToBifrostNativeAndConvertedRoute
 			}))
 			defer server.Close()
 
-			channels := channel.NewRegistry()
+			channels := channeltest.NewRegistry(t)
 			target, err := channels.Resolve(
 				test.channelID,
 				json.RawMessage(`{"base_url":"`+server.URL+`"}`),

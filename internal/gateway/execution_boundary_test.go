@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"reflect"
 	"strings"
@@ -17,7 +18,7 @@ import (
 
 func TestNormalizeChannelCredentialRequiresCanonicalStoredObject(t *testing.T) {
 	t.Parallel()
-	channels := channel.NewRegistry()
+	channels := channeltest.NewRegistry(t)
 
 	credential, err := normalizeChannelCredential(
 		channels,
@@ -40,7 +41,7 @@ func TestNormalizeChannelCredentialRequiresCanonicalStoredObject(t *testing.T) {
 
 func TestNormalizeChannelCredentialPreservesStructuredCloudSecrets(t *testing.T) {
 	t.Parallel()
-	channels := channel.NewRegistry()
+	channels := channeltest.NewRegistry(t)
 
 	got, err := normalizeChannelCredential(
 		channels,

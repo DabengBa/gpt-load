@@ -12,7 +12,7 @@ import (
 )
 
 func TestRegistryHasStableBuiltInOrderAndSearch(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	wantIDs := []ID{
 		OpenAI,
 		Anthropic,
@@ -102,7 +102,7 @@ func TestRegistryHasStableBuiltInOrderAndSearch(t *testing.T) {
 }
 
 func TestRegistryExposesNonEmptyIconAndSearchTermsForEveryBuiltInChannel(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	for _, descriptor := range registry.List() {
 		if strings.TrimSpace(descriptor.Icon) == "" {
 			t.Fatalf("channel %q has no icon", descriptor.ID)
@@ -121,7 +121,7 @@ func TestRegistryExposesNonEmptyIconAndSearchTermsForEveryBuiltInChannel(t *test
 }
 
 func TestRegistryPublicDescriptorsContainSchemasButNoInternalOrSecretValues(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	official, ok := registry.Get(OpenAI)
 	if !ok {
 		t.Fatal("Get(openai) missing")
@@ -157,7 +157,7 @@ func TestRegistryPublicDescriptorsContainSchemasButNoInternalOrSecretValues(t *t
 func TestRegistryPublishesOnlySafeParameterDefaults(t *testing.T) {
 	t.Parallel()
 
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	vertex, ok := registry.Get(GoogleVertex)
 	if !ok || len(vertex.ParamFields) != 1 || vertex.ParamFields[0].DefaultValue == nil ||
 		*vertex.ParamFields[0].DefaultValue != "global" {
@@ -175,7 +175,7 @@ func TestRegistryPublishesOnlySafeParameterDefaults(t *testing.T) {
 func TestChannelDescriptorMarksOutboundProxySupport(t *testing.T) {
 	t.Parallel()
 
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	for _, test := range []struct {
 		channelID ID
 		want      bool
@@ -214,7 +214,7 @@ func TestChannelDescriptorMarksOutboundProxySupport(t *testing.T) {
 func TestRegistryPublicDescriptorUsesSingularConnectionAndExplicitRoutes(t *testing.T) {
 	t.Parallel()
 
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	for _, descriptor := range registry.List() {
 		encoded, err := json.Marshal(descriptor)
 		if err != nil {
@@ -237,7 +237,7 @@ func TestRegistryPublicDescriptorUsesSingularConnectionAndExplicitRoutes(t *test
 }
 
 func TestRegistryReturnsExactCatalogProviderMappingWithoutResolvingParams(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	for id, want := range map[ID]string{
 		OpenAI: "openai", Anthropic: "anthropic", Gemini: "google",
 		ID("azure_openai"): "azure", ID("aws_bedrock"): "amazon-bedrock", ID("google_vertex"): "google-vertex",
@@ -254,7 +254,7 @@ func TestRegistryReturnsExactCatalogProviderMappingWithoutResolvingParams(t *tes
 }
 
 func TestRegistryReturnsProviderKindWithoutExposingItInDescriptor(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	if got, ok := registry.ProviderKind(OpenAI); !ok || got != ProviderOpenAI {
 		t.Fatalf("ProviderKind(openai) = %q, %t", got, ok)
 	}
@@ -271,7 +271,7 @@ func TestRegistryReturnsProviderKindWithoutExposingItInDescriptor(t *testing.T) 
 }
 
 func TestRegistryValidatesCloudChannelParamsAndStructuredCredentials(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	tests := []struct {
 		name               string
 		channelID          ID
@@ -366,7 +366,7 @@ func TestRegistryValidatesCloudChannelParamsAndStructuredCredentials(t *testing.
 }
 
 func TestCloudTargetsCarryOnlyNeutralPresetMetadata(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	tests := []struct {
 		channelID       ID
 		params          string
@@ -397,7 +397,7 @@ func TestCloudTargetsCarryOnlyNeutralPresetMetadata(t *testing.T) {
 }
 
 func TestVertexUsesCredentialProjectAndDefaultsLocation(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 
 	params, err := registry.ValidateParams(GoogleVertex, nil)
 	if err != nil {
@@ -439,7 +439,7 @@ func TestVertexUsesCredentialProjectAndDefaultsLocation(t *testing.T) {
 }
 
 func TestRegistryStrictlyValidatesAndCanonicalizesParams(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	params, err := registry.ValidateParams(OpenAI, nil)
 	if err != nil {
 		t.Fatalf("ValidateParams(openai, nil) error = %v", err)
@@ -488,7 +488,7 @@ func TestRegistryStrictlyValidatesAndCanonicalizesParams(t *testing.T) {
 }
 
 func TestRegistryStrictlyValidatesCredentialsWithoutLeakingSecrets(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	const secret = "sk-secret-value"
 	credential, err := registry.ValidateCredential(OpenAI, json.RawMessage(`{"api_key":" `+secret+` "}`))
 	if err != nil {
@@ -526,7 +526,7 @@ func TestRegistryStrictlyValidatesCredentialsWithoutLeakingSecrets(t *testing.T)
 }
 
 func TestResolvedTargetsUseExactCatalogMappingAndProtocolSpecificRouteModes(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	openAI, err := registry.Resolve(OpenAI, nil)
 	if err != nil {
 		t.Fatalf("Resolve(openai) error = %v", err)
@@ -608,7 +608,7 @@ func TestResolvedTargetsUseExactCatalogMappingAndProtocolSpecificRouteModes(t *t
 }
 
 func TestCuratedChannelResolvesCodeOwnedTargetAndCatalogMapping(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	target, err := registry.Resolve(DeepSeek, nil)
 	if err != nil {
 		t.Fatalf("Resolve(deepseek) error = %v", err)
@@ -667,7 +667,7 @@ func TestCuratedChannelResolvesCodeOwnedTargetAndCatalogMapping(t *testing.T) {
 }
 
 func TestOfficialChannelsUseSDKDefaultUnlessBaseURLIsExplicitlyOverridden(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	tests := []struct {
 		channelID ID
 		baseURL   string
@@ -694,7 +694,7 @@ func TestOfficialChannelsUseSDKDefaultUnlessBaseURLIsExplicitlyOverridden(t *tes
 }
 
 func TestOpenRouterUsesNativeChatAndResponsesWithoutLifecycle(t *testing.T) {
-	target, err := NewRegistry().Resolve(OpenRouter, nil)
+	target, err := newRegistryForTest(t).Resolve(OpenRouter, nil)
 	if err != nil {
 		t.Fatalf("Resolve(openrouter) error = %v", err)
 	}
@@ -710,7 +710,7 @@ func TestOpenRouterUsesNativeChatAndResponsesWithoutLifecycle(t *testing.T) {
 }
 
 func TestEveryResponsesCreateChannelDeclaresStoreHandling(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	want := map[ID]ResponsesStoreHandling{
 		OpenAI:           ResponsesStoreHandlingUpstreamManaged,
 		Anthropic:        ResponsesStoreHandlingStateless,

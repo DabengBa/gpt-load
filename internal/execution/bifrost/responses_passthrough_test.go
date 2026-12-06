@@ -82,10 +82,10 @@ func TestOpenAIResponsesUnknownNamespaceUsesExplicitNativePassthrough(t *testing
 			defer server.Close()
 
 			runtime := test.newRuntime(t, server.URL)
-			spec := convertedSpec(test.channelID, protocol.OpenAIResponses, execution.OperationResponsesPassthrough, test.path, test.body)
+			spec := convertedSpec(t, test.channelID, protocol.OpenAIResponses, execution.OperationResponsesPassthrough, test.path, test.body)
 			spec.Method = test.method
 			spec.TargetConfig = test.target(server.URL)
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			spec.Query.Set("vendor", "kept")
 			if len(test.body) == 0 {
 				spec.ClientModel = ""
@@ -106,7 +106,7 @@ func TestResponsesPassthroughFailsClosedForNonOpenAIProvider(t *testing.T) {
 	t.Parallel()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := convertedSpec(channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesPassthrough, "/v1/responses/vendor_extension", []byte(`{"vendor":true}`))
+	spec := convertedSpec(t, channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesPassthrough, "/v1/responses/vendor_extension", []byte(`{"vendor":true}`))
 	spec.ClientModel = ""
 	spec.UpstreamModel = ""
 	result := runtime.Execute(context.Background(), spec)
@@ -126,7 +126,7 @@ func TestGenericOpenAICompatibleDoesNotAdvertiseUnknownResponsesPassthrough(t *t
 	}))
 	defer server.Close()
 
-	spec := convertedSpec(channel.OpenAICompatible, protocol.OpenAIResponses, execution.OperationResponsesPassthrough, "/v1/responses/vendor_extension", []byte(`{"vendor":true}`))
+	spec := convertedSpec(t, channel.OpenAICompatible, protocol.OpenAIResponses, execution.OperationResponsesPassthrough, "/v1/responses/vendor_extension", []byte(`{"vendor":true}`))
 	spec.TargetConfig, _ = json.Marshal(map[string]string{"base_url": server.URL + "/v1"})
 	spec.RouteMode = execution.RouteNative
 	result := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true}).Execute(context.Background(), spec)

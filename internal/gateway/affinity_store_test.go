@@ -597,7 +597,7 @@ func TestHandlerRecoversAffinityAfterHotCacheEviction(t *testing.T) {
 	forwarder := &scriptedForwarder{results: successfulAffinityResults(4)}
 	handler, manager, _ := newHandlerForTest(t, forwarder, "sk-one", "sk-two")
 	handler.affinityStore = &affinityStoreStub{}
-	if _, err := manager.Publish(affinityRuntimeInput(handler, config.Settings{
+	if _, err := manager.Publish(affinityRuntimeInput(t, handler, config.Settings{
 		state.SettingRetryCount:       testDefaultRetryBudget,
 		state.SettingAffinityCapacity: 1,
 	})); err != nil {

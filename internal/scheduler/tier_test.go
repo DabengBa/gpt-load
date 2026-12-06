@@ -3,6 +3,7 @@ package scheduler
 import (
 	"encoding/json"
 	"errors"
+	"gpt-load/internal/testutil/channeltest"
 	"math/rand"
 	"testing"
 
@@ -16,8 +17,8 @@ import (
 func routeEntryQuery() Query {
 	return Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("public")}
 }
-func routeEntrySnapshot(_ *testing.T, groups []state.GroupConfig) *state.ConfigSnapshot {
-	snapshot, err := state.Compile(state.CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: groups})
+func routeEntrySnapshot(t *testing.T, groups []state.GroupConfig) *state.ConfigSnapshot {
+	snapshot, err := state.Compile(state.CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: groups})
 	if err != nil {
 		panic(err)
 	}
@@ -69,7 +70,7 @@ func TestIteratorPreferredCredentialBeatsHigherPriorityTier(t *testing.T) {
 }
 
 func TestIteratorWeightedMixUsesEntryWeight(t *testing.T) {
-	snapshot, err := state.Compile(state.CompileInput{ChannelRegistry: channel.NewRegistry(), SystemSettings: config.Settings{state.SettingRouteStrategy: string(state.RouteStrategyWeightedMix)}, Groups: []state.GroupConfig{{ID: 1, Name: "group", ChannelID: channel.OpenAI, Params: []byte(`{}`), Enabled: true, Models: []state.ModelConfig{{ID: "model", Alias: "public", Weight: intPointer(100)}}}}})
+	snapshot, err := state.Compile(state.CompileInput{ChannelRegistry: channeltest.NewRegistry(t), SystemSettings: config.Settings{state.SettingRouteStrategy: string(state.RouteStrategyWeightedMix)}, Groups: []state.GroupConfig{{ID: 1, Name: "group", ChannelID: channel.OpenAI, Params: []byte(`{}`), Enabled: true, Models: []state.ModelConfig{{ID: "model", Alias: "public", Weight: intPointer(100)}}}}})
 	if err != nil {
 		t.Fatal(err)
 	}

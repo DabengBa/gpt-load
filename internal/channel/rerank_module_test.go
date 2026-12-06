@@ -8,7 +8,7 @@ import (
 )
 
 func TestRerankNativeCapabilitiesAreExplicit(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	for _, descriptor := range registry.List() {
 		definition, ok := registry.lookup(descriptor.ID)
 		if !ok {

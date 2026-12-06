@@ -14,8 +14,8 @@ import (
 	"gpt-load/internal/usage"
 )
 
-func convertedGeminiEmbeddingsSpec(body string) execution.AttemptSpec {
-	return freezeTestAttempt(execution.NewAttemptSpec(execution.AttemptSpec{
+func convertedGeminiEmbeddingsSpec(t *testing.T, body string) execution.AttemptSpec {
+	return freezeTestAttempt(t, execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID: "converted-embeddings-request", AttemptID: "converted-embeddings-attempt", Sequence: 1,
 		ChannelID: string(channel.Gemini), ClientProtocol: protocol.OpenAIEmbeddings,
 		Operation: execution.OperationEmbeddingsCreate, RouteMode: execution.RouteConverted,
@@ -58,9 +58,9 @@ func TestGeminiConvertsOpenAIEmbeddingsToBatchEmbedContents(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-	spec := convertedGeminiEmbeddingsSpec(`{"model":"public-embedding","input":["a","b"],"dimensions":3,"taskType":"RETRIEVAL_DOCUMENT","provider":"client","api_key":"body"}`)
+	spec := convertedGeminiEmbeddingsSpec(t, `{"model":"public-embedding","input":["a","b"],"dimensions":3,"taskType":"RETRIEVAL_DOCUMENT","provider":"client","api_key":"body"}`)
 	spec.ConfiguredParameters = []string{"dimensions", "taskType"}
-	result := runtime.Execute(t.Context(), freezeTestAttempt(spec))
+	result := runtime.Execute(t.Context(), freezeTestAttempt(t, spec))
 	if err := result.Validate(); err != nil || result.Error != nil || result.StatusCode != http.StatusOK {
 		t.Fatalf("result = %+v, error = %+v, validation = %v", result, result.Error, err)
 	}
@@ -105,7 +105,7 @@ func TestGeminiEmbeddingsConversionRejectsTokenIDsWithoutDispatch(t *testing.T) 
 		{body: `{"model":"public-embedding","input":[1,2,3]}`, kind: execution.ErrorKindConversionUnsupported},
 		{body: `{"model":"public-embedding","input":[]}`, kind: execution.ErrorKindInvalidRequest},
 	} {
-		result := runtime.Execute(t.Context(), convertedGeminiEmbeddingsSpec(test.body))
+		result := runtime.Execute(t.Context(), convertedGeminiEmbeddingsSpec(t, test.body))
 		if result.DispatchState != execution.DispatchNotSent || result.Error == nil || result.Error.Kind != test.kind {
 			t.Fatalf("%s result = %+v, error = %+v", test.body, result, result.Error)
 		}
@@ -125,7 +125,7 @@ func TestGeminiEmbeddingsConversionRejectsInvalidUpstreamVectors(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-	result := runtime.Execute(t.Context(), convertedGeminiEmbeddingsSpec(`{"model":"public-embedding","input":["a","b"]}`))
+	result := runtime.Execute(t.Context(), convertedGeminiEmbeddingsSpec(t, `{"model":"public-embedding","input":["a","b"]}`))
 	if err := result.Validate(); err != nil || result.Error == nil ||
 		result.StatusCode != http.StatusBadGateway || result.Error.Code != "invalid_embedding_response" {
 		t.Fatalf("result = %+v, error = %+v, validation = %v", result, result.Error, err)
@@ -161,7 +161,7 @@ func TestGeminiConvertedEmbeddingsUnknownUsageRemainsUnknown(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-			result := runtime.Execute(t.Context(), convertedGeminiEmbeddingsSpec(`{"model":"public-embedding","input":"hello"}`))
+			result := runtime.Execute(t.Context(), convertedGeminiEmbeddingsSpec(t, `{"model":"public-embedding","input":"hello"}`))
 			if result.Error != nil || result.Usage == nil || result.Usage.Normalized.State == usage.StateComplete {
 				t.Fatalf("unknown usage result=%+v evidence=%+v", result, result.Usage)
 			}

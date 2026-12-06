@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -184,7 +185,7 @@ func discoveryTargetForTest(
 	rules state.HeaderRules,
 ) discoveryTarget {
 	t.Helper()
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	params := json.RawMessage(`{}`)
 	if baseURL != "" {
 		encoded, err := json.Marshal(map[string]string{"base_url": baseURL})
@@ -525,7 +526,7 @@ func TestDiscoverBaseURLSuggestion(t *testing.T) {
 				}
 				return result
 			}}
-			s := &Service{executor: executor, modelDiscoveryTimeout: time.Second, channelRegistry: channel.NewRegistry()}
+			s := &Service{executor: executor, modelDiscoveryTimeout: time.Second, channelRegistry: channeltest.NewRegistry(t)}
 			target := discoveryTargetForTest(t, tt.id, tt.base, []string{"key"}, state.HeaderRules{})
 			result, err := s.executeModelDiscovery(context.Background(), target)
 			wantCalls := 1

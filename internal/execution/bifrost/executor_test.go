@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"math"
 	"net/http"
@@ -130,7 +131,7 @@ func TestRuntimeUnaryUsesSelectedCredentialModelAndEndpoint(t *testing.T) {
 	defer server.Close()
 
 	runtime := newTestRuntime(t)
-	spec := compatibleSpec(server.URL)
+	spec := compatibleSpec(t, server.URL)
 	// Equal aliases must retain the native byte-for-byte fast path.
 	spec.ClientModel = spec.UpstreamModel
 	result := runtime.Execute(context.Background(), spec)
@@ -178,7 +179,7 @@ func TestRuntimeOversizedHostErrorDoesNotRetryOrAffectUpstreamHealth(t *testing.
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{
 				allowPrivateNetwork: true, maxUnaryResponseBodyBytes: limit,
 			})
-			spec := compatibleSpec(server.URL)
+			spec := compatibleSpec(t, server.URL)
 			spec.ClientModel = spec.UpstreamModel
 			result := runtime.Execute(context.Background(), spec)
 			if result.Error == nil || result.Error.Kind != execution.ErrorKindInternal ||
@@ -216,7 +217,7 @@ func TestRuntimeBoundsUnaryResponsesBeforeMaterialization(t *testing.T) {
 			allowPrivateNetwork:       true,
 			maxUnaryResponseBodyBytes: limit,
 		})
-		spec := compatibleSpec(server.URL)
+		spec := compatibleSpec(t, server.URL)
 		spec.ClientModel = spec.UpstreamModel
 		result := runtime.Execute(context.Background(), spec)
 		if result.Error == nil || result.Error.Kind != execution.ErrorKindInternal ||
@@ -249,7 +250,7 @@ func TestRuntimeBoundsUnaryResponsesBeforeMaterialization(t *testing.T) {
 				allowPrivateNetwork:       true,
 				maxUnaryResponseBodyBytes: limit,
 			})
-			spec := compatibleSpec(server.URL)
+			spec := compatibleSpec(t, server.URL)
 			spec.ClientModel = spec.UpstreamModel
 			result := runtime.Execute(context.Background(), spec)
 			if result.Error == nil || result.Error.Kind != execution.ErrorKindInternal ||
@@ -271,9 +272,9 @@ func TestRuntimeBoundsUnaryResponsesBeforeMaterialization(t *testing.T) {
 			allowPrivateNetwork:       true,
 			maxUnaryResponseBodyBytes: limit,
 		})
-		spec := compatibleSpec(server.URL)
+		spec := compatibleSpec(t, server.URL)
 		spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `"}`)
-		spec = freezeTestAttempt(spec)
+		spec = freezeTestAttempt(t, spec)
 		result := runtime.Execute(context.Background(), spec)
 		if result.Error == nil || result.Error.Kind != execution.ErrorKindInternal ||
 			result.Error.Summary != "upstream response exceeds size limit" {
@@ -293,7 +294,7 @@ func TestNativeUnaryCompressedErrorClassification(t *testing.T) {
 	}))
 	defer server.Close()
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	result := runtime.Execute(context.Background(), compatibleSpec(server.URL))
+	result := runtime.Execute(context.Background(), compatibleSpec(t, server.URL))
 	if result.StatusCode != http.StatusBadRequest || result.Error == nil || result.Error.Code != "model_not_found" ||
 		result.Error.Hint != execution.FailureHintModelUnavailable || strings.Contains(result.Error.Summary, testAPIKey) {
 		t.Fatalf("compressed error classification = %+v, evidence=%+v", result, result.Error)
@@ -311,7 +312,7 @@ func TestNativePassthroughRewritesModelAliasInUnaryAndStreamResponses(t *testing
 		defer server.Close()
 
 		runtime := newTestRuntime(t)
-		spec := compatibleSpec(server.URL)
+		spec := compatibleSpec(t, server.URL)
 		spec.ClientModel = "public-model"
 		spec.UpstreamModel = "provider-model"
 		result := runtime.Execute(context.Background(), spec)
@@ -336,7 +337,7 @@ func TestNativePassthroughRewritesModelAliasInUnaryAndStreamResponses(t *testing
 		defer server.Close()
 
 		runtime := newTestRuntime(t)
-		spec := compatibleSpec(server.URL)
+		spec := compatibleSpec(t, server.URL)
 		spec.ClientModel = "public-model"
 		spec.UpstreamModel = "provider-model"
 		var data bytes.Buffer
@@ -360,13 +361,13 @@ func TestProductionRuntimeAllowsConfiguredPrivateCompatibleEndpoint(t *testing.T
 
 	server := responseServer(t, "private-endpoint")
 	defer server.Close()
-	runtime, err := NewRuntime(context.Background(), channel.NewRegistry())
+	runtime, err := NewRuntime(context.Background(), channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatalf("new production runtime: %v", err)
 	}
 	defer runtime.Shutdown()
 
-	result := runtime.Execute(context.Background(), compatibleSpec(server.URL))
+	result := runtime.Execute(context.Background(), compatibleSpec(t, server.URL))
 	if err := result.Validate(); err != nil {
 		t.Fatalf("result validation: %v; result=%+v", err, result)
 	}
@@ -389,7 +390,7 @@ func TestRuntimeUnaryHTTPErrorIsSingleLogicalCallAndSanitized(t *testing.T) {
 	defer server.Close()
 
 	runtime := newTestRuntime(t)
-	result := runtime.Execute(context.Background(), compatibleSpec(server.URL))
+	result := runtime.Execute(context.Background(), compatibleSpec(t, server.URL))
 
 	if err := result.Validate(); err != nil {
 		t.Fatalf("result validation: %v; result=%+v", err, result)
@@ -453,7 +454,7 @@ func TestRuntimeRejectsInvalidAttemptBeforeDispatch(t *testing.T) {
 	runtime := newTestRuntime(t)
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			spec := compatibleSpec(server.URL)
+			spec := compatibleSpec(t, server.URL)
 			test.mutate(&spec)
 			result := runtime.Execute(context.Background(), spec)
 			if result.DispatchState != execution.DispatchNotSent || result.Error == nil || result.Error.Kind != execution.ErrorKindInvalidRequest {
@@ -480,10 +481,10 @@ func TestRuntimeRejectsNativeRequirementOnConvertedRouteBeforeDispatch(t *testin
 	defer server.Close()
 
 	runtime := newTestRuntime(t)
-	spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+	spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 	spec.ChannelID = string(channel.OpenAICompatible)
 	spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `/v1"}`)
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	if spec.RouteMode != execution.RouteConverted {
 		t.Fatalf("fixture route mode = %q, want converted", spec.RouteMode)
 	}
@@ -509,10 +510,10 @@ func TestRuntimeRejectsStatefulResponsesOnNativeTargetWithoutLifecycle(t *testin
 	}))
 	defer server.Close()
 
-	spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+	spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 	spec.ChannelID = string(channel.OpenRouter)
 	spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `"}`)
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	spec.RouteRequirement = execution.RouteRequirementNative
 
 	result := newTestRuntime(t).Execute(context.Background(), spec)
@@ -539,7 +540,7 @@ func TestConvertedOpenAIChatSDKPreflightFailureIsRetryable(t *testing.T) {
 		allowPrivateNetwork: true,
 		anthropicBaseURL:    server.URL,
 	})
-	spec := convertedSpec(
+	spec := convertedSpec(t,
 		channel.Anthropic,
 		protocol.OpenAICompletions,
 		execution.OperationChatCompletion,
@@ -573,10 +574,10 @@ func TestRuntimeAcceptsCanonicalOfficialTargetWithoutChangingCredential(t *testi
 	t.Parallel()
 
 	runtime := newTestRuntime(t)
-	spec := compatibleSpec("https://unused.example")
+	spec := compatibleSpec(t, "https://unused.example")
 	spec.ChannelID = string(channel.OpenAI)
 	spec.TargetConfig = json.RawMessage(`{}`)
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	prepared, failure := runtime.prepare(spec, false)
 	if failure != nil {
 		t.Fatalf("official preflight failed: %+v", failure)
@@ -600,10 +601,10 @@ func TestRuntimeUsesExplicitOfficialOpenAIBaseURLOverride(t *testing.T) {
 	}))
 	defer server.Close()
 
-	spec := compatibleSpec(server.URL)
+	spec := compatibleSpec(t, server.URL)
 	spec.ChannelID = string(channel.OpenAI)
 	spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `"}`)
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	spec.ClientModel = spec.UpstreamModel
 	result := newTestRuntime(t).Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil || result.Error != nil || calls.Load() != 1 {
@@ -650,11 +651,11 @@ func TestRuntimePreparesStructuredCloudCredentialsForSelectedProvider(t *testing
 	runtime := newTestRuntime(t)
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			spec := compatibleSpec("https://unused.example")
+			spec := compatibleSpec(t, "https://unused.example")
 			spec.ChannelID = test.channelID
 			spec.TargetConfig = json.RawMessage(test.targetConfig)
 			spec.Credential = execution.NewCredentialSnapshot(23, 5, 7, []byte(test.credential))
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			prepared, failure := runtime.prepare(spec, false)
 			if failure != nil {
 				t.Fatalf("prepare() failure = %+v", failure)
@@ -742,7 +743,7 @@ func TestRuntimePreparesNativeVertexGeminiFromSelectedCredentialProject(t *testi
 			if err != nil {
 				t.Fatal(err)
 			}
-			spec := freezeTestAttempt(execution.NewAttemptSpec(execution.AttemptSpec{
+			spec := freezeTestAttempt(t, execution.NewAttemptSpec(execution.AttemptSpec{
 				RequestID: "request-vertex", AttemptID: fmt.Sprintf("attempt-%d", index+1), Sequence: uint32(index + 1),
 				ChannelID: string(channel.GoogleVertex), ClientProtocol: protocol.Gemini,
 				Operation: execution.OperationChatCompletion, ClientModel: "public", UpstreamModel: test.model,
@@ -787,8 +788,8 @@ func TestRuntimeIsolatesCompatibleEndpointsWithinOneCore(t *testing.T) {
 	defer serverB.Close()
 
 	runtime := newTestRuntime(t)
-	resultA := runtime.Execute(context.Background(), compatibleSpec(serverA.URL))
-	resultB := runtime.Execute(context.Background(), compatibleSpec(serverB.URL))
+	resultA := runtime.Execute(context.Background(), compatibleSpec(t, serverA.URL))
+	resultB := runtime.Execute(context.Background(), compatibleSpec(t, serverB.URL))
 	if resultA.UpstreamRequestID != "a" || resultB.UpstreamRequestID != "b" {
 		t.Fatalf("endpoint results = %q/%q", resultA.UpstreamRequestID, resultB.UpstreamRequestID)
 	}
@@ -810,9 +811,9 @@ func TestRuntimeKeepsExactNonV1CompatiblePrefixViaTypedFallback(t *testing.T) {
 	defer server.Close()
 
 	runtime := newTestRuntime(t)
-	spec := compatibleSpec(server.URL)
+	spec := compatibleSpec(t, server.URL)
 	spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `/tenant/openai"}`)
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil {
 		t.Fatalf("result validation: %v; result=%+v", err, result)
@@ -868,7 +869,7 @@ func TestRuntimeStreamFramesReadyDataUsageAndDone(t *testing.T) {
 	defer server.Close()
 
 	runtime := newTestRuntime(t)
-	spec := compatibleSpec(server.URL)
+	spec := compatibleSpec(t, server.URL)
 	// Equal aliases must retain the native byte-for-byte fast path.
 	spec.ClientModel = spec.UpstreamModel
 	var events []execution.StreamEvent
@@ -965,9 +966,9 @@ func TestRuntimePreservesSafeQueryForNativeAndTypedCompatibleTargets(t *testing.
 			defer server.Close()
 
 			runtime := newTestRuntime(t)
-			spec := compatibleSpec(server.URL)
+			spec := compatibleSpec(t, server.URL)
 			spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + test.basePrefix + `"}`)
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			spec.Query.Set("trace", "keep")
 			spec.Query.Set("provider", "injected")
 			spec.Query.Set("fallbacks", "injected")
@@ -993,7 +994,7 @@ func TestSafeRawUpstreamQueryPreservesOpaqueAllowedSegments(t *testing.T) {
 	}
 
 	runtime := newTestRuntime(t)
-	spec := compatibleSpec("https://upstream.example")
+	spec := compatibleSpec(t, "https://upstream.example")
 	spec.Query = nil
 	spec.RawQuery = raw
 	prepared, failure := runtime.prepare(spec, false)
@@ -1027,9 +1028,9 @@ func TestRuntimePreservesRawQueryBytesForNativeAndTypedCompatibleTargets(t *test
 			defer server.Close()
 
 			runtime := newTestRuntime(t)
-			spec := compatibleSpec(server.URL)
+			spec := compatibleSpec(t, server.URL)
 			spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + test.basePrefix + `"}`)
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			spec.Query = nil
 			spec.RawQuery = raw
 			result := runtime.Execute(context.Background(), spec)
@@ -1051,7 +1052,7 @@ func TestRuntimeStreamStopsWithoutDoneOnSinkFailure(t *testing.T) {
 	runtime := newTestRuntime(t)
 	sinkErr := errors.New("sink closed")
 	var events []execution.StreamEvent
-	result := runtime.ExecuteStream(context.Background(), compatibleSpec(server.URL), func(event execution.StreamEvent) error {
+	result := runtime.ExecuteStream(context.Background(), compatibleSpec(t, server.URL), func(event execution.StreamEvent) error {
 		events = append(events, event.Clone())
 		if event.Kind == execution.StreamEventData {
 			return sinkErr
@@ -1081,7 +1082,7 @@ func TestRuntimeStreamCancellationAndHTTPErrorDoNotEmitDone(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 		var events []execution.StreamEvent
-		result := runtime.ExecuteStream(ctx, compatibleSpec(server.URL), func(event execution.StreamEvent) error {
+		result := runtime.ExecuteStream(ctx, compatibleSpec(t, server.URL), func(event execution.StreamEvent) error {
 			events = append(events, event.Clone())
 			if event.Kind == execution.StreamEventData {
 				cancel()
@@ -1108,7 +1109,7 @@ func TestRuntimeStreamCancellationAndHTTPErrorDoNotEmitDone(t *testing.T) {
 		defer server.Close()
 		runtime := newTestRuntime(t)
 		var events []execution.StreamEvent
-		result := runtime.ExecuteStream(context.Background(), compatibleSpec(server.URL), func(event execution.StreamEvent) error {
+		result := runtime.ExecuteStream(context.Background(), compatibleSpec(t, server.URL), func(event execution.StreamEvent) error {
 			events = append(events, event.Clone())
 			return nil
 		})
@@ -1150,7 +1151,7 @@ func TestRuntimeMarksPromotedFirstStreamCapacityErrorReplaySafe(t *testing.T) {
 				allowPrivateNetwork: true,
 				openAIBaseURL:       server.URL,
 			})
-			spec := convertedSpec(
+			spec := convertedSpec(t,
 				channel.OpenAI,
 				protocol.Anthropic,
 				execution.OperationChatCompletion,
@@ -1184,10 +1185,10 @@ func TestRuntimeMarksPromotedFirstChatStreamCapacityErrorReplaySafe(t *testing.T
 
 	runtime := newTestRuntime(t)
 	// 非 /v1 原生地址现在也保真转发；此用例明确验证跨协议的 SDK 错误提升。
-	spec := convertedSpec(channel.OpenAICompatible, protocol.Anthropic, execution.OperationChatCompletion,
+	spec := convertedSpec(t, channel.OpenAICompatible, protocol.Anthropic, execution.OperationChatCompletion,
 		"/v1/messages", []byte(`{"model":"client-model","max_tokens":16,"messages":[{"role":"user","content":"hello"}]}`))
 	spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `/tenant/openai"}`)
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	var events []execution.StreamEvent
 	result := runtime.ExecuteStream(t.Context(), spec, func(event execution.StreamEvent) error {
 		events = append(events, event.Clone())
@@ -1209,7 +1210,7 @@ func TestRuntimeFirstByteAndStreamIdleTimeouts(t *testing.T) {
 		}))
 		defer server.Close()
 		runtime := newTestRuntime(t)
-		spec := compatibleSpec(server.URL)
+		spec := compatibleSpec(t, server.URL)
 		spec.Timeouts.FirstByte = 20 * time.Millisecond
 		spec.Timeouts.Request = time.Second
 		started := time.Now()
@@ -1236,12 +1237,12 @@ func TestRuntimeFirstByteAndStreamIdleTimeouts(t *testing.T) {
 		defer server.Close()
 
 		runtime := newTestRuntime(t)
-		spec := convertedSpec(channel.OpenAICompatible, protocol.Anthropic, execution.OperationChatCompletion,
+		spec := convertedSpec(t, channel.OpenAICompatible, protocol.Anthropic, execution.OperationChatCompletion,
 			"/v1/messages", []byte(`{"model":"client-model","max_tokens":16,"messages":[{"role":"user","content":"hello"}]}`))
 		spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `/tenant"}`)
 		spec.Timeouts.FirstByte = 20 * time.Millisecond
 		spec.Timeouts.Request = time.Second
-		spec = freezeTestAttempt(spec)
+		spec = freezeTestAttempt(t, spec)
 		result := runtime.Execute(context.Background(), spec)
 		if result.Error != nil || result.StatusCode != http.StatusOK {
 			t.Fatalf("converted unary result = %+v", result)
@@ -1265,7 +1266,7 @@ func TestRuntimeFirstByteAndStreamIdleTimeouts(t *testing.T) {
 		defer close(release)
 
 		runtime := newTestRuntime(t)
-		spec := compatibleSpec(server.URL)
+		spec := compatibleSpec(t, server.URL)
 		spec.Timeouts.FirstByte = 250 * time.Millisecond
 		spec.Timeouts.Request = 30 * time.Second
 		spec.Timeouts.StreamIdle = 30 * time.Second
@@ -1289,7 +1290,7 @@ func TestRuntimeFirstByteAndStreamIdleTimeouts(t *testing.T) {
 		server := slowStreamServer(t, 150*time.Millisecond)
 		defer server.Close()
 		runtime := newTestRuntime(t)
-		spec := compatibleSpec(server.URL)
+		spec := compatibleSpec(t, server.URL)
 		spec.Timeouts.StreamIdle = 20 * time.Millisecond
 		spec.Timeouts.Request = time.Second
 		var events []execution.StreamEvent
@@ -1325,10 +1326,10 @@ func TestConvertedStreamRequiresFirstClientFrame(t *testing.T) {
 		defer server.Close()
 
 		runtime := newTestRuntime(t)
-		spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+		spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 		spec.ChannelID = string(channel.OpenAICompatible)
 		spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `/v1"}`)
-		spec = freezeTestAttempt(spec)
+		spec = freezeTestAttempt(t, spec)
 		var events []execution.StreamEvent
 		result := runtime.ExecuteStream(context.Background(), spec, func(event execution.StreamEvent) error {
 			events = append(events, event.Clone())
@@ -1360,12 +1361,12 @@ func TestConvertedStreamRequiresFirstClientFrame(t *testing.T) {
 		defer close(release)
 
 		runtime := newTestRuntime(t)
-		spec := compatibleSpec(server.URL)
+		spec := compatibleSpec(t, server.URL)
 		spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `/tenant"}`)
 		spec.Timeouts.FirstByte = 250 * time.Millisecond
 		spec.Timeouts.Request = 30 * time.Second
 		spec.Timeouts.StreamIdle = 30 * time.Second
-		spec = freezeTestAttempt(spec)
+		spec = freezeTestAttempt(t, spec)
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
 		observer := newWiringObserver()
@@ -1403,7 +1404,7 @@ func TestRuntimeShutdownIsIdempotentAndClosesExecution(t *testing.T) {
 	runtime := newTestRuntime(t)
 	runtime.Shutdown()
 	runtime.Shutdown()
-	result := runtime.Execute(context.Background(), compatibleSpec("https://example.com"))
+	result := runtime.Execute(context.Background(), compatibleSpec(t, "https://example.com"))
 	if result.DispatchState != execution.DispatchNotSent || result.Error == nil || result.Error.Kind != execution.ErrorKindInternal {
 		t.Fatalf("unexpected result after shutdown: %+v", result)
 	}
@@ -1412,7 +1413,7 @@ func TestRuntimeShutdownIsIdempotentAndClosesExecution(t *testing.T) {
 func TestManagedRuntimeRequiresExplicitStart(t *testing.T) {
 	runtime, err := newRuntimeManager(
 		runtimeOptions{allowPrivateNetwork: true},
-		channel.NewRegistry(),
+		channeltest.NewRegistry(t),
 	)
 	if err != nil {
 		t.Fatalf("newRuntimeManager() error = %v", err)
@@ -1458,7 +1459,7 @@ func TestSupportedRequestShapeRejectsStreamingForNonStreamingResponsesOperations
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			spec := openAIResponsesSpec(test.operation, test.method, test.path)
+			spec := openAIResponsesSpec(t, test.operation, test.method, test.path)
 			if supportedRequestShape(spec, true) {
 				t.Fatal("supportedRequestShape(stream=true) = true, want false")
 			}
@@ -1474,9 +1475,9 @@ func newTestRuntime(t *testing.T) *testRuntime {
 	return newRuntimeForTest(t, testRuntimeOptions{allowPrivateNetwork: true})
 }
 
-func compatibleSpec(baseURL string) execution.AttemptSpec {
+func compatibleSpec(t *testing.T, baseURL string) execution.AttemptSpec {
 	baseURL = strings.TrimRight(baseURL, "/") + "/v1"
-	return freezeTestAttempt(execution.NewAttemptSpec(execution.AttemptSpec{
+	return freezeTestAttempt(t, execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID:      "request-1",
 		AttemptID:      "attempt-1",
 		Sequence:       1,
@@ -1509,8 +1510,8 @@ func compatibleSpec(baseURL string) execution.AttemptSpec {
 	}))
 }
 
-func freezeTestAttempt(spec execution.AttemptSpec) execution.AttemptSpec {
-	resolved, err := channel.NewRegistry().ResolveExecutionTarget(channel.ID(spec.ChannelID), spec.TargetConfig)
+func freezeTestAttempt(t *testing.T, spec execution.AttemptSpec) execution.AttemptSpec {
+	resolved, err := channeltest.NewRegistry(t).ResolveExecutionTarget(channel.ID(spec.ChannelID), spec.TargetConfig)
 	if err != nil {
 		panic("resolve test execution target: " + err.Error())
 	}

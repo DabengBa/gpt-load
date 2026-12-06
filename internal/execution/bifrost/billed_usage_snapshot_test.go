@@ -44,7 +44,7 @@ func TestReportedStreamUsageBeforeDownstreamDrop(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-	spec := convertedSpec(channel.Gemini, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(`{"model":"client-model","input":"hello","stream":true,"store":false}`))
+	spec := convertedSpec(t, channel.Gemini, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(`{"model":"client-model","input":"hello","stream":true,"store":false}`))
 	dropped := false
 	r := runtime.ExecuteStream(t.Context(), spec, func(e execution.StreamEvent) error {
 		if bytes.Contains(e.Data, []byte(`"type":"response.completed"`)) {
@@ -100,7 +100,7 @@ func TestReportedUsageBeforeDelayedTerminalHook(t *testing.T) {
 				if successCancel {
 					hook.cancel = cancel
 				}
-				spec := convertedSpec(channel.Gemini, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(fmt.Sprintf(`{"model":"client-model","input":"hello","stream":%t,"store":false,"tools":[{"type":"function","name":"lookup","defer_loading":true,"parameters":{"type":"object","properties":{}}}]}`, stream)))
+				spec := convertedSpec(t, channel.Gemini, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(fmt.Sprintf(`{"model":"client-model","input":"hello","stream":%t,"store":false,"tools":[{"type":"function","name":"lookup","defer_loading":true,"parameters":{"type":"object","properties":{}}}]}`, stream)))
 				if _, failure := runtime.prepare(spec, stream); failure != nil {
 					t.Fatal(failure)
 				}

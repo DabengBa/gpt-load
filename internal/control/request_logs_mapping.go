@@ -300,7 +300,7 @@ func nullableRequestLogChannelID(value channel.ID) (*channel.ID, error) {
 	if value == "" {
 		return nil, nil
 	}
-	if _, ok := requestLogChannelRegistry.Get(value); !ok {
+	if _, ok := channel.BuiltInMetadata(value); !ok {
 		return nil, fmt.Errorf("unknown channel ID")
 	}
 	return &value, nil

@@ -14,6 +14,7 @@ import (
 )
 
 const (
+	// aislop-ignore-next-line ai-slop/hardcoded-url -- Fixed product catalog endpoint, not a deployment URL.
 	modelsDevEndpoint   = "https://models.dev/api.json"
 	maxCatalogBodyBytes = int64(32 * 1024 * 1024)
 )

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"net/netip"
 	"reflect"
 	"strings"
@@ -54,7 +55,7 @@ func TestBuildCompileInputWithProxyDecryptsGlobalAndGroupPolicies(t *testing.T) 
 	})
 
 	input, err := loader.BuildCompileInputWithProxy(
-		context.Background(), db, crypto, nil, channel.NewRegistry(),
+		context.Background(), db, crypto, nil, channeltest.NewRegistry(t),
 	)
 	if err != nil {
 		t.Fatalf("BuildCompileInputWithProxy() error = %v", err)

@@ -13,7 +13,7 @@ func TestGPTLoadChannelContract(t *testing.T) {
 	t.Parallel()
 
 	const gptLoad = ID("gpt_load")
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	descriptor, ok := registry.Get(gptLoad)
 	if !ok {
 		t.Fatal("GPT-Load channel is not registered")

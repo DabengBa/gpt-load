@@ -1,6 +1,7 @@
 package bifrost
 
 import (
+	"gpt-load/internal/testutil/channeltest"
 	"strings"
 	"testing"
 	"time"
@@ -91,7 +92,7 @@ func TestSDKDefaultBaseURLComesFromProviderInitialization(t *testing.T) {
 }
 
 func TestSDKDefaultBaseURLReportsOnlyUniqueSDKDefaults(t *testing.T) {
-	manager := &RuntimeManager{registry: channel.NewRegistry()}
+	manager := &RuntimeManager{registry: channeltest.NewRegistry(t)}
 	for _, channelID := range []channel.ID{
 		channel.AzureOpenAI,
 		channel.AWSBedrock,

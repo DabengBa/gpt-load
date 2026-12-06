@@ -123,13 +123,13 @@ func TestProbeWirePromptAndTokenValues(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := utilitySpec(test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
+			spec := utilitySpec(t, test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
 			spec.ClientModel = "probe-client"
 			spec.UpstreamModel = "probe-upstream"
 			if test.setTarget {
 				target, _ := json.Marshal(map[string]string{"base_url": server.URL})
 				spec.TargetConfig = target
-				spec = freezeTestAttempt(spec)
+				spec = freezeTestAttempt(t, spec)
 			}
 			result := runtime.Execute(context.Background(), spec)
 			if err := result.Validate(); err != nil {
@@ -215,14 +215,14 @@ func TestProbeFullFlowRejectsMalformedChatEvidence(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.OpenAICompatible, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.OpenAICompatible, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
 	target, err := json.Marshal(map[string]string{"base_url": server.URL})
 	if err != nil {
 		t.Fatalf("marshal target: %v", err)
 	}
 	spec.TargetConfig = target
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil {
@@ -314,7 +314,7 @@ func TestProbeFullFlowRejectsMismatchedProtocolCarriers(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := utilitySpec(test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
+			spec := utilitySpec(t, test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
 			spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
 			if test.setTarget {
 				target, err := json.Marshal(map[string]string{"base_url": server.URL})
@@ -322,7 +322,7 @@ func TestProbeFullFlowRejectsMismatchedProtocolCarriers(t *testing.T) {
 					t.Fatal(err)
 				}
 				spec.TargetConfig = target
-				spec = freezeTestAttempt(spec)
+				spec = freezeTestAttempt(t, spec)
 			}
 			result := runtime.Execute(context.Background(), spec)
 			if err := result.Validate(); err != nil {
@@ -348,7 +348,7 @@ func TestProbeExecutionRejectsMismatchedProtocolBeforeDispatch(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-	spec := utilitySpec(channel.OpenAI, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.OpenAI, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil {
@@ -370,13 +370,13 @@ func TestNonGenerativeProbeIsUnsupportedBeforeDispatch(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.OpenAICompatible, protocol.OpenAIEmbeddings, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.OpenAICompatible, protocol.OpenAIEmbeddings, execution.OperationProbe, "", "", nil)
 	target, err := json.Marshal(map[string]string{"base_url": server.URL + "/v1"})
 	if err != nil {
 		t.Fatalf("marshal target: %v", err)
 	}
 	spec.TargetConfig = target
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil {
 		t.Fatalf("result validation: %v; result=%+v", err, result)
@@ -438,13 +438,13 @@ func TestProbeTextEvidenceFromLiveAttempt(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := utilitySpec(test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
+			spec := utilitySpec(t, test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
 			spec.ClientModel = "probe-client"
 			spec.UpstreamModel = "probe-upstream"
 			if test.setTarget {
 				target, _ := json.Marshal(map[string]string{"base_url": server.URL})
 				spec.TargetConfig = target
-				spec = freezeTestAttempt(spec)
+				spec = freezeTestAttempt(t, spec)
 			}
 			result := runtime.Execute(context.Background(), spec)
 			if err := result.Validate(); err != nil {
@@ -465,13 +465,13 @@ func TestProbeTextEvidenceFromLiveAttempt(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := utilitySpec(test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
+			spec := utilitySpec(t, test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
 			spec.ClientModel = "probe-client"
 			spec.UpstreamModel = "probe-upstream"
 			if test.setTarget {
 				target, _ := json.Marshal(map[string]string{"base_url": server.URL})
 				spec.TargetConfig = target
-				spec = freezeTestAttempt(spec)
+				spec = freezeTestAttempt(t, spec)
 			}
 			result := runtime.Execute(context.Background(), spec)
 			if err := result.Validate(); err != nil {
@@ -503,7 +503,7 @@ func TestProbeSingleCallPerTarget(t *testing.T) {
 		// Multi-protocol gateways only accept the Chat probe protocol; a
 		// Responses probe target is unsupported and must not reach upstream.
 		runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-		spec := utilitySpec(channel.NewAPI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
+		spec := utilitySpec(t, channel.NewAPI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
 		spec.ClientModel = "probe-client"
 		spec.UpstreamModel = "probe-upstream"
 		result := runtime.Execute(context.Background(), spec)
@@ -525,7 +525,7 @@ func TestProbeSingleCallPerTarget(t *testing.T) {
 		defer server.Close()
 
 		runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, anthropicBaseURL: server.URL})
-		spec := utilitySpec(channel.Anthropic, protocol.Anthropic, execution.OperationProbe, "", "", nil)
+		spec := utilitySpec(t, channel.Anthropic, protocol.Anthropic, execution.OperationProbe, "", "", nil)
 		spec.ClientModel = "probe-client"
 		spec.UpstreamModel = "probe-upstream"
 		result := runtime.Execute(context.Background(), spec)
@@ -585,7 +585,7 @@ func TestNativeOpenAIResponsesProbeSendsResponsesWire(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-	spec := utilitySpec(channel.OpenAI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.OpenAI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
 	spec.ClientModel = "probe-client"
 	spec.UpstreamModel = "probe-upstream"
 	result := runtime.Execute(context.Background(), spec)
@@ -604,11 +604,11 @@ func TestConvertedBedrockProbeUsesConverseWire(t *testing.T) {
 	t.Parallel()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.AWSBedrock, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.AWSBedrock, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
 	spec.TargetConfig = json.RawMessage(`{"region":"us-east-1"}`)
 	spec.Credential = execution.NewCredentialSnapshot(11, 1, 1, []byte(`{"api_key":"`+testAPIKey+`"}`))
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "anthropic.claude-3-haiku"
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	prepared, failure := runtime.prepare(spec, false)
 	if failure != nil {
 		t.Fatalf("prepare() failure = %+v", failure)
@@ -650,11 +650,11 @@ func TestNativeVertexProbeUsesGeminiWire(t *testing.T) {
 	t.Parallel()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.GoogleVertex, protocol.Gemini, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.GoogleVertex, protocol.Gemini, execution.OperationProbe, "", "", nil)
 	spec.TargetConfig = json.RawMessage(`{"location":"us-central1"}`)
 	spec.Credential = execution.NewCredentialSnapshot(12, 1, 1, []byte(`{"service_account_json":"{\"type\":\"service_account\",\"project_id\":\"probe-project\",\"client_email\":\"svc@example.iam.gserviceaccount.com\",\"private_key\":\"secret\"}"}`))
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "gemini-2.5-flash"
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	prepared, failure := runtime.prepare(spec, false)
 	if failure != nil {
 		t.Fatalf("prepare() failure = %+v", failure)
@@ -706,12 +706,12 @@ func TestConvertedProbeUsesFinalChatResponseShape(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.AzureOpenAI, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.AzureOpenAI, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
 	spec.TargetConfig = json.RawMessage(`{"endpoint":"` + server.URL + `"}`)
 	spec.Credential = execution.NewCredentialSnapshot(10, 1, 1, []byte(`{"api_key":"`+testAPIKey+`"}`))
 	spec.ClientModel = "probe-client"
 	spec.UpstreamModel = "probe-upstream"
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil {
 		t.Fatalf("result validation: %v; result=%+v", err, result)

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -125,7 +126,7 @@ func TestNewAPINativeUnaryProtocolsUseCanonicalRootPath(t *testing.T) {
 			}))
 			defer server.Close()
 
-			registry := channel.NewRegistry()
+			registry := channeltest.NewRegistry(t)
 			resolved, err := registry.Resolve(
 				channel.NewAPI,
 				json.RawMessage(`{"base_url":"`+server.URL+`/team-a"}`),
@@ -145,7 +146,7 @@ func TestNewAPINativeUnaryProtocolsUseCanonicalRootPath(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			spec := freezeTestAttempt(execution.AttemptSpec{
+			spec := freezeTestAttempt(t, execution.AttemptSpec{
 				RequestID: "newapi-request", AttemptID: "newapi-attempt", Sequence: 1,
 				ChannelID: string(channel.NewAPI), ClientProtocol: test.clientProtocol,
 				Operation: test.operation, ClientModel: "client-model", UpstreamModel: "upstream-model",
@@ -241,7 +242,7 @@ func TestNewAPIImageEditUsesGatewayRoot(t *testing.T) {
 	defer server.Close()
 
 	manager, _ := newNewAPIManagerForTest(t, server.URL+"/team-a")
-	spec := openAIImagesSpec(
+	spec := openAIImagesSpec(t,
 		channel.NewAPI,
 		server.URL+"/team-a",
 		execution.OperationImagesEdit,
@@ -270,7 +271,7 @@ func TestNewAPIGeminiAcceptsOpenAIStyleErrorEnvelope(t *testing.T) {
 	defer server.Close()
 
 	manager, resolved := newNewAPIManagerForTest(t, server.URL+"/team-a")
-	spec := freezeTestAttempt(execution.AttemptSpec{
+	spec := freezeTestAttempt(t, execution.AttemptSpec{
 		RequestID: "newapi-gemini-error", AttemptID: "newapi-gemini-error-attempt", Sequence: 1,
 		ChannelID: string(channel.NewAPI), ClientProtocol: protocol.Gemini,
 		Operation:   execution.OperationChatCompletion,
@@ -327,9 +328,9 @@ func TestNewAPIListModelsVersionedPrefixFirstRequest(t *testing.T) {
 			}))
 			defer server.Close()
 			manager, resolved := newNewAPIManagerForTest(t, server.URL+tc.prefix)
-			spec := utilitySpec(channel.NewAPI, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
+			spec := utilitySpec(t, channel.NewAPI, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
 			spec.TargetConfig = resolved.TargetConfig
-			result := manager.Execute(t.Context(), freezeTestAttempt(spec))
+			result := manager.Execute(t.Context(), freezeTestAttempt(t, spec))
 			if result.Error != nil {
 				t.Fatalf("result = %+v", result)
 			}
@@ -364,19 +365,19 @@ func TestNewAPIUtilityOperationsUseGatewayRoot(t *testing.T) {
 	defer server.Close()
 
 	manager, resolved := newNewAPIManagerForTest(t, server.URL+"/team-a")
-	models := utilitySpec(channel.NewAPI, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
+	models := utilitySpec(t, channel.NewAPI, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
 	models.TargetConfig = resolved.TargetConfig
-	models = freezeTestAttempt(models)
+	models = freezeTestAttempt(t, models)
 	modelsResult := manager.Execute(context.Background(), models)
 	if err := modelsResult.Validate(); err != nil || modelsResult.Error != nil ||
 		!bytes.Contains(modelsResult.Body, []byte(`"id":"model-one"`)) {
 		t.Fatalf("models result = %+v err=%v body=%s", modelsResult, err, modelsResult.Body)
 	}
 
-	chatProbe := utilitySpec(channel.NewAPI, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
+	chatProbe := utilitySpec(t, channel.NewAPI, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
 	chatProbe.TargetConfig = resolved.TargetConfig
 	chatProbe.ClientModel, chatProbe.UpstreamModel = "probe-client", "probe-upstream"
-	chatProbe = freezeTestAttempt(chatProbe)
+	chatProbe = freezeTestAttempt(t, chatProbe)
 	chatResult := manager.Execute(context.Background(), chatProbe)
 	if err := chatResult.Validate(); err != nil || chatResult.Error != nil {
 		t.Fatalf("chat probe = %+v err=%v", chatResult, err)
@@ -384,10 +385,10 @@ func TestNewAPIUtilityOperationsUseGatewayRoot(t *testing.T) {
 
 	// Embeddings must never be probed: the generative probe boundary rejects
 	// the attempt before any upstream request is built.
-	embeddingProbe := utilitySpec(channel.NewAPI, protocol.OpenAIEmbeddings, execution.OperationProbe, "", "", nil)
+	embeddingProbe := utilitySpec(t, channel.NewAPI, protocol.OpenAIEmbeddings, execution.OperationProbe, "", "", nil)
 	embeddingProbe.TargetConfig = resolved.TargetConfig
 	embeddingProbe.ClientModel, embeddingProbe.UpstreamModel = "probe-client", "probe-upstream"
-	embeddingProbe = freezeTestAttempt(embeddingProbe)
+	embeddingProbe = freezeTestAttempt(t, embeddingProbe)
 	embeddingResult := manager.Execute(context.Background(), embeddingProbe)
 	if err := embeddingResult.Validate(); err != nil || embeddingResult.Error == nil ||
 		embeddingResult.DispatchState != execution.DispatchNotSent {
@@ -414,7 +415,7 @@ func TestNewAPIResponsesResourceSemanticsFailBeforeDispatch(t *testing.T) {
 	defer server.Close()
 
 	manager, resolved := newNewAPIManagerForTest(t, server.URL+"/team-a")
-	spec := freezeTestAttempt(execution.AttemptSpec{
+	spec := freezeTestAttempt(t, execution.AttemptSpec{
 		RequestID: "responses-resource", AttemptID: "responses-resource-attempt", Sequence: 1,
 		ChannelID: string(channel.NewAPI), ClientProtocol: protocol.OpenAIResponses,
 		Operation: execution.OperationResponsesCreate, RouteRequirement: execution.RouteRequirementNative,
@@ -496,7 +497,7 @@ func TestNewAPINativeStreamsKeepProtocolWireAndUsage(t *testing.T) {
 			defer server.Close()
 
 			manager, resolved := newNewAPIManagerForTest(t, server.URL+"/team-a")
-			spec := freezeTestAttempt(execution.AttemptSpec{
+			spec := freezeTestAttempt(t, execution.AttemptSpec{
 				RequestID: "newapi-stream", AttemptID: "newapi-stream-attempt", Sequence: 1,
 				ChannelID: string(channel.NewAPI), ClientProtocol: test.clientProtocol,
 				Operation:   execution.OperationChatCompletion,
@@ -532,7 +533,7 @@ func TestNewAPINativeStreamsKeepProtocolWireAndUsage(t *testing.T) {
 func newNewAPIManagerForTest(t *testing.T, baseURL string) (*RuntimeManager, channel.ResolvedTarget) {
 	t.Helper()
 
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(
 		channel.NewAPI,
 		json.RawMessage(`{"base_url":"`+baseURL+`"}`),
@@ -557,7 +558,7 @@ func newNewAPIManagerForTest(t *testing.T, baseURL string) (*RuntimeManager, cha
 func TestNewAPIRuntimeProfilesUseOneGatewayRoot(t *testing.T) {
 	t.Parallel()
 
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(
 		channel.NewAPI,
 		json.RawMessage(`{"base_url":"https://relay.example/team-a"}`),
@@ -604,7 +605,7 @@ func TestNewAPIRuntimeProfilesUseOneGatewayRoot(t *testing.T) {
 func TestNewAPIReconcileKeepsEveryRuntimeProfileActive(t *testing.T) {
 	t.Parallel()
 
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(
 		channel.NewAPI,
 		json.RawMessage(`{"base_url":"https://relay.example/team-a"}`),
@@ -689,7 +690,7 @@ func TestNewAPIReconcileKeepsEveryRuntimeProfileActive(t *testing.T) {
 func TestNewAPIRouteCapabilityMatchesDeclaredOperations(t *testing.T) {
 	t.Parallel()
 
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	manager, err := newRuntimeManager(runtimeOptions{}, registry)
 	if err != nil {
 		t.Fatal(err)

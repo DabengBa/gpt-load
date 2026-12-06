@@ -3,6 +3,7 @@ package bifrost
 import (
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"testing"
 
 	"gpt-load/internal/channel"
@@ -18,6 +19,7 @@ type testRuntimeOptions struct {
 }
 
 type testRuntime struct {
+	t        *testing.T
 	manager  *RuntimeManager
 	baseURLs map[channel.ID]string
 	registry *channel.Registry
@@ -25,7 +27,7 @@ type testRuntime struct {
 
 func newRuntimeForTest(t *testing.T, options testRuntimeOptions) *testRuntime {
 	t.Helper()
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	manager, err := newRuntimeManager(runtimeOptions{
 		allowPrivateNetwork:       options.allowPrivateNetwork,
 		maxUnaryResponseBodyBytes: options.maxUnaryResponseBodyBytes,
@@ -38,6 +40,7 @@ func newRuntimeForTest(t *testing.T, options testRuntimeOptions) *testRuntime {
 	}
 	t.Cleanup(manager.Shutdown)
 	return &testRuntime{
+		t:        t,
 		manager:  manager,
 		registry: registry,
 		baseURLs: map[channel.ID]string{
@@ -103,5 +106,5 @@ func (runtime *testRuntime) withBaseURL(spec execution.AttemptSpec) execution.At
 	}
 	clone := spec.Clone()
 	clone.TargetConfig = json.RawMessage(`{"base_url":"` + baseURL + `"}`)
-	return freezeTestAttempt(clone)
+	return freezeTestAttempt(runtime.t, clone)
 }

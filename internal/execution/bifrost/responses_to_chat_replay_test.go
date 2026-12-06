@@ -43,12 +43,12 @@ func TestNativeResponsesHistoryConvertsToChat(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-			spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+			spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 			spec.ChannelID = string(channel.OpenAICompatible)
 			spec.UpstreamModel = "gpt-6.1-sol"
 			spec.TargetConfig, _ = json.Marshal(map[string]string{"base_url": server.URL + "/relay/v1"})
 			spec.Body = []byte(`{"model":"worker","stream":false,"store":false,"input":[{"role":"user","content":"lookup"},` + test.reasoning + `,{"type":"function_call","id":"fc_1","call_id":"call_1","name":"lookup","arguments":"{}"},{"type":"function_call_output","call_id":"call_1","output":"tool result"},{"role":"user","content":"continue"}]}`)
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			result := runtime.Execute(t.Context(), spec)
 			if len(captured) != 1 {
 				t.Fatalf("expected one upstream request, got %d; result=%+v", len(captured), result)

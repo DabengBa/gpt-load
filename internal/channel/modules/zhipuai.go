@@ -31,7 +31,8 @@ func ZhipuAI() spec.Module {
 				ProviderKind:      spec.ProviderOpenAICompatible,
 				CatalogProviderID: "zhipuai",
 				EndpointPolicy:    spec.EndpointFixedWithOverride,
-				FixedBaseURL:      "https://open.bigmodel.cn/api/paas/v4",
+				// aislop-ignore-next-line ai-slop/hardcoded-url -- Code-owned provider endpoint.
+				FixedBaseURL: "https://open.bigmodel.cn/api/paas/v4",
 			},
 			Routes: []spec.Route{
 				spec.NewRoute(protocol.OpenAICompletions, execution.OperationChatCompletion, execution.RouteNative),

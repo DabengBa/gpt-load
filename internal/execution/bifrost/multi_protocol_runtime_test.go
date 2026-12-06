@@ -2,6 +2,7 @@ package bifrost
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -46,7 +47,7 @@ func TestMultiProtocolGatewayDispatchAndChatProbe(t *testing.T) {
 				_, _ = io.WriteString(w, tc.response)
 			}))
 			defer server.Close()
-			registry := channel.NewRegistry()
+			registry := channeltest.NewRegistry(t)
 			resolved, err := registry.Resolve(id, json.RawMessage(`{"base_url":"`+server.URL+baseSuffix+`"}`))
 			if err != nil {
 				t.Fatal(err)
@@ -70,11 +71,11 @@ func TestMultiProtocolGatewayDispatchAndChatProbe(t *testing.T) {
 				Credential: execution.NewCredentialSnapshot(17, 1, 1, []byte(`{"api_key":"`+testAPIKey+`"}`)),
 			}
 			if tc.operation == execution.OperationProbe {
-				spec = utilitySpec(id, tc.protocol, tc.operation, "", "", nil)
+				spec = utilitySpec(t, id, tc.protocol, tc.operation, "", "", nil)
 				spec.ClientModel, spec.UpstreamModel = "client", "upstream"
 				spec.TargetConfig = resolved.TargetConfig
 			}
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			result := manager.Execute(t.Context(), spec)
 			if err := result.Validate(); err != nil || result.Error != nil || result.StatusCode != http.StatusOK || result.UpstreamProtocol != tc.protocol {
 				t.Fatalf("result = %+v, execution error = %+v, validation = %v", result, result.Error, err)

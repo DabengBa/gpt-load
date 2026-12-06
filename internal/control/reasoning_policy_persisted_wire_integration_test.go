@@ -3,6 +3,7 @@ package control
 import (
 	"bytes"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -174,7 +175,7 @@ func TestReasoningPolicyPersistedScheduleReachesProviderWire(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer runtime.Shutdown()
-	handler := gateway.NewHandler(
+	handler := gateway.NewHandler(channeltest.NewRegistry(t),
 		fixture.manager,
 		fixture.registry,
 		fixture.encryption,

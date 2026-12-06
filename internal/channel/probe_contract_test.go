@@ -12,7 +12,7 @@ import (
 func TestProbeContractDeclaresSingleGenerativeProtocol(t *testing.T) {
 	t.Parallel()
 
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	expected := map[ID]protocol.Protocol{
 		Cohere:           protocol.Rerank,
 		OpenAI:           protocol.OpenAIResponses,
@@ -101,7 +101,7 @@ func TestProbeContractDeclaresSingleGenerativeProtocol(t *testing.T) {
 func TestProbeContractIsNotTheProtocolOrderPick(t *testing.T) {
 	t.Parallel()
 
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	target := probeResolvedTarget(t, registry, OpenAI)
 	probeProtocol, ok := target.ProbeProtocol()
 	if !ok || probeProtocol != protocol.OpenAIResponses {
@@ -118,7 +118,7 @@ func TestProbeContractIsNotTheProtocolOrderPick(t *testing.T) {
 func TestProbeRouteResolvesModelDependentContract(t *testing.T) {
 	t.Parallel()
 
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	target := probeResolvedTarget(t, registry, GoogleVertex)
 
 	nativeProtocol, nativeMode, ok := target.ProbeRoute("publishers/google/models/gemini-test")

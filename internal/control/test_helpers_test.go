@@ -3,6 +3,7 @@ package control
 import (
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -211,7 +212,7 @@ func newServiceFixtureWithDatabase(t *testing.T, db *gorm.DB) serviceFixture {
 	accessQuota := accessquota.NewRuntime()
 	manager.SetSnapshotReconciler(controlAccessQuotaReconciler{runtime: accessQuota})
 	registry := state.NewCredentialRegistry()
-	channelRegistry := channel.NewRegistry()
+	channelRegistry := channeltest.NewRegistry(t)
 	keyService := encryptiontest.Service(t, "control-test-master-key-material-2026")
 	if _, err := manager.Publish(state.CompileInput{}); err != nil {
 		t.Fatalf("manager.Publish(empty) error = %v", err)

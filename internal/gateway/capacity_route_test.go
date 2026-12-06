@@ -20,7 +20,7 @@ func TestScheduleCapacityNoOverflowForStaleBoundEntry(t *testing.T) {
 	group := affinityBucketGroup(1, channel.OpenAI, "gpt-4o", 1, 1)
 	group.Models[0].EntryID = "e000000000001"
 	group.Models[0].ConcurrencyLimit = 1
-	input := affinityBucketRuntimeInput(h, config.Settings{}, group)
+	input := affinityBucketRuntimeInput(t, h, config.Settings{}, group)
 	input.Credentials = input.Credentials[:1]
 	input.AccessKeys = []state.AccessKeyConfig{{
 		ID: 1, Name: "client", KeyHash: h.encryption.Hash("gl-client"), Status: state.AccessKeyStatusActive,

@@ -2,6 +2,7 @@ package bifrost
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"strings"
 	"testing"
 
@@ -10,7 +11,7 @@ import (
 )
 
 func TestBedrockAssumeRoleSessionSeparatesCredentialIdentityGeneration(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	firstCredential, err := registry.ValidateCredential(channel.AWSBedrock, json.RawMessage(
 		`{"access_key":"AKIA_TEST","secret_key":"secret-one","role_arn":"arn:aws:iam::123456789012:role/test","session_name":"audit-session"}`,
 	))
@@ -55,7 +56,7 @@ func TestBedrockAssumeRoleSessionSeparatesCredentialIdentityGeneration(t *testin
 }
 
 func TestBedrockAssumeRoleSessionUsesValidBoundedDefault(t *testing.T) {
-	credential, err := channel.NewRegistry().ValidateCredential(channel.AWSBedrock, json.RawMessage(
+	credential, err := channeltest.NewRegistry(t).ValidateCredential(channel.AWSBedrock, json.RawMessage(
 		`{"access_key":"AKIA_TEST","secret_key":"secret","role_arn":"arn:aws:iam::123456789012:role/test"}`,
 	))
 	if err != nil {

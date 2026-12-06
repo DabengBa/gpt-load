@@ -29,16 +29,6 @@ func CompileRegistry() (*Registry, error) {
 	return registry, nil
 }
 
-// NewRegistry constructs the built-in, read-only channel registry for compact
-// tests and helpers whose signature cannot return an error.
-func NewRegistry() *Registry {
-	registry, err := CompileRegistry()
-	if err != nil {
-		panic(err)
-	}
-	return registry
-}
-
 // Get returns an independent public descriptor.
 func (r *Registry) Get(id ID) (Descriptor, bool) {
 	definition, ok := r.lookup(id)

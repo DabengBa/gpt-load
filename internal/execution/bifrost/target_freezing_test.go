@@ -2,6 +2,7 @@ package bifrost
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"strings"
 	"testing"
 
@@ -10,7 +11,7 @@ import (
 )
 
 func TestRuntimeRejectsFrozenTargetConfigProviderAndRouteMismatches(t *testing.T) {
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	config := effectiveConfigForTest(t, registry, channel.OpenAI, nil)
 	runtime, err := newConfiguredRuntime(t.Context(), runtimeOptions{allowPrivateNetwork: true}, registry, config)
 	if err != nil {
@@ -18,7 +19,7 @@ func TestRuntimeRejectsFrozenTargetConfigProviderAndRouteMismatches(t *testing.T
 	}
 	defer runtime.Shutdown()
 
-	base := openAIResponsesSpec(execution.OperationResponsesCreate, "POST", "/v1/responses")
+	base := openAIResponsesSpec(t, execution.OperationResponsesCreate, "POST", "/v1/responses")
 	tests := []struct {
 		name          string
 		mutate        func(*execution.AttemptSpec)

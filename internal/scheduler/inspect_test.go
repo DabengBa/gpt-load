@@ -3,6 +3,7 @@ package scheduler
 import (
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"testing"
 	"time"
 
@@ -21,7 +22,7 @@ func inspectQuery() Query {
 func inspectSnapshot(t *testing.T) *state.ConfigSnapshot {
 	t.Helper()
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 2, Name: "disabled", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []state.ModelConfig{{ID: "provider-disabled", Alias: "public"}}, Enabled: false},
 			{ID: 1, Name: "active", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []state.ModelConfig{{ID: "provider-active", Alias: "public", EntryID: "e000000000001"}}, Enabled: true},
@@ -101,7 +102,7 @@ func TestInspectUsesEntryRuntimeAndWeightReasons(t *testing.T) {
 }
 
 func TestInspectRejectsUnknownCredentialGroup(t *testing.T) {
-	if _, err := Inspect(schedulerSnapshot(), []state.CredentialRuntimeView{{ID: 99, GroupID: 999}}, inspectQuery(), inspectNow()); err == nil {
+	if _, err := Inspect(schedulerSnapshot(t), []state.CredentialRuntimeView{{ID: 99, GroupID: 999}}, inspectQuery(), inspectNow()); err == nil {
 		t.Fatal("Inspect() accepted credential from unknown group")
 	}
 }
@@ -109,7 +110,7 @@ func TestInspectRejectsUnknownCredentialGroup(t *testing.T) {
 func TestInspectHonorsAllowedCredentialScope(t *testing.T) {
 	query := inspectQuery()
 	query.AllowedCredentialIDs = map[uint]struct{}{99: {}}
-	inspection, err := Inspect(schedulerSnapshot(), []state.CredentialRuntimeView{{ID: 11, GroupID: 1}}, query, inspectNow())
+	inspection, err := Inspect(schedulerSnapshot(t), []state.CredentialRuntimeView{{ID: 11, GroupID: 1}}, query, inspectNow())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +280,7 @@ func TestInspectSummarizesStaticGroupExclusions(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			snapshot, err := state.Compile(state.CompileInput{
-				ChannelRegistry: channel.NewRegistry(),
+				ChannelRegistry: channeltest.NewRegistry(t),
 				Groups:          test.groups,
 			})
 			if err != nil {

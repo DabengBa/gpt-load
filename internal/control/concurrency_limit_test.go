@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"testing"
 
@@ -224,7 +225,7 @@ func TestGroupModelsConcurrencyLimitRoundTrip(t *testing.T) {
 func TestSnapshotRouteTargetsCarryConcurrencyLimit(t *testing.T) {
 	t.Parallel()
 	input := state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 11, Name: "limited-group", ChannelID: channel.OpenAI,
 			Params:  json.RawMessage(`{}`),

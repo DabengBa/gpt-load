@@ -82,9 +82,9 @@ func TestOpenAICompatibleResponsesConversionDropsReasoningEffort(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			spec := convertedSpec(channel.OpenAICompatible, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(test.body))
+			spec := convertedSpec(t, channel.OpenAICompatible, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(test.body))
 			spec.TargetConfig = target
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			result := runtime.Execute(context.Background(), spec)
 			if result.Error != nil || result.StatusCode != http.StatusOK {
 				t.Fatalf("result = %+v body=%s", result, got)

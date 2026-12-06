@@ -67,7 +67,7 @@ func TestCompatibleBestEffortToolConversion(t *testing.T) {
 				if test.client == protocol.Anthropic {
 					op, path = execution.OperationChatCompletion, "/v1/messages"
 				}
-				spec := convertedSpec(channel.OpenAICompatible, test.client, op, path, []byte(test.body))
+				spec := convertedSpec(t, channel.OpenAICompatible, test.client, op, path, []byte(test.body))
 				var failure *execution.ErrorEvidence
 				if stream {
 					failure = runtime.ExecuteStream(t.Context(), spec, func(execution.StreamEvent) error { return nil }).Error
@@ -146,13 +146,13 @@ func executeConvertedToolTurn(
 	input string,
 ) string {
 	t.Helper()
-	spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+	spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 	spec.ChannelID = string(channel.OpenAICompatible)
 	spec.TargetConfig = target
 	spec.ClientModel = "client-model"
 	spec.UpstreamModel = "upstream-model"
 	spec.Body = []byte(fmt.Sprintf(`{"model":"client-model","stream":%t,"input":%s,"store":false,"parallel_tool_calls":false,"tools":%s,"tool_choice":{"type":"allowed_tools","mode":"required","tools":[{"type":"function","name":"lookup"}]}}`, stream, input, convertedAllowedTools))
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	if !stream {
 		result := runtime.Execute(context.Background(), spec)
 		if err := result.Validate(); err != nil || result.Error != nil {

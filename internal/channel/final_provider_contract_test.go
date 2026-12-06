@@ -11,7 +11,7 @@ import (
 )
 
 func TestFinalRegistryContainsOnlyApprovedChannels(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	want := []ID{
 		OpenAI,
 		Anthropic,
@@ -55,7 +55,7 @@ func TestFinalRegistryContainsOnlyApprovedChannels(t *testing.T) {
 }
 
 func TestNativeProviderChannelsResolveWithoutCompatibleFallback(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	tests := []struct {
 		channelID         ID
 		providerKind      ProviderKind
@@ -102,7 +102,7 @@ func TestNativeProviderChannelsResolveWithoutCompatibleFallback(t *testing.T) {
 }
 
 func TestNativeProviderBaseURLUsesSDKPrefixContract(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	tests := []struct {
 		channelID ID
 		baseURL   string
@@ -133,7 +133,7 @@ func TestNativeProviderBaseURLUsesSDKPrefixContract(t *testing.T) {
 }
 
 func TestBaseURLCanonicalizesDefaultPortsForRuntimeReuse(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	tests := []struct {
 		raw  string
 		want string
@@ -159,7 +159,7 @@ func TestBaseURLCanonicalizesDefaultPortsForRuntimeReuse(t *testing.T) {
 // mapping: exactly one code-owned probe protocol per API-key channel, a declared
 // probe route for it, and a budget above the observed upstream floor.
 func TestAPIKeyChannelsDeclareAuthoritativeProbeContract(t *testing.T) {
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	params := map[ID]json.RawMessage{
 		OpenAICompatible: json.RawMessage(`{"base_url":"https://compatible.example"}`),
 		GPTLoad:          json.RawMessage(`{"base_url":"https://gateway.example"}`),

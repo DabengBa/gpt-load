@@ -3,6 +3,7 @@ package control
 import (
 	"bytes"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -83,7 +84,7 @@ func TestControlWriteLockDoesNotBlockDataPlane(t *testing.T) {
 	}
 
 	openAI := dialect.NewOpenAI()
-	handler := gateway.NewHandler(
+	handler := gateway.NewHandler(channeltest.NewRegistry(t),
 		fixture.manager,
 		fixture.registry,
 		fixture.encryption,

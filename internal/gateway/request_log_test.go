@@ -7,6 +7,7 @@ import (
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"math/rand"
 	"net"
@@ -354,7 +355,7 @@ func TestHandlerRecordsProtocolOnlyResponsesResourceWithoutFabricatingModels(t *
 		"sk-first",
 	)
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{ID: 1, Name: "responses", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Models: []state.ModelConfig{{ID: "gpt-resource"}}, Enabled: true,
 		}},
@@ -407,7 +408,7 @@ func TestHandlerRejectsResponsesResourceWhenGroupHasNoModels(t *testing.T) {
 		"sk-first",
 	)
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{ID: 1, Name: "responses", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Enabled: true,
 		}},
@@ -548,7 +549,7 @@ func TestHandlerBillableResponsesUsageWithoutPriceIsUnpriced(t *testing.T) {
 		t, forwarder, &recordingAccessKeyRPMLimiter{}, sink, "sk-first",
 	)
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{ID: 1, Name: "responses", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`),
 			Models: []state.ModelConfig{{ID: "unpriced-model"}}, Enabled: true,
@@ -1214,7 +1215,7 @@ func TestHandlerUsesSelectedProviderModelForPricingInsteadOfAliasOrBodyModel(t *
 		t, forwarder, &recordingAccessKeyRPMLimiter{}, sink, "sk-first",
 	)
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{ID: 1, Name: "provider", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`),
 			Models: []state.ModelConfig{{ID: model, Alias: "client-alias"}}, Enabled: true,
@@ -1304,7 +1305,7 @@ func TestHandlerUsesParameterOverrideAttemptObservations(t *testing.T) {
 		t, forwarder, &recordingAccessKeyRPMLimiter{}, sink, "sk-first",
 	)
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 1, Name: "openai", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Models: []state.ModelConfig{{ID: "gpt-4o"}}, Enabled: true,
@@ -1377,7 +1378,7 @@ func TestHandlerUnknownModelReasoningPolicyDispatches(t *testing.T) {
 	sink := &recordingRequestLogSink{}
 	engine, handler, manager, _ := newRequestLogHandlerTestRuntime(t, forwarder, &recordingAccessKeyRPMLimiter{}, sink, "sk-first")
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 1, Name: "openai", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Models: []state.ModelConfig{{ID: "gpt-5.4", ReasoningEffort: "max"}}, Enabled: true,
@@ -1417,7 +1418,7 @@ func TestHandlerUsesEntryReasoningEffortOverrideAttemptObservations(t *testing.T
 		t, forwarder, &recordingAccessKeyRPMLimiter{}, sink, "sk-first",
 	)
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 1, Name: "openai", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Models: []state.ModelConfig{{
@@ -1471,7 +1472,7 @@ func TestHandlerDoesNotReplaceParameterInjectedReasoningEffort(t *testing.T) {
 		t, forwarder, &recordingAccessKeyRPMLimiter{}, &recordingRequestLogSink{}, "sk-first",
 	)
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 1, Name: "openai", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Models: []state.ModelConfig{{ID: "gpt-4o"}}, Enabled: true,
@@ -1520,7 +1521,7 @@ func TestHandlerDoesNotReplaceReasoningEffortForUnsupportedOperation(t *testing.
 		t, forwarder, &recordingAccessKeyRPMLimiter{}, &recordingRequestLogSink{}, "sk-first",
 	)
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 1, Name: "openai", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Models: []state.ModelConfig{{ID: "gpt-4o"}}, Enabled: true,
@@ -2506,7 +2507,7 @@ func TestHandlerUsesFrozenRPMLimitAcrossSnapshotPublish(t *testing.T) {
 	publish := func(limit int64) {
 		t.Helper()
 		if _, err := manager.Publish(state.CompileInput{
-			ChannelRegistry: channel.NewRegistry(),
+			ChannelRegistry: channeltest.NewRegistry(t),
 			Groups: []state.GroupConfig{{ID: 1, Name: "openai", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []state.ModelConfig{{ID: "gpt-4o"}}, Enabled: true,
 			}},
@@ -2525,7 +2526,7 @@ func TestHandlerUsesFrozenRPMLimitAcrossSnapshotPublish(t *testing.T) {
 			publish(9)
 		}
 	}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager,
 		state.NewCredentialRegistry(),
 		keyService,
@@ -4546,7 +4547,7 @@ func newContentFilterRequestLogRuntime(
 	channelID, params := testChannelConfig(t, protocol.OpenAICompletions, baseURL)
 	manager := state.NewManager()
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 1, Name: "openai", ChannelID: channelID,
 			Params: params, Models: []state.ModelConfig{{ID: "gpt-4o"}}, Enabled: true,
@@ -4572,7 +4573,7 @@ func newContentFilterRequestLogRuntime(
 	}}); err != nil {
 		t.Fatalf("ReplaceCredentials() error = %v", err)
 	}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager, registry, keyService, newTestExecutionForwarder(t),
 		dialect.NewSet(dialect.NewOpenAI()),
 		health.NewStatsStore(), health.NewMutationCoordinator(),

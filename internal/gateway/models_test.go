@@ -3,6 +3,7 @@ package gateway
 import (
 	"encoding/json"
 	"errors"
+	"gpt-load/internal/testutil/channeltest"
 	"reflect"
 	"strings"
 	"testing"
@@ -15,7 +16,7 @@ import (
 
 func TestVisibleModelIDs(t *testing.T) {
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 1, Name: "first", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []state.ModelConfig{
@@ -70,7 +71,7 @@ func TestVisibleModelIDsDeduplicateRouteEntriesByExternalName(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 1, Name: "multi", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []state.ModelConfig{
@@ -97,7 +98,7 @@ func TestVisibleModelIDsDeduplicateRouteEntriesByExternalName(t *testing.T) {
 func TestVisibleModelIDsIncludesTestAliasAndRespectsGroupFilter(t *testing.T) {
 	t.Parallel()
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []state.ModelConfig{{ID: "upstream", Alias: "public", TestAlias: "a4g233"}}, Enabled: true},
@@ -120,7 +121,7 @@ func TestVisibleModelIDsIncludesTestAliasAndRespectsGroupFilter(t *testing.T) {
 func TestVisibleOpenAIModelIDsUnionsChatAndResponses(t *testing.T) {
 	t.Parallel()
 
-	snapshot, err := state.Compile(state.CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []state.GroupConfig{
+	snapshot, err := state.Compile(state.CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []state.GroupConfig{
 		{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 			Models: []state.ModelConfig{
 				{ID: "chat-only"},
@@ -319,7 +320,7 @@ func TestMarshalModelList(t *testing.T) {
 
 func TestBuildVisibleModelListBoundsFinalAnthropicJSONAcrossGroups(t *testing.T) {
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 1, Name: "first", ChannelID: channel.Anthropic, Params: json.RawMessage(`{}`),
 				Models: []state.ModelConfig{{ID: "zeta"}}, Enabled: true,

@@ -76,7 +76,7 @@ func TestOpenAIEmbeddingsRuntimeUsesOneTypedRawWireForSupportedChannels(t *testi
 				options.openAIBaseURL = server.URL
 			}
 			runtime := newProtocolTestRuntime(t, options)
-			spec := openAIEmbeddingsSpec(test.channelID, server.URL+test.baseSuffix,
+			spec := openAIEmbeddingsSpec(t, test.channelID, server.URL+test.baseSuffix,
 				[]byte(`{"model":"provider-model","input":"hello","stream":false,"dimensions":8,"user":"tenant","provider":"client","fallbacks":["other"],"api_key":"client","vendor_extension":{"precise":1.2300}}`))
 			result := runtime.Execute(context.Background(), spec)
 
@@ -137,7 +137,7 @@ func TestOpenAIEmbeddingsRequestShapeAndCapabilityAreExact(t *testing.T) {
 		}
 	}
 
-	valid := openAIEmbeddingsSpec(channel.OpenAICompatible, "https://example.com/v1",
+	valid := openAIEmbeddingsSpec(t, channel.OpenAICompatible, "https://example.com/v1",
 		[]byte(`{"model":"provider-model","input":"hello"}`))
 	if !supportedRequestShape(valid, false) || supportedRequestShape(valid, true) {
 		t.Fatal("Embeddings shape must be unary only")
@@ -242,7 +242,7 @@ func TestOpenAIEmbeddingsProviderRejectionRemainsReplayUnknown(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	result := runtime.Execute(context.Background(), openAIEmbeddingsSpec(
+	result := runtime.Execute(context.Background(), openAIEmbeddingsSpec(t,
 		channel.OpenAICompatible,
 		server.URL+"/v1",
 		[]byte(`{"model":"provider-model","input":"hello"}`),
@@ -283,7 +283,7 @@ func TestOpenAIEmbeddingsRuntimeEnforcesConfiguredResponseLimit(t *testing.T) {
 				allowPrivateNetwork:       true,
 				maxUnaryResponseBodyBytes: limit,
 			})
-			result := runtime.Execute(context.Background(), openAIEmbeddingsSpec(
+			result := runtime.Execute(context.Background(), openAIEmbeddingsSpec(t,
 				channel.OpenAICompatible,
 				server.URL+"/v1",
 				[]byte(`{"model":"provider-model","input":"hello","encoding_format":"base64"}`),
@@ -341,7 +341,7 @@ func TestOpenAIEmbeddingsRuntimeBoundsDecodedGzipResponse(t *testing.T) {
 				allowPrivateNetwork:       true,
 				maxUnaryResponseBodyBytes: limit,
 			})
-			result := runtime.Execute(context.Background(), openAIEmbeddingsSpec(
+			result := runtime.Execute(context.Background(), openAIEmbeddingsSpec(t,
 				channel.OpenAICompatible,
 				server.URL+"/v1",
 				[]byte(`{"model":"provider-model","input":"hello","encoding_format":"base64"}`),
@@ -382,7 +382,7 @@ func TestOpenAIEmbeddingsOverLimitResponseDoesNotDrainStalledStream(t *testing.T
 		allowPrivateNetwork:       true,
 		maxUnaryResponseBodyBytes: limit,
 	})
-	spec := openAIEmbeddingsSpec(
+	spec := openAIEmbeddingsSpec(t,
 		channel.OpenAICompatible,
 		server.URL+"/v1",
 		[]byte(`{"model":"provider-model","input":"hello"}`),
@@ -429,8 +429,8 @@ func embeddingResponseBodyOfSize(t *testing.T, size int) []byte {
 	return body
 }
 
-func openAIEmbeddingsSpec(channelID channel.ID, baseURL string, body []byte) execution.AttemptSpec {
-	return freezeTestAttempt(execution.NewAttemptSpec(execution.AttemptSpec{
+func openAIEmbeddingsSpec(t *testing.T, channelID channel.ID, baseURL string, body []byte) execution.AttemptSpec {
+	return freezeTestAttempt(t, execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID: "embeddings-request", AttemptID: "embeddings-attempt", Sequence: 1,
 		ChannelID: string(channelID), RouteMode: execution.RouteNative,
 		ClientProtocol: protocol.OpenAIEmbeddings, Operation: execution.OperationEmbeddingsCreate,
@@ -493,7 +493,7 @@ func TestOpenAIEmbeddingsRuntimeDispatchesSelectionsTheMarkerCannotDescribe(t *t
 			clientBody := []byte(`{"model":"provider-model","input":` + test.input + `}`)
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
 			result := runtime.Execute(context.Background(),
-				openAIEmbeddingsSpec(channel.OpenAICompatible, server.URL+"/v1", clientBody))
+				openAIEmbeddingsSpec(t, channel.OpenAICompatible, server.URL+"/v1", clientBody))
 			if result.Error != nil {
 				t.Fatalf("dispatch failed locally: %v (summary %q)", result.Error,
 					result.Error.Summary)

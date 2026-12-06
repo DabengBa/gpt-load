@@ -17,13 +17,13 @@ import (
 
 func TestConvertedBedrockPreparedModelProbeMatchesOrdinaryConversion(t *testing.T) {
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.AWSBedrock, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.AWSBedrock, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
 	spec.TargetConfig = json.RawMessage(`{"region":"us-east-1"}`)
 	spec.Credential = execution.NewCredentialSnapshot(11, 1, 1, []byte(`{"api_key":"`+testAPIKey+`"}`))
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "anthropic.claude-3-haiku"
 	spec.ProbePreparedBody = []byte(`{"model":"anthropic.claude-3-haiku","messages":[{"role":"user","content":"What is 2 + 2? Please answer briefly."}],"temperature":0.3}`)
 	spec.ConfiguredParameters = []string{"temperature", "max_tokens"}
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	prepared, failure := runtime.prepare(spec, false)
 	if failure != nil {
 		t.Fatalf("prepare() failure = %+v error=%+v", failure, failure.Error)
@@ -35,7 +35,7 @@ func TestConvertedBedrockPreparedModelProbeMatchesOrdinaryConversion(t *testing.
 	ordinary.Operation = execution.OperationChatCompletion
 	ordinary.Method, ordinary.Path = http.MethodPost, "/v1/chat/completions"
 	ordinary.Body, ordinary.ProbePreparedBody = ordinary.ProbePreparedBody, nil
-	ordinary = freezeTestAttempt(ordinary)
+	ordinary = freezeTestAttempt(t, ordinary)
 	ordinaryPrepared, failure := runtime.prepare(ordinary, false)
 	if failure != nil || ordinaryPrepared.request == nil {
 		t.Fatalf("ordinary prepare = %#v failure = %#v", ordinaryPrepared, failure)

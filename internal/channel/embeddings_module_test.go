@@ -10,7 +10,7 @@ import (
 func TestOpenAIEmbeddingsNativeRouteIsLimitedToSupportedAPIKeyChannels(t *testing.T) {
 	t.Parallel()
 
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	supported := map[ID]struct{}{
 		OpenAI: {}, OpenRouter: {}, GPTLoad: {}, NewAPI: {}, MultiProtocol: {}, OpenAICompatible: {}, Mistral: {}, Nebius: {},
 	}

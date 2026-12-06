@@ -2475,6 +2475,7 @@ func TestSettingsHTTPFiltersPrivateRowsAndDoesNotLogValues(t *testing.T) {
 		fixture.requestLogStats,
 		nil,
 		nil,
+		fixture.service.channelRegistry,
 	)
 	brokenEngine := gin.New()
 	NewServer(&config.Config{AuthKey: authKey}, brokenService).RegisterRoutes(brokenEngine)

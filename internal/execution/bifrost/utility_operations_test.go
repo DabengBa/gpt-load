@@ -3,6 +3,7 @@ package bifrost
 import (
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -60,7 +61,7 @@ func TestOfficialNativeListModelsPreservesWireResponse(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := utilitySpec(test.channelID, test.protocol, execution.OperationListModels, http.MethodGet, test.path, nil)
+			spec := utilitySpec(t, test.channelID, test.protocol, execution.OperationListModels, http.MethodGet, test.path, nil)
 			spec.Query.Set("page", "next")
 			result := runtime.Execute(context.Background(), spec)
 			if err := result.Validate(); err != nil {
@@ -148,7 +149,7 @@ func TestOfficialNativeProbeUsesSelectedModelAndProtocolTarget(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := utilitySpec(test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
+			spec := utilitySpec(t, test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
 			spec.ClientModel = "probe-client"
 			spec.UpstreamModel = "probe-upstream"
 			result := runtime.Execute(context.Background(), spec)
@@ -165,7 +166,7 @@ func TestOfficialNativeProbeUsesSelectedModelAndProtocolTarget(t *testing.T) {
 	}
 }
 
-func utilitySpec(channelID channel.ID, clientProtocol protocol.Protocol, operation execution.Operation, method, path string, body []byte) execution.AttemptSpec {
+func utilitySpec(t *testing.T, channelID channel.ID, clientProtocol protocol.Protocol, operation execution.Operation, method, path string, body []byte) execution.AttemptSpec {
 	spec := execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID: "utility-request", AttemptID: "utility-attempt", Sequence: 1,
 		ChannelID: string(channelID), ClientProtocol: clientProtocol, Operation: operation,
@@ -175,8 +176,8 @@ func utilitySpec(channelID channel.ID, clientProtocol protocol.Protocol, operati
 	if operation == execution.OperationProbe {
 		spec.ProbeMaxOutputTokens = testProbeOutputTokens
 	}
-	if _, err := channel.NewRegistry().ResolveExecutionTarget(channelID, spec.TargetConfig); err == nil {
-		return freezeTestAttempt(spec)
+	if _, err := channeltest.NewRegistry(t).ResolveExecutionTarget(channelID, spec.TargetConfig); err == nil {
+		return freezeTestAttempt(t, spec)
 	}
 	return spec
 }

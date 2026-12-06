@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -270,7 +271,7 @@ func TestWriteConfigMakesCreatedGroupAndFirstKeyAtomicallyVisibleToDataPlane(t *
 	defer upstream.Close()
 
 	dialects := dialect.NewSet(dialect.NewOpenAI())
-	handler := gateway.NewHandler(
+	handler := gateway.NewHandler(channeltest.NewRegistry(t),
 		fixture.manager,
 		fixture.registry,
 		fixture.encryption,

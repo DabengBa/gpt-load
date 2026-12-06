@@ -67,7 +67,7 @@ func TestResponsesUtilityAcceptsMislabeledCompletedJSON(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-			spec := utilitySpec(channel.OpenAI, protocol.OpenAIResponses, operation, "", "", nil)
+			spec := utilitySpec(t, channel.OpenAI, protocol.OpenAIResponses, operation, "", "", nil)
 			spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
 			spec.PromptText = "test prompt"
 			spec.ProbeMaxOutputTokens = testProbeOutputTokens
@@ -91,7 +91,7 @@ func TestResponsesUtilityAcceptsMislabeledJSONWithTool(t *testing.T) {
 	}))
 	defer server.Close()
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-	spec := utilitySpec(channel.OpenAI, protocol.OpenAIResponses, execution.OperationModelTrace, "", "", nil)
+	spec := utilitySpec(t, channel.OpenAI, protocol.OpenAIResponses, execution.OperationModelTrace, "", "", nil)
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
 	spec.PromptText, spec.ProbeMaxOutputTokens = "test", testProbeOutputTokens
 	result := runtime.Execute(context.Background(), spec)
@@ -176,7 +176,7 @@ func TestNativeOpenAIResponsesProbeAcceptsCompletedSSE(t *testing.T) {
 			defer server.Close()
 
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-			spec := utilitySpec(channel.OpenAI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
+			spec := utilitySpec(t, channel.OpenAI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
 			spec.ClientModel = "probe-client"
 			spec.UpstreamModel = "probe-upstream"
 
@@ -265,7 +265,7 @@ func TestNativeOpenAIResponsesProbeRejectsInvalidSSE(t *testing.T) {
 			defer server.Close()
 
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-			spec := utilitySpec(channel.OpenAI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
+			spec := utilitySpec(t, channel.OpenAI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
 			spec.ClientModel = "probe-client"
 			spec.UpstreamModel = "probe-upstream"
 			result := runtime.Execute(context.Background(), spec)
@@ -305,7 +305,7 @@ func TestNativeOpenAIResponsesProbeEmptyAnswerStaysNoAnswer(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-	spec := utilitySpec(channel.OpenAI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.OpenAI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
 	spec.ClientModel = "probe-client"
 	spec.UpstreamModel = "probe-upstream"
 	result := runtime.Execute(context.Background(), spec)

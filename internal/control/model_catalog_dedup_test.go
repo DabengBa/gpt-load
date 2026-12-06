@@ -2,6 +2,7 @@ package control
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"testing"
 
 	"gpt-load/internal/channel"
@@ -12,7 +13,7 @@ import (
 func newCatalogDedupSnapshot(t *testing.T) *state.ConfigSnapshot {
 	t.Helper()
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 1, Name: "one", ChannelID: channel.OpenAI,
 				Params: mustRawJSON(`{}`), Enabled: true,
@@ -78,7 +79,7 @@ func TestCatalogDedupKeepsSingleEntryBehavior(t *testing.T) {
 	t.Parallel()
 	// C1：无别名/1:1 别名单条目行为与升级前一致。
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 1, Name: "single", ChannelID: channel.OpenAI,
 			Params: mustRawJSON(`{}`), Enabled: true,

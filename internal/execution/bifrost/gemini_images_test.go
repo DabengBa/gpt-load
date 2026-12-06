@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -21,8 +22,8 @@ import (
 
 const geminiImagesResponse = `{"modelVersion":"gemini-3.1-flash-image","candidates":[{"content":{"parts":[{"text":"private text"},{"inlineData":{"mimeType":"image/png","data":"aW1hZ2U="}}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":100,"cachedContentTokenCount":40,"candidatesTokenCount":20,"thoughtsTokenCount":5,"totalTokenCount":125}}`
 
-func geminiImagesSpec() execution.AttemptSpec {
-	spec := geminiSpec(false)
+func geminiImagesSpec(t *testing.T) execution.AttemptSpec {
+	spec := geminiSpec(t, false)
 	spec.ClientProtocol, spec.Operation = protocol.OpenAIImages, execution.OperationImagesGenerate
 	spec.RouteMode, spec.RouteRequirement = execution.RouteConverted, execution.RouteRequirementAny
 	spec.ClientModel, spec.UpstreamModel = "public-image", "gemini-3.1-flash-image"
@@ -33,7 +34,7 @@ func geminiImagesSpec() execution.AttemptSpec {
 }
 
 func TestGeminiImagesRouteAndCapability(t *testing.T) {
-	target, err := channel.NewRegistry().Resolve(channel.Gemini, json.RawMessage(`{}`))
+	target, err := channeltest.NewRegistry(t).Resolve(channel.Gemini, json.RawMessage(`{}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +91,7 @@ func TestGeminiImagesConvertsThroughExistingPassthrough(t *testing.T) {
 	}))
 	defer server.Close()
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-	spec := geminiImagesSpec()
+	spec := geminiImagesSpec(t)
 	spec.RawQuery = "vendor=one&api_key=client-secret&alt=sse"
 	result := runtime.Execute(t.Context(), spec)
 	if err := result.Validate(); err != nil || result.Error != nil || result.StatusCode != http.StatusOK {
@@ -128,7 +129,7 @@ func TestGeminiImagesRejectsUnsupportedInputsWithoutDispatch(t *testing.T) {
 		{name: "invalid stream", body: `{"model":"public-image","prompt":"draw","stream":"true"}`, stream: true, invalid: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			spec := geminiImagesSpec()
+			spec := geminiImagesSpec(t)
 			spec.Body = []byte(test.body)
 			var result execution.AttemptResult
 			if test.stream {
@@ -173,7 +174,7 @@ func TestGeminiImagesPreservesErrorsAndUsageDiagnostics(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-			result := runtime.Execute(t.Context(), geminiImagesSpec())
+			result := runtime.Execute(t.Context(), geminiImagesSpec(t))
 			if err := result.Validate(); err != nil || calls.Load() != 1 || (result.Error != nil) != test.wantError {
 				t.Fatalf("result = %+v, validation = %v, calls = %d", result, err, calls.Load())
 			}
@@ -221,7 +222,7 @@ func TestGeminiImagesKeepsPassthroughResponseBounds(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta", maxUnaryResponseBodyBytes: test.limit})
-			result := runtime.Execute(t.Context(), geminiImagesSpec())
+			result := runtime.Execute(t.Context(), geminiImagesSpec(t))
 			if result.Error == nil || result.Error.Summary != test.summary || result.Error.ReplaySafety != execution.ReplaySafetyUnknown || len(result.Body) != 0 {
 				t.Fatalf("unsafe response = %+v, evidence = %+v", result, result.Error)
 			}
