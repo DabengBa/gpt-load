@@ -23,7 +23,7 @@ import (
 	"sync"
 	"time"
 
-	lmfpd "github.com/Ikaleio/lm-detector/sdk/go"
+	lmfpd "github.com/Ikaleio/dubias/sdk/go"
 
 	"gpt-load/internal/channel"
 	"gpt-load/internal/execution"

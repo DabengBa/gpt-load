@@ -3,7 +3,7 @@ module gpt-load
 go 1.27.4
 
 require (
-	github.com/Ikaleio/lm-detector/sdk/go v0.2.2-0.20261203194927-e2d7592151c2
+	github.com/Ikaleio/dubias/sdk/go v0.2.3-0.20261205113422-aa45af3b5148
 	github.com/andybalholm/brotli v1.2.8
 	github.com/buger/jsonparser v1.6.1
 	github.com/gin-gonic/gin v1.12.0

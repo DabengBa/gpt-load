@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	lmfpd "github.com/Ikaleio/lm-detector/sdk/go"
+	lmfpd "github.com/Ikaleio/dubias/sdk/go"
 )
 
 const modelTraceChallengeCount = 3

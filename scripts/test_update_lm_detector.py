@@ -10,7 +10,10 @@ SCRIPT = Path(__file__).with_name("update-lm-detector.py")
 
 
 def run(*args, cwd=None, env=None):
-    return subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True, check=True).stdout.strip()
+    result = subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True)
+    if result.returncode:
+        raise AssertionError(f"{args!r} failed:\n{result.stderr}")
+    return result.stdout.strip()
 
 
 class UpdateTest(unittest.TestCase):
@@ -27,7 +30,8 @@ class UpdateTest(unittest.TestCase):
             (upstream / "data").mkdir()
             (upstream / "sdk/go").mkdir(parents=True)
             (upstream / "LICENSE").write_text("MIT\n")
-            (upstream / "sdk/go/go.mod").write_text("module example\n")
+            module = "github.com/Ikaleio/dubias/sdk/go"
+            (upstream / "sdk/go/go.mod").write_text(f"module {module}\n")
             (upstream / "data/unified_bank.json").write_text('{"old":true}\n')
             (upstream / "data/shared_detector.bin").write_bytes(b"old")
             run("git", "add", ".", cwd=upstream)
@@ -35,16 +39,24 @@ class UpdateTest(unittest.TestCase):
             old = run("git", "rev-parse", "HEAD", cwd=upstream)
             (target / "internal/control/lmdata").mkdir(parents=True)
             (target / "internal/control/modeltrace_detector.go").write_text(f"// Data and SDK are pinned to upstream commit {old}.\n")
-            (target / "THIRD_PARTY_NOTICES.md").write_text(f"## lm-detector\n\n- Go SDK: `github.com/Ikaleio/lm-detector/sdk/go` version\n  `v0.1.0`\n- Embedded data snapshot: `{old}`,\n")
+            (target / "THIRD_PARTY_NOTICES.md").write_text(f"## lm-detector\n\n- Go SDK: `{module}` version\n  `v0.1.0`\n- Embedded data snapshot: `{old}`,\n")
             (target / "go.mod").write_text("module example\n")
             (target / "go.sum").write_text("")
             (target / "internal/control/lmdata/unified_bank.json").write_text('{"old":true}\n')
             (target / "internal/control/lmdata/shared_detector.bin").write_bytes(b"old")
             fakebin = root / "bin"
             fakebin.mkdir()
-            (fakebin / "go").write_text('#!/bin/sh\nif [ "$1" != list ]; then exit 0; fi\nprintf "v0.2.1-test\\n"\n')
+            (fakebin / "go").write_text(
+                '#!/bin/sh\n'
+                'case "$1" in\n'
+                '  get) test "${2%@*}" = "$SDK_MODULE" ;;\n'
+                '  list) test "$5" = "$SDK_MODULE" && printf "v0.2.1-test\\n" ;;\n'
+                '  mod) test "$2" = tidy ;;\n'
+                '  *) exit 1 ;;\n'
+                'esac\n'
+            )
             (fakebin / "go").chmod(0o755)
-            env = dict(os.environ, PATH=f"{fakebin}:{os.environ['PATH']}")
+            env = dict(os.environ, PATH=f"{fakebin}:{os.environ['PATH']}", SDK_MODULE=module)
             (upstream / "README.md").write_text("unrelated\n")
             run("git", "add", ".", cwd=upstream)
             run("git", "commit", "-qm", "unrelated", cwd=upstream)
