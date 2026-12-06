@@ -21,7 +21,7 @@ export const styles = stylex.create({
 
   title: {
     margin: 0,
-    fontSize: 'var(--text-title)',
+    fontSize: 'var(--title-section)',
     fontWeight: 650,
   },
   summary: {

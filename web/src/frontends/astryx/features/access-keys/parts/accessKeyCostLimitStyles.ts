@@ -34,7 +34,7 @@ export const styles = stylex.create({
   sectionTitle: {
     margin: 0,
     color: 'var(--color-text)',
-    fontSize: 'var(--text-body-sm)',
+    fontSize: 'var(--text-body)',
     fontWeight: 700,
   },
   sectionDescription: {
@@ -195,19 +195,19 @@ export const quotaStyles = stylex.create({
     height: '8px',
     overflow: 'hidden',
     borderRadius: '999px',
-    backgroundColor: 'light-dark(#e9edf1, #29313a)',
+    backgroundColor: 'var(--color-surface-sunken)',
   },
   quotaCompact: {
     height: '6px',
   },
   quotaSuccess: {
-    backgroundColor: 'light-dark(#dff6e6, #1b3c29)',
+    backgroundColor: 'var(--color-success-bg)',
   },
   quotaWarning: {
-    backgroundColor: 'light-dark(#fff4cc, #3b310f)',
+    backgroundColor: 'var(--color-warning-bg)',
   },
   quotaDanger: {
-    backgroundColor: 'light-dark(#ffe5e8, #421d25)',
+    backgroundColor: 'var(--color-danger-bg)',
   },
   quotaUnknown: {
     backgroundImage:
@@ -220,12 +220,12 @@ export const quotaStyles = stylex.create({
     left: 0,
     right: 'auto',
     borderRadius: 'inherit',
-    backgroundColor: '#42be65',
+    backgroundColor: 'var(--color-success)',
   },
   quotaFillWarning: {
-    backgroundColor: '#f1c21b',
+    backgroundColor: 'var(--color-warning)',
   },
   quotaFillDanger: {
-    backgroundColor: '#fa4d56',
+    backgroundColor: 'var(--color-danger)',
   },
 })

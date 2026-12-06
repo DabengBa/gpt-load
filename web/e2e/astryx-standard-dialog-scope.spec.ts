@@ -26,6 +26,8 @@ test('standard sync dialog keeps native header geometry and its own width', asyn
   }).toPass({ timeout: 90_000 })
   const dialog = page.getByRole('dialog', { name: 'Sync models' })
   await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('radiogroup', { name: 'Sync mode' })).toBeVisible()
+  await expect(dialog.getByRole('tabpanel')).toHaveCount(0)
   await dialog.evaluate(async (node) => {
     await Promise.all(node.getAnimations().map((animation) => animation.finished))
   })

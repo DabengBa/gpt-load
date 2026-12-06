@@ -1,4 +1,4 @@
-import { Button, Switch, TextInput } from '@astryxdesign/core'
+import { Button, Selector, Switch, TextInput } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
 import { type ReactNode } from 'react'
@@ -254,29 +254,31 @@ export function GroupSettingsBaseForm({
   }
 
   function renderChannelField(compact = false) {
+    const channelOptions = [
+      ...(!selectedChannel && channelId ? [{ value: channelId, label: channelId }] : []),
+      ...channels.map((channel) => ({
+        value: channel.channel_id,
+        label: channel.name,
+      })),
+    ]
     return (
       <div {...stylex.props(styles.field, compact && styles.channelField)}>
-        <label {...stylex.props(styles.fieldLabel)} htmlFor="settings-channel">
-          {t('group.settings.base.channel')}
-        </label>
-        <select
+        <Selector
           id="settings-channel"
-          {...stylex.props(styles.channelSelect)}
+          label={t('group.settings.base.channel')}
+          options={channelOptions}
           value={channelId}
-          disabled={pending || (channels.length === 0 && (channelsLoading || channelsError))}
+          isDisabled={pending || (channels.length === 0 && (channelsLoading || channelsError))}
           aria-describedby={compact ? undefined : 'settings-channel-help'}
-          onChange={(event) => {
-            const channel = channels.find((item) => item.channel_id === event.target.value)
+          size="sm"
+          variant="input"
+          width="100%"
+          controlXstyle={styles.channelControl}
+          onChange={(value) => {
+            const channel = channels.find((item) => item.channel_id === value)
             if (channel) onChannelSelect(channel)
           }}
-        >
-          {!selectedChannel && <option value={channelId}>{channelId}</option>}
-          {channels.map((channel) => (
-            <option key={channel.channel_id} value={channel.channel_id}>
-              {channel.name}
-            </option>
-          ))}
-        </select>
+        />
         {!compact && (
           <small id="settings-channel-help" {...stylex.props(styles.fieldHint)}>
             {t('group.settings.base.channelHelp')}
@@ -546,18 +548,10 @@ const styles = stylex.create({
   suggestion: {
     marginTop: 'var(--space-1)',
   },
-  channelSelect: {
+  channelControl: {
     width: '100%',
     minWidth: 0,
     minHeight: { default: 'var(--control-sm)', '@media (max-width: 680px)': 'var(--touch-target)' },
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    paddingInline: 'var(--space-2)',
-    font: 'inherit',
   },
   mono: {
     fontFamily: 'var(--font-mono)',

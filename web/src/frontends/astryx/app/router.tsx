@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { Button } from '@astryxdesign/core/Button'
 import {
   Outlet,
   createRootRouteWithContext,
@@ -292,15 +293,14 @@ function RouteLoadError({ reset }: ErrorComponentProps) {
   return (
     <div role="alert">
       <p>{t('common.asyncLoadFailed')}</p>
-      <button
+      <Button
         type="button"
+        label={t('common.retry')}
         onClick={() => {
           reset()
           window.location.reload()
         }}
-      >
-        {t('common.retry')}
-      </button>
+      />
     </div>
   )
 }

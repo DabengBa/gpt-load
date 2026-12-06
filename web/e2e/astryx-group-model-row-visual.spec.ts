@@ -44,7 +44,9 @@ for (const width of [1440, 900, 375]) {
     await expect(cells).toHaveCount(8)
     await expect(cells.nth(1).getByLabel('Client alias for gpt-5.4')).toBeVisible()
     await expect(cells.nth(2).getByTestId('group-models__test-alias')).toHaveText('a4g233')
-    await expect(cells.nth(3).getByLabel('Reasoning policy for gpt-5.4')).toBeVisible()
+    await expect(
+      cells.nth(3).getByRole('combobox', { name: 'Reasoning policy for gpt-5.4' }),
+    ).toBeVisible()
     await expect(cells.nth(3).getByLabel('Enable model gpt-5.4')).toBeChecked()
     await expect(cells.nth(4).getByLabel('Weight')).toBeVisible()
     await expect(cells.nth(5).getByLabel('Priority')).toBeVisible()
@@ -113,7 +115,9 @@ for (const width of [1440, 900, 375]) {
     await aliasInput.focus()
     await expect(aliasInput).toBeFocused()
     await page.keyboard.press('Tab')
-    await expect(cells.nth(3).getByLabel('Reasoning policy for gpt-5.4')).toBeFocused()
+    await expect(
+      cells.nth(3).getByRole('combobox', { name: 'Reasoning policy for gpt-5.4' }),
+    ).toBeFocused()
     await page.screenshot({
       path: testInfo.outputPath(`model-columns-${width}.png`),
       fullPage: true,

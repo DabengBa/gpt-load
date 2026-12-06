@@ -1,44 +1,49 @@
-import * as stylex from '@stylexjs/stylex'
-import { Toast } from '@astryxdesign/core'
-import { useSyncExternalStore } from 'react'
-import { createPortal } from 'react-dom'
-
-import type { ToastTone } from '@shared/controllers/toast'
+import { ToastViewport, useToast } from '@astryxdesign/core/Toast'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 
 import { useAppServices } from './services'
 
-const styles = stylex.create({
-  host: {
-    position: 'fixed',
-    zIndex: 1100,
-    bottom: 26,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    maxWidth: 'calc(100vw - 32px)',
-  },
-})
-
-function toastType(tone: ToastTone): 'info' | 'error' {
-  return tone === 'danger' ? 'error' : 'info'
-}
-
-// Single-toast host mirroring AppToastViewport.vue: the shared controller owns
-// the message, tone, and auto-dismiss timing; Toast supplies the card chrome.
-export function ToastHost() {
+// ToastViewport owns live-region announcements, F6 focus handoff, manual
+// dismiss, and safe placement. The shared controller remains the single
+// message/timer bus: this component only bridges its current value into the
+// viewport and mirrors viewport dismissals back to the bus.
+function ToastBridge() {
   const { toast } = useAppServices()
   const current = useSyncExternalStore(toast.subscribe, toast.getCurrent)
-  if (current === null) return null
-  return createPortal(
-    <div {...stylex.props(styles.host)}>
-      <Toast
-        key={current.id}
-        type={toastType(current.tone)}
-        body={current.message}
-        isAutoHide={false}
-        autoHideDuration={0}
-        onDismiss={() => toast.dismiss()}
-      />
-    </div>,
-    document.body,
+  const showToast = useToast()
+  const active = useRef<{ id: number; dismiss: () => void } | null>(null)
+
+  useEffect(() => {
+    if (current === null) {
+      const previous = active.current
+      active.current = null
+      previous?.dismiss()
+      return
+    }
+
+    if (active.current?.id === current.id) return
+    const dismiss = showToast({
+      body: current.message,
+      type: current.tone === 'danger' ? 'error' : 'info',
+      isAutoHide: false,
+      uniqueID: 'gpt-load-shared-toast',
+      collisionBehavior: 'overwrite',
+      onHide: () => {
+        if (toast.getCurrent()?.id !== current.id) return
+        active.current = null
+        toast.dismiss()
+      },
+    })
+    active.current = { id: current.id, dismiss }
+  }, [current, showToast, toast])
+
+  return null
+}
+
+export function ToastHost() {
+  return (
+    <ToastViewport maxVisible={1}>
+      <ToastBridge />
+    </ToastViewport>
   )
 }

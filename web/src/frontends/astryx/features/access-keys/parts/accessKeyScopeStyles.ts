@@ -88,20 +88,7 @@ export const styles = stylex.create({
   },
   modelEntryInput: {
     minWidth: 0,
-    height: 'var(--control-compact)',
     flex: '1 1 220px',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-    color: 'var(--color-text)',
-    paddingBlock: 0,
-    paddingInline: '10px',
-    fontFamily: 'inherit',
-    fontSize: 'var(--text-sm)',
-    cursor: { ':disabled': 'not-allowed' },
-    opacity: { ':disabled': 0.55 },
   },
 })
 

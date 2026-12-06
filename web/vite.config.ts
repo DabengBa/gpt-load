@@ -72,6 +72,7 @@ export default defineConfig({
       '@astryxdesign/core/Link',
       '@astryxdesign/core/Popover',
       '@astryxdesign/core/TextInput',
+      '@astryxdesign/core/Toast',
       '@astryxdesign/core/i18n',
       '@astryxdesign/core/theme',
       '@astryxdesign/theme-neutral',

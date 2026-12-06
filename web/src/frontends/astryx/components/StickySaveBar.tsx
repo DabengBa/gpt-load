@@ -60,8 +60,7 @@ const styles = stylex.create({
     borderColor: 'var(--color-border-control)',
     borderRadius: '9px',
     backgroundColor: 'color-mix(in srgb, var(--color-surface-raised) 94%, transparent)',
-    boxShadow:
-      '0 2px 8px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.4)), 0 12px 28px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.28))',
+    boxShadow: 'var(--shadow-overlay)',
     paddingTop: { default: '9px', [ledgerNarrow]: '6px' },
     paddingBottom: { default: '9px', [ledgerNarrow]: 'calc(6px + env(safe-area-inset-bottom))' },
     paddingInline: '14px',

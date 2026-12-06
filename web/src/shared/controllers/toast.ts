@@ -55,14 +55,13 @@ export function createToastController(deps: ToastControllerDependencies): ToastC
         message: input.message,
         tone: input.tone ?? 'success',
       }
-      notify()
       timer = deps.setTimer(() => {
-        if (current?.id === id) {
-          current = null
-          notify()
-        }
+        if (current?.id !== id) return
         timer = undefined
+        current = null
+        notify()
       }, input.duration ?? 2_000)
+      notify()
     },
     dismiss,
     dispose() {

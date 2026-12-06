@@ -4072,7 +4072,9 @@ test('group and schedule edit the same entry scheduling fields', async ({ page }
     }
   })
   await page.goto('/groups/1?tab=models')
-  await page.getByLabel('Reasoning policy for model-a').selectOption('high')
+  const groupReasoning = page.getByRole('combobox', { name: 'Reasoning policy for model-a' })
+  await groupReasoning.click()
+  await page.getByRole('option', { name: 'high', exact: true }).click()
   await page.getByLabel('Enable model model-a').uncheck()
   await page.getByRole('button', { name: 'Save settings', exact: true }).click()
   await expect.poll(() => row.reasoning_effort).toBe('high')
@@ -4090,6 +4092,6 @@ test('group and schedule edit the same entry scheduling fields', async ({ page }
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(() => row.reasoning_effort).toBe('low')
   await page.goto('/groups/1?tab=models')
-  await expect(page.getByLabel('Reasoning policy for model-a')).toHaveValue('low')
+  await expect(groupReasoning).toContainText('low')
   await expect(page.getByLabel('Enable model model-a')).toBeChecked()
 })

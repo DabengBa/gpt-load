@@ -118,13 +118,4 @@
     min-width: 0;
     overflow: hidden;
   }
-
-  /* Dialog's programmatic focus lands on the scrollable content anchor
-     ([data-autofocus]); the UA default outline would paint a box around the
-     whole scrollport. Suppress it here only — interactive controls inside
-     keep their focus-visible indicators. Same pattern as the library's own
-     DialogHeader title focus reset. */
-  [data-detail-panel] .astryx-layout-content:focus {
-    outline: none;
-  }
 }

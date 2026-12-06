@@ -129,7 +129,7 @@ interface AccessKeysRequests {
 
 async function mockAccessKeys(
   page: Page,
-  options: { principalType?: 'admin' | 'access_key'; empty?: boolean } = {},
+  options: { principalType?: 'admin' | 'access_key'; empty?: boolean; quota?: boolean } = {},
 ): Promise<AccessKeysRequests> {
   const principalType = options.principalType ?? 'admin'
   const requests: AccessKeysRequests = {
@@ -143,15 +143,32 @@ async function mockAccessKeys(
     agentCredentialPosts: [],
     agentCredentialDisables: [],
   }
+  const total = { id: 11, kind: 'total', limit_usd: '10.0', period_seconds: 0 }
   let items: Record<string, unknown>[] = options.empty
     ? []
     : [
-        accessKey(1, 'prod key'),
+        accessKey(1, 'prod key', options.quota ? {
+          cost_limit_rules: [total],
+          cost_limit_status: {
+            observed_at_ms: now,
+            allowed: true,
+            recoverable: false,
+            next_available_at_ms: null,
+            rules: [{
+              ...total,
+              used_usd: '2',
+              remaining_usd: '8',
+              status: 'available',
+              window_started_at_ms: null,
+              window_ends_at_ms: null,
+            }],
+          },
+        } : {}),
         accessKey(2, 'dev key', {
           status: 'disabled',
           rpm_limit: 600,
           cost_limit_rules: [
-            { id: 11, kind: 'total', limit_usd: '10.0', period_seconds: 0 },
+            total,
             { id: 12, kind: 'periodic', limit_usd: '1.5', period_seconds: 86_400 },
           ],
         }),
@@ -342,6 +359,7 @@ test('credential tasks have distinct surfaces and mobile filters remain usable',
   await mockAccessKeys(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(credentialsPath, { waitUntil: 'commit' })
+  await expectAstryxDocument(page)
   const section = page.locator('#settings-credentials')
   const admin = page.getByRole('heading', { name: 'Administrator sign-in key' })
   const keys = page.getByRole('heading', { name: 'Client access keys', exact: true })
@@ -376,7 +394,7 @@ test('credential tasks have distinct surfaces and mobile filters remain usable',
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   if (process.env.SETTINGS_SCREENSHOTS)
     await section.screenshot({ path: '/tmp/credentials-mobile.png' })
-  const tableViewport = page.getByRole('group', { name: 'Table', exact: true })
+  const tableViewport = page.getByRole('group', { name: 'Access key list', exact: true })
   await expect(tableViewport).toHaveAttribute('tabindex', '0')
   await tableViewport.focus()
   await page.keyboard.press('ArrowRight')
@@ -595,6 +613,40 @@ test('save blocker focuses a permission scope control for an incomplete scope', 
   await expect(groups).toBeInViewport()
 })
 
+test('a labelled custom model input adds with Enter without saving the form', async ({ page }) => {
+  const requests = await mockAccessKeys(page)
+  await page.goto(credentialsPath, { waitUntil: 'commit' })
+  await expectAstryxDocument(page)
+  const drawer = await openEditDrawer(page, 'prod key')
+  await drawer
+    .getByRole('radiogroup', { name: 'Models', exact: true })
+    .getByRole('radio', { name: 'Specified', exact: true })
+    .click()
+
+  const model = drawer.getByRole('textbox', { name: 'Model ID or alias', exact: true })
+  await expect(model).toBeVisible()
+  await model.fill('custom-model')
+  await model.press('Enter')
+  await expect(model).toHaveValue('')
+  await expect(drawer.getByRole('button', { name: 'Remove custom-model' })).toBeVisible()
+  expect(requests.puts).toHaveLength(0)
+})
+
+test('the total cost limit uses the theme success tokens for remaining quota', async ({ page }) => {
+  await mockAccessKeys(page, { quota: true })
+  await page.goto(credentialsPath, { waitUntil: 'commit' })
+  await expectAstryxDocument(page)
+  const drawer = await openEditDrawer(page, 'prod key')
+  const quota = drawer.getByRole('progressbar', { name: 'Total limit' })
+  await expect(quota).toHaveAttribute('aria-valuenow', '80')
+  await quota.evaluate((element) => {
+    element.style.setProperty('--color-success', 'rgb(1, 2, 3)')
+    element.style.setProperty('--color-success-bg', 'rgb(4, 5, 6)')
+  })
+  await expect(quota).toHaveCSS('background-color', 'rgb(4, 5, 6)')
+  await expect(quota.locator('span')).toHaveCSS('background-color', 'rgb(1, 2, 3)')
+})
+
 test('save blocker focuses a cost limit control for an invalid amount', async ({ page }) => {
   await mockAccessKeys(page)
   await page.goto(credentialsPath, { waitUntil: 'commit' })
@@ -690,10 +742,20 @@ test('resets cost-limit rules from the row action', async ({ page }) => {
 
   const dialog = page.getByRole('dialog', { name: 'Reset cost allowances?' })
   await expect(dialog).toBeVisible()
-  await dialog.getByRole('button', { name: 'Reset 2 rules' }).click()
+  const total = dialog.getByRole('checkbox', { name: 'Total allowance' })
+  const periodic = dialog.getByRole('checkbox', { name: 'Every 1 days' })
+  await expect(total).toBeFocused()
+  await expect(total).toBeChecked()
+  await expect(periodic).toBeChecked()
+  await dialog.getByRole('strong').filter({ hasText: /^Total allowance$/ }).click()
+  await expect(total).not.toBeChecked()
+  await total.press('Space')
+  await expect(total).toBeChecked()
+  await total.press('Space')
+  await expect(total).not.toBeChecked()
+  await dialog.getByRole('button', { name: 'Reset 1 rules' }).click()
 
-  await expect.poll(() => requests.resets.length).toBe(1)
-  expect(requests.resets[0]?.id).toBe(2)
+  await expect.poll(() => requests.resets).toEqual([{ id: 2, body: { rule_ids: [12] } }])
 })
 
 test('rotates an access key inside the edit drawer', async ({ page }) => {

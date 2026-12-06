@@ -8,9 +8,6 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - lucide-react@1.62.0
   - react-intl@12.1.6
-  - '@astryxdesign/cli@0.7.17'
-  - '@astryxdesign/core@0.7.17'
-  - '@astryxdesign/theme-neutral@0.7.17'
 
 overrides:
   brace-expansion: 5.0.12

@@ -108,13 +108,12 @@ export const styles = stylex.create({
     flex: 'none',
     fontSize: 'var(--text-sm)',
   },
-  // The --color-text-* status tokens are undefined in both themes today; the
-  // classic fallback chain is kept verbatim so a future token lands identically.
+  // --color-text-danger is not defined; use the app semantic danger token.
   outcomeSuccess: {
     color: 'var(--color-text-success, var(--color-text))',
   },
   outcomeDanger: {
-    color: 'var(--color-text-danger, var(--color-text))',
+    color: 'var(--color-danger)',
   },
   outcomeWarning: {
     color: 'var(--color-text-warning, var(--color-text))',

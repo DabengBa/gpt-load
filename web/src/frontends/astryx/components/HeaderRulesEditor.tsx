@@ -1,4 +1,4 @@
-import { Tooltip } from '@astryxdesign/core'
+import { IconButton, Tooltip } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { CircleAlert, Plus, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
@@ -492,15 +492,16 @@ export function HeaderRulesEditor({
                   </span>
                 )}
 
-                <button
+                <IconButton
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   {...stylex.props(styles.iconButton)}
-                  aria-label={t('common.headerRules.delete')}
-                  disabled={disabled}
+                  label={t('common.headerRules.delete')}
+                  icon={<X size={16} aria-hidden />}
+                  isDisabled={disabled}
                   onClick={() => removeRow(row.key)}
-                >
-                  <X size={16} aria-hidden />
-                </button>
+                />
               </div>
             )
           })}

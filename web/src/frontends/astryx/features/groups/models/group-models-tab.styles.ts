@@ -55,16 +55,7 @@ export const styles = stylex.create({
     color: 'var(--color-text-muted)',
     fontSize: 'var(--text-meta)',
   },
-  scheduleSelect: {
-    minHeight: 'var(--control-sm)',
-    maxWidth: '100%',
-    color: 'var(--color-text)',
-    backgroundColor: 'var(--color-surface)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-  },
+
   testAlias: {
     display: 'inline-flex',
     minWidth: 0,

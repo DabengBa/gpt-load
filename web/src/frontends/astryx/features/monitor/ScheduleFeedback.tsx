@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { Button } from '@astryxdesign/core/Button'
 import { LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
 import type { JSX } from 'react'
 
@@ -94,14 +95,15 @@ export function ScheduleFeedback({
       )}
       <span {...stylex.props(styles.feedbackText)}>{message}</span>
       {state !== 'loading' && retryLabel !== undefined && (
-        <button
+        <Button
           type="button"
-          {...stylex.props(styles.feedbackRetry, state === 'stale' && styles.feedbackRetryStale)}
+          variant="ghost"
+          size="sm"
+          xstyle={[styles.feedbackRetry, state === 'stale' && styles.feedbackRetryStale]}
+          label={retryLabel}
+          icon={<RefreshCw size={15} aria-hidden />}
           onClick={onRetry}
-        >
-          <RefreshCw size={15} aria-hidden />
-          {retryLabel}
-        </button>
+        />
       )}
     </div>
   )

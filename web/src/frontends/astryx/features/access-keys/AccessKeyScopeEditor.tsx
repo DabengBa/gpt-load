@@ -434,14 +434,17 @@ export function AccessKeyScopeEditor({
               onChange={updateModels}
             />
             <div {...stylex.props(styles.modelEntry)}>
-              <input
-                {...stylex.props(styles.modelEntryInput)}
+              <TextInput
+                containerXstyle={styles.modelEntryInput}
+                label={t('accessKeys.drawer.modelInputLabel')}
+                isLabelHidden
+                size="sm"
                 value={modelInput}
                 type="text"
                 autoComplete="off"
                 placeholder={t('accessKeys.drawer.modelPlaceholder')}
-                disabled={optionDisabled('models')}
-                onChange={(event) => onModelInputChange(event.target.value)}
+                isDisabled={optionDisabled('models')}
+                onChange={onModelInputChange}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') {
                     event.preventDefault()

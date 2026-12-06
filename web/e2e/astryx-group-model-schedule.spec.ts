@@ -1,19 +1,35 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { mockGroupModels } from './fixtures/group-models-mock'
+
+async function chooseReasoning(page: Page, name: string, value: string) {
+  const reasoning = page.getByRole('combobox', { name })
+  await reasoning.click()
+  await page.getByRole('option', { name: value, exact: true }).click()
+  await expect(reasoning).toContainText(value)
+}
+
+async function chooseChannel(page: Page, name: string) {
+  await page.getByRole('combobox', { name: 'Channel', exact: true }).click()
+  await page.getByRole('option', { name, exact: true }).click()
+}
+
+function reasoningControl(page: Page, name: string) {
+  return page.getByRole('combobox', { name })
+}
 
 test('group row edits scheduling and discard restores the saved values', async ({ page }) => {
   const { puts } = await mockGroupModels(page, { models: [{ id: 'model-a' }] })
   await page.goto('/groups/1?tab=models')
-  const reasoning = page.getByLabel('Reasoning policy for model-a')
+  const reasoning = reasoningControl(page, 'Reasoning policy for model-a')
   const enabled = page.getByLabel('Enable model model-a')
-  await expect(reasoning).toHaveValue('')
+  await expect(reasoning).toContainText('Not configured')
   await expect(enabled).toBeChecked()
-  await reasoning.selectOption('high')
+  await chooseReasoning(page, 'Reasoning policy for model-a', 'high')
   await enabled.uncheck()
   await page.getByRole('button', { name: 'Discard', exact: true }).click()
-  await expect(reasoning).toHaveValue('')
+  await expect(reasoning).toContainText('Not configured')
   await expect(enabled).toBeChecked()
-  await reasoning.selectOption('low')
+  await chooseReasoning(page, 'Reasoning policy for model-a', 'low')
   await enabled.uncheck()
   await page.getByRole('button', { name: 'Save settings', exact: true }).click()
   await expect.poll(() => puts.length).toBe(1)
@@ -51,24 +67,24 @@ test('failed save refreshes server state without discarding the draft', async ({
     }
   })
   await page.goto('/groups/1?tab=models')
-  const reasoning = page.getByLabel('Reasoning policy for model-a')
-  await reasoning.selectOption('high')
+  const reasoning = reasoningControl(page, 'Reasoning policy for model-a')
+  await chooseReasoning(page, 'Reasoning policy for model-a', 'high')
   await page.getByRole('button', { name: 'Save settings', exact: true }).click()
   await expect(page.getByText(/save outcome is uncertain/i)).toBeVisible()
   await expect.poll(() => gets).toBeGreaterThan(1)
-  await expect(reasoning).toHaveValue('high')
+  await expect(reasoning).toContainText('high')
   await page.getByRole('button', { name: 'Discard draft and review server' }).click()
-  await expect(reasoning).toHaveValue('medium')
+  await expect(reasoning).toContainText('medium')
 })
 
 test('schedule controls remain operable at mobile width', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await mockGroupModels(page, { models: [{ id: 'model-a' }] })
   await page.goto('/groups/1?tab=models')
-  const reasoning = page.getByLabel('Reasoning policy for model-a')
-  await reasoning.selectOption('medium')
+  const reasoning = reasoningControl(page, 'Reasoning policy for model-a')
+  await chooseReasoning(page, 'Reasoning policy for model-a', 'medium')
   await page.getByLabel('Enable model model-a').uncheck()
-  await expect(reasoning).toHaveValue('medium')
+  await expect(reasoning).toContainText('medium')
   await expect(page.getByLabel('Enable model model-a')).not.toBeChecked()
 })
 
@@ -109,13 +125,13 @@ test('conflicting remote edits block retry until the server state is reviewed', 
     })
   })
   await page.goto('/groups/1')
-  await page.getByLabel('Reasoning policy for model-a').selectOption('high')
+  await chooseReasoning(page, 'Reasoning policy for model-a', 'high')
   await page.getByRole('button', { name: 'Save settings', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Discard draft and review server' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Save settings', exact: true })).toBeDisabled()
   expect(puts).toBe(1)
   await page.getByRole('button', { name: 'Discard draft and review server' }).click()
-  await expect(page.getByLabel('Reasoning policy for model-a')).toHaveValue('medium')
+  await expect(reasoningControl(page, 'Reasoning policy for model-a')).toContainText('medium')
 })
 
 test('aliases of the same model have distinct accessible scheduling controls', async ({ page }) => {
@@ -128,7 +144,9 @@ test('aliases of the same model have distinct accessible scheduling controls', a
   })
   await page.goto('/groups/1')
   for (const name of ['model-a (first)', 'model-a (second)', 'model-b (first)']) {
-    await expect(page.getByLabel(`Reasoning policy for ${name}`, { exact: true })).toHaveCount(1)
+    await expect(
+      page.getByRole('combobox', { name: `Reasoning policy for ${name}`, exact: true }),
+    ).toHaveCount(1)
     await expect(page.getByLabel(`Enable model ${name}`, { exact: true })).toHaveCount(1)
   }
 })
@@ -146,8 +164,8 @@ test('unified settings and model edits use a single combined write', async ({ pa
       separateSettingsWrites++
   })
   await page.goto('/groups/1')
-  await page.getByRole('combobox', { name: 'Channel', exact: true }).selectOption('gemini')
-  await page.getByLabel('Reasoning policy for model-a').selectOption('high')
+  await chooseChannel(page, 'Gemini')
+  await chooseReasoning(page, 'Reasoning policy for model-a', 'high')
   await page.getByRole('button', { name: 'Save settings', exact: true }).click()
   await expect.poll(() => requests.length).toBe(1)
   expect(requests[0]).toMatchObject({
@@ -161,11 +179,15 @@ test('unified settings and model edits use a single combined write', async ({ pa
 test('reasoning options follow the unsaved target channel', async ({ page }) => {
   await mockGroupModels(page, { models: [{ id: 'model-a' }], extraChannel: true })
   await page.goto('/groups/1')
-  const reasoning = page.getByLabel('Reasoning policy for model-a')
-  await expect(reasoning.locator('option[value="none"]')).toHaveCount(1)
+  const reasoning = reasoningControl(page, 'Reasoning policy for model-a')
+  await reasoning.click()
+  await expect(page.getByRole('option', { name: 'none', exact: true })).toHaveCount(1)
+  await page.keyboard.press('Escape')
   await expect(page.getByText('Probe protocol', { exact: true })).toBeVisible()
-  await page.getByRole('combobox', { name: 'Channel', exact: true }).selectOption('gemini')
-  await expect(reasoning.locator('option[value="none"]')).toHaveCount(0)
+  await chooseChannel(page, 'Gemini')
+  await reasoning.click()
+  await expect(page.getByRole('option', { name: 'none', exact: true })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await expect(page.getByText('Probe protocol', { exact: true })).toBeVisible()
 })
 
@@ -175,7 +197,10 @@ for (const failure of ['lost-response', 'models-get', 'settings-get'] as const) 
     await page.goto('/groups/1')
 
     const channel = page.getByRole('combobox', { name: 'Channel', exact: true })
-    await expect(channel.locator('option[value="gemini"]')).toHaveText('Gemini')
+    await expect(channel).toContainText('OpenAI')
+    await channel.click()
+    await expect(page.getByRole('option', { name: 'Gemini', exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
     const serverSettings = await page.evaluate(async () =>
       (await fetch('/api/groups/1/settings?include=site_info')).json(),
     )
@@ -217,9 +242,9 @@ for (const failure of ['lost-response', 'models-get', 'settings-get'] as const) 
       if (failure !== 'models-get') return route.abort('failed')
       await route.fulfill({ json: serverSettings })
     })
-    await channel.selectOption('gemini')
+    await chooseChannel(page, 'Gemini')
 
-    await page.getByLabel('Reasoning policy for model-a').selectOption('high')
+    await chooseReasoning(page, 'Reasoning policy for model-a', 'high')
     await page.getByRole('button', { name: 'Save settings', exact: true }).click()
     await expect(
       page.getByRole('button', { name: 'Discard draft and review server' }),
@@ -238,7 +263,7 @@ for (const failure of ['lost-response', 'models-get', 'settings-get'] as const) 
       await expect(alert).toBeVisible()
       await expect(page.getByRole('button', { name: 'Save settings', exact: true })).toBeDisabled()
       await expect(
-        page.getByLabel('Reasoning policy for model-a').locator('option[value="none"]'),
+        page.getByRole('option', { name: 'none', exact: true }),
       ).toHaveCount(0)
       allowSettingsRecovery = true
       await alert.getByRole('button', { name: 'Retry' }).click()
@@ -249,9 +274,9 @@ for (const failure of ['lost-response', 'models-get', 'settings-get'] as const) 
       await expect(page.getByRole('textbox', { name: /^Name(?: Name)?$/ })).toHaveValue(
         'Concurrent name',
       )
-    await expect(
-      page.getByLabel('Reasoning policy for model-a').locator('option[value="none"]'),
-    ).toHaveCount(0)
+    await reasoningControl(page, 'Reasoning policy for model-a').click()
+    await expect(page.getByRole('option', { name: 'none', exact: true })).toHaveCount(0)
+    await page.keyboard.press('Escape')
     if (failure !== 'models-get') expect(settingsRefreshes).toBeGreaterThan(0)
   })
 }
@@ -294,7 +319,7 @@ for (const edited of ['reasoning', 'enabled'] as const) {
     })
     await page.goto('/groups/1')
     if (edited === 'reasoning')
-      await page.getByLabel('Reasoning policy for model-a').selectOption('high')
+      await chooseReasoning(page, 'Reasoning policy for model-a', 'high')
     else await page.getByLabel('Enable model model-a').uncheck()
     await page.getByRole('button', { name: 'Save settings', exact: true }).click()
     await expect(

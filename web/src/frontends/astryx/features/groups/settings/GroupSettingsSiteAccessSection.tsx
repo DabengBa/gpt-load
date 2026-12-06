@@ -481,7 +481,7 @@ const styles = stylex.create({
   },
   balanceValue: {
     color: 'var(--color-text-primary)',
-    fontSize: 'var(--text-base)',
+    fontSize: 'var(--text-body)',
     fontWeight: 600,
     fontVariantNumeric: 'tabular-nums',
     lineHeight: 1.2,

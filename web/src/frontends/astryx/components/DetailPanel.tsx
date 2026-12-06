@@ -71,6 +71,9 @@ const styles = stylex.create({
   content: {
     paddingBlock: 0,
   },
+  contentFocus: {
+    outlineStyle: { ':focus': 'none' },
+  },
   contextNotice: {
     position: 'sticky',
     insetBlockStart: 0,
@@ -217,7 +220,13 @@ export function DetailPanel({
         // silently dropped). The scrollable content region is the right target
         // — same shape as reka-ui focusing the drawer content element.
         content={
-          <LayoutContent isScrollable xstyle={styles.content} tabIndex={-1} data-autofocus>
+          <LayoutContent
+            isScrollable
+            xstyle={styles.content}
+            className={stylex.props(styles.contentFocus).className}
+            tabIndex={-1}
+            data-autofocus
+          >
             {contextNotice !== undefined && contextNotice !== null ? (
               <div
                 data-detail-panel-context-notice

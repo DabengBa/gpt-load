@@ -1,13 +1,14 @@
 import * as stylex from '@stylexjs/stylex'
 import {
   Button,
+  CheckboxInput,
   Dialog,
   DialogHeader,
   Layout,
   LayoutContent,
   LayoutFooter,
 } from '@astryxdesign/core'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
 
 import { resetAccessKeyCostLimits } from '@shared/control/resources/access-keys'
@@ -41,25 +42,14 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-surface)',
     paddingBlock: '7px',
     paddingInline: '10px',
-    cursor: 'pointer',
   },
-  // `label + label` divider — StyleX has no sibling selectors.
   ruleDivider: {
     borderTopWidth: 1,
     borderTopStyle: 'solid',
     borderTopColor: 'var(--color-border-subtle)',
   },
-  // `label:has(input:checked)` — selection state is already in React state, so
-  // the checked highlight is applied directly rather than through `:has()`.
   ruleSelected: {
     backgroundColor: 'color-mix(in srgb, var(--color-action-soft) 48%, var(--color-surface))',
-  },
-  ruleInput: {
-    width: '16px',
-    height: '16px',
-    margin: 0,
-    accentColor: 'var(--color-action)',
-    cursor: { ':disabled': 'not-allowed' },
   },
   ruleText: {
     display: 'flex',
@@ -67,6 +57,7 @@ const styles = stylex.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
     gap: 'var(--space-3)',
+    cursor: 'pointer',
   },
   ruleName: {
     fontSize: 'var(--text-sm)',
@@ -129,6 +120,7 @@ export function AccessKeyCostLimitResetDialog({
   const [failed, setFailed] = useState(false)
   const [selectedRuleIDs, setSelectedRuleIDs] = useState<ReadonlySet<number>>(new Set())
   const ruleListRef = useRef<HTMLDivElement>(null)
+  const ruleIdPrefix = useId()
   const requestRef = useRef<AbortController | undefined>(undefined)
   const [wasOpen, setWasOpen] = useState(open)
 
@@ -255,30 +247,42 @@ export function AccessKeyCostLimitResetDialog({
           <LayoutContent>
             <div {...stylex.props(styles.body)}>
               <div ref={ruleListRef} {...stylex.props(styles.rules)}>
-                {accessKey.cost_limit_rules.map((rule, index) => (
-                  <label
-                    key={rule.id}
-                    {...stylex.props(
-                      styles.rule,
-                      index > 0 && styles.ruleDivider,
-                      selectedRuleIDs.has(rule.id) && styles.ruleSelected,
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      {...stylex.props(styles.ruleInput)}
-                      checked={selectedRuleIDs.has(rule.id)}
-                      disabled={pending}
-                      onChange={(event) => setRuleSelected(rule.id, event.target.checked)}
-                    />
-                    <span {...stylex.props(styles.ruleText)}>
-                      <strong {...stylex.props(styles.ruleName)}>{ruleLabel(rule)}</strong>
-                      <small {...stylex.props(styles.ruleAmount)}>
-                        {formatUSD(rule.limit_usd, intl.locale)}
-                      </small>
-                    </span>
-                  </label>
-                ))}
+                {accessKey.cost_limit_rules.map((rule, index) => {
+                  const id = `${ruleIdPrefix}-${rule.id}`
+                  const nameId = `${id}-name`
+                  const amountId = `${id}-amount`
+                  const label = ruleLabel(rule)
+                  return (
+                    <div
+                      key={rule.id}
+                      {...stylex.props(
+                        styles.rule,
+                        index > 0 && styles.ruleDivider,
+                        selectedRuleIDs.has(rule.id) && styles.ruleSelected,
+                      )}
+                    >
+                      <CheckboxInput
+                        id={id}
+                        label={label}
+                        isLabelHidden
+                        aria-labelledby={nameId}
+                        aria-describedby={amountId}
+                        size="sm"
+                        value={selectedRuleIDs.has(rule.id)}
+                        isDisabled={pending}
+                        onChange={(checked) => setRuleSelected(rule.id, checked)}
+                      />
+                      <label htmlFor={id} {...stylex.props(styles.ruleText)}>
+                        <strong id={nameId} {...stylex.props(styles.ruleName)}>
+                          {label}
+                        </strong>
+                        <small id={amountId} {...stylex.props(styles.ruleAmount)}>
+                          {formatUSD(rule.limit_usd, intl.locale)}
+                        </small>
+                      </label>
+                    </div>
+                  )
+                })}
               </div>
               <div {...stylex.props(styles.feedback, styles.warning)} role="status">
                 {t('accessKeys.reset.impact')}

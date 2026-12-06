@@ -102,12 +102,7 @@ export function GroupModelSyncDialog({
                 />
               </SegmentedControl>
 
-              <div
-                id="group-model-sync-changes"
-                {...stylex.props(styles.changes)}
-                role="tabpanel"
-                aria-label={t('group.modelEditor.sync.modeLabel')}
-              >
+              <div {...stylex.props(styles.changes)}>
                 {showAdditions && (
                   <section {...stylex.props(styles.section, styles.sectionAddition)}>
                     <strong {...stylex.props(styles.sectionTitleAddition)}>

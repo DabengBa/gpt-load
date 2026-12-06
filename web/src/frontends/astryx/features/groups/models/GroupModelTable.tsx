@@ -97,44 +97,41 @@ export function GroupModelTable({
         splitRoutingColumns
         renderReasoningColumn={(item) => (
           <div {...stylex.props(styles.pricingCell)}>
-            <label {...stylex.props(styles.scheduleControl)}>
-              <select
-                aria-label={t('group.modelEditor.reasoningFor', {
-                  id: item.alias.trim() ? `${item.id} (${item.alias})` : item.id,
-                })}
-                value={item.reasoning_effort ?? ''}
-                disabled={operationBlocked}
-                {...stylex.props(styles.scheduleSelect)}
-                onChange={(event) =>
-                  updateModels(
-                    draft.map((row) =>
-                      row.key === item.key ? { ...row, reasoning_effort: event.target.value } : row,
-                    ),
-                  )
-                }
-              >
-                <option value="">{t('group.modelEditor.reasoningInherit')}</option>
-                {reasoningEffortValues
+            <Selector
+              size="sm"
+              variant="input"
+              label={t('group.modelEditor.reasoningFor', {
+                id: item.alias.trim() ? `${item.id} (${item.alias})` : item.id,
+              })}
+              isLabelHidden
+              options={[
+                { value: '', label: t('group.modelEditor.reasoningInherit') },
+                ...reasoningEffortValues
                   .filter(
                     (value) =>
                       value !== 'none' ||
-                      (scheduleChannelId !== 'gemini' && scheduleChannelId !== 'google_vertex') ||
+                      (scheduleChannelId !== 'gemini' &&
+                        scheduleChannelId !== 'google_vertex') ||
                       item.reasoning_effort === 'none',
                   )
-                  .map((value) => (
-                    <option
-                      key={value}
-                      value={value}
-                      disabled={
-                        value === 'none' &&
-                        (scheduleChannelId === 'gemini' || scheduleChannelId === 'google_vertex')
-                      }
-                    >
-                      {value}
-                    </option>
-                  ))}
-              </select>
-            </label>
+                  .map((value) => ({
+                    value,
+                    label: value,
+                    disabled:
+                      value === 'none' &&
+                      (scheduleChannelId === 'gemini' || scheduleChannelId === 'google_vertex'),
+                  })),
+              ]}
+              value={item.reasoning_effort ?? ''}
+              isDisabled={operationBlocked}
+              onChange={(value) =>
+                updateModels(
+                  draft.map((row) =>
+                    row.key === item.key ? { ...row, reasoning_effort: value } : row,
+                  ),
+                )
+              }
+            />
             <div {...stylex.props(styles.scheduleControl)}>
               <Switch
                 id={`group-model-enabled-${groupId}-${item.key}`}

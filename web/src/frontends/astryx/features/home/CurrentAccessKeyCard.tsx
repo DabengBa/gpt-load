@@ -195,16 +195,16 @@ const styles = stylex.create({
     paddingLeft: 13,
   },
   limitProgressSuccess: {
-    backgroundColor: 'light-dark(#dcfeea, #112b21)',
-    boxShadow: 'inset 3px 0 0 oklch(70% 0.16 158)',
+    backgroundColor: 'var(--color-success-bg)',
+    boxShadow: 'inset 3px 0 0 var(--color-success)',
   },
   limitProgressWarning: {
-    backgroundColor: 'light-dark(#fff2e2, #302212)',
-    boxShadow: 'inset 3px 0 0 oklch(75% 0.152 75)',
+    backgroundColor: 'var(--color-warning-bg)',
+    boxShadow: 'inset 3px 0 0 var(--color-warning)',
   },
   limitProgressDanger: {
-    backgroundColor: 'light-dark(#fef0f0, #371a1d)',
-    boxShadow: 'inset 3px 0 0 oklch(65% 0.2 22)',
+    backgroundColor: 'var(--color-danger-bg)',
+    boxShadow: 'inset 3px 0 0 var(--color-danger)',
   },
   limitMeter: {
     position: 'absolute',
@@ -218,9 +218,9 @@ const styles = stylex.create({
     pointerEvents: 'none',
   },
   limitFillBase: { backgroundColor: 'var(--color-border-control)' },
-  limitFillSuccess: { backgroundColor: 'oklch(70% 0.16 158)' },
-  limitFillWarning: { backgroundColor: 'oklch(75% 0.152 75)' },
-  limitFillDanger: { backgroundColor: 'oklch(65% 0.2 22)' },
+  limitFillSuccess: { backgroundColor: 'var(--color-success)' },
+  limitFillWarning: { backgroundColor: 'var(--color-warning)' },
+  limitFillDanger: { backgroundColor: 'var(--color-danger)' },
   limitFill: {
     position: 'absolute',
     bottom: 0,

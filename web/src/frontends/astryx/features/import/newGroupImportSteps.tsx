@@ -514,9 +514,14 @@ export function SubmissionError({
         <span {...stylex.props(styles.errorContent)}>
           <span>{message}</span>
           {canLocate && (
-            <button type="button" {...stylex.props(styles.linkButton)} onClick={onLocate}>
-              {t('import.models.locateFirstInvalid')}
-            </button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              xstyle={styles.linkButton}
+              label={t('import.models.locateFirstInvalid')}
+              onClick={onLocate}
+            />
           )}
         </span>
       </InlineNotice>

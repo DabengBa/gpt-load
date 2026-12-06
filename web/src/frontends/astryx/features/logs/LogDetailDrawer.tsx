@@ -1,6 +1,6 @@
 import type { MessageId } from '@shared/i18n/message-ids'
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Skeleton } from '@astryxdesign/core'
+import { Badge, Button, Skeleton } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -299,14 +299,15 @@ export function LogDetailDrawer({
           <span {...stylex.props(styles.queryFeedbackText)}>
             {t('monitor.logs.drawer.loadFailed')}
           </span>
-          <button
+          <Button
             type="button"
-            {...stylex.props(styles.queryFeedbackRetry)}
+            variant="ghost"
+            size="sm"
+            xstyle={styles.queryFeedbackRetry}
+            label={t('common.retry')}
+            icon={<RefreshCw size={15} aria-hidden="true" />}
             onClick={() => void detailQuery.refetch()}
-          >
-            <RefreshCw size={15} aria-hidden="true" />
-            {t('common.retry')}
-          </button>
+          />
         </div>
       ) : (
         <div data-testid="log-detail" {...stylex.props(styles.detail)}>

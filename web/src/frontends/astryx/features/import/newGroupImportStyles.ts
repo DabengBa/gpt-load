@@ -86,7 +86,7 @@ export const styles = stylex.create({
     borderRadius: 'var(--radius-control)',
     backgroundColor: 'var(--color-surface-raised)',
     backdropFilter: 'none',
-    boxShadow: '0 2px 8px light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.28))',
+    boxShadow: 'var(--shadow-overlay)',
   },
   createStatus: {
     display: 'flex',

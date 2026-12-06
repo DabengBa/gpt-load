@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { mockGroupModels } from './fixtures/group-models-mock'
 
@@ -14,13 +14,18 @@ test('channel loading failure preserves current value and can be retried', async
   const form = page.locator('#settings-general')
   const channel = form.getByRole('combobox', { name: 'Channel', exact: true })
   await expect(form.getByRole('alert')).toContainText('Unable to load channels')
-  await expect(channel).toHaveValue('openai')
-  await expect(channel).toBeDisabled()
+  await expect(channel).toContainText('openai')
+  await expect(channel).toHaveAttribute('aria-disabled', 'true')
   await form.getByRole('button', { name: 'Retry' }).click()
-  await expect(channel).toBeEnabled()
-  await expect(channel.locator('option:checked')).toHaveText('OpenAI')
+  await expect(channel).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(channel).toContainText('OpenAI')
   await expect(form.getByRole('alert')).toHaveCount(0)
 })
+
+async function chooseChannel(page: Page, name: string) {
+  await page.getByRole('combobox', { name: 'Channel', exact: true }).click()
+  await page.getByRole('option', { name, exact: true }).click()
+}
 
 async function setup(page: import('@playwright/test').Page) {
   await mockGroupModels(page)
@@ -182,17 +187,17 @@ for (const width of [390, 1440]) {
     const dialog = page.getByRole('dialog', { name: 'Connection settings' })
     await expect(dialog.getByRole('textbox', { name: 'Upstream URL' })).toHaveCount(0)
     await expect(dialog.getByRole('combobox', { name: 'Channel', exact: true })).toHaveCount(0)
-    await expect(channel).toHaveValue('openai')
+    await expect(channel).toContainText('OpenAI')
 
     await expect(upstream).toHaveValue('https://upstream.example/v1')
     await expect(dialog.getByRole('textbox', { name: 'User ID' })).toBeVisible()
     await expect(dialog.getByLabel('Access token')).toHaveAttribute('type', 'password')
     await dialog.getByRole('button', { name: 'Close' }).click()
-    await channel.selectOption('alternative')
+    await chooseChannel(page, 'Alternative')
     await page.getByRole('button', { name: 'Connection settings' }).click()
     await expect(dialog.getByRole('textbox', { name: 'Tenant' })).toBeVisible()
     await dialog.getByRole('button', { name: 'Close' }).click()
-    await channel.selectOption('openai')
+    await chooseChannel(page, 'OpenAI')
     await expect(page.getByRole('heading', { name: 'Site access', exact: true })).toHaveCount(0)
     const link = form.getByRole('link', {
       name: 'Open provider website https://provider.example in a new tab',
@@ -315,7 +320,7 @@ for (const width of [390, 1440]) {
     ).toHaveValue('')
     await connectionDialog.getByRole('button', { name: 'Temporary key' }).click()
     await connectionDialog.getByRole('button', { name: 'Close' }).click()
-    await channel.selectOption('alternative')
+    await chooseChannel(page, 'Alternative')
     await connectionButton.click()
     await expect(
       connectionDialog.getByText(
@@ -338,7 +343,7 @@ for (const width of [390, 1440]) {
       credentials: 'other-channel-key',
     })
     await connectionDialog.getByRole('button', { name: 'Close' }).click()
-    await channel.selectOption('openai')
+    await chooseChannel(page, 'OpenAI')
     await expect(connectionDialog).toHaveCount(0)
     await page.screenshot({ path: testInfo.outputPath(`basic-${width}.png`), fullPage: true })
   })

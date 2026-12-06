@@ -184,6 +184,7 @@ export default {
       emptyMeansAll: '不选择表示全部。',
       modelsDescription: '可选择已知模型，也可输入任意有效模型字符串。',
       modelPlaceholder: '输入模型 ID 或别名',
+      modelInputLabel: '模型 ID 或别名',
       addModel: '添加模型',
       removeModel: '移除模型 {model}',
       rpm: '每分钟请求数',

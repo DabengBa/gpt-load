@@ -521,14 +521,15 @@ function LoginBody({
 
             <p {...stylex.props(styles.recovery)}>
               {t('auth.recoveryPrefix')}{' '}
-              <button
+              <Button
                 type="button"
-                {...stylex.props(styles.recoveryAction)}
-                disabled={controlsDisabled}
+                variant="ghost"
+                size="sm"
+                xstyle={styles.recoveryAction}
+                isDisabled={controlsDisabled}
+                label={t('auth.recoveryAction')}
                 onClick={() => void login.retryFromHelp()}
-              >
-                {t('auth.recoveryAction')}
-              </button>{' '}
+              />{' '}
               {t('auth.recoverySuffix')}
             </p>
 

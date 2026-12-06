@@ -227,8 +227,19 @@ for (const { width, status } of [
     await expect(restore).toHaveCount(0)
     await expect(record.locator('span').filter({ hasText: '0 success · 1 failure' })).toBeVisible()
     await page.getByRole('button', { name: 'Update key', exact: true }).click()
-    await page.getByPlaceholder('Paste a new API key').fill('fixture-new-value')
-    await page.getByRole('button', { name: 'Save key', exact: true }).click()
+    const credentialInput = page.getByLabel('New API key')
+    await expect(credentialInput).toBeVisible()
+    await expect(credentialInput).toHaveAttribute('type', 'password')
+    await expect(credentialInput).toHaveAttribute('autocomplete', 'new-password')
+    await expect(credentialInput).toHaveAttribute('spellcheck', 'false')
+    await expect(page.locator('.astryx-text-input input[type=password]')).toBeVisible()
+    await credentialInput.fill('fixture-new-value')
+    if (status === 'available') {
+      // TextInput must keep the native form Enter submission path.
+      await credentialInput.press('Enter')
+    } else {
+      await page.getByRole('button', { name: 'Save key', exact: true }).click()
+    }
     await expect(page.locator('article').getByText('42 success', { exact: true })).toBeVisible()
     await page.screenshot({
       path: test.info().outputPath(`credential-${width}.png`),

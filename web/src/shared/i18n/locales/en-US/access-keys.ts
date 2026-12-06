@@ -196,6 +196,7 @@ export default {
       emptyMeansAll: 'No selection means all.',
       modelsDescription: 'Choose known models or enter any valid model string.',
       modelPlaceholder: 'Enter a model ID or alias',
+      modelInputLabel: 'Model ID or alias',
       addModel: 'Add model',
       removeModel: 'Remove model {model}',
       rpm: 'Requests per minute',

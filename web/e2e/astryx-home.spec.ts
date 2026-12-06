@@ -31,6 +31,7 @@ const devKey = routeKey(2, 'dev-key', 'sk-d•••abc', ['openai-completions']
 const scopedKey = routeKey(1, 'my-key', 'sk-m•••key', ['openai-completions', 'openai-responses'])
 
 function currentAccessKey() {
+  const total = { id: 11, kind: 'total', limit_usd: '10.0', period_seconds: 0 }
   return {
     id: 1,
     name: 'my-key',
@@ -45,7 +46,21 @@ function currentAccessKey() {
     expires_at_ms: null,
     rpm_limit: 60,
 
-    cost_limit_rules: [],
+    cost_limit_rules: [total],
+    cost_limit_status: {
+      observed_at_ms: 1_730_000_000_000,
+      allowed: true,
+      recoverable: false,
+      next_available_at_ms: null,
+      rules: [{
+        ...total,
+        used_usd: '2',
+        remaining_usd: '8',
+        status: 'available',
+        window_started_at_ms: null,
+        window_ends_at_ms: null,
+      }],
+    },
     created_at_ms: 1_730_000_000_000,
     updated_at_ms: 1_730_000_000_000,
     expired: false,
@@ -499,6 +514,16 @@ test('scopes home to the access-key session', async ({ page }) => {
   await expect(page.getByText('Current sign-in identity')).toBeVisible()
   await expect(page.getByText(/access key read-only view/)).toBeVisible()
 
+  const quota = page.getByRole('progressbar', { name: 'Total allowance' })
+  await expect(quota).toHaveAttribute('aria-valuenow', '80')
+  const progress = quota.locator('..')
+  await progress.evaluate((element) => {
+    element.style.setProperty('--color-success', 'rgb(1, 2, 3)')
+    element.style.setProperty('--color-success-bg', 'rgb(4, 5, 6)')
+  })
+  await expect(progress).toHaveCSS('background-color', 'rgb(4, 5, 6)')
+  await expect(quota.locator('span')).toHaveCSS('background-color', 'rgb(1, 2, 3)')
+
   // The access-key selector is disabled and the admin-only queries never run.
   await expect(page.getByRole('combobox', { name: 'Access key' })).toBeDisabled()
   const requested = requests.paths
@@ -557,9 +582,11 @@ test('selects gateway clients through the canonical query and flags incompatible
 
   // Codex needs openai-responses: fine for prod-key.
   await page.getByRole('button', { name: 'Select a client' }).click()
-  const picker = page.getByRole('dialog', { name: 'Select a client' })
+  const search = page.getByRole('combobox', { name: 'Search options' })
+  const picker = page.getByRole('listbox', { name: 'Select a client' })
+  await expect(search).toBeVisible()
   await expect(picker).toBeVisible()
-  await picker.getByRole('button', { name: 'Codex', exact: true }).click()
+  await picker.getByRole('option', { name: 'Codex', exact: true }).click()
   await expect(page).toHaveURL(/[?&]client=codex/)
   await expect(page.getByRole('heading', { name: 'Connect to the gateway' })).toBeVisible()
   await expect(page.getByText('wire_api = "responses"')).toBeVisible()

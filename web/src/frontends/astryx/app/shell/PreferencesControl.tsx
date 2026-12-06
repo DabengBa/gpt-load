@@ -42,7 +42,7 @@ const styles = stylex.create({
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: 'var(--color-border-control, rgba(0,0,0,0.16))',
-    borderRadius: 'var(--radius-md, 7px)',
+    borderRadius: 'var(--radius-control)',
   },
   segmentsThree: {
     gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
@@ -92,7 +92,7 @@ const styles = stylex.create({
     alignItems: 'center',
     gap: 'var(--space-2, 8px)',
     borderWidth: 0,
-    borderRadius: 'var(--radius-md, 7px)',
+    borderRadius: 'var(--radius-control)',
     backgroundColor: {
       default: 'transparent',
       ':hover': 'var(--color-surface-sunken, rgba(0,0,0,0.04))',

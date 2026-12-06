@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 
 export interface SectionNavItem {
   id: string
@@ -192,6 +192,7 @@ export function SectionNav({
   onSelect,
 }: SectionNavProps) {
   const [expanded, setExpanded] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const optionsId = `${useId()}-options`
   const current = items.find((item) => item.id === value) ?? items[0]
   const ledger = appearance === 'ledger'
@@ -205,6 +206,7 @@ export function SectionNav({
     <nav {...stylex.props(styles.nav, ledger && styles.navLedger)} aria-label={label}>
       <div {...stylex.props(styles.mobile, ledger && styles.mobileLedger)}>
         <button
+          ref={triggerRef}
           {...stylex.props(styles.toggle)}
           type="button"
           aria-expanded={expanded}
@@ -226,7 +228,10 @@ export function SectionNav({
                   type="button"
                   aria-current={item.id === value ? 'page' : undefined}
                   disabled={item.disabled}
-                  onClick={() => select(item.id)}
+                  onClick={() => {
+                    select(item.id)
+                    triggerRef.current?.focus({ preventScroll: true })
+                  }}
                 >
                   {item.label}
                 </button>

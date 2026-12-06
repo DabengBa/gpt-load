@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
+import { Button, TextInput } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
@@ -16,8 +16,6 @@ import { useAppServices } from '../../../app/services'
 import { InlineNotice } from '../../../components/InlineNotice'
 import { credentialStatusBadgeVariant } from '../credential-status'
 import type { MessageId } from '@shared/i18n/message-ids'
-
-const small = '@media (max-width: 520px)'
 
 const styles = stylex.create({
   root: {
@@ -53,7 +51,7 @@ const styles = stylex.create({
     display: 'flex',
     minWidth: 0,
     flexWrap: 'wrap',
-    alignItems: { default: 'end', [small]: 'stretch' },
+    alignItems: { default: 'end', '@media (max-width: 520px)': 'stretch' },
     gap: '8px',
     borderTopWidth: '1px',
     borderTopStyle: 'solid',
@@ -61,28 +59,8 @@ const styles = stylex.create({
     paddingTop: '8px',
   },
   field: {
-    display: 'grid',
     minWidth: 'min(260px, 100%)',
     flex: '1 1 280px',
-    gap: '4px',
-  },
-  fieldLabel: {
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  input: {
-    width: '100%',
-    minHeight: 'var(--control-sm)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    paddingBlock: 0,
-    paddingInline: '10px',
-    font: 'inherit',
-    fontFamily: 'var(--font-mono)',
   },
 })
 
@@ -240,22 +218,19 @@ export function GroupApiKeyEditor({
             void submit()
           }}
         >
-          <label {...stylex.props(styles.field)}>
-            <span {...stylex.props(styles.fieldLabel)}>
-              {t('group.credentials.update.inputLabel')}
-            </span>
-            <input
-              {...stylex.props(styles.input)}
-              type="password"
-              value={nextCredential}
-              placeholder={t('group.credentials.update.placeholder')}
-              disabled={pending}
-              aria-invalid={error ? true : undefined}
-              autoComplete="new-password"
-              spellCheck={false}
-              onChange={(event) => setNextCredential(event.target.value)}
-            />
-          </label>
+          <TextInput
+            containerXstyle={styles.field}
+            size="sm"
+            label={t('group.credentials.update.inputLabel')}
+            type="password"
+            value={nextCredential}
+            placeholder={t('group.credentials.update.placeholder')}
+            isDisabled={pending}
+            status={error ? { type: 'error' } : undefined}
+            autoComplete="new-password"
+            hasSpellCheck={false}
+            onChange={setNextCredential}
+          />
           <Button
             type="submit"
             size="sm"
