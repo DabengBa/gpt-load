@@ -46,11 +46,16 @@ export function useNewGroupImportOperationStatus({
 }
 
 export function useNewGroupDiscoveryRefs() {
+  // Keep Hook calls outside the object literal so React Compiler only memoizes the object.
+  const controller = useRef<AbortController | undefined>(undefined)
+  const requestIdentity = useRef(0)
+  const panelRun = useRef(false)
+  const rediscoverBaseURL = useRef<string | null>(null)
   const discoveryRefs: DiscoveryRefs = {
-    controller: useRef<AbortController | undefined>(undefined),
-    requestIdentity: useRef(0),
-    panelRun: useRef(false),
-    rediscoverBaseURL: useRef<string | null>(null),
+    controller,
+    requestIdentity,
+    panelRun,
+    rediscoverBaseURL,
   }
 
   return { discoveryRefs }

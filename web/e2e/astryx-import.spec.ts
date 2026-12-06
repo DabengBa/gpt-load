@@ -512,6 +512,18 @@ test('special authentication and legacy presets remain reachable with keyboard s
 })
 
 test('fresh compatible default submits its own address and key', async ({ page }) => {
+  const renderErrors: string[] = []
+  page.on('console', (message) => {
+    const text = message.text()
+    if (
+      message.type() === 'error' &&
+      (/change in the order of Hooks called by NewGroupImport/.test(text) ||
+        text.includes("Cannot read properties of undefined (reading 'length')"))
+    ) {
+      renderErrors.push(text)
+    }
+  })
+  page.on('pageerror', (error) => renderErrors.push(error.stack ?? error.message))
   const requests = await mockImportApi(page)
   await page.route('**/api/channels', (route) =>
     route.fulfill({
@@ -523,9 +535,14 @@ test('fresh compatible default submits its own address and key', async ({ page }
     }),
   )
   await page.goto('/import?mode=new', { waitUntil: 'commit' })
-  await expect(
-    page.getByRole('button', { name: 'OpenAI Compatible', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true', { timeout: FIRST_PAINT })
+  const defaultChannel = page.getByRole('button', { name: 'OpenAI Compatible', exact: true })
+  await expect
+    .poll(async () => renderErrors.length > 0 || (await defaultChannel.isVisible()), {
+      timeout: FIRST_PAINT,
+    })
+    .toBe(true)
+  expect(renderErrors).toEqual([])
+  await expect(defaultChannel).toHaveAttribute('aria-pressed', 'true')
   await page
     .getByRole('textbox', { name: /^Upstream base URL/ })
     .fill('https://relay.example.test/v1')
@@ -537,6 +554,7 @@ test('fresh compatible default submits its own address and key', async ({ page }
     params: { base_url: 'https://relay.example.test/v1' },
     credential: 'fixture-key',
   })
+  expect(renderErrors).toEqual([])
 })
 
 test('failed channel loading blocks creation and retry recovers the default', async ({ page }) => {
