@@ -22,6 +22,6 @@ EXPECTED_CHECKS = {
 def pr_body(upstream):
     # Keep the original body so a PR created before an interrupted run is resumable.
     return (
-        f"Updates the SDK and fingerprint data to https://github.com/Ikaleio/lm-detector/commit/{upstream}. "
+        f"Updates the SDK and fingerprint data to https://github.com/Ikaleio/dubias/commit/{upstream}. "
         "Validated by the release entry point."
     )

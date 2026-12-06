@@ -7,7 +7,7 @@ import re
 import subprocess
 import tempfile
 
-MODULE = "github.com/Ikaleio/lm-detector/sdk/go"
+MODULE = "github.com/Ikaleio/dubias/sdk/go"
 ROOT = Path(__file__).resolve().parent.parent
 PIN = r"Data and SDK are pinned to upstream commit ([0-9a-f]{40})\."
 
@@ -29,7 +29,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=ROOT)
     parser.add_argument(
-        "--upstream", default="https://github.com/Ikaleio/lm-detector.git"
+        "--upstream", default="https://github.com/Ikaleio/dubias.git"
     )
     args = parser.parse_args()
     repo = args.repo.resolve()
@@ -78,7 +78,7 @@ def main():
         updated_source = replace_once(
             source_text, PIN, f"Data and SDK are pinned to upstream commit {new}."
         )
-        notice_pattern = r"(## lm-detector\n(?:(?!\n## )[\s\S])*?- Go SDK: `github\.com/Ikaleio/lm-detector/sdk/go` version\n  `)[^`]+(`)"
+        notice_pattern = rf"(## lm-detector\n(?:(?!\n## )[\s\S])*?- Go SDK: `{re.escape(MODULE)}` version\n  `)[^`]+(`)"
         replace_once(notice_text, notice_pattern, r"\g<1>VERSION\g<2>")
         command("go", "get", f"{MODULE}@{new}", cwd=repo)
         command("go", "mod", "tidy", cwd=repo)
