@@ -54,9 +54,9 @@ func TestReasoningPolicyStreamFinalProviderWire(t *testing.T) {
 				options.geminiBaseURL = server.URL + "/v1beta"
 			}
 			runtime := newProtocolTestRuntime(t, options)
-			spec := convertedSpec(tc.channel, tc.client, tc.operation, tc.path, []byte(tc.body)).Clone()
+			spec := convertedSpec(t, tc.channel, tc.client, tc.operation, tc.path, []byte(tc.body)).Clone()
 			spec.RouteMode, spec.UpstreamModel = tc.mode, tc.model
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			result := runtime.ExecuteStream(t.Context(), spec, func(execution.StreamEvent) error { return nil })
 			if result.Error != nil || result.StatusCode != http.StatusOK {
 				t.Fatalf("stream execute: status=%d error=%v", result.StatusCode, result.Error)
@@ -129,12 +129,12 @@ func TestReasoningPolicyFinalProviderWire(t *testing.T) {
 				options.geminiBaseURL = server.URL + "/v1beta"
 			}
 			runtime := newProtocolTestRuntime(t, options)
-			spec := convertedSpec(tc.channel, tc.client, tc.operation, tc.path, []byte(tc.body)).Clone()
+			spec := convertedSpec(t, tc.channel, tc.client, tc.operation, tc.path, []byte(tc.body)).Clone()
 			spec.RouteMode, spec.UpstreamModel = tc.mode, tc.model
 			if tc.name == "anthropic native" || strings.HasPrefix(tc.name, "gemini native") {
 				spec.ReasoningEffortOverridden = true
 			}
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			result := runtime.Execute(t.Context(), spec)
 			if result.Error != nil || result.StatusCode != http.StatusOK {
 				t.Fatalf("execute: status=%d error=%v", result.StatusCode, result.Error)

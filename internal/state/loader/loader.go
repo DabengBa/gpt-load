@@ -120,7 +120,7 @@ func New(
 ) *Loader {
 	return &Loader{
 		db: db, manager: manager, registry: registry,
-		channelRegistry: selectChannelRegistry(registries),
+		channelRegistry: suppliedChannelRegistry(registries),
 	}
 }
 
@@ -139,6 +139,13 @@ func NewWithAccessQuota(
 }
 
 func (l *Loader) Load(ctx context.Context) error {
+	if l.channelRegistry == nil {
+		registry, err := channel.CompileRegistry()
+		if err != nil {
+			return fmt.Errorf("compile channel registry: %w", err)
+		}
+		l.channelRegistry = registry
+	}
 	if err := BackfillTestAliases(ctx, l.db); err != nil {
 		return fmt.Errorf("backfill test aliases: %w", err)
 	}
@@ -347,7 +354,10 @@ func BuildCompileInput(
 	if err != nil {
 		return state.CompileInput{}, err
 	}
-	input.ChannelRegistry = selectChannelRegistry(registries)
+	input.ChannelRegistry, err = selectChannelRegistry(registries)
+	if err != nil {
+		return state.CompileInput{}, err
+	}
 	input.Credentials = mapCredentialConfigs(rows.credentials, rows.groups)
 	input.AccessKeys, err = mapAccessKeys(rows.accessKeys, rows.costLimitRules)
 	if err != nil {
@@ -372,7 +382,10 @@ func BuildCompileInputWithProxy(
 	if err != nil {
 		return state.CompileInput{}, err
 	}
-	input.ChannelRegistry = selectChannelRegistry(registries)
+	input.ChannelRegistry, err = selectChannelRegistry(registries)
+	if err != nil {
+		return state.CompileInput{}, err
+	}
 	input.Credentials = mapCredentialConfigs(rows.credentials, rows.groups)
 	input.AccessKeys, err = mapAccessKeys(rows.accessKeys, rows.costLimitRules)
 	if err != nil {
@@ -463,15 +476,6 @@ func (l *Loader) read(
 	}
 	entries := mapCredentials(credentials, rows.groups)
 	return input, entries, states, nil
-}
-
-func selectChannelRegistry(registries []*channel.Registry) *channel.Registry {
-	for _, registry := range registries {
-		if registry != nil {
-			return registry
-		}
-	}
-	return channel.NewRegistry()
 }
 
 func decodeJSON(raw models.JSON, target any) error {

@@ -46,7 +46,7 @@ func TestConvertedResponsesAnthropicAutoCachesLatestToolResult(t *testing.T) {
 			var previous map[string]any
 			for turn := 1; turn <= 2; turn++ {
 				originalBody := responsesToolHistoryBody(t, turn)
-				spec := convertedSpec(
+				spec := convertedSpec(t,
 					channel.Anthropic,
 					protocol.OpenAIResponses,
 					execution.OperationResponsesCreate,
@@ -170,7 +170,7 @@ func TestConvertedResponsesAnthropicDoesNotOverrideCallerCacheIntent(t *testing.
 					allowPrivateNetwork: true,
 					anthropicBaseURL:    server.URL,
 				})
-				spec := convertedSpec(channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", body)
+				spec := convertedSpec(t, channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", body)
 				spec.UpstreamModel = "claude-sonnet-4.6"
 				if stream {
 					result := runtime.ExecuteStream(t.Context(), spec, func(execution.StreamEvent) error { return nil })
@@ -230,7 +230,7 @@ func TestConvertedResponsesOpenAIAttemptDoesNotInheritAnthropicCacheMarker(t *te
 		openAIBaseURL:       server.URL,
 	})
 	originalBody := responsesToolHistoryBody(t, 2)
-	spec := convertedSpec(channel.OpenAI, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", bytes.Clone(originalBody))
+	spec := convertedSpec(t, channel.OpenAI, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", bytes.Clone(originalBody))
 	spec.UpstreamModel = "gpt-4o"
 	result := runtime.Execute(t.Context(), spec)
 	if err := result.Validate(); err != nil || result.Error != nil {

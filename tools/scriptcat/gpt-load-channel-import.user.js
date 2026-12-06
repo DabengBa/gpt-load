@@ -222,6 +222,7 @@
           </div>
           <div class="field">
             <label for="sc-target-url">GPT-Load 地址</label>
+            <!-- aislop-ignore-next-line ai-slop/hardcoded-url -- Example placeholder only; the actual URL comes from user input and is parsed with new URL(). -->
             <input id="sc-target-url" type="url" inputmode="url" placeholder="https://gpt-load.example.com" required>
           </div>
           <button class="submit" type="submit">打开导入页</button>

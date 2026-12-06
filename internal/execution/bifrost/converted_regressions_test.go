@@ -33,7 +33,7 @@ func TestConvertedOpenRouterPreservesCacheMarkers(t *testing.T) {
 	defer server.Close()
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
 	runtime.baseURLs[channel.OpenRouter] = server.URL
-	spec := convertedSpec(channel.OpenRouter, protocol.Anthropic, execution.OperationChatCompletion, "/v1/messages", []byte(`{"model":"client-model","max_tokens":128,"system":[{"type":"text","text":"shared prefix","cache_control":{"type":"ephemeral"}}],"messages":[{"role":"user","content":"hello"}]}`))
+	spec := convertedSpec(t, channel.OpenRouter, protocol.Anthropic, execution.OperationChatCompletion, "/v1/messages", []byte(`{"model":"client-model","max_tokens":128,"system":[{"type":"text","text":"shared prefix","cache_control":{"type":"ephemeral"}}],"messages":[{"role":"user","content":"hello"}]}`))
 	spec.UpstreamModel = "anthropic/claude-sonnet-4.6"
 	result := runtime.Execute(t.Context(), spec)
 	if err := result.Validate(); err != nil || result.Error != nil || result.UpstreamProtocol != protocol.OpenAIResponses {
@@ -79,7 +79,7 @@ func TestConvertedOpenRouterReportsOutputLimit(t *testing.T) {
 	defer server.Close()
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
 	runtime.baseURLs[channel.OpenRouter] = server.URL
-	spec := convertedSpec(channel.OpenRouter, protocol.Anthropic, execution.OperationChatCompletion, "/v1/messages", []byte(`{"model":"client-model","max_tokens":128,"messages":[{"role":"user","content":"hello"}]}`))
+	spec := convertedSpec(t, channel.OpenRouter, protocol.Anthropic, execution.OperationChatCompletion, "/v1/messages", []byte(`{"model":"client-model","max_tokens":128,"messages":[{"role":"user","content":"hello"}]}`))
 	spec.UpstreamModel = "anthropic/claude-sonnet-4.6"
 	result := runtime.Execute(t.Context(), spec)
 	if err := result.Validate(); err != nil || result.Error != nil || result.UpstreamProtocol != protocol.OpenAIResponses {
@@ -117,7 +117,7 @@ func TestConvertedAnthropicPreservesNamespaceTools(t *testing.T) {
 	}))
 	defer server.Close()
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, anthropicBaseURL: server.URL})
-	spec := convertedSpec(channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(`{"model":"client-model","input":"hello","tools":[{"type":"namespace","name":"demo","tools":[{"type":"function","name":"clock","description":"Return time","parameters":{"type":"object","properties":{}}}]}],"tool_choice":"auto"}`))
+	spec := convertedSpec(t, channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(`{"model":"client-model","input":"hello","tools":[{"type":"namespace","name":"demo","tools":[{"type":"function","name":"clock","description":"Return time","parameters":{"type":"object","properties":{}}}]}],"tool_choice":"auto"}`))
 	spec.UpstreamModel = "claude-sonnet-4.6"
 	result := runtime.Execute(t.Context(), spec)
 	if err := result.Validate(); err != nil || result.Error != nil || result.UpstreamProtocol != protocol.Anthropic {

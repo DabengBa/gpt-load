@@ -53,7 +53,7 @@ func (zeroRandSource) Seed(int64)   {}
 
 func TestIteratorRejectsMultiCredentialGroupWithoutSilentSelection(t *testing.T) {
 	query := Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("gpt-4o")}
-	if _, err := New(schedulerSnapshot(), fakeCredentialSource{keys: []state.CredentialMeta{{ID: 11, GroupID: 1}, {ID: 12, GroupID: 1}}}, query, rand.New(zeroRandSource{})).Next(); err != ErrExhausted {
+	if _, err := New(schedulerSnapshot(t), fakeCredentialSource{keys: []state.CredentialMeta{{ID: 11, GroupID: 1}, {ID: 12, GroupID: 1}}}, query, rand.New(zeroRandSource{})).Next(); err != ErrExhausted {
 		t.Fatalf("Next() error = %v", err)
 	}
 }
@@ -64,7 +64,7 @@ func TestIteratorRejectsMultiCredentialGroupWithOneHealthyCredential(t *testing.
 		keys:             []state.CredentialMeta{{ID: 11, GroupID: 1}},
 		configuredCounts: map[uint]int{1: 2},
 	}
-	if _, err := New(schedulerSnapshot(), source, query, rand.New(zeroRandSource{})).Next(); err != ErrExhausted {
+	if _, err := New(schedulerSnapshot(t), source, query, rand.New(zeroRandSource{})).Next(); err != ErrExhausted {
 		t.Fatalf("Next() error = %v, want %v", err, ErrExhausted)
 	}
 }
@@ -83,15 +83,15 @@ func TestIteratorUsesEntryWeightOnly(t *testing.T) {
 	}
 }
 
-func schedulerSnapshot() *state.ConfigSnapshot {
-	return routeEntrySnapshot(nil, []state.GroupConfig{
+func schedulerSnapshot(t *testing.T) *state.ConfigSnapshot {
+	return routeEntrySnapshot(t, []state.GroupConfig{
 		{ID: 1, Name: "group-one", ChannelID: channel.OpenAI, Params: []byte(`{}`), Enabled: true, Models: []state.ModelConfig{{ID: "gpt-4o", Alias: "gpt-4o", Weight: intPointer(100)}}},
 		{ID: 2, Name: "group-two", ChannelID: channel.OpenAI, Params: []byte(`{}`), Enabled: true, Models: []state.ModelConfig{{ID: "gpt-4o", Alias: "gpt-4o", Weight: intPointer(100)}}},
 	})
 }
 
 func TestFilterTargetsAppliesAccessKeyDimensions(t *testing.T) {
-	snapshot := schedulerSnapshot()
+	snapshot := schedulerSnapshot(t)
 	tests := []struct {
 		name       string
 		protocol   protocol.Protocol
@@ -157,7 +157,7 @@ func TestFilterTargetsAppliesAccessKeyDimensions(t *testing.T) {
 }
 
 func TestFilterTargetsSkipsCandidateWithoutGroupView(t *testing.T) {
-	snapshot := schedulerSnapshot()
+	snapshot := schedulerSnapshot(t)
 	delete(snapshot.Groups, 2)
 	got, _ := filterTargetsWithReason(
 		snapshot,
@@ -175,7 +175,7 @@ func TestIteratorSkipGroupExcludesWholeGroup(t *testing.T) {
 	source := fakeCredentialSource{keys: []state.CredentialMeta{
 		{ID: 11, GroupID: 1}, {ID: 21, GroupID: 2},
 	}}
-	iterator := New(schedulerSnapshot(), source,
+	iterator := New(schedulerSnapshot(t), source,
 		Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("gpt-4o")},
 		rand.New(zeroRandSource{}))
 	first, err := iterator.Next()
@@ -198,13 +198,13 @@ func TestIteratorSkipGroupIsRequestLocal(t *testing.T) {
 		{ID: 11, GroupID: 1}, {ID: 21, GroupID: 2},
 	}}
 	query := Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("gpt-4o")}
-	first := New(schedulerSnapshot(), source, query, rand.New(zeroRandSource{}))
+	first := New(schedulerSnapshot(t), source, query, rand.New(zeroRandSource{}))
 	first.SkipGroup(1)
 	selection, err := first.Next()
 	if err != nil || selection.GroupID != 2 {
 		t.Fatalf("skipping iterator Next() = (%#v, %v), want group 2", selection, err)
 	}
-	second := New(schedulerSnapshot(), source, query, rand.New(zeroRandSource{}))
+	second := New(schedulerSnapshot(t), source, query, rand.New(zeroRandSource{}))
 	selection, err = second.Next()
 	if err != nil || selection.GroupID != 1 {
 		t.Fatalf("fresh iterator Next() = (%#v, %v), want group 1", selection, err)
@@ -215,7 +215,7 @@ func TestIteratorSkipGroupIgnoresNilReceiverAndZeroID(t *testing.T) {
 	var nilIterator *Iterator
 	nilIterator.SkipGroup(1)
 
-	iterator := New(schedulerSnapshot(), fakeCredentialSource{keys: []state.CredentialMeta{
+	iterator := New(schedulerSnapshot(t), fakeCredentialSource{keys: []state.CredentialMeta{
 		{ID: 11, GroupID: 1}, {ID: 21, GroupID: 2},
 	}}, Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("gpt-4o")}, rand.New(zeroRandSource{}))
 	iterator.SkipGroup(0)
@@ -231,7 +231,7 @@ func TestIteratorNextNeverRepeatsAndExhausts(t *testing.T) {
 		{ID: 21, GroupID: 2},
 	}}
 	iterator := New(
-		schedulerSnapshot(),
+		schedulerSnapshot(t),
 		source,
 		Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("gpt-4o")},
 		rand.New(rand.NewSource(7)),
@@ -260,7 +260,7 @@ func TestIteratorNextNeverRepeatsAndExhausts(t *testing.T) {
 
 func TestIteratorUsesDefaultWeights(t *testing.T) {
 	iterator := New(
-		schedulerSnapshot(),
+		schedulerSnapshot(t),
 		fakeCredentialSource{keys: []state.CredentialMeta{{ID: 11, GroupID: 1}}},
 		Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("gpt-4o")},
 		rand.New(rand.NewSource(1)),
@@ -272,7 +272,7 @@ func TestIteratorUsesDefaultWeights(t *testing.T) {
 }
 
 func TestIteratorPropertyNeverEscapesAccessFilters(t *testing.T) {
-	snapshot := schedulerSnapshot()
+	snapshot := schedulerSnapshot(t)
 	source := fakeCredentialSource{keys: []state.CredentialMeta{
 		{ID: 11, GroupID: 1},
 		{ID: 21, GroupID: 2},
@@ -343,8 +343,8 @@ func TestIteratorExhaustsForNilOrEmptyDependencies(t *testing.T) {
 		iterator *Iterator
 	}{
 		{name: "nil snapshot", iterator: New(nil, fakeCredentialSource{}, Query{}, rand.New(rand.NewSource(1)))},
-		{name: "nil key source", iterator: New(schedulerSnapshot(), nil, Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("gpt-4o")}, rand.New(rand.NewSource(1)))},
-		{name: "nil random", iterator: New(schedulerSnapshot(), fakeCredentialSource{}, Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("gpt-4o")}, nil)},
+		{name: "nil key source", iterator: New(schedulerSnapshot(t), nil, Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("gpt-4o")}, rand.New(rand.NewSource(1)))},
+		{name: "nil random", iterator: New(schedulerSnapshot(t), fakeCredentialSource{}, Query{ClientProtocol: protocol.OpenAICompletions, Operation: execution.OperationChatCompletion, ExternalModel: modelPointer("gpt-4o")}, nil)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

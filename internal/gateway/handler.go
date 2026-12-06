@@ -153,6 +153,7 @@ func (handler *Handler) freezeAttemptPricing(
 }
 
 func NewHandler(
+	channelRegistry *channel.Registry,
 	manager *state.Manager,
 	registry *state.CredentialRegistry,
 	encryptionService encryption.Service,
@@ -171,9 +172,8 @@ func NewHandler(
 	if requestLogSink == nil {
 		requestLogSink = telemetry.NoopRequestLogSink{}
 	}
-	channels := channel.NewRegistry()
 	handler := &Handler{
-		manager: manager, channels: channels, registry: registry, encryption: encryptionService,
+		manager: manager, channels: channelRegistry, registry: registry, encryption: encryptionService,
 		forwarder: forwarder, dialects: dialects, stats: stats, mutations: mutations,
 		limiter: limiter, requestLogSink: requestLogSink, priceTables: priceTables,
 		affinityCache:    affinity.NewCache(),
@@ -227,6 +227,7 @@ func NewHandlerWithLifecycle(
 	affinityStore affinity.BindingStore,
 ) *Handler {
 	handler := NewHandler(
+		channelRegistry,
 		manager,
 		registry,
 		encryptionService,
@@ -239,9 +240,7 @@ func NewHandlerWithLifecycle(
 		priceTables,
 		accessQuota,
 	)
-	if channelRegistry != nil {
-		handler.channels = channelRegistry
-	}
+
 	handler.lifecycle = lifecycle
 	handler.responseBindings = responseBindings
 	if affinityCache != nil {

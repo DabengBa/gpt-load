@@ -3,6 +3,7 @@ package gateway
 import (
 	"bytes"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -19,7 +20,7 @@ func TestHandlerReportsAnthropicEnabledNoneConflict(t *testing.T) {
 	engine, handler, manager, _ := newRequestLogHandlerTestRuntime(t, forwarder, &recordingAccessKeyRPMLimiter{}, &recordingRequestLogSink{}, "sk-one")
 	handler.dialects = dialect.NewSet(dialect.NewAnthropic())
 	_, err := manager.Publish(state.CompileInput{
-		SystemSettings: config.Settings{state.SettingRetryCount: testDefaultRetryBudget}, ChannelRegistry: channel.NewRegistry(),
+		SystemSettings: config.Settings{state.SettingRetryCount: testDefaultRetryBudget}, ChannelRegistry: channeltest.NewRegistry(t),
 		Groups:      []state.GroupConfig{{ID: 1, Name: "anthropic", ChannelID: channel.Anthropic, Params: json.RawMessage(`{}`), Enabled: true, Models: []state.ModelConfig{{ID: "claude", Alias: "pub", EntryID: "e000000000001", ReasoningEffort: "none"}}}},
 		Credentials: []state.CredentialConfig{{ID: 1, GroupID: 1, Version: 1, IdentityGeneration: 1, Fingerprint: "credential-1"}},
 		AccessKeys:  []state.AccessKeyConfig{{ID: 1, Name: "client", KeyHash: handler.encryption.Hash("gl-client"), Status: state.AccessKeyStatusActive}},

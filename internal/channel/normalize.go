@@ -16,6 +16,7 @@ func canonicalJSON(values map[string]string) json.RawMessage {
 	}
 	encoded, err := json.Marshal(values)
 	if err != nil {
+		// aislop-ignore-next-line ai-slop/go-library-panic -- JSON encoding a map of strings cannot fail.
 		panic(fmt.Sprintf("encode validated channel values: %v", err))
 	}
 	return append(json.RawMessage(nil), encoded...)

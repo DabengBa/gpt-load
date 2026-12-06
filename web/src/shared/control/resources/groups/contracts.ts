@@ -111,6 +111,7 @@ export const groupSiteInfoFields = [
 export const groupSiteInfoSnapshotFields = [...groupSiteInfoFields, 'announcement_count'] as const
 export const groupSiteAccessFields = [
   'user_id',
+  // aislop-ignore-next-line ai-slop/hardcoded-id -- Stable wire field, not a deployment ID.
   'token_configured',
   'site_root_url',
   'snapshot',

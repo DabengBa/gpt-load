@@ -3,6 +3,7 @@ package scheduler
 import (
 	"encoding/json"
 	"errors"
+	"gpt-load/internal/testutil/channeltest"
 	"math/rand"
 	"net/http"
 	"slices"
@@ -137,7 +138,7 @@ func TestIteratorPreferredCredentialRespectsHardFilters(t *testing.T) {
 
 func TestImagesGenerationPrefersNativeBeforeGeminiConversions(t *testing.T) {
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 1, ChannelID: channel.Gemini, Params: json.RawMessage(`{}`),
 				Models: []state.ModelConfig{{ID: "gemini-3.1-flash-image", Alias: "public"}}, Enabled: true},
@@ -199,7 +200,7 @@ func TestIteratorRejectsResponsesResourceOperationWithoutConfiguredModels(t *tes
 	t.Parallel()
 
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{ID: 7, Name: "responses", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Enabled: true,
 		}},
@@ -256,7 +257,7 @@ func TestCandidateGroupIDsForQueryRejectsResourceOperationWithoutConfiguredModel
 	t.Parallel()
 
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 7, Name: "official", ChannelID: channel.OpenAI,
 				Params: json.RawMessage(`{}`), Enabled: true,
@@ -285,7 +286,7 @@ func TestRouteRequirementKeepsStatefulResponsesOnNativeTargets(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 7, Name: "official", ChannelID: channel.OpenAI,
 				Params: json.RawMessage(`{}`), Enabled: true,
@@ -334,7 +335,7 @@ func TestResponsesContinuationSeparatesStorageFromOtherResourceRequirements(t *t
 	t.Parallel()
 
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 7, Name: "openai", ChannelID: channel.OpenAI,
 				Params: json.RawMessage(`{}`), Enabled: true,
@@ -501,7 +502,7 @@ func TestResponsesStorePreferenceAllowsVerifiedGrokFallback(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID:        5,
 			Name:      "grok",
@@ -557,7 +558,7 @@ func TestResponsesStorePreferenceFallsBackWhenUpstreamManagedTargetLacksCredenti
 func TestResponsesStorePreferenceAllowsDeclaredConvertedStatelessTarget(t *testing.T) {
 	t.Parallel()
 
-	target, err := channel.NewRegistry().Resolve(channel.Anthropic, nil)
+	target, err := channeltest.NewRegistry(t).Resolve(channel.Anthropic, nil)
 	if err != nil {
 		t.Fatalf("Resolve(openai) error = %v", err)
 	}
@@ -579,7 +580,7 @@ func TestResponsesStorePreferenceKeepsUpstreamManagedGatewayUndowngraded(t *test
 	t.Parallel()
 
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 12, Name: "newapi", ChannelID: channel.NewAPI,
 			Params: json.RawMessage(`{"base_url":"https://newapi.example"}`), Enabled: true,
@@ -607,7 +608,7 @@ func TestResponsesStorePreferenceDefersStatelessDeepSeekTarget(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{
 				ID: 11, Name: "deepseek", ChannelID: channel.DeepSeek,
@@ -649,7 +650,7 @@ func TestOpenRouterRoutesResponsesWithReasoningOptOut(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{ID: 9, Name: "openrouter", ChannelID: channel.OpenRouter,
 			Params: json.RawMessage(`{}`), Enabled: true,
 			Models: []state.ModelConfig{{ID: "openai/gpt-5.6-luna", Alias: "gpt-5.6-luna"}},
@@ -693,7 +694,7 @@ func TestCandidateGroupIDsForQueryRoutesAnthropicThinkingToOpenAICompatible(t *t
 	t.Parallel()
 
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{ID: 10, Name: "compatible", ChannelID: channel.OpenAICompatible,
 			Params: json.RawMessage(`{"base_url":"https://compatible.example/v1"}`), Enabled: true,
 			Models: []state.ModelConfig{{ID: "reasoning-model", Alias: "claude-sonnet"}},
@@ -817,7 +818,7 @@ func TestInspectionExplainsAllowedCredentialScope(t *testing.T) {
 func channelSchedulerSnapshot(t *testing.T) *state.ConfigSnapshot {
 	t.Helper()
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 1, Name: "converted", ChannelID: channel.Anthropic, Params: json.RawMessage(`{}`),
 				Models: []state.ModelConfig{
@@ -861,7 +862,7 @@ func responsesStoreSchedulerSnapshot(t *testing.T, includeExact bool) *state.Con
 		})
 	}
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups:          groups,
 	})
 	if err != nil {

@@ -3,6 +3,7 @@ package provideradapter
 import (
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"testing"
 
 	"gpt-load/internal/channel"
@@ -24,7 +25,7 @@ func TestRegistryRejectsConvertedAnthropicZeroOutputBeforeDispatch(t *testing.T)
 		for _, stream := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/stream=%t", target.channelID, stream), func(t *testing.T) {
 				adapter := &recordingAdapter{}
-				registry, err := NewRegistry(channel.NewRegistry(), completeBindings(adapter))
+				registry, err := NewRegistry(channeltest.NewRegistry(t), completeBindings(adapter))
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -96,7 +97,7 @@ func TestRegistryZeroOutputGuardUsesEffectiveRequestAndOperation(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			adapter := &recordingAdapter{}
-			registry, err := NewRegistry(channel.NewRegistry(), completeBindings(adapter))
+			registry, err := NewRegistry(channeltest.NewRegistry(t), completeBindings(adapter))
 			if err != nil {
 				t.Fatal(err)
 			}

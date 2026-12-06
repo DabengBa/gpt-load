@@ -344,7 +344,7 @@ func sortUsageBreakdownRows(scope *gorm.DB, rows []usageBreakdownCandidate, inpu
 		}
 		if rows[index].row.ChannelID != nil {
 			id := channel.ID(*rows[index].row.ChannelID)
-			if descriptor, ok := channel.NewRegistry().Get(id); ok {
+			if descriptor, ok := channel.BuiltInMetadata(id); ok {
 				rows[index].channelName = descriptor.Name
 			} else {
 				rows[index].channelName = "#" + *rows[index].row.ChannelID

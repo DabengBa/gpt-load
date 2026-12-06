@@ -2,6 +2,7 @@ package state
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"reflect"
 	"testing"
 
@@ -75,7 +76,7 @@ func TestCompileRouteIndexStructure(t *testing.T) {
 
 	newInput := func() CompileInput {
 		return CompileInput{
-			ChannelRegistry: channel.NewRegistry(),
+			ChannelRegistry: channeltest.NewRegistry(t),
 			Groups: []GroupConfig{
 				{ID: 2, Name: "two", ChannelID: channel.OpenAI,
 					Params: json.RawMessage(`{}`), Enabled: true,
@@ -162,7 +163,7 @@ func TestCompileOrdersNoModelRouteKeyTargetsByGroup(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 3, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []ModelConfig{{ID: "model-c"}}, Enabled: true},

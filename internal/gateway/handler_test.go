@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"math"
 	"math/rand"
@@ -50,7 +51,7 @@ func TestHandlerForwardsStructuredCloudCredentialWithoutAPIKeyAssumption(t *test
 	}}}
 	handler, manager, registry := newHandlerForTest(t, forwarder)
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{ID: 1, Name: "bedrock", ChannelID: channel.AWSBedrock,
 			Params: json.RawMessage(`{"region":"us-east-1"}`),
 			Models: []state.ModelConfig{{ID: "anthropic.claude-test"}}, Enabled: true,
@@ -1649,7 +1650,7 @@ func TestHandlerEnforcesModelUTF8ByteLimitBeforeAttempt(t *testing.T) {
 				"sk-one",
 			)
 			if _, err := manager.Publish(state.CompileInput{
-				ChannelRegistry: channel.NewRegistry(),
+				ChannelRegistry: channeltest.NewRegistry(t),
 				Groups: []state.GroupConfig{{ID: 1, Name: "openai", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 					Models: []state.ModelConfig{{
 						ID:    "gpt-4o",
@@ -1828,7 +1829,7 @@ func TestHandlerModelEndpointHasNoDataPlaneSideEffects(t *testing.T) {
 	keyService := encryptiontest.Service(t, "model-handler-test-master-key")
 	manager := state.NewManager()
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{ID: 1, Name: "openai", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 			Models: []state.ModelConfig{{ID: "alpha"}}, Enabled: true,
 		}},
@@ -1839,7 +1840,7 @@ func TestHandlerModelEndpointHasNoDataPlaneSideEffects(t *testing.T) {
 		t.Fatalf("Publish() error = %v", err)
 	}
 	spyEncryption := &decryptPanicEncryption{Service: keyService}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager, state.NewCredentialRegistry(), spyEncryption, panicForwarder{}, dialect.NewSet(), health.NewStatsStore(),
 		health.NewMutationCoordinator(),
 		nil, nil, nil,
@@ -1891,7 +1892,7 @@ func newModelListHandlerEngineWithLimit(
 	keyService := encryptiontest.Service(t, "model-handler-test-master-key")
 	manager := state.NewManager()
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 1, Name: "multi", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []state.ModelConfig{{ID: "zeta"}, {ID: "alpha"}}, Enabled: true,
@@ -1907,7 +1908,7 @@ func newModelListHandlerEngineWithLimit(
 	}); err != nil {
 		t.Fatalf("Publish() error = %v", err)
 	}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager, state.NewCredentialRegistry(), keyService, &scriptedForwarder{}, dialect.NewSet(), health.NewStatsStore(),
 		health.NewMutationCoordinator(),
 		nil, nil, nil,
@@ -4055,7 +4056,7 @@ func TestHandlerReturnsModelRequiredByFilterForProtocolOnlyRequest(t *testing.T)
 	handler, manager, _ := newHandlerForTest(t, forwarder, "sk-responses")
 	keyService := encryptiontest.Service(t, "handler-test-master-key")
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{ID: 1,
 			Name:      "responses",
 			ChannelID: channel.OpenAI,
@@ -4341,7 +4342,7 @@ func TestHandlerKeepsFrozenSnapshotAcrossRetry(t *testing.T) {
 		}
 		current := manager.Current()
 		if _, err := manager.Publish(state.CompileInput{
-			ChannelRegistry: channel.NewRegistry(),
+			ChannelRegistry: channeltest.NewRegistry(t),
 			Groups: []state.GroupConfig{
 				{ID: 1, Name: "openai", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 					Models: current.Groups[1].Models, Settings: config.Settings{state.SettingBlacklistThreshold: 7}, Enabled: true},
@@ -4406,7 +4407,7 @@ func newRealGatewayEngine(t *testing.T, upstreamURL string, upstreamKeys ...stri
 		})
 	}
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups:          groups,
 		Credentials:     credentialConfigs,
 		SystemSettings:  config.Settings{state.SettingRetryCount: testDefaultRetryBudget},
@@ -4427,7 +4428,7 @@ func newRealGatewayEngine(t *testing.T, upstreamURL string, upstreamKeys ...stri
 	}
 
 	openAI := dialect.NewOpenAI()
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager,
 		registry,
 		keyService,
@@ -4492,7 +4493,7 @@ func newResponsesStoreHandlerRuntime(
 		})
 	}
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups:          groups,
 		Credentials:     credentials,
 		AccessKeys: []state.AccessKeyConfig{{
@@ -4565,7 +4566,7 @@ func publishHandlerPolicySettings(
 	}
 	if _, err := manager.Publish(state.CompileInput{
 		SystemSettings:  systemSettings,
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: func() []state.GroupConfig {
 			groups := make([]state.GroupConfig, 0, credentialCount)
 			for index := 0; index < credentialCount; index++ {
@@ -4638,7 +4639,7 @@ func newHandlerForTestWithStats(
 		})
 	}
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups:          groups,
 		Credentials:     credentialConfigs,
 		SystemSettings:  config.Settings{state.SettingRetryCount: testDefaultRetryBudget},
@@ -4672,7 +4673,7 @@ func newHandlerForTestWithStats(
 	}
 
 	openAI := dialect.NewOpenAI()
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager, registry, keyService, forwarder, dialect.NewSet(openAI), stats,
 		health.NewMutationCoordinator(),
 		nil, nil, nil,
@@ -4703,7 +4704,7 @@ func newConvertedFallbackHandlerTestRuntimeWithSystemSettings(
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	keyService := encryptiontest.Service(t, "handler-conversion-fallback-test-key")
-	channelRegistry := channel.NewRegistry()
+	channelRegistry := channeltest.NewRegistry(t)
 	manager := state.NewManager()
 	groups := []state.GroupConfig{
 		{ID: 1, Name: "compatible-one", ChannelID: channel.OpenAICompatible,
@@ -4753,7 +4754,7 @@ func newConvertedFallbackHandlerTestRuntimeWithSystemSettings(
 	if err := registry.ReplaceCredentials(entries); err != nil {
 		t.Fatalf("ReplaceCredentials() error = %v", err)
 	}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager, registry, keyService, forwarder, dialect.NewSet(dialect.NewAnthropic()),
 		health.NewStatsStore(), health.NewMutationCoordinator(),
 		nil, nil, nil,

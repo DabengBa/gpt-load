@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -46,14 +47,14 @@ func affinityBucketGroup(
 // used by newHandlerForTest under a caller-owned group shape, so a binding
 // established before the publish stays resolvable by (GroupID, CredentialID,
 // IdentityGeneration).
-func affinityBucketRuntimeInput(
+func affinityBucketRuntimeInput(t *testing.T,
 	handler *Handler,
 	settings config.Settings,
 	groups ...state.GroupConfig,
 ) state.CompileInput {
 	return state.CompileInput{
 		SystemSettings:  settings,
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups:          groups,
 		Credentials: []state.CredentialConfig{
 			{ID: 1, GroupID: 1, Version: 1, IdentityGeneration: 1, Fingerprint: "credential-1"},
@@ -73,7 +74,7 @@ func publishAffinityBucketConfig(
 	groups ...state.GroupConfig,
 ) {
 	t.Helper()
-	if _, err := handler.manager.Publish(affinityBucketRuntimeInput(handler, settings, groups...)); err != nil {
+	if _, err := handler.manager.Publish(affinityBucketRuntimeInput(t, handler, settings, groups...)); err != nil {
 		t.Fatalf("Publish() error = %v", err)
 	}
 }

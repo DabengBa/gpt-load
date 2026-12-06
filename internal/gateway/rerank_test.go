@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -50,7 +51,7 @@ func TestRerankGatewayRoutesObservesAndProtectsAccess(t *testing.T) {
 				_, _ = io.WriteString(w, `{"model":"provider-model","results":[{"index":1,"relevance_score":0.1234567890123456789,"document":{"text":"document-sentinel"}}],`+test.response+`}`)
 			}))
 			defer server.Close()
-			runtime, err := bifrostexecutor.NewRuntime(context.Background(), channel.NewRegistry())
+			runtime, err := bifrostexecutor.NewRuntime(context.Background(), channeltest.NewRegistry(t))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -60,7 +61,7 @@ func TestRerankGatewayRoutesObservesAndProtectsAccess(t *testing.T) {
 			handler.dialects = dialect.NewSet(dialect.NewRerank())
 			params, _ := json.Marshal(map[string]string{"base_url": server.URL + "/team"})
 			_, err = manager.Publish(state.CompileInput{
-				ChannelRegistry: channel.NewRegistry(),
+				ChannelRegistry: channeltest.NewRegistry(t),
 				Groups: []state.GroupConfig{{ID: 1, Name: "rerank", ChannelID: channel.NewAPI, Params: params, Models: []state.ModelConfig{{ID: "provider-model", Alias: "public"}}, Enabled: true,
 					Settings: config.Settings{"parameter_overrides": []any{map[string]any{"match": map[string]any{"protocol": "rerank"}, "set": map[string]any{"top_n": 1}}}},
 				}},

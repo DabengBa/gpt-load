@@ -40,11 +40,11 @@ func TestNewAPIModelDiscoveryUserAgentOnWire(t *testing.T) {
 			}))
 			defer server.Close()
 			manager, target := newNewAPIManagerForTest(t, server.URL)
-			spec := utilitySpec(channel.NewAPI, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
+			spec := utilitySpec(t, channel.NewAPI, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
 			spec.TargetConfig = target.TargetConfig
 			spec.Header = test.header.Clone()
 			spec.ConfiguredHeaders = test.configured
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			original := spec.Header.Clone()
 			result := manager.Execute(t.Context(), spec)
 			if result.Error != nil || result.StatusCode != http.StatusOK {
@@ -86,7 +86,7 @@ func TestRequestUserAgentOnWire(t *testing.T) {
 					}))
 					defer server.Close()
 					runtime := newTestRuntime(t)
-					spec := compatibleSpec(server.URL)
+					spec := compatibleSpec(t, server.URL)
 					if route == "typed" {
 						// 非 /v1 前缀走 SDK typed fallback，覆盖不同的 HTTP 构造路径。
 						spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `/tenant/openai"}`)
@@ -110,7 +110,7 @@ func TestRequestUserAgentOnWire(t *testing.T) {
 						spec.Body = nil
 						spec.ProbeMaxOutputTokens = testProbeOutputTokens
 					}
-					spec = freezeTestAttempt(spec)
+					spec = freezeTestAttempt(t, spec)
 					original := spec.Header.Clone()
 					if operation == "stream" {
 						result := runtime.ExecuteStream(t.Context(), spec, func(execution.StreamEvent) error { return nil })
@@ -158,7 +158,7 @@ func TestWebsocketUserAgentOnWire(t *testing.T) {
 			}))
 			defer server.Close()
 			manager, _ := newNewAPIManagerForTest(t, server.URL)
-			spec := compatibleSpec(server.URL)
+			spec := compatibleSpec(t, server.URL)
 			spec.ChannelID = string(channel.OpenAI)
 			spec.ClientProtocol = protocol.OpenAIResponses
 			spec.Operation = execution.OperationResponsesCreate
@@ -177,7 +177,7 @@ func TestWebsocketUserAgentOnWire(t *testing.T) {
 			case "whitespace":
 				spec.Header.Set("User-Agent", " \t ")
 			}
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			original := spec.Header.Clone()
 			session, result := manager.OpenWebsocket(t.Context(), spec)
 			if result.Error != nil || session == nil {

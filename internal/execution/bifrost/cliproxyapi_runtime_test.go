@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -79,7 +80,7 @@ func TestCLIProxyAPICountTokensUsesNativeGatewayWire(t *testing.T) {
 			defer server.Close()
 
 			manager, resolved := newCLIProxyAPIManagerForTest(t, server.URL+"/team-a")
-			spec := freezeTestAttempt(execution.AttemptSpec{
+			spec := freezeTestAttempt(t, execution.AttemptSpec{
 				RequestID: "cpa-count-tokens", AttemptID: "cpa-count-tokens-attempt", Sequence: 1,
 				ChannelID: string(channel.CLIProxyAPI), ClientProtocol: test.clientProtocol,
 				Operation:   execution.OperationCountTokens,
@@ -122,9 +123,9 @@ func TestCLIProxyAPIModelDiscoveryUsesOpenAIEndpoint(t *testing.T) {
 	defer server.Close()
 
 	manager, resolved := newCLIProxyAPIManagerForTest(t, server.URL+"/team-a")
-	spec := utilitySpec(channel.CLIProxyAPI, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
+	spec := utilitySpec(t, channel.CLIProxyAPI, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
 	spec.TargetConfig = resolved.TargetConfig
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	result := manager.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil || result.Error != nil || result.StatusCode != http.StatusOK ||
 		!bytes.Contains(result.Body, []byte(`"id":"cpa-model"`)) {
@@ -135,7 +136,7 @@ func TestCLIProxyAPIModelDiscoveryUsesOpenAIEndpoint(t *testing.T) {
 func newCLIProxyAPIManagerForTest(t *testing.T, baseURL string) (*RuntimeManager, channel.ResolvedTarget) {
 	t.Helper()
 
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(
 		channel.CLIProxyAPI,
 		json.RawMessage(`{"base_url":"`+baseURL+`"}`),

@@ -3,6 +3,7 @@ package bifrost
 import (
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -40,7 +41,7 @@ func TestNativeWebsocketUsesChannelEndpointAndCredential(t *testing.T) {
 					_, _, _ = conn.ReadMessage()
 				}))
 				defer server.Close()
-				registry := channel.NewRegistry()
+				registry := channeltest.NewRegistry(t)
 				manager, err := newRuntimeManager(runtimeOptions{allowPrivateNetwork: true}, registry)
 				if err != nil {
 					t.Fatal(err)
@@ -58,7 +59,7 @@ func TestNativeWebsocketUsesChannelEndpointAndCredential(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				spec := freezeTestAttempt(execution.AttemptSpec{
+				spec := freezeTestAttempt(t, execution.AttemptSpec{
 					RequestID: "ws-request", AttemptID: "ws-attempt", Sequence: 1,
 					ChannelID: string(channelID), ClientProtocol: protocol.OpenAIResponses,
 					Operation: execution.OperationResponsesCreate, ClientModel: "model", UpstreamModel: "model",

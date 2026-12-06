@@ -2,6 +2,7 @@ package state
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"reflect"
 	"strings"
 	"testing"
@@ -528,7 +529,7 @@ func TestConnectTimeoutIsNotAPublicRuntimeSetting(t *testing.T) {
 }
 
 func TestCompileValidatesDisabledGroupSettings(t *testing.T) {
-	_, err := Compile(CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
+	_, err := Compile(CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 		Settings: config.Settings{"request_log_retention_days": 30},
 		Enabled:  false,
 	}}})

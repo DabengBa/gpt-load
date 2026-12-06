@@ -371,7 +371,7 @@ func parseRequestLogID(value string) (uint, *app_errors.APIError) {
 
 func parseRequestLogChannelID(value string) (channel.ID, *app_errors.APIError) {
 	channelID := channel.ID(value)
-	if _, ok := requestLogChannelRegistry.Get(channelID); !ok {
+	if _, ok := channel.BuiltInMetadata(channelID); !ok {
 		return "", app_errors.ErrValidation
 	}
 	return channelID, nil

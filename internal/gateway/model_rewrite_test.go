@@ -3,6 +3,7 @@ package gateway
 import (
 	"bytes"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
@@ -52,7 +53,7 @@ func newModelRewriteTestRuntime(
 	}
 	if _, err := manager.Publish(state.CompileInput{
 		SystemSettings:  config.Settings{state.SettingRetryCount: testDefaultRetryBudget},
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups:          groups,
 		Credentials:     credentialConfigs,
 		AccessKeys: []state.AccessKeyConfig{{
@@ -83,7 +84,7 @@ func newModelRewriteTestRuntime(
 	if err := registry.ReplaceCredentials(entries); err != nil {
 		t.Fatalf("ReplaceCredentials() error = %v", err)
 	}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager, registry, keyService, forwarder, dialect.NewSet(dialect.NewOpenAI()),
 		health.NewStatsStore(), health.NewMutationCoordinator(),
 		nil, nil, nil,
@@ -191,7 +192,7 @@ func TestHandlerRetriesProvider4xxWithCandidateReasoningEffortOverrides(t *testi
 	)
 	if _, err := manager.Publish(state.CompileInput{
 		SystemSettings:  config.Settings{state.SettingRetryCount: testDefaultRetryBudget},
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 1, Name: "openai", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`),
@@ -246,7 +247,7 @@ func TestHandlerReasoningPolicyCacheSeparatesGroupsWithSameUpstream(t *testing.T
 	engine, handler, manager, _ := newRequestLogHandlerTestRuntime(t, forwarder, &recordingAccessKeyRPMLimiter{}, &recordingRequestLogSink{}, "sk-one", "sk-two")
 	if _, err := manager.Publish(state.CompileInput{
 		SystemSettings:  config.Settings{state.SettingRetryCount: testDefaultRetryBudget},
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{ID: 1, Name: "one", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Enabled: true, Models: []state.ModelConfig{{ID: "gpt-5.4", Alias: "pub", EntryID: "e000000000001", ReasoningEffort: "low"}}},
 			{ID: 2, Name: "two", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Enabled: true, Models: []state.ModelConfig{{ID: "gpt-5.4", Alias: "pub", EntryID: "e000000000002", ReasoningEffort: "high"}}},

@@ -3,6 +3,7 @@ package gateway
 import (
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
@@ -65,7 +66,7 @@ func TestHandlerFreezesSystemRetryBudgetAcrossGroups(t *testing.T) {
 			handler.newRandom = func() *rand.Rand { return rand.New(zeroSource{}) }
 			input := state.CompileInput{
 				SystemSettings:  config.Settings{state.SettingRetryCount: test.systemCount},
-				ChannelRegistry: channel.NewRegistry(),
+				ChannelRegistry: channeltest.NewRegistry(t),
 				AccessKeys: []state.AccessKeyConfig{{
 					ID: 1, Name: "client", KeyHash: handler.encryption.Hash("gl-client"), Status: state.AccessKeyStatusActive,
 				}},
@@ -168,7 +169,7 @@ func testFirstProviderSequence(t *testing.T, attempts, budget int, want []uint, 
 			state.SettingRetryCount:            budget,
 			state.SettingFirstProviderAttempts: attempts,
 		},
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		AccessKeys: []state.AccessKeyConfig{{
 			ID: 1, Name: "client", KeyHash: handler.encryption.Hash("gl-client"), Status: state.AccessKeyStatusActive,
 		}},
@@ -233,7 +234,7 @@ func TestHandlerFirstProviderAttemptsDefaultOneNeverReplaysFirstCandidate(t *tes
 	handler.newRandom = func() *rand.Rand { return rand.New(zeroSource{}) }
 	input := state.CompileInput{
 		SystemSettings:  config.Settings{state.SettingRetryCount: 3},
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		AccessKeys: []state.AccessKeyConfig{{
 			ID: 1, Name: "client", KeyHash: handler.encryption.Hash("gl-client"), Status: state.AccessKeyStatusActive,
 		}},

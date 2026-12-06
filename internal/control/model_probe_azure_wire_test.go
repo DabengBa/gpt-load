@@ -2,6 +2,7 @@ package control
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -82,7 +83,7 @@ func TestModelProbeAzureConvertedPreparedWire(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := gateway.NewHandler(fixture.manager, fixture.registry, fixture.encryption,
+	handler := gateway.NewHandler(channeltest.NewRegistry(t), fixture.manager, fixture.registry, fixture.encryption,
 		gateway.NewExecutionForwarder(runtime), dialect.NewSet(dialect.NewOpenAI()),
 		health.NewStatsStore(), health.NewMutationCoordinator(), nil, nil, nil)
 	engine := gin.New()

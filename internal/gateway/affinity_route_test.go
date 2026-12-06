@@ -53,7 +53,7 @@ func publishAffinityModelRoutes(t *testing.T, h *Handler, models ...state.ModelC
 	t.Helper()
 	group := affinityBucketGroup(1, channel.OpenAI, "bound-model", 1, 1)
 	group.Models = models
-	input := affinityBucketRuntimeInput(h, config.Settings{}, group)
+	input := affinityBucketRuntimeInput(t, h, config.Settings{}, group)
 	input.Credentials = input.Credentials[:1]
 	if _, err := h.manager.Publish(input); err != nil {
 		t.Fatal(err)

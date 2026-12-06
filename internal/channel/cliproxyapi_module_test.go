@@ -13,7 +13,7 @@ func TestCLIProxyAPIChannelContract(t *testing.T) {
 	t.Parallel()
 
 	const cliProxyAPI = ID("cliproxyapi")
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	descriptor, ok := registry.Get(cliProxyAPI)
 	if !ok {
 		t.Fatal("CLIProxyAPI channel is not registered")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"testing"
 
 	"gpt-load/internal/channel"
@@ -43,7 +44,7 @@ func (adapter *recordingAdapter) ExecuteStream(
 func TestRegistryDispatchesOnlyByCompiledChannelProviderBinding(t *testing.T) {
 	t.Parallel()
 
-	channels := channel.NewRegistry()
+	channels := channeltest.NewRegistry(t)
 	bifrost := &recordingAdapter{}
 	registry, err := NewRegistry(channels, completeBindings(bifrost))
 	if err != nil {
@@ -71,7 +72,7 @@ func TestRegistryDispatchesOnlyByCompiledChannelProviderBinding(t *testing.T) {
 func TestRegistryFailsClosedForMissingBindingAndUndeclaredRoute(t *testing.T) {
 	t.Parallel()
 
-	channels := channel.NewRegistry()
+	channels := channeltest.NewRegistry(t)
 	if _, err := NewRegistry(channels, []Binding{{ProviderKind: channel.ProviderXAI, Adapter: &recordingAdapter{}}}); err == nil {
 		t.Fatal("NewRegistry() accepted incomplete adapter bindings")
 	}
@@ -99,7 +100,7 @@ func TestRegistryRejectsStoreDowngradeNotDeclaredByChannel(t *testing.T) {
 	t.Parallel()
 
 	bifrost := &recordingAdapter{}
-	registry, err := NewRegistry(channel.NewRegistry(), completeBindings(bifrost))
+	registry, err := NewRegistry(channeltest.NewRegistry(t), completeBindings(bifrost))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +121,7 @@ func TestRegistryRejectsStoreDowngradeNotDeclaredByChannel(t *testing.T) {
 func TestRegistryRequiresAdaptersToValidateDeclaredCapabilities(t *testing.T) {
 	t.Parallel()
 
-	channels := channel.NewRegistry()
+	channels := channeltest.NewRegistry(t)
 	if _, err := NewRegistry(channels, completeBindings(&executorOnlyAdapter{})); err == nil {
 		t.Fatal("NewRegistry() accepted an adapter without a capability contract")
 	}

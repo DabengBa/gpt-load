@@ -20,6 +20,7 @@ const usageBreakdownSortValues = [
   'faulty_attempt_count',
   'success_rate',
   'cache_rate',
+  // aislop-ignore-next-line ai-slop/hardcoded-id -- Stable sort wire value, not a deployment ID.
   'token_efficiency',
   'average_duration_ms',
   'average_first_response_ms',

@@ -12,7 +12,7 @@ import (
 func TestSub2APIChannelContract(t *testing.T) {
 	t.Parallel()
 
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	descriptor, ok := registry.Get(Sub2API)
 	if !ok {
 		t.Fatal("Sub2API channel is not registered")

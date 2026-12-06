@@ -448,7 +448,7 @@ func projectModelCatalogReference(
 				providerID = ""
 			} else if price.MatchSource != nil {
 				matchSource = *price.MatchSource
-			} else if exactProviderID, known := modelPriceChannelRegistry.CatalogProviderID(channel.ID(identity.ChannelID)); known &&
+			} else if exactProviderID, known := channel.BuiltInCatalogProviderID(channel.ID(identity.ChannelID)); known &&
 				exactProviderID != "" && exactProviderID == providerID {
 				matchSource = ModelPriceMatchSourceChannelCatalogProvider
 			}

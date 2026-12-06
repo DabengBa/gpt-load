@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -190,7 +191,7 @@ func TestConvertedResponsesUnaryUsesCanonicalSDKConverters(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := convertedSpec(test.channelID, test.clientProtocol, test.operation, test.clientPath, test.clientBody)
+			spec := convertedSpec(t, test.channelID, test.clientProtocol, test.operation, test.clientPath, test.clientBody)
 			spec.Query.Set("trace", "kept")
 			result := runtime.Execute(context.Background(), spec)
 			if err := result.Validate(); err != nil {
@@ -250,7 +251,7 @@ func TestConvertedAttemptReportsAppliedReasoning(t *testing.T) {
 	if len(body) <= 256<<10 {
 		t.Fatalf("request body = %d bytes, want > 256 KiB", len(body))
 	}
-	spec := convertedSpec(
+	spec := convertedSpec(t,
 		channel.Anthropic,
 		protocol.OpenAIResponses,
 		execution.OperationResponsesCreate,
@@ -301,7 +302,7 @@ func TestConvertedAttemptReportsWireReasoningOnProviderError(t *testing.T) {
 		allowPrivateNetwork: true,
 		anthropicBaseURL:    server.URL,
 	})
-	spec := convertedSpec(
+	spec := convertedSpec(t,
 		channel.Anthropic,
 		protocol.OpenAIResponses,
 		execution.OperationResponsesCreate,
@@ -504,7 +505,7 @@ func TestConvertedOpenAIChatUnaryUsesSelectedProvider(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := convertedSpec(
+			spec := convertedSpec(t,
 				test.channelID,
 				protocol.OpenAICompletions,
 				execution.OperationChatCompletion,
@@ -629,7 +630,7 @@ func TestConvertedResponsesStreamUsesClientProtocolFraming(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := convertedSpec(test.channelID, test.clientProtocol, test.operation, test.clientPath, test.clientBody)
+			spec := convertedSpec(t, test.channelID, test.clientProtocol, test.operation, test.clientPath, test.clientBody)
 			spec.Query.Set("trace", "kept")
 			var data bytes.Buffer
 			ready := 0
@@ -752,7 +753,7 @@ func TestConvertedOpenAIChatStreamUsesSelectedProvider(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := convertedSpec(
+			spec := convertedSpec(t,
 				test.channelID,
 				protocol.OpenAICompletions,
 				execution.OperationChatCompletion,
@@ -802,7 +803,7 @@ func TestConvertedOpenAIChatStreamWaitsForFirstClientFrame(t *testing.T) {
 		allowPrivateNetwork: true,
 		geminiBaseURL:       server.URL + "/v1beta",
 	})
-	spec := convertedSpec(
+	spec := convertedSpec(t,
 		channel.Gemini,
 		protocol.OpenAICompletions,
 		execution.OperationChatCompletion,
@@ -849,7 +850,7 @@ func TestConvertedOpenAIChatStreamRejectsMissingProviderTerminal(t *testing.T) {
 		allowPrivateNetwork: true,
 		geminiBaseURL:       server.URL + "/v1beta",
 	})
-	spec := convertedSpec(
+	spec := convertedSpec(t,
 		channel.Gemini,
 		protocol.OpenAICompletions,
 		execution.OperationChatCompletion,
@@ -888,7 +889,7 @@ func TestConvertedResponsesStreamHonorsCancellationAndUpstreamError(t *testing.T
 		defer server.Close()
 
 		runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-		spec := convertedSpec(
+		spec := convertedSpec(t,
 			channel.OpenAI,
 			protocol.Anthropic,
 			execution.OperationChatCompletion,
@@ -926,7 +927,7 @@ func TestConvertedResponsesStreamHonorsCancellationAndUpstreamError(t *testing.T
 		defer server.Close()
 
 		runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-		spec := convertedSpec(
+		spec := convertedSpec(t,
 			channel.OpenAI,
 			protocol.Anthropic,
 			execution.OperationChatCompletion,
@@ -965,7 +966,7 @@ func TestConvertedResponsesStreamHonorsCancellationAndUpstreamError(t *testing.T
 		defer server.Close()
 
 		runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-		spec := convertedSpec(
+		spec := convertedSpec(t,
 			channel.OpenAI,
 			protocol.Anthropic,
 			execution.OperationChatCompletion,
@@ -1010,7 +1011,7 @@ func TestConvertedResponsesStreamHonorsCancellationAndUpstreamError(t *testing.T
 		defer server.Close()
 
 		runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-		spec := convertedSpec(
+		spec := convertedSpec(t,
 			channel.OpenAI,
 			protocol.Anthropic,
 			execution.OperationChatCompletion,
@@ -1030,7 +1031,7 @@ func TestConvertedResponsesStreamHonorsCancellationAndUpstreamError(t *testing.T
 	})
 }
 
-func convertedSpec(channelID channel.ID, clientProtocol protocol.Protocol, operation execution.Operation, path string, body []byte) execution.AttemptSpec {
+func convertedSpec(t *testing.T, channelID channel.ID, clientProtocol protocol.Protocol, operation execution.Operation, path string, body []byte) execution.AttemptSpec {
 	spec := execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID: "converted-request", AttemptID: "converted-attempt", Sequence: 1,
 		ChannelID: string(channelID), ClientProtocol: clientProtocol, Operation: operation,
@@ -1040,8 +1041,8 @@ func convertedSpec(channelID channel.ID, clientProtocol protocol.Protocol, opera
 		Body:   body, TargetConfig: json.RawMessage(`{}`),
 		Credential: execution.NewCredentialSnapshot(12, 1, 1, []byte(`{"api_key":"`+testAPIKey+`"}`)),
 	})
-	if _, err := channel.NewRegistry().ResolveExecutionTarget(channelID, spec.TargetConfig); err == nil {
-		return freezeTestAttempt(spec)
+	if _, err := channeltest.NewRegistry(t).ResolveExecutionTarget(channelID, spec.TargetConfig); err == nil {
+		return freezeTestAttempt(t, spec)
 	}
 	return spec
 }

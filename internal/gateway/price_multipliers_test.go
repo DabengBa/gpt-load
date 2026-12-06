@@ -55,7 +55,7 @@ func TestHandlerFreezesBasePricesAndAccountsTheSameEstimate(t *testing.T) {
 			}
 			provider := &mutableGatewayPriceTableProvider{table: table}
 			handler.priceTables = provider
-			input := gatewayAccessQuotaCompileInput(handler, rules)
+			input := gatewayAccessQuotaCompileInput(t, handler, rules)
 			if _, err := manager.Publish(input); err != nil {
 				t.Fatal(err)
 			}
@@ -121,7 +121,7 @@ func TestHandlerCrossGroupRetryUsesFinalUsageBasePrice(t *testing.T) {
 	engine, handler, manager, _ := newRequestLogHandlerTestRuntime(
 		t, forwarder, &recordingAccessKeyRPMLimiter{}, sink, "sk-first", "sk-second",
 	)
-	input := gatewayAccessQuotaCompileInput(handler, nil)
+	input := gatewayAccessQuotaCompileInput(t, handler, nil)
 	second := input.Groups[0]
 	second.ID, second.Name = 2, "second"
 	input.Groups = append(input.Groups, second)

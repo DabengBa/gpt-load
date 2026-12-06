@@ -17,14 +17,14 @@ import (
 	"gpt-load/internal/protocol"
 )
 
-func rerankSpec(id channel.ID, baseURL string) execution.AttemptSpec {
-	spec := openAIEmbeddingsSpec(id, baseURL, []byte(`{"model":"public","query":"q","documents":["a","b"],"stream":false,"api_key":"injected","future":1.2300}`))
+func rerankSpec(t *testing.T, id channel.ID, baseURL string) execution.AttemptSpec {
+	spec := openAIEmbeddingsSpec(t, id, baseURL, []byte(`{"model":"public","query":"q","documents":["a","b"],"stream":false,"api_key":"injected","future":1.2300}`))
 	spec.ClientProtocol = protocol.Rerank
 	spec.Operation = execution.OperationRerank
 	spec.Path = "/v1/rerank"
 	spec.ClientModel = "public"
 	spec.RawQuery = "tenant=a%2Bb&api_key=injected"
-	return freezeTestAttempt(spec)
+	return freezeTestAttempt(t, spec)
 }
 
 func TestRerankRuntimePreservesNativeWireAcrossSupportedChannels(t *testing.T) {
@@ -68,7 +68,7 @@ func TestRerankRuntimePreservesNativeWireAcrossSupportedChannels(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-			result := runtime.Execute(context.Background(), rerankSpec(test.id, server.URL+test.prefix))
+			result := runtime.Execute(context.Background(), rerankSpec(t, test.id, server.URL+test.prefix))
 			if err := result.Validate(); err != nil || result.Error != nil || result.StatusCode != 200 || calls.Load() != 1 || result.UpstreamProtocol != protocol.Rerank || result.UpstreamRequestID != "rerank-request" {
 				t.Fatalf("calls=%d result=%+v error=%+v contract=%v", calls.Load(), result, result.Error, err)
 			}
@@ -89,12 +89,12 @@ func TestRerankProbeIsRejectedAtTheGenerativeProbeBoundary(t *testing.T) {
 
 	// Rerank must never be probed: the request-shape contract closes the
 	// boundary before any upstream request is built.
-	spec := rerankSpec(channel.OpenAICompatible, "https://rerank.example/v1")
+	spec := rerankSpec(t, channel.OpenAICompatible, "https://rerank.example/v1")
 	spec.Operation = execution.OperationProbe
 	spec.Method, spec.Path, spec.RawQuery = "", "", ""
 	spec.Body = nil
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{})
-	result := runtime.Execute(context.Background(), freezeTestAttempt(spec))
+	result := runtime.Execute(context.Background(), freezeTestAttempt(t, spec))
 	if err := result.Validate(); err != nil {
 		t.Fatalf("result validation: %v; result=%+v", err, result)
 	}
@@ -119,7 +119,7 @@ func TestRerankRuntimeEnforcesBodyLimitAndCancellation(t *testing.T) {
 	defer server.Close()
 	defer close(release)
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, maxUnaryResponseBodyBytes: 1024})
-	spec := rerankSpec(channel.OpenAICompatible, server.URL+"/v1")
+	spec := rerankSpec(t, channel.OpenAICompatible, server.URL+"/v1")
 	result := runtime.Execute(context.Background(), spec)
 	if result.Error == nil {
 		t.Fatal("oversized response accepted")
@@ -128,7 +128,7 @@ func TestRerankRuntimeEnforcesBodyLimitAndCancellation(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 	started := time.Now()
-	result = runtime.Execute(ctx, freezeTestAttempt(spec))
+	result = runtime.Execute(ctx, freezeTestAttempt(t, spec))
 	if result.Error == nil || time.Since(started) > time.Second {
 		t.Fatalf("cancellation=%+v", result)
 	}

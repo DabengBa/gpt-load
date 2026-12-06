@@ -62,7 +62,7 @@ func TestOpenAIImagesUsesChannelBaseURLSemantics(t *testing.T) {
 					body, contentType = imagesMultipartBody(t, []byte("test image"))
 				}
 				runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-				spec := openAIImagesSpec(
+				spec := openAIImagesSpec(t,
 					target.channelID, server.URL+target.baseSuffix,
 					operation.operation, "/v1"+operation.path, contentType, body,
 				)
@@ -130,7 +130,7 @@ func TestOpenAIImagesCompatibleUsesCompletePrefixAndSanitizesGeneration(t *testi
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := openAIImagesSpec(
+	spec := openAIImagesSpec(t,
 		channel.OpenAICompatible,
 		server.URL+"/tenant/api/v4",
 		execution.OperationImagesGenerate,
@@ -195,7 +195,7 @@ func TestOpenAIImagesJSONAddsMissingContentType(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := openAIImagesSpec(
+	spec := openAIImagesSpec(t,
 		channel.OpenAICompatible,
 		server.URL+"/v1",
 		execution.OperationImagesGenerate,
@@ -223,7 +223,7 @@ func TestOpenAIImagesUnaryAllowsBodyAboveDefaultLimit(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := openAIImagesSpec(
+	spec := openAIImagesSpec(t,
 		channel.OpenAICompatible,
 		server.URL+"/v1",
 		execution.OperationImagesGenerate,
@@ -308,7 +308,7 @@ func TestOpenAIImagesMultipartEditPreservesDataAndRemovesControlParts(t *testing
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := openAIImagesSpec(
+	spec := openAIImagesSpec(t,
 		channel.OpenAICompatible,
 		server.URL+"/v1",
 		execution.OperationImagesEdit,
@@ -343,7 +343,7 @@ func TestOpenAIImagesStreamForcesStreamAndForwardsSSEWithoutUsage(t *testing.T) 
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := openAIImagesSpec(
+	spec := openAIImagesSpec(t,
 		channel.OpenAICompatible,
 		server.URL+"/v1",
 		execution.OperationImagesGenerate,
@@ -378,7 +378,7 @@ func TestOpenAIImagesFailuresAreNotSentOrExplicitlyReplayUnknown(t *testing.T) {
 
 	t.Run("invalid body is not sent", func(t *testing.T) {
 		runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-		spec := openAIImagesSpec(
+		spec := openAIImagesSpec(t,
 			channel.OpenAICompatible,
 			"https://example.invalid/v1",
 			execution.OperationImagesGenerate,
@@ -404,7 +404,7 @@ func TestOpenAIImagesFailuresAreNotSentOrExplicitlyReplayUnknown(t *testing.T) {
 		}))
 		defer server.Close()
 		runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-		spec := openAIImagesSpec(
+		spec := openAIImagesSpec(t,
 			channel.OpenAICompatible,
 			server.URL+"/v1",
 			execution.OperationImagesGenerate,
@@ -446,7 +446,7 @@ func TestOpenAIImagesRequestShapeAndCapabilityAreExact(t *testing.T) {
 		}
 	}
 
-	valid := openAIImagesSpec(
+	valid := openAIImagesSpec(t,
 		channel.OpenAICompatible,
 		"https://example.com/v1",
 		execution.OperationImagesGenerate,
@@ -470,7 +470,7 @@ func TestOpenAIImagesRequestShapeAndCapabilityAreExact(t *testing.T) {
 	}
 }
 
-func openAIImagesSpec(
+func openAIImagesSpec(t *testing.T,
 	channelID channel.ID,
 	baseURL string,
 	operation execution.Operation,
@@ -478,7 +478,7 @@ func openAIImagesSpec(
 	contentType string,
 	body []byte,
 ) execution.AttemptSpec {
-	return freezeTestAttempt(execution.NewAttemptSpec(execution.AttemptSpec{
+	return freezeTestAttempt(t, execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID: "images-request", AttemptID: "images-attempt", Sequence: 1,
 		ChannelID: string(channelID), RouteMode: execution.RouteNative,
 		ClientProtocol: protocol.OpenAIImages, Operation: operation,

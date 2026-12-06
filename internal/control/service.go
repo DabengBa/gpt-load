@@ -141,15 +141,8 @@ func NewService(
 	requestLogStats RequestLogStatsReader,
 	accessQuota *accessquota.Runtime,
 	requestLogSink telemetry.RequestLogSink,
-	channelRegistries ...*channel.Registry,
+	channelRegistry *channel.Registry,
 ) *Service {
-	channelRegistry := channel.NewRegistry()
-	for _, candidate := range channelRegistries {
-		if candidate != nil {
-			channelRegistry = candidate
-			break
-		}
-	}
 	service := &Service{
 		db: db, manager: manager, registry: registry,
 		channelRegistry: channelRegistry,

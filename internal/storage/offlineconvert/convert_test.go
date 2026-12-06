@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,7 +18,6 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"gpt-load/internal/channel"
 	"gpt-load/internal/platform/encryption"
 	"gpt-load/internal/state"
 	stateloader "gpt-load/internal/state/loader"
@@ -615,7 +615,7 @@ func assertTargetLoadable(t *testing.T, targetPath string, cipher encryption.Ser
 
 	manager := state.NewManager()
 	registry := state.NewCredentialRegistry()
-	channels := channel.NewRegistry()
+	channels := channeltest.NewRegistry(t)
 	if err := stateloader.NewWithCredentialValidation(
 		runtime, manager, registry, channels, cipher,
 	).Load(t.Context()); err != nil {

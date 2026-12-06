@@ -3,6 +3,7 @@ package bifrost
 import (
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -81,7 +82,7 @@ func TestNativeAnthropicGatewayUsage(t *testing.T) {
 					_, _ = fmt.Fprint(w, wire)
 				}))
 				defer server.Close()
-				registry := channel.NewRegistry()
+				registry := channeltest.NewRegistry(t)
 				resolved, err := registry.Resolve(channelID, json.RawMessage(`{"base_url":"`+server.URL+`"}`))
 				if err != nil {
 					t.Fatal(err)
@@ -169,7 +170,7 @@ func TestTypedAnthropicStreamUsesFinalUsage(t *testing.T) {
 					_, _ = fmt.Fprint(w, wire)
 				}))
 				defer server.Close()
-				registry := channel.NewRegistry()
+				registry := channeltest.NewRegistry(t)
 				resolved, err := registry.Resolve(test.channel, json.RawMessage(`{"base_url":"`+server.URL+`"}`))
 				if err != nil {
 					t.Fatal(err)

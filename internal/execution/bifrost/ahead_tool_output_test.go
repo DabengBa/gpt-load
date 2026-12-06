@@ -67,7 +67,7 @@ func strictToolOutputUpstream(t *testing.T, calls *atomic.Int64, captured *[]byt
 
 func aheadToolOutputSpec(t *testing.T, runtime *testRuntime, server *httptest.Server, stream bool, body []byte) execution.AttemptSpec {
 	t.Helper()
-	spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+	spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 	spec.ChannelID = string(channel.OpenAICompatible)
 	spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `/v1"}`)
 	if stream {
@@ -76,7 +76,7 @@ func aheadToolOutputSpec(t *testing.T, runtime *testRuntime, server *httptest.Se
 		}
 		spec.Query.Set("stream", "true")
 	}
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	spec.Body = body
 	_ = runtime
 	return spec

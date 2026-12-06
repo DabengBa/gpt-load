@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -33,7 +34,7 @@ import (
 func websocketTestHandler(t *testing.T, endpoint string, id channel.ID) (*Handler, *gin.Engine, state.CompileInput) {
 	t.Helper()
 	service := encryptiontest.Service(t, "websocket-fixture-key")
-	input := state.CompileInput{ChannelRegistry: channel.NewRegistry(),
+	input := state.CompileInput{ChannelRegistry: channeltest.NewRegistry(t),
 		Groups:      []state.GroupConfig{{ID: 1, Name: "ws", ChannelID: id, Params: json.RawMessage(fmt.Sprintf(`{"base_url":%q}`, endpoint)), Models: []state.ModelConfig{{ID: "upstream", Alias: "public"}}, Enabled: true}},
 		Credentials: []state.CredentialConfig{testCredentialConfig(1, 1)},
 		AccessKeys:  []state.AccessKeyConfig{{ID: 1, Name: "client", KeyHash: service.Hash("gl-client"), Status: state.AccessKeyStatusActive}},
@@ -46,7 +47,7 @@ func websocketTestHandler(t *testing.T, endpoint string, id channel.ID) (*Handle
 	if err := registry.ReplaceCredentials([]state.CredentialEntry{testCredentialEntry(t, service, 1, 1, "upstream-key")}); err != nil {
 		t.Fatal(err)
 	}
-	h := NewHandler(manager, registry, service, newTestExecutionForwarder(t), dialect.NewSet(dialect.NewOpenAIResponses()), health.NewStatsStore(), health.NewMutationCoordinator(), nil, nil, nil)
+	h := NewHandler(channeltest.NewRegistry(t), manager, registry, service, newTestExecutionForwarder(t), dialect.NewSet(dialect.NewOpenAIResponses()), health.NewStatsStore(), health.NewMutationCoordinator(), nil, nil, nil)
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
 	bindGatewayRoutesForTest(t, engine, h)

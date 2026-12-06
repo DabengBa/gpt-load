@@ -417,8 +417,10 @@ export function UsageBreakdownTable({
       total: () => '—',
     },
     {
+      // aislop-ignore-next-line ai-slop/hardcoded-id -- Stable column key, not a deployment ID.
       key: 'token_efficiency',
       labelId: 'monitor.usage.breakdown.columns.tokenEfficiency',
+      // aislop-ignore-next-line ai-slop/hardcoded-id -- Stable sort wire value, not a deployment ID.
       sortKey: 'token_efficiency',
       cell: (row) => {
         const {

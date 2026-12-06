@@ -42,11 +42,11 @@ func TestAzureAPIKeyUsesSelectedDirectCredentialAndNormalizesResult(t *testing.T
 	defer server.Close()
 
 	runtime := newTestRuntime(t)
-	spec := compatibleSpec("https://unused.example")
+	spec := compatibleSpec(t, "https://unused.example")
 	spec.ChannelID = "azure_openai"
 	spec.TargetConfig = json.RawMessage(`{"endpoint":"` + server.URL + `"}`)
 	spec.Credential = execution.NewCredentialSnapshot(31, 1, 1, []byte(`{"api_key":"`+azureKey+`"}`))
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	result := runtime.Execute(context.Background(), spec)
 
 	if err := result.Validate(); err != nil {
@@ -72,12 +72,12 @@ func TestAzureErrorDoesNotExposeStructuredCredentialSecrets(t *testing.T) {
 	defer server.Close()
 
 	runtime := newTestRuntime(t)
-	spec := compatibleSpec("https://unused.example")
+	spec := compatibleSpec(t, "https://unused.example")
 	spec.ChannelID = "azure_openai"
 	spec.TargetConfig = json.RawMessage(`{"endpoint":"` + server.URL + `"}`)
 	spec.Credential = execution.NewCredentialSnapshot(32, 1, 1, []byte(`{"api_key":"`+azureKey+`"}`))
 	spec.Timeouts.Request = 5 * time.Second
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	result := runtime.Execute(context.Background(), spec)
 
 	if err := result.Validate(); err != nil {

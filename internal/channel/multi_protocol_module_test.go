@@ -12,7 +12,7 @@ import (
 func TestMultiProtocolChannelContract(t *testing.T) {
 	t.Parallel()
 	const id = ID("multi_protocol")
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	descriptor, ok := registry.Get(id)
 	if !ok {
 		t.Fatal("multi_protocol channel is not registered")

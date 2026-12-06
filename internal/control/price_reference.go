@@ -42,7 +42,7 @@ func resolveCatalogModelForIdentity(
 	if snapshot == nil || len(snapshot.Providers) == 0 || identity.ModelID == "" {
 		return catalog.Model{}, "", "", false
 	}
-	exactProviderID, known := modelPriceChannelRegistry.CatalogProviderID(channel.ID(identity.ChannelID))
+	exactProviderID, known := channel.BuiltInCatalogProviderID(channel.ID(identity.ChannelID))
 	if !known {
 		return catalog.Model{}, "", "", false
 	}

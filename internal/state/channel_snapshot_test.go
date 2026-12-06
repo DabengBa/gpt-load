@@ -2,6 +2,7 @@ package state
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"reflect"
 	"strings"
 	"testing"
@@ -15,7 +16,7 @@ func TestCompileBuildsOperationAwareChannelCandidates(t *testing.T) {
 	t.Parallel()
 
 	input := CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{{ID: 7, Name: "anthropic", ChannelID: channel.Anthropic,
 			Params:  json.RawMessage(`{}`),
 			Models:  []ModelConfig{{ID: "claude-upstream", Alias: "claude-public"}},
@@ -67,7 +68,7 @@ func TestCompileSelectsNativeVertexGeminiModePerModel(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{{ID: 9, Name: "vertex", ChannelID: channel.GoogleVertex,
 			Params: json.RawMessage(`{}`),
 			Models: []ModelConfig{
@@ -98,7 +99,7 @@ func TestCompileDoesNotIndexResponsesResourceOperationsWithoutModels(t *testing.
 	t.Parallel()
 
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 1, Name: "openai", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Enabled: true},
 			{ID: 2, Name: "compatible", ChannelID: channel.OpenAICompatible, Params: json.RawMessage(`{"base_url":"https://proxy.example/v1"}`), Enabled: true},
@@ -130,7 +131,7 @@ func TestCompileIndexesAllNativeResponsesExtensions(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "official-upstream", Alias: "public"}}, Enabled: true},
 			{ID: 2, ChannelID: channel.OpenAICompatible, Params: json.RawMessage(`{"base_url":"https://proxy.example/v1"}`), Models: []ModelConfig{{ID: "compatible-upstream", Alias: "public"}}, Enabled: true},
@@ -180,7 +181,7 @@ func TestCompileOrdersRouteTargetsByPriorityGroupAndUpstream(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 1, ChannelID: channel.Anthropic, Params: json.RawMessage(`{}`), Models: []ModelConfig{
 				{ID: "fallback", Alias: "public"},
@@ -224,7 +225,7 @@ func TestCompileChannelSnapshotOwnsInputData(t *testing.T) {
 
 	params := json.RawMessage(`{"base_url":"https://proxy.example/v1/"}`)
 	input := CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAICompatible, Params: params,
 			Models: []ModelConfig{{ID: "upstream", Alias: "public"}}, Enabled: true,
 		}},
@@ -268,31 +269,31 @@ func TestCompileRejectsInvalidChannelAndCredentialConfiguration(t *testing.T) {
 		},
 		{
 			name:    "unknown channel",
-			input:   CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{ID: 1, ChannelID: channel.ID("unknown"), Params: json.RawMessage(`{}`)}}},
+			input:   CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{ID: 1, ChannelID: channel.ID("unknown"), Params: json.RawMessage(`{}`)}}},
 			wantErr: "unknown channel",
 		},
 		{
 			name:    "invalid params",
-			input:   CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAICompatible, Params: json.RawMessage(`{}`)}}},
+			input:   CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAICompatible, Params: json.RawMessage(`{}`)}}},
 			wantErr: "params.base_url",
 		},
 		{
 			name: "credential unknown group",
-			input: CompileInput{ChannelRegistry: channel.NewRegistry(), Credentials: []CredentialConfig{{
+			input: CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Credentials: []CredentialConfig{{
 				ID: 1, GroupID: 99, Version: 1, IdentityGeneration: 1, Fingerprint: "fingerprint-1",
 			}}},
 			wantErr: "unknown group",
 		},
 		{
 			name: "duplicate credential",
-			input: CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`)}}, Credentials: []CredentialConfig{
+			input: CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`)}}, Credentials: []CredentialConfig{
 				{ID: 1, GroupID: 1, Version: 1, IdentityGeneration: 1, Fingerprint: "fingerprint-1"},
 				{ID: 1, GroupID: 1, Version: 2, IdentityGeneration: 2, Fingerprint: "fingerprint-2"},
 			}},
 			wantErr: "duplicate credential id",
 		},
 		{
-			name: "duplicate credential group", input: CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`)}}, Credentials: []CredentialConfig{
+			name: "duplicate credential group", input: CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`)}}, Credentials: []CredentialConfig{
 				{ID: 1, GroupID: 1, Version: 1, IdentityGeneration: 1, Fingerprint: "fingerprint-1"},
 				{ID: 2, GroupID: 1, Version: 2, IdentityGeneration: 2, Fingerprint: "fingerprint-2"},
 			}},

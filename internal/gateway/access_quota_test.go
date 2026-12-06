@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -181,7 +182,7 @@ func TestHandlerAccountsFinalEstimateWhenRequestIDGenerationFails(t *testing.T) 
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	input := gatewayAccessQuotaCompileInput(handler, nil)
+	input := gatewayAccessQuotaCompileInput(t, handler, nil)
 	if _, err := manager.Publish(input); err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +232,7 @@ func TestHandlerRejectsStaleSnapshotBeforeQuotaCheck(t *testing.T) {
 	oldRules := []accessquota.Rule{{
 		ID: 301, Revision: 1, Kind: accessquota.KindTotal, LimitNanoUSD: 100,
 	}}
-	if _, err := manager.Publish(gatewayAccessQuotaCompileInput(handler, oldRules)); err != nil {
+	if _, err := manager.Publish(gatewayAccessQuotaCompileInput(t, handler, oldRules)); err != nil {
 		t.Fatal(err)
 	}
 	ticket, decision := runtime.Admit(1, time.Unix(5_000, 0))
@@ -242,7 +243,7 @@ func TestHandlerRejectsStaleSnapshotBeforeQuotaCheck(t *testing.T) {
 	handler.accessQuota = runtime
 
 	context, response := prepareAuthenticatedGatewayRequest(t, handler, http.MethodGet, "/v1/models", nil)
-	if _, err := manager.Publish(gatewayAccessQuotaCompileInput(handler, []accessquota.Rule{{
+	if _, err := manager.Publish(gatewayAccessQuotaCompileInput(t, handler, []accessquota.Rule{{
 		ID: 301, Revision: 1, Kind: accessquota.KindTotal, LimitNanoUSD: 200,
 	}})); err != nil {
 		t.Fatal(err)
@@ -276,7 +277,7 @@ func TestHandlerRejectsSnapshotChangedBetweenQuotaCheckAndAdmit(t *testing.T) {
 	oldRules := []accessquota.Rule{{
 		ID: 302, Revision: 1, Kind: accessquota.KindTotal, LimitNanoUSD: 100,
 	}}
-	if _, err := manager.Publish(gatewayAccessQuotaCompileInput(handler, oldRules)); err != nil {
+	if _, err := manager.Publish(gatewayAccessQuotaCompileInput(t, handler, oldRules)); err != nil {
 		t.Fatal(err)
 	}
 	first, _ := runtime.Admit(1, time.Unix(6_000, 0))
@@ -303,7 +304,7 @@ func TestHandlerRejectsSnapshotChangedBetweenQuotaCheckAndAdmit(t *testing.T) {
 	receiveTestSignal(t, body.started, "quota request body read")
 
 	runtime.Complete(second, 10)
-	if _, err := manager.Publish(gatewayAccessQuotaCompileInput(handler, []accessquota.Rule{{
+	if _, err := manager.Publish(gatewayAccessQuotaCompileInput(t, handler, []accessquota.Rule{{
 		ID: 302, Revision: 1, Kind: accessquota.KindTotal, LimitNanoUSD: 200,
 	}})); err != nil {
 		t.Fatal(err)
@@ -336,13 +337,13 @@ func (reconciler gatewayAccessQuotaSnapshotReconciler) ReconcileConfigSnapshot(
 	return reconciler.runtime.Reconcile(snapshot.AccessQuotaDefinitions())
 }
 
-func gatewayAccessQuotaCompileInput(
+func gatewayAccessQuotaCompileInput(t *testing.T,
 	handler *Handler,
 	rules []accessquota.Rule,
 ) state.CompileInput {
 	return state.CompileInput{
 		SystemSettings:  config.Settings{state.SettingRetryCount: testDefaultRetryBudget},
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID: 1, Name: "openai", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Models: []state.ModelConfig{{ID: "gpt-4o"}}, Enabled: true,

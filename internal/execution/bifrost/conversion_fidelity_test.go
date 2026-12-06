@@ -69,7 +69,7 @@ func TestConvertedMidConversationInstructionsAreNotWeakened(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					spec := convertedSpec(test.channel, clientProtocol, operation, path, body)
+					spec := convertedSpec(t, test.channel, clientProtocol, operation, path, body)
 					spec.UpstreamModel = test.model
 					var evidence *execution.ErrorEvidence
 					if stream {
@@ -134,7 +134,7 @@ func TestConvertedInstructionsAfterRolelessResponsesHistory(t *testing.T) {
 				defer server.Close()
 				runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, anthropicBaseURL: server.URL})
 				body := []byte(fmt.Sprintf(`{"model":"client-model","store":false,"input":[%s,{"role":"%s","content":"<system-reminder>caller reminder</system-reminder>"},{"role":"user","content":"continue"}]}`, test.history, test.role))
-				spec := convertedSpec(channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", body)
+				spec := convertedSpec(t, channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", body)
 				spec.UpstreamModel = "claude-sonnet-4-6"
 				var evidence *execution.ErrorEvidence
 				var dispatch execution.DispatchState
@@ -192,7 +192,7 @@ func TestChatFallbackDoesNotDropRequestedTools(t *testing.T) {
 					runtime := newRuntimeForTest(t, testRuntimeOptions{allowPrivateNetwork: true})
 					runtime.baseURLs[channelID] = server.URL
 					body := []byte(fmt.Sprintf(`{"model":"client-model","input":"hello","store":false,"tools":%s,"tool_choice":%s}`, test.tools, test.choice))
-					spec := convertedSpec(channelID, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", body)
+					spec := convertedSpec(t, channelID, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", body)
 					var evidence *execution.ErrorEvidence
 					if stream {
 						evidence = runtime.ExecuteStream(t.Context(), spec, func(execution.StreamEvent) error { return nil }).Error
@@ -247,7 +247,7 @@ func TestDeepSeekConversionDoesNotDisableExplicitThinking(t *testing.T) {
 				runtime := newRuntimeForTest(t, testRuntimeOptions{allowPrivateNetwork: true})
 				runtime.baseURLs[channel.DeepSeek] = server.URL
 				body := []byte(fmt.Sprintf(`{"contents":[{"role":"user","parts":[{"text":"hello"}]}%s],"generationConfig":{"thinkingConfig":%s},"tools":[{"functionDeclarations":[{"name":"lookup","parameters":{"type":"object"}}]}],"toolConfig":{"functionCallingConfig":{"mode":"%s"}}}`, test.history, test.thinking, test.mode))
-				spec := convertedSpec(channel.DeepSeek, protocol.Gemini, execution.OperationChatCompletion, "/v1beta/models/client-model:generateContent", body)
+				spec := convertedSpec(t, channel.DeepSeek, protocol.Gemini, execution.OperationChatCompletion, "/v1beta/models/client-model:generateContent", body)
 				if stream {
 					spec.Path = "/v1beta/models/client-model:streamGenerateContent"
 				}
@@ -297,11 +297,11 @@ func TestCloudConversionKeepsSupportedSystemRoles(t *testing.T) {
 					field, path, operation = "input", "/v1/responses", execution.OperationResponsesCreate
 				}
 				body := []byte(fmt.Sprintf(`{"model":"client-model","%s":[{"role":"user","content":"hello"},{"role":"system","content":"instruction"},{"role":"assistant","content":"ok"},{"role":"user","content":"next"}]}`, field))
-				spec := convertedSpec(test.channel, clientProtocol, operation, path, body)
+				spec := convertedSpec(t, test.channel, clientProtocol, operation, path, body)
 				spec.TargetConfig = json.RawMessage(test.config)
 				spec.UpstreamModel = test.model
 				spec.Credential = execution.NewCredentialSnapshot(1, 1, 1, []byte(test.credential))
-				spec = freezeTestAttempt(spec)
+				spec = freezeTestAttempt(t, spec)
 				runtime := newTestRuntime(t)
 				for _, stream := range []bool{false, true} {
 					_, failure := runtime.prepare(spec, stream)
@@ -348,10 +348,10 @@ func TestConvertedResponsesKeepsAllGlobalInstructions(t *testing.T) {
 				}))
 				defer server.Close()
 				runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, anthropicBaseURL: server.URL, geminiBaseURL: server.URL + "/v1beta"})
-				spec := convertedSpec(channelID, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(`{"model":"client-model","instructions":"FIRST_GLOBAL","input":[{"role":"system","content":"SECOND_GLOBAL"},{"role":"user","content":"hello"}],"store":false}`))
+				spec := convertedSpec(t, channelID, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(`{"model":"client-model","instructions":"FIRST_GLOBAL","input":[{"role":"system","content":"SECOND_GLOBAL"},{"role":"user","content":"hello"}],"store":false}`))
 				if channelID == channel.OpenAICompatible {
 					spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `/v1"}`)
-					spec = freezeTestAttempt(spec)
+					spec = freezeTestAttempt(t, spec)
 				}
 				var evidence *execution.ErrorEvidence
 				if stream {

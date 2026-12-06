@@ -35,7 +35,7 @@ func TestConvertedHTTP429PreservesReplayPolicy(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-			spec := convertedSpec(channel.OpenAI, protocol.Anthropic, execution.OperationChatCompletion,
+			spec := convertedSpec(t, channel.OpenAI, protocol.Anthropic, execution.OperationChatCompletion,
 				"/v1/messages", []byte(`{"model":"client-model","max_tokens":16,"messages":[{"role":"user","content":"hello"}]}`))
 			var events []execution.StreamEvent
 			result := runtime.ExecuteStream(t.Context(), spec, func(event execution.StreamEvent) error {

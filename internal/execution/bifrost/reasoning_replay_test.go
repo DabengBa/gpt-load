@@ -67,11 +67,11 @@ func TestConvertedReasoningReplaysToNativeResponses(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-			spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+			spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 			spec.ChannelID = string(channel.OpenAICompatible)
 			spec.TargetConfig, _ = json.Marshal(map[string]string{"base_url": server.URL + "/chat/v1"})
 			spec.Body, _ = json.Marshal(map[string]any{"model": "worker", "input": "hello", "stream": stream, "store": false})
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			var output []json.RawMessage
 			if stream {
 				result := runtime.ExecuteStream(t.Context(), spec, func(event execution.StreamEvent) error {
@@ -120,7 +120,7 @@ func TestConvertedReasoningReplaysToNativeResponses(t *testing.T) {
 			spec.ChannelID = string(channel.OpenAI)
 			spec.TargetConfig, _ = json.Marshal(map[string]string{"base_url": server.URL + "/native"})
 			spec.Body, _ = json.Marshal(map[string]any{"model": "worker", "input": output, "stream": false, "store": false})
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			result := runtime.Execute(t.Context(), spec)
 			if result.Error != nil || result.StatusCode != http.StatusOK {
 				t.Fatalf("native replay rejected: result=%+v body=%s sent=%s", result, result.Body, nativeBody)

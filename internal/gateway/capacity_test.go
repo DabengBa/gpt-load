@@ -29,7 +29,7 @@ func TestScheduleCapacityAffinityOverflowAndStreamRelease(t *testing.T) {
 			h.affinityStore = store
 			group := affinityBucketGroup(1, channel.OpenAI, "gpt-4o", 1, 1)
 			group.Models[0].ConcurrencyLimit = 1
-			input := affinityBucketRuntimeInput(h, config.Settings{}, group)
+			input := affinityBucketRuntimeInput(t, h, config.Settings{}, group)
 			input.Credentials = input.Credentials[:1]
 			if _, err := h.manager.Publish(input); err != nil {
 				t.Fatal(err)
@@ -179,7 +179,7 @@ func TestScheduleCapacityFailureLogNamesCapacityNotNoCandidate(t *testing.T) {
 			handler.requestLogSink = sink
 			group := affinityBucketGroup(1, channel.OpenAI, "gpt-4o", 1, 1)
 			group.Models[0].ConcurrencyLimit = 1
-			input := affinityBucketRuntimeInput(handler, config.Settings{state.SettingRetryCount: maxAttempts}, group)
+			input := affinityBucketRuntimeInput(t, handler, config.Settings{state.SettingRetryCount: maxAttempts}, group)
 			input.Credentials = input.Credentials[:1]
 			if _, err := handler.manager.Publish(input); err != nil {
 				t.Fatal(err)
@@ -281,7 +281,7 @@ func TestScheduleCapacityReportsConfigurationChangeForStaleEntry(t *testing.T) {
 		t, forwarder, &recordingAccessKeyRPMLimiter{}, &recordingRequestLogSink{}, "sk-one",
 	)
 	group := affinityBucketGroup(1, channel.OpenAI, "gpt-4o", 1, 1)
-	input := affinityBucketRuntimeInput(handler, config.Settings{}, group)
+	input := affinityBucketRuntimeInput(t, handler, config.Settings{}, group)
 	input.Credentials = input.Credentials[:1]
 	if _, err := manager.Publish(input); err != nil {
 		t.Fatal(err)
@@ -300,7 +300,7 @@ func TestScheduleCapacityReportsConfigurationChangeForStaleEntry(t *testing.T) {
 	receiveTestSignal(t, body.started, "capacity request body read")
 
 	group.Models = nil
-	changed := affinityBucketRuntimeInput(handler, config.Settings{}, group)
+	changed := affinityBucketRuntimeInput(t, handler, config.Settings{}, group)
 	changed.Credentials = changed.Credentials[:1]
 	if _, err := manager.Publish(changed); err != nil {
 		t.Fatal(err)

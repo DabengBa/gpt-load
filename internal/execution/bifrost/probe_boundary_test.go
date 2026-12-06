@@ -34,14 +34,14 @@ func TestNonGenerativeProbePreflightRejectsBeforeDispatch(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-			spec := utilitySpec(channel.NewAPI, test.protocol, execution.OperationProbe, "", "", nil)
+			spec := utilitySpec(t, channel.NewAPI, test.protocol, execution.OperationProbe, "", "", nil)
 			spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
 			target, err := json.Marshal(map[string]string{"base_url": server.URL})
 			if err != nil {
 				t.Fatalf("marshal target: %v", err)
 			}
 			spec.TargetConfig = target
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 
 			result := runtime.Execute(context.Background(), spec)
 			if err := result.Validate(); err != nil {

@@ -77,7 +77,7 @@ func TestAnthropicChatStreamPreservesContentAndRequest(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, anthropicBaseURL: server.URL})
-			spec := convertedSpec(channel.Anthropic, protocol.OpenAICompletions, execution.OperationChatCompletion, "/v1/chat/completions", body)
+			spec := convertedSpec(t, channel.Anthropic, protocol.OpenAICompletions, execution.OperationChatCompletion, "/v1/chat/completions", body)
 			prepared, failure := runtime.prepare(spec, true)
 			if failure != nil {
 				t.Fatalf("prepare: %+v", failure)

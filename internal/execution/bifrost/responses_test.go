@@ -60,7 +60,7 @@ func TestOfficialOpenAIResponsesCreateNativePassthrough(t *testing.T) {
 	defer server.Close()
 
 	runtime := newOfficialOpenAITestRuntime(t, server.URL)
-	spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+	spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 	spec.ClientModel = spec.UpstreamModel
 	spec.Query.Set("include", "output_text")
 	result := runtime.Execute(context.Background(), spec)
@@ -107,7 +107,7 @@ func TestResponsesCreateMislabeledJSONContentType(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newOfficialOpenAITestRuntime(t, server.URL)
-			spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+			spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 			spec.ClientModel = spec.UpstreamModel
 			result := runtime.Execute(context.Background(), spec)
 			if result.Header.Get("Content-Type") != tt.wantType {
@@ -135,7 +135,7 @@ func TestResponsesCreateMislabeledGzipJSON(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newOfficialOpenAITestRuntime(t, server.URL)
-			spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+			spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 			spec.ClientModel = spec.UpstreamModel
 			result := runtime.Execute(context.Background(), spec)
 			if result.Error != nil || string(result.Body) != body || result.Header.Get("Content-Type") != "application/json" || result.Header.Get("Content-Encoding") != "" {
@@ -171,9 +171,9 @@ func TestResponsesInferredCompressionKeepsProtocolLimit(t *testing.T) {
 	})
 	for _, operation := range []execution.Operation{execution.OperationResponsesCreate, execution.OperationProbe, execution.OperationModelTrace} {
 		t.Run(string(operation), func(t *testing.T) {
-			spec := openAIResponsesSpec(operation, http.MethodPost, "/v1/responses")
+			spec := openAIResponsesSpec(t, operation, http.MethodPost, "/v1/responses")
 			if operation != execution.OperationResponsesCreate {
-				spec = utilitySpec(channel.OpenAI, protocol.OpenAIResponses, operation, "", "", nil)
+				spec = utilitySpec(t, channel.OpenAI, protocol.OpenAIResponses, operation, "", "", nil)
 				spec.UpstreamModel = "upstream-model"
 				spec.PromptText, spec.ProbeMaxOutputTokens = "test", testProbeOutputTokens
 			}
@@ -217,7 +217,7 @@ func TestOfficialOpenAIResponsesCreateNativeStream(t *testing.T) {
 	defer server.Close()
 
 	runtime := newOfficialOpenAITestRuntime(t, server.URL)
-	spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+	spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 	spec.ClientModel = spec.UpstreamModel
 	var events []execution.StreamEvent
 	result := runtime.ExecuteStream(
@@ -287,7 +287,7 @@ func TestOfficialOpenAIResponsesLifecyclePreservesTargetAndStatus(t *testing.T) 
 			defer server.Close()
 
 			runtime := newOfficialOpenAITestRuntime(t, server.URL)
-			spec := openAIResponsesSpec(test.operation, test.method, test.path)
+			spec := openAIResponsesSpec(t, test.operation, test.method, test.path)
 			spec.ClientModel = ""
 			spec.UpstreamModel = ""
 			spec.Body = nil
@@ -357,7 +357,7 @@ func TestOfficialOpenAIResponsesUtilityOperationsPreserveNativeSemantics(t *test
 			defer server.Close()
 
 			runtime := newOfficialOpenAITestRuntime(t, server.URL)
-			spec := openAIResponsesSpec(test.operation, http.MethodPost, test.path)
+			spec := openAIResponsesSpec(t, test.operation, http.MethodPost, test.path)
 			spec.Body = test.body
 			spec.Query.Set("trace", "kept")
 			result := runtime.Execute(context.Background(), spec)
@@ -379,8 +379,8 @@ func newOfficialOpenAITestRuntime(t *testing.T, baseURL string) *testRuntime {
 	})
 }
 
-func openAIResponsesSpec(operation execution.Operation, method, path string) execution.AttemptSpec {
-	return freezeTestAttempt(execution.NewAttemptSpec(execution.AttemptSpec{
+func openAIResponsesSpec(t *testing.T, operation execution.Operation, method, path string) execution.AttemptSpec {
+	return freezeTestAttempt(t, execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID:      "responses-request",
 		AttemptID:      "responses-attempt",
 		Sequence:       1,

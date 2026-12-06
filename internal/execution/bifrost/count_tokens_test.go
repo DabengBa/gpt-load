@@ -73,7 +73,7 @@ func TestOfficialCountTokensNativeUsesProviderEndpoint(t *testing.T) {
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := countTokensSpec(test.channelID, test.protocol, test.clientPath, test.body, execution.RouteNative)
+			spec := countTokensSpec(t, test.channelID, test.protocol, test.clientPath, test.body, execution.RouteNative)
 			result := runtime.Execute(context.Background(), spec)
 			if err := result.Validate(); err != nil {
 				t.Fatalf("result validation: %v; result=%+v", err, result)
@@ -164,9 +164,9 @@ func TestConvertedCountTokensUsesBifrostProviderEndpointAndClientShape(t *testin
 			defer server.Close()
 
 			runtime := test.runtime(t, server.URL)
-			spec := countTokensSpec(test.channelID, test.clientProtocol, test.clientPath, test.clientBody, execution.RouteConverted)
+			spec := countTokensSpec(t, test.channelID, test.clientProtocol, test.clientPath, test.clientBody, execution.RouteConverted)
 			spec.Operation = test.operation
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			result := runtime.Execute(context.Background(), spec)
 			if err := result.Validate(); err != nil {
 				t.Fatalf("result validation: %v; result=%+v", err, result)
@@ -207,9 +207,9 @@ func TestConvertedCountTokensUsesGenerationToolConstraints(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{})
-			spec := countTokensSpec(channel.Anthropic, test.clientProtocol, test.path, test.body, execution.RouteConverted)
+			spec := countTokensSpec(t, channel.Anthropic, test.clientProtocol, test.path, test.body, execution.RouteConverted)
 			spec.Operation = test.operation
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			prepared, failure := runtime.prepare(spec, false)
 			if failure != nil {
 				t.Fatalf("prepare token-count request: %+v", failure.Error)
@@ -267,9 +267,9 @@ func TestCountTokensUnsupportedIsRequestRejected(t *testing.T) {
 				path = "/v1/responses/input_tokens"
 				body = `{"model":"client-model","input":"hello"}`
 			}
-			spec := countTokensSpec(channel.Anthropic, clientProtocol, path, body, test.mode)
+			spec := countTokensSpec(t, channel.Anthropic, clientProtocol, path, body, test.mode)
 			spec.Operation = operation
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			result := runtime.Execute(context.Background(), spec)
 			if result.Error == nil || result.Error.Hint != execution.FailureHintRequestRejected {
 				t.Fatalf("unsupported result = %#v", result)
@@ -278,14 +278,14 @@ func TestCountTokensUnsupportedIsRequestRejected(t *testing.T) {
 	}
 }
 
-func countTokensSpec(
+func countTokensSpec(t *testing.T,
 	channelID channel.ID,
 	clientProtocol protocol.Protocol,
 	path string,
 	body string,
 	mode execution.RouteMode,
 ) execution.AttemptSpec {
-	return freezeTestAttempt(execution.NewAttemptSpec(execution.AttemptSpec{
+	return freezeTestAttempt(t, execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID: "count-request", AttemptID: "count-attempt", Sequence: 1,
 		ChannelID: string(channelID), ClientProtocol: clientProtocol,
 		Operation: execution.OperationCountTokens, RouteMode: mode,

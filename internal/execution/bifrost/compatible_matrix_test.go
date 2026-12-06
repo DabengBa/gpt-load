@@ -37,16 +37,16 @@ func TestAnthropicAndGeminiCustomBaseURLUseNativeUnaryStream(t *testing.T) {
 			name: "Anthropic", channelID: channel.Anthropic, prefix: "/tenant",
 			unaryPath: "/tenant/v1/messages", streamPath: "/tenant/v1/messages", credential: "X-Api-Key",
 			unaryBody: anthropicResponsesConvertedFixture, streamBody: anthropicResponsesStreamFixture,
-			unarySpec:  func() execution.AttemptSpec { return anthropicSpec(false) },
-			streamSpec: func() execution.AttemptSpec { return anthropicSpec(true) },
+			unarySpec:  func() execution.AttemptSpec { return anthropicSpec(t, false) },
+			streamSpec: func() execution.AttemptSpec { return anthropicSpec(t, true) },
 		},
 		{
 			name: "Gemini", channelID: channel.Gemini, prefix: "/tenant/v1beta",
 			unaryPath:  "/tenant/v1beta/models/upstream-gemini:generateContent",
 			streamPath: "/tenant/v1beta/models/upstream-gemini:streamGenerateContent", credential: "X-Goog-Api-Key",
 			unaryBody: geminiResponsesConvertedFixture, streamBody: geminiResponsesStreamFixture, streamQuery: "sse",
-			unarySpec:  func() execution.AttemptSpec { return geminiSpec(false) },
-			streamSpec: func() execution.AttemptSpec { return geminiSpec(true) },
+			unarySpec:  func() execution.AttemptSpec { return geminiSpec(t, false) },
+			streamSpec: func() execution.AttemptSpec { return geminiSpec(t, true) },
 		},
 	}
 	for _, test := range tests {
@@ -80,7 +80,7 @@ func TestAnthropicAndGeminiCustomBaseURLUseNativeUnaryStream(t *testing.T) {
 			unarySpec := test.unarySpec()
 			unarySpec.ChannelID = string(test.channelID)
 			unarySpec.TargetConfig = target
-			unarySpec = freezeTestAttempt(unarySpec)
+			unarySpec = freezeTestAttempt(t, unarySpec)
 			unarySpec.ClientModel = unarySpec.UpstreamModel
 			unary := runtime.Execute(context.Background(), unarySpec)
 			if err := unary.Validate(); err != nil || unary.Error != nil || string(unary.Body) != test.unaryBody || unary.Usage == nil {
@@ -90,7 +90,7 @@ func TestAnthropicAndGeminiCustomBaseURLUseNativeUnaryStream(t *testing.T) {
 			streamSpec := test.streamSpec()
 			streamSpec.ChannelID = string(test.channelID)
 			streamSpec.TargetConfig = target
-			streamSpec = freezeTestAttempt(streamSpec)
+			streamSpec = freezeTestAttempt(t, streamSpec)
 			streamSpec.ClientModel = streamSpec.UpstreamModel
 			if test.streamQuery != "" {
 				streamSpec.Query.Set("alt", test.streamQuery)
@@ -137,10 +137,10 @@ func TestCompatibleOpenAIResponsesCreateConvertsToChatAndRejectsLifecycle(t *tes
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
 	target, _ := json.Marshal(map[string]string{"base_url": server.URL + "/tenant/v1"})
-	create := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+	create := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 	create.ChannelID = string(channel.OpenAICompatible)
 	create.TargetConfig = target
-	create = freezeTestAttempt(create)
+	create = freezeTestAttempt(t, create)
 	create.ClientModel = create.UpstreamModel
 	unary := runtime.Execute(context.Background(), create)
 	if err := unary.Validate(); err != nil || unary.Error != nil || !bytes.Contains(unary.Body, []byte(`"object":"response"`)) {
@@ -156,7 +156,7 @@ func TestCompatibleOpenAIResponsesCreateConvertsToChatAndRejectsLifecycle(t *tes
 	if err := stream.Validate(); err != nil || stream.Error != nil || !strings.Contains(data.String(), "response.completed") {
 		t.Fatalf("stream = %+v err=%v data=%s", stream, err, data.String())
 	}
-	retrieve := openAIResponsesSpec(execution.OperationResponsesRetrieve, http.MethodGet, "/v1/responses/resp_1")
+	retrieve := openAIResponsesSpec(t, execution.OperationResponsesRetrieve, http.MethodGet, "/v1/responses/resp_1")
 	retrieve.ChannelID = string(channel.OpenAICompatible)
 	retrieve.TargetConfig = target
 	retrieve.ClientModel, retrieve.UpstreamModel, retrieve.Body = "", "", nil
@@ -214,18 +214,18 @@ func TestCompatibleListModelsAndProbeUseConfiguredPrefix(t *testing.T) {
 			if test.protocol == protocol.Gemini {
 				modelsPath = "/v1beta/models"
 			}
-			models := utilitySpec(test.channelID, test.protocol, execution.OperationListModels, http.MethodGet, modelsPath, nil)
+			models := utilitySpec(t, test.channelID, test.protocol, execution.OperationListModels, http.MethodGet, modelsPath, nil)
 			models.TargetConfig = target
-			models = freezeTestAttempt(models)
+			models = freezeTestAttempt(t, models)
 			models.Query.Set("page", "next")
 			modelsResult := runtime.Execute(context.Background(), models)
 			if err := modelsResult.Validate(); err != nil || modelsResult.Error != nil {
 				t.Fatalf("models = %+v err=%v", modelsResult, err)
 			}
 
-			probe := utilitySpec(test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
+			probe := utilitySpec(t, test.channelID, test.protocol, execution.OperationProbe, "", "", nil)
 			probe.TargetConfig = target
-			probe = freezeTestAttempt(probe)
+			probe = freezeTestAttempt(t, probe)
 			probe.ClientModel, probe.UpstreamModel = "probe-client", "probe-upstream"
 			probeResult := runtime.Execute(context.Background(), probe)
 			if err := probeResult.Validate(); err != nil || probeResult.Error != nil {
@@ -277,18 +277,18 @@ func TestOpenAICompatibleNonV1PrefixKeepsListModelsAndProbeFunctional(t *testing
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
 	target, _ := json.Marshal(map[string]string{"base_url": server.URL + "/vendor/api/v4"})
-	models := utilitySpec(channel.OpenAICompatible, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
+	models := utilitySpec(t, channel.OpenAICompatible, protocol.OpenAICompletions, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
 	models.TargetConfig = target
-	models = freezeTestAttempt(models)
+	models = freezeTestAttempt(t, models)
 	modelsResult := runtime.Execute(context.Background(), models)
 	if err := modelsResult.Validate(); err != nil || modelsResult.Error != nil || !bytes.Contains(modelsResult.Body, []byte(`"model-1"`)) {
 		t.Fatalf("models = %+v err=%v body=%s", modelsResult, err, modelsResult.Body)
 	}
 
-	probe := utilitySpec(channel.OpenAICompatible, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
+	probe := utilitySpec(t, channel.OpenAICompatible, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
 	probe.TargetConfig = target
 	probe.ProbePreparedBody = []byte(`{"model":"probe-upstream","messages":[{"role":"user","content":"What is 2 + 2? Please answer briefly."}],"max_tokens":128}`)
-	probe = freezeTestAttempt(probe)
+	probe = freezeTestAttempt(t, probe)
 	probe.ClientModel, probe.UpstreamModel = "probe-client", "probe-upstream"
 	probeResult := runtime.Execute(context.Background(), probe)
 	if err := probeResult.Validate(); err != nil || probeResult.Error != nil || !bytes.Contains(probeResult.Body, []byte(`"chat_1"`)) {
@@ -312,10 +312,10 @@ func TestOpenAICompatibleConvertedResponsesUsesChatCompletions(t *testing.T) {
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
 	target, _ := json.Marshal(map[string]string{"base_url": server.URL + "/responses-relay/vendor/api/v4"})
-	spec := openAIResponsesSpec(execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
+	spec := openAIResponsesSpec(t, execution.OperationResponsesCreate, http.MethodPost, "/v1/responses")
 	spec.ChannelID = string(channel.OpenAICompatible)
 	spec.TargetConfig = target
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	spec.ClientModel = "client-model"
 	spec.UpstreamModel = "upstream-model"
 	spec.Body = []byte(`{"model":"client-model","input":"hello","store":false}`)
@@ -343,7 +343,7 @@ func TestListModelsConvertsProviderResultToClientProtocol(t *testing.T) {
 	}))
 	defer server.Close()
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-	spec := utilitySpec(channel.OpenAI, protocol.Anthropic, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
+	spec := utilitySpec(t, channel.OpenAI, protocol.Anthropic, execution.OperationListModels, http.MethodGet, "/v1/models", nil)
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil || result.Error != nil {
 		t.Fatalf("result = %+v err=%v", result, err)

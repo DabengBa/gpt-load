@@ -105,7 +105,7 @@ func TestRuntimeNormalizesConvertedProtocolQueries(t *testing.T) {
 					}
 					body = []byte(`{"contents":[{"role":"user","parts":[{"text":"hello"}]}]}`)
 				}
-				spec := convertedSpec(test.channelID, test.clientProtocol, execution.OperationChatCompletion, path, body)
+				spec := convertedSpec(t, test.channelID, test.clientProtocol, execution.OperationChatCompletion, path, body)
 				spec.RawQuery = test.rawQuery
 				spec.Query = test.query
 				spec.Header.Set("Anthropic-Beta", "test-feature")
@@ -141,7 +141,7 @@ func TestConvertedCountTokensDropsAnthropicBetaQuery(t *testing.T) {
 	}))
 	defer server.Close()
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-	spec := convertedSpec(channel.Gemini, protocol.Anthropic, execution.OperationCountTokens,
+	spec := convertedSpec(t, channel.Gemini, protocol.Anthropic, execution.OperationCountTokens,
 		"/v1/messages/count_tokens", []byte(`{"model":"client-model","messages":[{"role":"user","content":"hello"}]}`))
 	spec.RawQuery = "beta=true&trace=%2f"
 	result := runtime.Execute(context.Background(), spec)
@@ -172,9 +172,9 @@ func TestConvertedProtocolQueriesDoNotBlockProviderPreparation(t *testing.T) {
 					body = []byte(`{"contents":[{"role":"user","parts":[{"text":"hello"}]}]}`)
 					query = "alt=sse&%24alt=json"
 				}
-				spec := convertedSpec(target.channelID, clientProtocol, execution.OperationChatCompletion, path, body)
+				spec := convertedSpec(t, target.channelID, clientProtocol, execution.OperationChatCompletion, path, body)
 				spec.TargetConfig = target.config
-				spec = freezeTestAttempt(spec)
+				spec = freezeTestAttempt(t, spec)
 				spec.RawQuery = query
 				if _, failure := runtime.prepare(spec, true); failure != nil {
 					t.Fatalf("prepare() error = %+v", failure.Error)

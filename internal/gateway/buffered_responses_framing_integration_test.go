@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"errors"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"math/rand"
 	"net/http"
@@ -108,7 +109,7 @@ const bufferedResponsesFramingChatShape = "event: chat.completion.chunk\n" +
 
 func newConcreteTestExecutionForwarder(t *testing.T) *ExecutionForwarder {
 	t.Helper()
-	runtime, err := bifrostexecutor.NewRuntime(context.Background(), channel.NewRegistry())
+	runtime, err := bifrostexecutor.NewRuntime(context.Background(), channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatalf("initialize execution runtime: %v", err)
 	}
@@ -154,7 +155,7 @@ func newBufferedResponsesFramingRuntime(
 	manager := state.NewManager()
 	if _, err := manager.Publish(state.CompileInput{
 		SystemSettings:  config.Settings{state.SettingRetryCount: retryBudget},
-		ChannelRegistry: channel.NewRegistry(), Groups: configs,
+		ChannelRegistry: channeltest.NewRegistry(t), Groups: configs,
 		Credentials: credentialConfigs,
 		AccessKeys: []state.AccessKeyConfig{{
 			ID: 1, Name: "client", KeyHash: keyService.Hash("gl-client"),
@@ -167,7 +168,7 @@ func newBufferedResponsesFramingRuntime(
 	if err := registry.ReplaceCredentials(entries); err != nil {
 		t.Fatalf("ReplaceCredentials() error = %v", err)
 	}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager, registry, keyService, forwarder,
 		dialect.NewSet(dialect.NewOpenAIResponses()),
 		health.NewStatsStore(), health.NewMutationCoordinator(),

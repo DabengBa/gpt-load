@@ -2,6 +2,7 @@ package control
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"testing"
 
@@ -15,8 +16,8 @@ import (
 // probeTestGroup builds a minimal group view whose resolved target comes from
 // the real channel registry, so probe targets are exercised against the
 // code-owned declarations rather than a hand-built stub.
-func probeTestGroup(channelID channel.ID, params json.RawMessage, models ...string) state.GroupView {
-	resolved, err := channel.NewRegistry().Resolve(channelID, params)
+func probeTestGroup(t *testing.T, channelID channel.ID, params json.RawMessage, models ...string) state.GroupView {
+	resolved, err := channeltest.NewRegistry(t).Resolve(channelID, params)
 	if err != nil {
 		panic(err)
 	}
@@ -57,7 +58,7 @@ func TestBuildGroupProbeTargetUsesAuthoritativeContractProtocol(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			group := probeTestGroup(test.channelID, test.params, test.model)
+			group := probeTestGroup(t, test.channelID, test.params, test.model)
 			target, ok := buildGroupProbeTarget(group, test.model, "")
 			if !ok {
 				t.Fatal("buildGroupProbeTarget() ok = false")
@@ -78,7 +79,7 @@ func TestBuildGroupProbeTargetUsesAuthoritativeContractProtocol(t *testing.T) {
 func TestBuildGroupProbeTargetUsesFirstConfiguredModel(t *testing.T) {
 	t.Parallel()
 
-	group := probeTestGroup(channel.OpenAI, json.RawMessage(`{}`), "first-model", "second-model")
+	group := probeTestGroup(t, channel.OpenAI, json.RawMessage(`{}`), "first-model", "second-model")
 	target, ok := buildGroupProbeTarget(group, "", "")
 	if !ok {
 		t.Fatal("buildGroupProbeTarget() ok = false")
@@ -93,12 +94,12 @@ func TestBuildGroupProbeTargetRejectsModelWithoutDeclaredProbeRoute(t *testing.T
 
 	// GoogleVertex resolves a Gemini model with the native route resolver but a
 	// non-Gemini model keeps the converted route; both must remain supported.
-	group := probeTestGroup(channel.GoogleVertex, json.RawMessage(`{}`), "custom-endpoint")
+	group := probeTestGroup(t, channel.GoogleVertex, json.RawMessage(`{}`), "custom-endpoint")
 	if target, ok := buildGroupProbeTarget(group, "custom-endpoint", ""); !ok || target.routeMode != channel.RouteConverted {
 		t.Fatalf("custom-endpoint target = %#v/%t, want converted", target, ok)
 	}
 
-	empty := probeTestGroup(channel.OpenAI, json.RawMessage(`{}`))
+	empty := probeTestGroup(t, channel.OpenAI, json.RawMessage(`{}`))
 	if _, ok := buildGroupProbeTarget(empty, "", ""); ok {
 		t.Fatal("group without models must not produce a probe target")
 	}
@@ -107,7 +108,7 @@ func TestBuildGroupProbeTargetRejectsModelWithoutDeclaredProbeRoute(t *testing.T
 func TestValidationSignatureIsStableAndCoversInputs(t *testing.T) {
 	t.Parallel()
 
-	base := probeTestGroup(
+	base := probeTestGroup(t,
 		channel.OpenAICompatible,
 		json.RawMessage(`{"base_url":"https://upstream.example/v1"}`),
 		"model-a",
@@ -137,7 +138,7 @@ func TestValidationSignatureIsStableAndCoversInputs(t *testing.T) {
 		"group id": func(group *state.GroupView) { group.ID++ },
 		"model":    func(group *state.GroupView) { group.Models[0].ID = "model-b" },
 		"params": func(group *state.GroupView) {
-			*group = probeTestGroup(channel.OpenAICompatible, json.RawMessage(`{"base_url":"https://changed.example/v1"}`), "model-a")
+			*group = probeTestGroup(t, channel.OpenAICompatible, json.RawMessage(`{"base_url":"https://changed.example/v1"}`), "model-a")
 			group.ID = 7
 			group.HeaderRules = base.HeaderRules
 		},

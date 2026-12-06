@@ -2,6 +2,7 @@ package state
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"testing"
 
 	"gpt-load/internal/channel"
@@ -14,7 +15,7 @@ func TestCompileResolvesImmutableGroupProxy(t *testing.T) {
 	global := outboundproxy.Config{Mode: outboundproxy.ModeCustom, URL: "http://global.example.com:8080"}
 	groupOverride := outboundproxy.Config{Mode: outboundproxy.ModeDirect}
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		GlobalProxy:     &global,
 		Groups: []GroupConfig{
 			{ID: 1, Name: "inherit", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "gpt-4o"}}, Enabled: true},

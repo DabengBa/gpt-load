@@ -20,8 +20,6 @@ import (
 	"gpt-load/internal/telemetry"
 )
 
-var agentChannelRegistry = channel.NewRegistry()
-
 func (server *Server) handleListRequests(c *gin.Context) {
 	if !requireScope(c, ScopeDiagnosticsRead) {
 		return
@@ -284,7 +282,7 @@ func parseRequestIdentityFilters(values url.Values, query *requestlog.ListQuery)
 	}
 	if value, ok := agentQueryValue(values, "channel_id"); ok {
 		channelID := channel.ID(value)
-		if _, known := agentChannelRegistry.Get(channelID); !known {
+		if _, known := channel.BuiltInMetadata(channelID); !known {
 			return app_errors.ErrValidation
 		}
 		query.ChannelID = channelID

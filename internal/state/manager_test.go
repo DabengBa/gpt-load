@@ -3,6 +3,7 @@ package state
 import (
 	"encoding/json"
 	"errors"
+	"gpt-load/internal/testutil/channeltest"
 	"sync"
 	"testing"
 	"time"
@@ -15,7 +16,7 @@ func TestManagerReconcilesInfrastructureBeforePublishingSnapshot(t *testing.T) {
 	manager := NewManager()
 	manager.SetSnapshotReconciler(reconciler)
 
-	first, err := manager.Publish(managerCompileInput(1))
+	first, err := manager.Publish(managerCompileInput(t, 1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +25,7 @@ func TestManagerReconcilesInfrastructureBeforePublishingSnapshot(t *testing.T) {
 	}
 
 	reconciler.err = errors.New("reconcile failed")
-	if _, err := manager.Publish(managerCompileInput(2)); !errors.Is(err, reconciler.err) {
+	if _, err := manager.Publish(managerCompileInput(t, 2)); !errors.Is(err, reconciler.err) {
 		t.Fatalf("Publish() error = %v, want reconcile failure", err)
 	}
 	if current := manager.Current(); current != first {
@@ -47,7 +48,7 @@ func (reconciler *recordingSnapshotReconciler) ReconcileConfigSnapshot(snapshot 
 func TestManagerPublishStartsAtRevisionOne(t *testing.T) {
 	manager := NewManager()
 
-	snapshot, err := manager.Publish(managerCompileInput(1))
+	snapshot, err := manager.Publish(managerCompileInput(t, 1))
 	if err != nil {
 		t.Fatalf("Publish() error = %v", err)
 	}
@@ -61,11 +62,11 @@ func TestManagerPublishStartsAtRevisionOne(t *testing.T) {
 
 func TestManagerPublishPreservesOldSnapshotReference(t *testing.T) {
 	manager := NewManager()
-	first, err := manager.Publish(managerCompileInput(1))
+	first, err := manager.Publish(managerCompileInput(t, 1))
 	if err != nil {
 		t.Fatalf("first Publish() error = %v", err)
 	}
-	second, err := manager.Publish(managerCompileInput(2))
+	second, err := manager.Publish(managerCompileInput(t, 2))
 	if err != nil {
 		t.Fatalf("second Publish() error = %v", err)
 	}
@@ -91,7 +92,7 @@ func TestManagerCurrentWithUpdatesSignalsOnlySuccessfulPublication(t *testing.T)
 		t.Fatalf("initial CurrentWithUpdates() = %p/%v", current, updates)
 	}
 
-	first, err := manager.Publish(managerCompileInput(1))
+	first, err := manager.Publish(managerCompileInput(t, 1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +106,7 @@ func TestManagerCurrentWithUpdatesSignalsOnlySuccessfulPublication(t *testing.T)
 	if current != first || nextUpdates == nil || nextUpdates == updates {
 		t.Fatalf("next CurrentWithUpdates() = %p/%v", current, nextUpdates)
 	}
-	invalid := managerCompileInput(2)
+	invalid := managerCompileInput(t, 2)
 	invalid.Groups[0].ChannelID = channel.ID("invalid")
 	if _, err := manager.Publish(invalid); err == nil {
 		t.Fatal("invalid Publish() error = nil")
@@ -119,12 +120,12 @@ func TestManagerCurrentWithUpdatesSignalsOnlySuccessfulPublication(t *testing.T)
 
 func TestManagerPublishFailureKeepsCurrentSnapshot(t *testing.T) {
 	manager := NewManager()
-	first, err := manager.Publish(managerCompileInput(1))
+	first, err := manager.Publish(managerCompileInput(t, 1))
 	if err != nil {
 		t.Fatalf("first Publish() error = %v", err)
 	}
 
-	invalid := managerCompileInput(2)
+	invalid := managerCompileInput(t, 2)
 	invalid.Groups[0].ChannelID = channel.ID("invalid")
 	if _, err := manager.Publish(invalid); err == nil {
 		t.Fatal("Publish() error = nil, want invalid protocol error")
@@ -136,7 +137,7 @@ func TestManagerPublishFailureKeepsCurrentSnapshot(t *testing.T) {
 
 func TestManagerMatchesCompiledInputWithoutChangingRevision(t *testing.T) {
 	manager := NewManager()
-	input := managerCompileInput(1)
+	input := managerCompileInput(t, 1)
 	published, err := manager.Publish(input)
 	if err != nil {
 		t.Fatalf("Publish() error = %v", err)
@@ -153,7 +154,7 @@ func TestManagerMatchesCompiledInputWithoutChangingRevision(t *testing.T) {
 		t.Fatalf("Matches() changed current snapshot: %#v", current)
 	}
 
-	changed := managerCompileInput(2)
+	changed := managerCompileInput(t, 2)
 	matches, err = manager.Matches(changed)
 	if err != nil {
 		t.Fatalf("Matches(changed) error = %v", err)
@@ -162,7 +163,7 @@ func TestManagerMatchesCompiledInputWithoutChangingRevision(t *testing.T) {
 		t.Fatal("Matches(changed) = true, want false")
 	}
 
-	invalid := managerCompileInput(1)
+	invalid := managerCompileInput(t, 1)
 	invalid.Groups[0].Params = json.RawMessage(`{"unexpected":true}`)
 	if _, err := manager.Matches(invalid); err == nil {
 		t.Fatal("Matches(invalid) error = nil, want compile rejection")
@@ -181,7 +182,7 @@ func TestManagerConcurrentPublishAndCurrent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			if _, err := manager.Publish(managerCompileInput(groupID)); err != nil {
+			if _, err := manager.Publish(managerCompileInput(t, groupID)); err != nil {
 				t.Errorf("Publish(group %d) error = %v", groupID, err)
 			}
 		}()
@@ -217,7 +218,7 @@ func TestManagerWithCurrentSnapshotHandlesNilAndReturnsCallbackResult(t *testing
 	if manager.WithCurrentSnapshot(nil) {
 		t.Fatal("WithCurrentSnapshot(nil) = true, want false")
 	}
-	published, err := manager.Publish(managerCompileInput(1))
+	published, err := manager.Publish(managerCompileInput(t, 1))
 	if err != nil {
 		t.Fatalf("Publish() error = %v", err)
 	}
@@ -241,7 +242,7 @@ func TestManagerWithCurrentSnapshotHandlesNilAndReturnsCallbackResult(t *testing
 
 func TestManagerWithCurrentSnapshotBlocksConcurrentPublishUntilCallbackReturns(t *testing.T) {
 	manager := NewManager()
-	first, err := manager.Publish(managerCompileInput(1))
+	first, err := manager.Publish(managerCompileInput(t, 1))
 	if err != nil {
 		t.Fatalf("first Publish() error = %v", err)
 	}
@@ -263,7 +264,7 @@ func TestManagerWithCurrentSnapshotBlocksConcurrentPublishUntilCallbackReturns(t
 	}()
 	awaitManagerSignal(t, callbackEntered, "WithCurrentSnapshot callback entry")
 
-	next, err := Compile(managerCompileInput(2))
+	next, err := Compile(managerCompileInput(t, 2))
 	if err != nil {
 		t.Fatalf("Compile(next snapshot) error = %v", err)
 	}
@@ -309,7 +310,7 @@ func TestManagerWithCurrentSnapshotBlocksConcurrentPublishUntilCallbackReturns(t
 
 func TestManagerWithCurrentSnapshotReadAllowsConcurrentReadersAndBlocksPublish(t *testing.T) {
 	manager := NewManager()
-	first, err := manager.Publish(managerCompileInput(1))
+	first, err := manager.Publish(managerCompileInput(t, 1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -335,7 +336,7 @@ func TestManagerWithCurrentSnapshotReadAllowsConcurrentReadersAndBlocksPublish(t
 	publishAttempted := make(chan struct{})
 	publishDone := make(chan *ConfigSnapshot, 1)
 	go func() {
-		next, compileErr := Compile(managerCompileInput(2))
+		next, compileErr := Compile(managerCompileInput(t, 2))
 		if compileErr != nil {
 			t.Errorf("Compile() error = %v", compileErr)
 			return
@@ -379,9 +380,9 @@ func awaitManagerSignal(t *testing.T, signal <-chan struct{}, name string) {
 	}
 }
 
-func managerCompileInput(groupID uint) CompileInput {
+func managerCompileInput(t *testing.T, groupID uint) CompileInput {
 	return CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{{ID: groupID, Name: "group", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "model"}}, Enabled: true,
 		}},

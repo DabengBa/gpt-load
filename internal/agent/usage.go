@@ -151,7 +151,7 @@ func parseAgentUsageQuery(
 	}
 	if value, ok := agentQueryValue(values, "channel_id"); ok {
 		channelID := channel.ID(value)
-		if _, known := agentChannelRegistry.Get(channelID); !known {
+		if _, known := channel.BuiltInMetadata(channelID); !known {
 			return requestlog.UsageQuery{}, app_errors.ErrValidation
 		}
 		query.ChannelID = channelID

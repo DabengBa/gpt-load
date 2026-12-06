@@ -16,7 +16,7 @@ import (
 func TestBuiltInRouteGolden(t *testing.T) {
 	t.Parallel()
 
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	got := make([]string, 0)
 	for _, descriptor := range registry.List() {
 		// New presets have explicit capability assertions in TestU006PresetCapabilities;

@@ -3,6 +3,7 @@ package bifrost
 import (
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -329,7 +330,7 @@ func TestMultiProtocolGatewayProbeHonorsCancellationAndTimeout(t *testing.T) {
 
 func gatewayProbeForTest(t *testing.T, id channel.ID, selected protocol.Protocol, baseURL string) (*RuntimeManager, execution.AttemptSpec) {
 	t.Helper()
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	params, err := json.Marshal(map[string]string{"base_url": baseURL})
 	if err != nil {
 		t.Fatal(err)
@@ -349,10 +350,10 @@ func gatewayProbeForTest(t *testing.T, id channel.ID, selected protocol.Protocol
 	if err := manager.Reconcile([]provideradapter.RuntimeTarget{{Target: resolved}}); err != nil {
 		t.Fatal(err)
 	}
-	spec := utilitySpec(id, selected, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, id, selected, execution.OperationProbe, "", "", nil)
 	spec.TargetConfig = resolved.TargetConfig
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
-	return manager, freezeTestAttempt(spec)
+	return manager, freezeTestAttempt(t, spec)
 }
 
 func gatewayProbePath(selected protocol.Protocol) string {

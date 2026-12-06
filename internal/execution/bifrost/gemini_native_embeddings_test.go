@@ -2,6 +2,7 @@ package bifrost
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,8 +19,8 @@ import (
 
 const geminiNativeEmbeddingsResponse = `{"embeddings":[{"values":[0.1234567,-0.9876543,1e-7]}],"usageMetadata":{"promptTokenCount":5,"totalTokenCount":5}}`
 
-func geminiNativeEmbeddingsSpec(channelID channel.ID, action, body string, targetConfig json.RawMessage) execution.AttemptSpec {
-	return freezeTestAttempt(execution.NewAttemptSpec(execution.AttemptSpec{
+func geminiNativeEmbeddingsSpec(t *testing.T, channelID channel.ID, action, body string, targetConfig json.RawMessage) execution.AttemptSpec {
+	return freezeTestAttempt(t, execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID: "gemini-embeddings-request", AttemptID: "gemini-embeddings-attempt", Sequence: 1,
 		ChannelID: string(channelID), ClientProtocol: protocol.GeminiEmbeddings,
 		Operation: execution.OperationEmbeddingsCreate, RouteMode: execution.RouteNative,
@@ -128,7 +129,7 @@ func TestGeminiNativeEmbeddingsPassthroughOnGeminiChannel(t *testing.T) {
 			defer server.Close()
 
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-			result := runtime.Execute(t.Context(), geminiNativeEmbeddingsSpec(channel.Gemini, test.action, test.body, json.RawMessage(`{}`)))
+			result := runtime.Execute(t.Context(), geminiNativeEmbeddingsSpec(t, channel.Gemini, test.action, test.body, json.RawMessage(`{}`)))
 			assertGeminiNativeEmbeddingsResult(t, result)
 			if calls.Load() != 1 {
 				t.Fatalf("upstream calls = %d", calls.Load())
@@ -151,7 +152,7 @@ func TestGeminiNativeEmbeddingsPassthroughOnMultiProtocolGateways(t *testing.T) 
 				}))
 				defer server.Close()
 
-				registry := channel.NewRegistry()
+				registry := channeltest.NewRegistry(t)
 				resolved, err := registry.Resolve(id, json.RawMessage(`{"base_url":"`+server.URL+`/team-a"}`))
 				if err != nil {
 					t.Fatal(err)
@@ -167,7 +168,7 @@ func TestGeminiNativeEmbeddingsPassthroughOnMultiProtocolGateways(t *testing.T) 
 				if err := manager.Reconcile([]provideradapter.RuntimeTarget{{Target: resolved}}); err != nil {
 					t.Fatal(err)
 				}
-				result := manager.Execute(t.Context(), geminiNativeEmbeddingsSpec(id, test.action, test.body, resolved.TargetConfig))
+				result := manager.Execute(t.Context(), geminiNativeEmbeddingsSpec(t, id, test.action, test.body, resolved.TargetConfig))
 				assertGeminiNativeEmbeddingsResult(t, result)
 			})
 		}
@@ -206,9 +207,9 @@ func TestGeminiNativeEmbeddingsProbeUsesEmbedContent(t *testing.T) {
 		}))
 		defer server.Close()
 		runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-		spec := utilitySpec(channel.Gemini, protocol.GeminiEmbeddings, execution.OperationProbe, "", "", nil)
+		spec := utilitySpec(t, channel.Gemini, protocol.GeminiEmbeddings, execution.OperationProbe, "", "", nil)
 		spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
-		result := runtime.Execute(t.Context(), freezeTestAttempt(spec))
+		result := runtime.Execute(t.Context(), freezeTestAttempt(t, spec))
 		if err := result.Validate(); err != nil || result.Error != nil || result.StatusCode != http.StatusOK ||
 			result.UpstreamProtocol != protocol.GeminiEmbeddings {
 			t.Fatalf("probe result = %+v, error = %+v, validation = %v", result, result.Error, err)
@@ -253,9 +254,9 @@ func TestGeminiNativeEmbeddingsDirectProbeRejectsInvalidSuccessResponses(t *test
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-			spec := utilitySpec(channel.Gemini, protocol.GeminiEmbeddings, execution.OperationProbe, "", "", nil)
+			spec := utilitySpec(t, channel.Gemini, protocol.GeminiEmbeddings, execution.OperationProbe, "", "", nil)
 			spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
-			result := runtime.Execute(t.Context(), freezeTestAttempt(spec))
+			result := runtime.Execute(t.Context(), freezeTestAttempt(t, spec))
 			if err := result.Validate(); err != nil || result.Error == nil {
 				t.Fatalf("invalid probe response %s succeeded: %+v; validation = %v", body, result, err)
 			}

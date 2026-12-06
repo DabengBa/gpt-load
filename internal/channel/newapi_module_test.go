@@ -13,7 +13,7 @@ func TestNewAPIChannelContract(t *testing.T) {
 	t.Parallel()
 
 	const newAPI = ID("newapi")
-	registry := NewRegistry()
+	registry := newRegistryForTest(t)
 	descriptor, ok := registry.Get(newAPI)
 	if !ok {
 		t.Fatal("New API channel is not registered")

@@ -47,7 +47,7 @@ func TestRealProviderBilledCacheWrites(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, anthropicBaseURL: server.URL})
-	spec := convertedSpec(channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(`{"model":"client-model","input":"hello","store":false,"tools":[{"type":"function","name":"lookup","defer_loading":true,"parameters":{"type":"object","properties":{}}}]}`))
+	spec := convertedSpec(t, channel.Anthropic, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(`{"model":"client-model","input":"hello","store":false,"tools":[{"type":"function","name":"lookup","defer_loading":true,"parameters":{"type":"object","properties":{}}}]}`))
 	r := runtime.Execute(t.Context(), spec)
 	want := usage.Tokens{UncachedInput: 11, CacheRead: 3, CacheWrite5M: 5, CacheWrite1H: 2, Output: 2}
 	if calls.Load() != 2 || r.Error == nil || r.Usage == nil || r.Usage.Normalized.Tokens != want || r.Usage.Normalized.State != usage.StatePartial {
@@ -87,7 +87,7 @@ func TestRealSDKCanceledBilledTurn(t *testing.T) {
 				t.Cleanup(server.Close)
 				t.Cleanup(func() { close(release) })
 				runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-				spec := convertedSpec(channel.Gemini, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(fmt.Sprintf(`{"model":"client-model","input":"hello","stream":%t,"store":false,"tools":[{"type":"function","name":"lookup","defer_loading":true,"parameters":{"type":"object","properties":{}}}]}`, stream)))
+				spec := convertedSpec(t, channel.Gemini, protocol.OpenAIResponses, execution.OperationResponsesCreate, "/v1/responses", []byte(fmt.Sprintf(`{"model":"client-model","input":"hello","stream":%t,"store":false,"tools":[{"type":"function","name":"lookup","defer_loading":true,"parameters":{"type":"object","properties":{}}}]}`, stream)))
 				type outcome struct {
 					evidence *execution.UsageEvidence
 					failure  *execution.ErrorEvidence

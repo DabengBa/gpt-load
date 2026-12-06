@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"math/rand"
 	"net/http"
 	"net/http/httptest"
@@ -518,7 +519,7 @@ func newAffinityWebsocketFixture(t *testing.T, endpoint string) (*Handler, *gin.
 	t.Helper()
 	service := encryptiontest.Service(t, "affinity-websocket-key")
 	input := state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{
 			{
 				ID: 1, Name: "ws", ChannelID: channel.OpenAI,
@@ -547,7 +548,7 @@ func newAffinityWebsocketFixture(t *testing.T, endpoint string) (*Handler, *gin.
 	}); err != nil {
 		t.Fatal(err)
 	}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager, registry, service, newTestExecutionForwarder(t),
 		dialect.NewSet(dialect.NewOpenAIResponses()), health.NewStatsStore(),
 		health.NewMutationCoordinator(), nil, nil, nil,
@@ -759,7 +760,7 @@ func affinityUpstreamFailure() UpstreamResult {
 // newHandlerForTest publishes for the two-credential affinity fixture. Tests
 // republish it with an unrelated change so the resulting revision bump is the
 // only variable under test.
-func affinityRuntimeInput(
+func affinityRuntimeInput(t *testing.T,
 	handler *Handler,
 	settings config.Settings,
 	extraGroups ...state.GroupConfig,
@@ -771,7 +772,7 @@ func affinityRuntimeInput(
 	groups = append(groups, extraGroups...)
 	return state.CompileInput{
 		SystemSettings:  settings,
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups:          groups,
 		Credentials: []state.CredentialConfig{
 			{ID: 1, GroupID: 1, Version: 1, IdentityGeneration: 1, Fingerprint: "credential-1"},
@@ -874,7 +875,7 @@ func TestAffinityBindingSurvivesUnrelatedSnapshotChanges(t *testing.T) {
 			revisionBefore := manager.Current().Revision
 
 			next, err := manager.Publish(
-				affinityRuntimeInput(handler, test.settings, test.extraGroups...),
+				affinityRuntimeInput(t, handler, test.settings, test.extraGroups...),
 			)
 			if err != nil {
 				t.Fatalf("Publish() error = %v", err)

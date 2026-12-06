@@ -2,6 +2,7 @@ package state
 
 import (
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"net/netip"
 	"reflect"
 	"strings"
@@ -16,7 +17,7 @@ import (
 
 func TestCompileKeepsDerivedPolicyEntryIdentity(t *testing.T) {
 	t.Parallel()
-	snapshot, err := Compile(CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{
+	snapshot, err := Compile(CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{
 		ID: 1, Name: "group", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Enabled: true,
 		Models: []ModelConfig{{ID: "gpt-5.4", Alias: "public", ReasoningEffort: "high"}},
 	}}})
@@ -35,7 +36,7 @@ func TestCompileIndexesExternalModelsAndPreservesUpstreamIDs(t *testing.T) {
 	t.Parallel()
 
 	input := CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 1, Name: "one", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []ModelConfig{
@@ -77,7 +78,7 @@ func TestCompileIndexesOpenAIImagesOperationsForAllConfiguredModels(t *testing.T
 	t.Parallel()
 
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []ModelConfig{{ID: "official-image", Alias: "public"}}, Enabled: true},
@@ -102,7 +103,7 @@ func TestCompileIndexesOpenAIEmbeddingsForAllConfiguredModels(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []ModelConfig{{ID: "text-embedding-3-small", Alias: "public"}}, Enabled: true},
@@ -132,7 +133,7 @@ func TestCompileBuildsManagementCatalogsWithoutChangingActiveIndexes(t *testing.
 	t.Parallel()
 
 	input := CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 2, Name: "disabled", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []ModelConfig{{ID: "provider-disabled", Alias: "public"}},
@@ -177,7 +178,7 @@ func TestCompileCarriesSettingsAndRuntimeGroupState(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		SystemSettings:  config.Settings{"first_byte_timeout": json.Number("20")},
 		Groups: []GroupConfig{{ID: 1, Name: "one", ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 			Models:   []ModelConfig{{ID: "real-model", Alias: "public-model"}},
@@ -203,7 +204,7 @@ func TestCompileOwnsInputData(t *testing.T) {
 		Models:    map[string]struct{}{"public": {}},
 	}
 	input := CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 			Models: []ModelConfig{{ID: "upstream", Alias: "public"}}, Enabled: true,
 		}},
@@ -266,32 +267,32 @@ func TestCompileRejectsInvalidCoreConfiguration(t *testing.T) {
 	}{
 		{
 			name:    "duplicate route entry",
-			input:   CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "a"}, {ID: "a", Alias: "a"}}, Enabled: true}}},
+			input:   CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "a"}, {ID: "a", Alias: "a"}}, Enabled: true}}},
 			wantErr: "duplicate route entry",
 		},
 		{
 			name:    "zero external model weight sum",
-			input:   CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "a", Weight: intPointer(0)}}, Enabled: true}}},
+			input:   CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "a", Weight: intPointer(0)}}, Enabled: true}}},
 			wantErr: "entry weights must sum to a positive value",
 		},
 		{
 			name:    "negative entry weight",
-			input:   CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "a", Weight: intPointer(-1)}}, Enabled: true}}},
+			input:   CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "a", Weight: intPointer(-1)}}, Enabled: true}}},
 			wantErr: "weight must be between 0 and",
 		},
 		{
 			name:    "non positive entry priority",
-			input:   CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "a", Priority: intPointer(0)}}, Enabled: true}}},
+			input:   CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "a", Priority: intPointer(0)}}, Enabled: true}}},
 			wantErr: "priority must be at least 1",
 		},
 		{
 			name:    "blank model id",
-			input:   CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "  "}}, Enabled: true}}},
+			input:   CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`), Models: []ModelConfig{{ID: "  "}}, Enabled: true}}},
 			wantErr: "model id is required",
 		},
 		{
 			name: "duplicate group id",
-			input: CompileInput{ChannelRegistry: channel.NewRegistry(), Groups: []GroupConfig{
+			input: CompileInput{ChannelRegistry: channeltest.NewRegistry(t), Groups: []GroupConfig{
 				{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`)},
 				{ID: 1, ChannelID: channel.Anthropic, Params: json.RawMessage(`{}`)},
 			}},
@@ -371,7 +372,7 @@ func TestCompileEmitsOneRouteTargetPerModelEntry(t *testing.T) {
 
 	weightA, weightB, weightC, lowerPriority := 30, 50, 20, 2
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{{
 			ID: 1, Name: "one", ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Enabled: true,
@@ -423,7 +424,7 @@ func TestCompileNormalizesUnsetEntryFields(t *testing.T) {
 
 	zero := 0
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{{
 			ID: 1, ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Enabled: true,
@@ -460,7 +461,7 @@ func TestCompileKeepsNoModelRouteKeyResourcesUnchanged(t *testing.T) {
 	t.Parallel()
 
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{{
 			ID: 1, ChannelID: channel.OpenAI,
 			Params: json.RawMessage(`{}`), Enabled: true,
@@ -495,7 +496,7 @@ func TestCompileKeepsSingleEntryRoutingUnchanged(t *testing.T) {
 	t.Parallel()
 
 	legacy, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []ModelConfig{{ID: "provider-a", Alias: "public"}}, Enabled: true},
@@ -508,7 +509,7 @@ func TestCompileKeepsSingleEntryRoutingUnchanged(t *testing.T) {
 		t.Fatalf("Compile() error = %v", err)
 	}
 	upgraded, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []ModelConfig{{ID: "provider-a", Alias: "public", Weight: intPointer(1), Priority: intPointer(1)}}, Enabled: true},
@@ -543,7 +544,7 @@ func stripResolvedTargets(targets []RouteTarget) []RouteTarget {
 func TestCompileIndexesTestAliasOnlyToItsRouteTarget(t *testing.T) {
 	t.Parallel()
 	snapshot, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{
 			{ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 				Models: []ModelConfig{{ID: "provider-a", Alias: "public", TestAlias: "a4g233"}}, Enabled: true},
@@ -581,7 +582,7 @@ func TestCompileIndexesTestAliasOnlyToItsRouteTarget(t *testing.T) {
 func TestCompileRejectsTestAliasStandardNameConflict(t *testing.T) {
 	t.Parallel()
 	_, err := Compile(CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []GroupConfig{{
 			ID: 1, ChannelID: channel.OpenAI, Params: json.RawMessage(`{}`),
 			Models: []ModelConfig{

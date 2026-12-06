@@ -45,7 +45,7 @@ func TestRerankProbeCommonExecutorWire(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-			spec := rerankSpec(channel.OpenAICompatible, server.URL+"/v2")
+			spec := rerankSpec(t, channel.OpenAICompatible, server.URL+"/v2")
 			config, failure := runtime.manager.configForAttempt(spec)
 			if failure != nil {
 				t.Fatal(failure)

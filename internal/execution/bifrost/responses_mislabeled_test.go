@@ -144,9 +144,9 @@ func TestResponsesCompletedAdditionalOutputsMislabeled(t *testing.T) {
 					runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
 					var spec execution.AttemptSpec
 					if operation == execution.OperationResponsesCreate {
-						spec = openAIResponsesSpec(operation, http.MethodPost, "/v1/responses")
+						spec = openAIResponsesSpec(t, operation, http.MethodPost, "/v1/responses")
 					} else {
-						spec = utilitySpec(channel.OpenAI, protocol.OpenAIResponses, operation, "", "", nil)
+						spec = utilitySpec(t, channel.OpenAI, protocol.OpenAIResponses, operation, "", "", nil)
 						spec.PromptText, spec.ProbeMaxOutputTokens = "test", testProbeOutputTokens
 					}
 					spec.ClientModel, spec.UpstreamModel = "upstream-model", "upstream-model"

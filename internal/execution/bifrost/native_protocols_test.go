@@ -55,7 +55,7 @@ func TestOfficialAnthropicMessagesNativeUnary(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, anthropicBaseURL: server.URL})
-	spec := anthropicSpec(false)
+	spec := anthropicSpec(t, false)
 	spec.ClientModel = spec.UpstreamModel
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil {
@@ -97,7 +97,7 @@ func TestOfficialAnthropicMessagesNativeStream(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, anthropicBaseURL: server.URL})
-	spec := anthropicSpec(true)
+	spec := anthropicSpec(t, true)
 	spec.ClientModel = spec.UpstreamModel
 	var events []execution.StreamEvent
 	result := runtime.ExecuteStream(context.Background(), spec, func(event execution.StreamEvent) error {
@@ -147,7 +147,7 @@ func TestOfficialGeminiGenerateNativeUnary(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-	spec := geminiSpec(false)
+	spec := geminiSpec(t, false)
 	spec.ClientModel = spec.UpstreamModel
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil {
@@ -179,7 +179,7 @@ func TestOfficialGeminiGenerateNativeStream(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-	spec := geminiSpec(true)
+	spec := geminiSpec(t, true)
 	spec.ClientModel = spec.UpstreamModel
 	spec.Query.Set("alt", "sse")
 	var events []execution.StreamEvent
@@ -193,8 +193,8 @@ func TestOfficialGeminiGenerateNativeStream(t *testing.T) {
 	assertRawStream(t, result, events, rawStream, usage.Tokens{UncachedInput: 6, CacheRead: 4, Output: 3})
 }
 
-func anthropicSpec(stream bool) execution.AttemptSpec {
-	return freezeTestAttempt(execution.NewAttemptSpec(execution.AttemptSpec{
+func anthropicSpec(t *testing.T, stream bool) execution.AttemptSpec {
+	return freezeTestAttempt(t, execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID: "anthropic-request", AttemptID: "anthropic-attempt", Sequence: 1,
 		ChannelID: string(channel.Anthropic), ClientProtocol: protocol.Anthropic,
 		Operation: execution.OperationChatCompletion, ClientModel: "client-claude", UpstreamModel: "upstream-claude",
@@ -205,12 +205,12 @@ func anthropicSpec(stream bool) execution.AttemptSpec {
 	}))
 }
 
-func geminiSpec(stream bool) execution.AttemptSpec {
+func geminiSpec(t *testing.T, stream bool) execution.AttemptSpec {
 	action := "generateContent"
 	if stream {
 		action = "streamGenerateContent"
 	}
-	return freezeTestAttempt(execution.NewAttemptSpec(execution.AttemptSpec{
+	return freezeTestAttempt(t, execution.NewAttemptSpec(execution.AttemptSpec{
 		RequestID: "gemini-request", AttemptID: "gemini-attempt", Sequence: 1,
 		ChannelID: string(channel.Gemini), ClientProtocol: protocol.Gemini,
 		Operation: execution.OperationChatCompletion, ClientModel: "client-gemini", UpstreamModel: "upstream-gemini",

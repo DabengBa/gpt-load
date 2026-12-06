@@ -7,7 +7,7 @@ import (
 )
 
 func TestCohereRerankOnlyPreset(t *testing.T) {
-	r := NewRegistry()
+	r := newRegistryForTest(t)
 	d, ok := r.Get(ID("cohere"))
 	if !ok {
 		t.Fatal("missing Cohere preset")

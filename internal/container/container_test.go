@@ -3,6 +3,7 @@ package container
 import (
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -58,7 +59,7 @@ func TestSystemOutboundProxyProviderUsesEnvironmentAndLatestGlobalSnapshot(t *te
 		URL:  "socks5://global-proxy.example.com:1080",
 	}
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		GlobalProxy:     &custom,
 	}); err != nil {
 		t.Fatal(err)
@@ -69,7 +70,7 @@ func TestSystemOutboundProxyProviderUsesEnvironmentAndLatestGlobalSnapshot(t *te
 
 	direct := outboundproxy.Config{Mode: outboundproxy.ModeDirect}
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		GlobalProxy:     &direct,
 	}); err != nil {
 		t.Fatal(err)
@@ -110,7 +111,7 @@ func TestBuildContainerInstallsDataPlaneCORSBeforeRouteAuthentication(t *testing
 		t.Fatalf("resolve container dependencies: %v", err)
 	}
 	if _, err := manager.Publish(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		SystemSettings: config.Settings{
 			state.SettingCORS: map[string]any{
 				"enabled":         true,

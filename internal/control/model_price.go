@@ -143,7 +143,7 @@ func projectModelPriceRow(
 		return modelPriceListRecord{}, fmt.Errorf("validate persisted model price: %w", app_errors.ErrInternalServer)
 	}
 	identity := rule.Identity
-	descriptor, ok := modelPriceChannelRegistry.Get(channel.ID(identity.ChannelID))
+	descriptor, ok := channel.BuiltInMetadata(channel.ID(identity.ChannelID))
 	if !ok || strings.TrimSpace(descriptor.Name) == "" {
 		return modelPriceListRecord{}, fmt.Errorf("resolve model price channel: %w", app_errors.ErrInternalServer)
 	}

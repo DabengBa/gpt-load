@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -407,7 +408,7 @@ func TestCredentialHTTPUsesCanonicalWireAndRejectsLegacyFields(t *testing.T) {
 func TestNormalizeStoredCredentialRequiresCanonicalObject(t *testing.T) {
 	t.Parallel()
 
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	if _, err := normalizeStoredCredential(registry, channel.OpenAI, "  sk-legacy  "); err == nil {
 		t.Fatal("normalizeStoredCredential(legacy) error = nil")
 	}

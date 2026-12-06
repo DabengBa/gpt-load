@@ -33,7 +33,7 @@ func TestRuntimeRejectsAnthropicZeroOutputBeforeTypedConversion(t *testing.T) {
 				})
 				runtime.baseURLs[channel.OpenAICompatible] = server.URL
 				runtime.baseURLs[channel.DeepSeek] = server.URL
-				spec := convertedSpec(channelID, protocol.Anthropic, execution.OperationChatCompletion,
+				spec := convertedSpec(t, channelID, protocol.Anthropic, execution.OperationChatCompletion,
 					"/v1/messages", []byte(`{"model":"client-model","max_tokens":0,"messages":[{"role":"user","content":"hello"}]}`))
 				var evidence *execution.ErrorEvidence
 				if stream {
@@ -93,7 +93,7 @@ func TestNativeAnthropicZeroOutputPreservesLimitAndResponse(t *testing.T) {
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, anthropicBaseURL: server.URL})
 			runtime.baseURLs[channel.NewAPI] = server.URL
 			runtime.baseURLs[channel.DeepSeek] = server.URL
-			spec := convertedSpec(channelID, protocol.Anthropic, execution.OperationChatCompletion,
+			spec := convertedSpec(t, channelID, protocol.Anthropic, execution.OperationChatCompletion,
 				"/v1/messages", []byte(`{"model":"client-model","max_tokens":0,"messages":[{"role":"user","content":"hello"}]}`))
 			spec.ClientModel = spec.UpstreamModel
 			result := runtime.Execute(t.Context(), spec)
@@ -116,7 +116,7 @@ func TestCountTokensDoesNotApplyZeroOutputGuard(t *testing.T) {
 	}))
 	defer server.Close()
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-	spec := convertedSpec(channel.Gemini, protocol.Anthropic, execution.OperationCountTokens,
+	spec := convertedSpec(t, channel.Gemini, protocol.Anthropic, execution.OperationCountTokens,
 		"/v1/messages/count_tokens", []byte(`{"model":"client-model","max_tokens":0,"messages":[{"role":"user","content":"hello"}]}`))
 	result := runtime.Execute(t.Context(), spec)
 	if result.Error != nil || result.StatusCode != http.StatusOK {

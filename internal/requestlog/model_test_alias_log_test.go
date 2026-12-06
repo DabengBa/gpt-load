@@ -1,6 +1,7 @@
 package requestlog
 
 import (
+	"gpt-load/internal/testutil/channeltest"
 	"testing"
 	"time"
 
@@ -28,7 +29,7 @@ func TestModelTestAliasDurableLogKeepsRouteAttributionAndUpstreamUsage(t *testin
 	// durable request-log rows intentionally store group/channel/attempt identity,
 	// while the globally unique test alias resolves through the group model JSON.
 	snapshot, err := state.Compile(state.CompileInput{
-		ChannelRegistry: channel.NewRegistry(),
+		ChannelRegistry: channeltest.NewRegistry(t),
 		Groups: []state.GroupConfig{{
 			ID:        groupID,
 			Name:      "primary",

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"math/rand"
 	"net"
@@ -21,7 +22,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"gpt-load/internal/channel"
 	"gpt-load/internal/dialect"
 	"gpt-load/internal/execution"
 	"gpt-load/internal/health"
@@ -858,7 +858,7 @@ func newStreamingGatewayEngine(t *testing.T, groups ...streamGatewayGroup) (*gin
 	manager := state.NewManager()
 	snapshot, err := manager.Publish(state.CompileInput{
 		SystemSettings:  config.Settings{state.SettingRetryCount: testDefaultRetryBudget},
-		ChannelRegistry: channel.NewRegistry(), Groups: groupConfigs,
+		ChannelRegistry: channeltest.NewRegistry(t), Groups: groupConfigs,
 		Credentials: credentialConfigs,
 		AccessKeys: []state.AccessKeyConfig{{
 			ID: 1, Name: "client", KeyHash: keyService.Hash("gl-client"),
@@ -883,7 +883,7 @@ func newStreamingGatewayEngine(t *testing.T, groups ...streamGatewayGroup) (*gin
 	if err := registry.ReplaceCredentials(entries); err != nil {
 		t.Fatalf("ReplaceCredentials() error = %v", err)
 	}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager,
 		registry,
 		keyService,

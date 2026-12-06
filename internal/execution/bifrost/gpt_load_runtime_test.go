@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -66,9 +67,9 @@ func TestGPTLoadNativeModelListsUseGatewayRoot(t *testing.T) {
 			defer server.Close()
 
 			manager, resolved := newGPTLoadManagerForTest(t, server.URL+"/gateway")
-			spec := utilitySpec(channel.GPTLoad, test.clientProtocol, execution.OperationListModels, http.MethodGet, test.path, nil)
+			spec := utilitySpec(t, channel.GPTLoad, test.clientProtocol, execution.OperationListModels, http.MethodGet, test.path, nil)
 			spec.TargetConfig = resolved.TargetConfig
-			spec = freezeTestAttempt(spec)
+			spec = freezeTestAttempt(t, spec)
 			result := manager.Execute(context.Background(), spec)
 			if err := result.Validate(); err != nil || result.Error != nil || result.StatusCode != http.StatusOK ||
 				result.UpstreamProtocol != test.clientProtocol || !bytes.Equal(result.Body, []byte(test.response)) {
@@ -141,7 +142,7 @@ func TestGPTLoadResponsesResourcesUseGatewayRoot(t *testing.T) {
 			defer server.Close()
 
 			manager, resolved := newGPTLoadManagerForTest(t, server.URL+"/gateway")
-			spec := freezeTestAttempt(execution.AttemptSpec{
+			spec := freezeTestAttempt(t, execution.AttemptSpec{
 				RequestID: "gpt-load-responses", AttemptID: "gpt-load-responses-attempt", Sequence: 1,
 				ChannelID: string(channel.GPTLoad), ClientProtocol: protocol.OpenAIResponses,
 				Operation: test.operation, RouteRequirement: execution.RouteRequirementNative,
@@ -166,7 +167,7 @@ func TestGPTLoadResponsesResourcesUseGatewayRoot(t *testing.T) {
 func newGPTLoadManagerForTest(t *testing.T, baseURL string) (*RuntimeManager, channel.ResolvedTarget) {
 	t.Helper()
 
-	registry := channel.NewRegistry()
+	registry := channeltest.NewRegistry(t)
 	resolved, err := registry.Resolve(
 		channel.GPTLoad,
 		json.RawMessage(`{"base_url":"`+baseURL+`"}`),

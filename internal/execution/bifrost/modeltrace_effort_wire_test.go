@@ -58,10 +58,10 @@ func TestModelTraceEffortNativeWire(t *testing.T) {
 					options.geminiBaseURL = server.URL + "/v1beta"
 				}
 				runtime := newProtocolTestRuntime(t, options)
-				spec := utilitySpec(tc.channel, tc.protocol, op, "", "", nil)
+				spec := utilitySpec(t, tc.channel, tc.protocol, op, "", "", nil)
 				spec.ClientModel, spec.UpstreamModel = tc.model, tc.model
 				spec.PromptText, spec.ProbeMaxOutputTokens = "challenge prompt", 2048
-				result := runtime.Execute(t.Context(), freezeTestAttempt(spec))
+				result := runtime.Execute(t.Context(), freezeTestAttempt(t, spec))
 				if result.Error != nil || result.StatusCode != http.StatusOK {
 					t.Fatalf("execute: %+v", result)
 				}
@@ -116,11 +116,11 @@ func TestModelTraceGatewayAnthropicLegacyEffort(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-			spec := utilitySpec(channel.GPTLoad, protocol.Anthropic, execution.OperationModelTrace, "", "", nil)
+			spec := utilitySpec(t, channel.GPTLoad, protocol.Anthropic, execution.OperationModelTrace, "", "", nil)
 			spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `"}`)
 			spec.ClientModel, spec.UpstreamModel = model, model
 			spec.PromptText, spec.ProbeMaxOutputTokens = "challenge prompt", 2048
-			result := runtime.Execute(t.Context(), freezeTestAttempt(spec))
+			result := runtime.Execute(t.Context(), freezeTestAttempt(t, spec))
 			if result.Error != nil || result.StatusCode != http.StatusOK {
 				t.Fatalf("execute: %+v", result)
 			}
@@ -228,11 +228,11 @@ func TestModelTraceGatewayAndCompatibleWire(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-			spec := utilitySpec(tc.channel, tc.protocol, execution.OperationModelTrace, "", "", nil)
+			spec := utilitySpec(t, tc.channel, tc.protocol, execution.OperationModelTrace, "", "", nil)
 			spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `"}`)
 			spec.ClientModel, spec.UpstreamModel = tc.model, tc.model
 			spec.PromptText, spec.ProbeMaxOutputTokens = "challenge prompt", 2048
-			result := runtime.Execute(t.Context(), freezeTestAttempt(spec))
+			result := runtime.Execute(t.Context(), freezeTestAttempt(t, spec))
 			if result.Error != nil || result.StatusCode != http.StatusOK {
 				t.Fatalf("execute: %+v", result)
 			}
@@ -273,11 +273,11 @@ func TestModelTraceGatewayOrdinaryProbeUnchanged(t *testing.T) {
 			}))
 			defer server.Close()
 			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-			spec := utilitySpec(channel.GPTLoad, tc.protocol, execution.OperationProbe, "", "", nil)
+			spec := utilitySpec(t, channel.GPTLoad, tc.protocol, execution.OperationProbe, "", "", nil)
 			spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `"}`)
 			spec.ClientModel, spec.UpstreamModel = tc.model, tc.model
 			spec.ProbeMaxOutputTokens = 2048
-			result := runtime.Execute(t.Context(), freezeTestAttempt(spec))
+			result := runtime.Execute(t.Context(), freezeTestAttempt(t, spec))
 			if result.Error != nil || result.StatusCode != http.StatusOK {
 				t.Fatalf("execute: %+v", result)
 			}
@@ -310,10 +310,10 @@ func TestModelTraceTypedResponsesWire(t *testing.T) {
 				defer server.Close()
 				runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
 				runtime.baseURLs[channel.OpenRouter] = server.URL
-				spec := utilitySpec(channel.OpenRouter, protocol.OpenAIResponses, op, "", "", nil)
+				spec := utilitySpec(t, channel.OpenRouter, protocol.OpenAIResponses, op, "", "", nil)
 				spec.ClientModel, spec.UpstreamModel = model, model
 				spec.PromptText, spec.ProbeMaxOutputTokens = "challenge prompt", 2048
-				result := runtime.Execute(t.Context(), freezeTestAttempt(spec))
+				result := runtime.Execute(t.Context(), freezeTestAttempt(t, spec))
 				if result.Error != nil || result.StatusCode != http.StatusOK {
 					t.Fatalf("execute: %+v", result)
 				}
@@ -340,12 +340,12 @@ func TestModelTraceTypedResponsesWire(t *testing.T) {
 
 func TestModelTraceVertexPreparationEffort(t *testing.T) {
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.GoogleVertex, protocol.Gemini, execution.OperationModelTrace, "", "", nil)
+	spec := utilitySpec(t, channel.GoogleVertex, protocol.Gemini, execution.OperationModelTrace, "", "", nil)
 	spec.TargetConfig = json.RawMessage(`{"location":"us-central1"}`)
 	spec.Credential = execution.NewCredentialSnapshot(12, 1, 1, []byte(`{"service_account_json":"{\"type\":\"service_account\",\"project_id\":\"probe-project\",\"client_email\":\"svc@example.iam.gserviceaccount.com\",\"private_key\":\"secret\"}"}`))
 	spec.ClientModel, spec.UpstreamModel = "client", "gemini-2.5-flash"
 	spec.PromptText, spec.ProbeMaxOutputTokens = "challenge prompt", 2048
-	prepared, failure := runtime.prepare(freezeTestAttempt(spec), false)
+	prepared, failure := runtime.prepare(freezeTestAttempt(t, spec), false)
 	if failure != nil || prepared.passthrough == nil {
 		t.Fatalf("prepare: failure=%+v prepared=%+v", failure, prepared)
 	}
@@ -357,7 +357,7 @@ func TestModelTraceVertexPreparationEffort(t *testing.T) {
 		t.Fatalf("Vertex body: %s", body)
 	}
 	spec.ClientModel, spec.UpstreamModel = "client", "gemini-2.0-flash"
-	prepared, failure = runtime.prepare(freezeTestAttempt(spec), false)
+	prepared, failure = runtime.prepare(freezeTestAttempt(t, spec), false)
 	if failure != nil || prepared.passthrough == nil || gjson.GetBytes(prepared.passthrough.Body, "generationConfig.thinkingConfig").Exists() {
 		t.Fatalf("Vertex without thinking: failure=%+v prepared=%+v", failure, prepared)
 	}

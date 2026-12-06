@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"gpt-load/internal/testutil/channeltest"
 	"strconv"
 	"testing"
 
@@ -76,7 +77,7 @@ func encryptTestCredentialValue(t *testing.T, service encryption.Service, apiKey
 
 func newTestExecutionForwarder(t *testing.T) AttemptForwarder {
 	t.Helper()
-	runtime, err := bifrostexecutor.NewRuntime(context.Background(), channel.NewRegistry())
+	runtime, err := bifrostexecutor.NewRuntime(context.Background(), channeltest.NewRegistry(t))
 	if err != nil {
 		t.Fatalf("initialize execution runtime: %v", err)
 	}

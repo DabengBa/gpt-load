@@ -86,7 +86,10 @@ func requireOrdinaryGroups(source *gorm.DB) error {
 	if err := query.Order("id ASC").Find(&rows).Error; err != nil {
 		return fmt.Errorf("offline conversion: read source groups: %w", err)
 	}
-	registry := channel.NewRegistry()
+	registry, err := channel.CompileRegistry()
+	if err != nil {
+		return fmt.Errorf("offline conversion: compile channel registry: %w", err)
+	}
 	for _, row := range rows {
 		if hasFlavour {
 			if slices.Contains(deletedSubscriptionConnectionTypes, row.ConnectionType) {

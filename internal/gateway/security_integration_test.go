@@ -3,6 +3,7 @@ package gateway
 import (
 	"bytes"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -184,7 +185,7 @@ func TestGatewaySecurityEventFormatterSecretMatrix(t *testing.T) {
 				providerKey,
 			)
 			if _, err := manager.Publish(state.CompileInput{
-				ChannelRegistry: channel.NewRegistry(),
+				ChannelRegistry: channeltest.NewRegistry(t),
 				Groups: []state.GroupConfig{{ID: 1, Name: "safe-group", ChannelID: channel.OpenAI, Params: []byte(`{}`),
 					Models: []state.ModelConfig{{ID: "safe-model"}}, Enabled: true,
 				}},

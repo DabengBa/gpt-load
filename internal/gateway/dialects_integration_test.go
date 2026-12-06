@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"gpt-load/internal/testutil/channeltest"
 	"io"
 	"math/rand"
 	"net/http"
@@ -173,7 +174,7 @@ func newDialectGatewayEngineWithRequestLog(
 	manager := state.NewManager()
 	snapshot, err := manager.Publish(state.CompileInput{
 		SystemSettings:  systemSettings,
-		ChannelRegistry: channel.NewRegistry(), Groups: configs,
+		ChannelRegistry: channeltest.NewRegistry(t), Groups: configs,
 		Credentials: credentialConfigs,
 		AccessKeys: []state.AccessKeyConfig{{
 			ID: 1, Name: "client", KeyHash: keyService.Hash("gl-client"),
@@ -196,7 +197,7 @@ func newDialectGatewayEngineWithRequestLog(
 	if err := registry.ReplaceCredentials(entries); err != nil {
 		t.Fatalf("ReplaceCredentials() error = %v", err)
 	}
-	handler := NewHandler(
+	handler := NewHandler(channeltest.NewRegistry(t),
 		manager,
 		registry,
 		keyService,

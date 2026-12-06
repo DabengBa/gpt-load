@@ -180,7 +180,7 @@ func TestNativeResponsesProbeUsesInputAndMaxOutputTokens(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, openAIBaseURL: server.URL})
-	spec := utilitySpec(channel.OpenAI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.OpenAI, protocol.OpenAIResponses, execution.OperationProbe, "", "", nil)
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil {
@@ -217,14 +217,14 @@ func TestProbeWithoutGeneratedTextDoesNotSetAnswerPresent(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.OpenAICompatible, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.OpenAICompatible, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
 	target, err := json.Marshal(map[string]string{"base_url": server.URL})
 	if err != nil {
 		t.Fatalf("marshal target: %v", err)
 	}
 	spec.TargetConfig = target
-	spec = freezeTestAttempt(spec)
+	spec = freezeTestAttempt(t, spec)
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil {
 		t.Fatalf("result validation: %v", err)
@@ -330,7 +330,7 @@ func TestGeminiProbeIgnoresThoughtOnlyPart(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true, geminiBaseURL: server.URL + "/v1beta"})
-	spec := utilitySpec(channel.Gemini, protocol.Gemini, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.Gemini, protocol.Gemini, execution.OperationProbe, "", "", nil)
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
 	result := runtime.Execute(context.Background(), spec)
 	if err := result.Validate(); err != nil {
@@ -382,10 +382,10 @@ func TestMultiProtocolGatewayProbeSerializesMaxTokensToChatWire(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.GPTLoad, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
+	spec := utilitySpec(t, channel.GPTLoad, protocol.OpenAICompletions, execution.OperationProbe, "", "", nil)
 	spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `"}`)
 	spec.ClientModel, spec.UpstreamModel = "probe-client", "probe-upstream"
-	result := runtime.Execute(context.Background(), freezeTestAttempt(spec))
+	result := runtime.Execute(context.Background(), freezeTestAttempt(t, spec))
 	if err := result.Validate(); err != nil {
 		t.Fatalf("result validation: %v; result=%+v", err, result)
 	}
@@ -449,12 +449,12 @@ func TestModelTraceChallengeRunsOnTheProbeWireWithItsOwnPrompt(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.GPTLoad, protocol.OpenAICompletions, execution.OperationModelTrace, "", "", nil)
+	spec := utilitySpec(t, channel.GPTLoad, protocol.OpenAICompletions, execution.OperationModelTrace, "", "", nil)
 	spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `"}`)
 	spec.ClientModel, spec.UpstreamModel = "challenge-client", "challenge-upstream"
 	spec.PromptText = challengePrompt
 	spec.ProbeMaxOutputTokens = testProbeOutputTokens
-	result := runtime.Execute(context.Background(), freezeTestAttempt(spec))
+	result := runtime.Execute(context.Background(), freezeTestAttempt(t, spec))
 	if err := result.Validate(); err != nil {
 		t.Fatalf("result validation: %v; result=%+v", err, result)
 	}
@@ -490,12 +490,12 @@ func TestModelTraceChallengeRejectsEmptyPrompt(t *testing.T) {
 	defer server.Close()
 
 	runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
-	spec := utilitySpec(channel.GPTLoad, protocol.OpenAICompletions, execution.OperationModelTrace, "", "", nil)
+	spec := utilitySpec(t, channel.GPTLoad, protocol.OpenAICompletions, execution.OperationModelTrace, "", "", nil)
 	spec.TargetConfig = json.RawMessage(`{"base_url":"` + server.URL + `"}`)
 	spec.ClientModel, spec.UpstreamModel = "challenge-client", "challenge-upstream"
 	spec.PromptText = "   "
 	spec.ProbeMaxOutputTokens = testProbeOutputTokens
-	result := runtime.Execute(context.Background(), freezeTestAttempt(spec))
+	result := runtime.Execute(context.Background(), freezeTestAttempt(t, spec))
 	if err := result.Validate(); err != nil {
 		t.Fatalf("result validation: %v", err)
 	}

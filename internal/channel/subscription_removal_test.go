@@ -7,7 +7,7 @@ import (
 
 func TestChannelDescriptorOmitsSubscriptionNotices(t *testing.T) {
 	t.Parallel()
-	descriptor, ok := NewRegistry().Get(OpenAI)
+	descriptor, ok := newRegistryForTest(t).Get(OpenAI)
 	if !ok {
 		t.Fatal("OpenAI channel missing")
 	}
@@ -26,7 +26,7 @@ func TestChannelDescriptorOmitsSubscriptionNotices(t *testing.T) {
 
 func TestRemovedSubscriptionChannels(t *testing.T) {
 	t.Parallel()
-	r := NewRegistry()
+	r := newRegistryForTest(t)
 	for _, id := range []ID{"codex", "claude", "antigravity", "grok"} {
 		if _, ok := r.Get(id); ok {
 			t.Errorf("removed subscription channel %q remains registered", id)
