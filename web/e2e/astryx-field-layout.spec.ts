@@ -155,6 +155,40 @@ test('group settings exposes optional address without a switch', async ({ page }
   await expect(page.getByRole('switch', { name: '自定义上游地址' })).toHaveCount(0)
 })
 
+test('parameter override preserves free model and value drafts until blur', async ({ page }) => {
+  await installFields(page, 'light')
+  const puts: Record<string, unknown>[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'PUT' && new URL(request.url()).pathname === '/api/groups/1/settings')
+      puts.push(request.postDataJSON())
+  })
+  await page.goto('/groups/1', { waitUntil: 'commit' })
+  await page.getByText('高级配置', { exact: true }).click()
+  const section = page.locator('#settings-parameters')
+  await section.getByRole('button', { name: '添加规则', exact: true }).click()
+  const model = section.getByRole('combobox', { name: '模型', exact: true })
+  await expect(model).toHaveAttribute('list', /.+/)
+  await model.fill('custom-model*')
+  await model.blur()
+  await expect(model).toHaveValue('custom-model*')
+  await section.getByRole('textbox', { name: '参数路径', exact: true }).fill('temperature')
+  const value = section.getByRole('textbox', { name: '值', exact: true })
+  await value.fill('-')
+  await expect(value).toHaveValue('-')
+  await value.fill('0.7')
+  await expect(section.getByRole('combobox', { name: '类型', exact: true })).toContainText('文本')
+  await value.blur()
+  await expect(section.getByRole('combobox', { name: '类型', exact: true })).toContainText('数字')
+  await expect(value).toHaveValue('0.7')
+  await page.getByRole('button', { name: '保存设置', exact: true }).click()
+  await expect.poll(() => puts.length).toBe(1)
+  expect(puts[0]).toMatchObject({
+    overrides: {
+      parameter_overrides: [{ match: { model: 'custom-model*' }, set: { temperature: 0.7 } }],
+    },
+  })
+})
+
 test('parameter override fields describe their own validation errors', async ({ page }) => {
   await installFields(page, 'light')
   await page.goto('/groups/1', { waitUntil: 'commit' })
@@ -174,15 +208,29 @@ test('parameter override fields describe their own validation errors', async ({ 
   const path = section.getByRole('textbox', { name: '参数路径', exact: true })
   await path.fill('model')
   await expect(path).toHaveAccessibleDescription('不能设置或删除根字段 model、stream 或 store。')
+  const pathErrorId = await path.getAttribute('aria-describedby')
+  await path.blur()
+  await expect(path).toHaveValue('model')
+  await expect(path).toHaveAttribute('aria-describedby', pathErrorId!)
   await path.fill('temperature')
   await expect(path).not.toHaveAttribute('aria-describedby', /.+/)
+  await path.fill('model')
+  await expect(path).toHaveAttribute('aria-describedby', pathErrorId!)
+  await path.fill('temperature')
 
   await section.getByRole('button', { name: '转 JSON', exact: true }).click()
   const json = section.getByRole('textbox', { name: '设置参数', exact: true })
   await json.fill('{')
   await expect(json).toHaveAccessibleDescription('JSON 格式不正确。')
+  const jsonErrorId = await json.getAttribute('aria-describedby')
+  await json.blur()
+  await expect(json).toHaveValue('{')
+  await expect(json).toHaveAttribute('aria-describedby', jsonErrorId!)
   await json.fill('{"temperature":0.7}')
   await expect(json).not.toHaveAttribute('aria-describedby', /.+/)
+  await json.fill('{')
+  await expect(json).toHaveAttribute('aria-describedby', jsonErrorId!)
+  await json.fill('{"temperature":0.7}')
 })
 
 test('clearing an existing upstream sends the remaining params', async ({ page }) => {

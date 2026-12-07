@@ -1,11 +1,12 @@
 import * as stylex from '@stylexjs/stylex'
-import { Field } from '@astryxdesign/core'
+import { Field, TextArea } from '@astryxdesign/core'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
 import { readSingleCredential } from './single-credential-input'
 
 import { useT } from '../../app/i18n'
 import { InlineNotice } from '../../components/InlineNotice'
+import { monoInputStyle } from '../../components/mono-input-style'
 
 const styles = stylex.create({
   entry: {
@@ -38,28 +39,28 @@ const styles = stylex.create({
     color: 'var(--color-text-faint)',
     fontSize: 'var(--text-sm)',
   },
-  textarea: {
-    width: '100%',
+  control: {
     minHeight: '80px',
+    fontFamily: 'var(--font-mono)',
+    fontSize: 'var(--text-meta)',
+    lineHeight: 1.65,
+  },
+  textareaSingleLine: {
+    width: '100%',
+    minHeight: '44px',
+    height: '44px',
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: 'var(--color-border-control)',
     borderRadius: 'var(--radius-control)',
     backgroundColor: 'var(--color-surface)',
     color: 'var(--color-text)',
-    paddingBlock: '9px',
-    paddingInline: '10px',
     fontFamily: 'var(--font-mono)',
     fontSize: 'var(--text-meta)',
-    lineHeight: 1.65,
-    resize: 'vertical',
-  },
-  textareaSingleLine: {
-    minHeight: '44px',
-    height: '44px',
-    resize: 'none',
     lineHeight: '24px',
     paddingBlock: '9px',
+    paddingInline: '10px',
+    resize: 'none',
   },
   counters: {
     display: 'flex',
@@ -177,41 +178,62 @@ export function CredentialTextarea({
         </header>
       )}
 
-      <Field
-        label={label}
-        description={storageDescription ?? (hideHeader ? description : undefined)}
-        inputID="channel-credentials"
-        descriptionID={storageDescription || hideHeader ? 'channel-credentials-desc' : undefined}
-        isRequired
-        status={
-          error
-            ? { type: 'error', message: error, messageID: 'channel-credentials-status' }
-            : undefined
-        }
-      >
-        <textarea
+      {structured ? (
+        <TextArea
           id="channel-credentials"
-          {...stylex.props(styles.textarea, !structured && styles.textareaSingleLine)}
+          label={label}
+          description={storageDescription ?? (hideHeader ? description : undefined)}
+          isRequired
+          isDisabled={disabled}
+          status={error ? { type: 'error', message: error } : undefined}
           rows={rows}
           value={value}
-          disabled={disabled}
-          aria-required="true"
-          aria-describedby={
-            [
-              storageDescription || hideHeader ? 'channel-credentials-desc' : '',
-              error ? 'channel-credentials-status' : '',
-            ]
-              .filter(Boolean)
-              .join(' ') || undefined
-          }
-          aria-invalid={error ? true : undefined}
           autoComplete="off"
           autoCapitalize="none"
-          spellCheck={false}
+          hasSpellCheck={false}
           placeholder={placeholder}
-          onChange={(event) => onChange(event.target.value)}
+          width="100%"
+          controlXstyle={styles.control}
+          controlStyle={monoInputStyle}
+          onChange={(next) => onChange(next)}
         />
-      </Field>
+      ) : (
+        <Field
+          label={label}
+          inputID="channel-credentials"
+          description={storageDescription ?? (hideHeader ? description : undefined)}
+          descriptionID={storageDescription || hideHeader ? 'channel-credentials-desc' : undefined}
+          isRequired
+          status={
+            error
+              ? { type: 'error', message: error, messageID: 'channel-credentials-status' }
+              : undefined
+          }
+        >
+          <textarea
+            id="channel-credentials"
+            {...stylex.props(styles.textareaSingleLine)}
+            rows={rows}
+            value={value}
+            disabled={disabled}
+            aria-required="true"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={
+              [
+                storageDescription || hideHeader ? 'channel-credentials-desc' : '',
+                error ? 'channel-credentials-status' : '',
+              ]
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder={placeholder}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        </Field>
+      )}
 
       {structured && fieldSummary && (
         <div {...stylex.props(styles.format)}>

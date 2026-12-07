@@ -129,7 +129,13 @@ interface AccessKeysRequests {
 
 async function mockAccessKeys(
   page: Page,
-  options: { principalType?: 'admin' | 'access_key'; empty?: boolean; quota?: boolean } = {},
+  options: {
+    principalType?: 'admin' | 'access_key'
+    empty?: boolean
+    quota?: boolean
+    groups?: Record<string, unknown>[]
+    channelsError?: boolean
+  } = {},
 ): Promise<AccessKeysRequests> {
   const principalType = options.principalType ?? 'admin'
   const requests: AccessKeysRequests = {
@@ -322,10 +328,14 @@ async function mockAccessKeys(
       return
     }
     if (path === '/api/groups/options') {
-      await fulfill([prodGroupOption])
+      await fulfill(options.groups ?? [prodGroupOption])
       return
     }
     if (path === '/api/channels') {
+      if (options.channelsError) {
+        await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+        return
+      }
       await fulfill({ items: [openaiChannel], total: 1 })
       return
     }
@@ -631,6 +641,115 @@ test('a labelled custom model input adds with Enter without saving the form', as
   await expect(drawer.getByRole('button', { name: 'Remove custom-model' })).toBeVisible()
   expect(requests.puts).toHaveLength(0)
 })
+
+test('scope options expose descriptions, chips and one-click clear', async ({
+  page,
+}) => {
+  const requests = await mockAccessKeys(page, {
+    groups: [
+      {
+        ...prodGroupOption,
+        id: 1,
+        name: 'prod',
+        models: ['gpt-4o', 'gpt-4o-mini'],
+      },
+      {
+        ...prodGroupOption,
+        id: 2,
+        name: 'stale group',
+        enabled: false,
+        models: ['legacy-model'],
+      },
+    ],
+  })
+  await page.goto(`${credentialsPath}&action=edit&access_key_id=1`, { waitUntil: 'commit' })
+  await expectAstryxDocument(page)
+  const drawer = page.getByRole('dialog', { name: 'Edit access key' })
+  await expect(drawer).toBeVisible()
+  const groups = drawer.getByRole('radiogroup', { name: 'Groups', exact: true })
+  await groups.getByRole('radio', { name: 'Specified', exact: true }).click()
+
+  const search = drawer.getByRole('textbox', { name: 'Search Groups', exact: true })
+  await expect(search).toBeVisible()
+  await expect(drawer.getByText('prod', { exact: true })).toBeVisible()
+  await expect(drawer.getByText('stale group', { exact: true })).toBeVisible()
+  await search.fill('stale')
+  await expect(drawer.getByText('stale group', { exact: true })).toBeVisible()
+  await expect(drawer.getByText('prod', { exact: true })).toHaveCount(0)
+  await search.fill('')
+
+  const staleOption = drawer.getByRole('checkbox', { name: /stale group/ })
+  await expect(staleOption).toBeEnabled()
+  const prodOption = drawer.getByRole('checkbox', { name: /^prod/ })
+  await expect(prodOption).not.toBeChecked()
+  await prodOption.check()
+  await expect(prodOption).toBeChecked()
+  await expect(drawer.getByRole('button', { name: 'Remove prod' })).toBeVisible()
+  await expect(drawer.getByText('1 selected')).toBeVisible()
+
+  await drawer.getByRole('button', { name: 'Clear selected' }).click()
+  await expect(prodOption).not.toBeChecked()
+  await expect(drawer.getByRole('button', { name: 'Remove prod' })).toHaveCount(0)
+  await expect(drawer.getByText('0 selected')).toBeVisible()
+  expect(requests.puts).toHaveLength(0)
+})
+
+test('a disabled scope option keeps focusable semantics, description, click target, and enabled sibling behavior', async ({
+  page,
+}) => {
+  await page.goto('/e2e/fixtures/w09-access-key-scope.html')
+  const fixture = page.locator('#w09-scope')
+  await expect(fixture).toBeVisible()
+
+  const option = fixture.getByRole('checkbox', { name: /retired/ })
+  await expect(option).toHaveAttribute('aria-disabled', 'true')
+  await expect(option).not.toBeChecked()
+  await expect(option).not.toHaveAttribute('disabled', '')
+  await expect(option).toHaveAccessibleDescription(/Legacy Group/)
+  await expect(option).toHaveAccessibleDescription(/Stale Group data/)
+  await expect(option).toBeVisible()
+
+  const box = await option.boundingBox()
+  expect(box?.width).toBeGreaterThan(0)
+  expect(box?.height).toBeGreaterThan(0)
+
+  await option.focus()
+  await expect(option).toBeFocused()
+  await option.press('Space')
+  await expect(option).not.toBeChecked()
+  await option.click({ force: true })
+  await expect(option).not.toBeChecked()
+
+  const enabled = fixture.getByRole('checkbox', { name: /^prod/ })
+  await expect(enabled).not.toHaveAttribute('aria-disabled', 'true')
+  await enabled.click()
+  await expect(fixture.locator('#w09-groups')).toHaveText('[1]')
+  await expect(fixture.getByRole('button', { name: 'Remove prod' })).toBeVisible()
+})
+
+test('scope option entire row activates at the right edge on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/e2e/fixtures/w09-access-key-scope.html')
+  const group = page.getByRole('group', { name: 'Select Groups' })
+  const enabled = group.getByRole('checkbox', { name: 'prod' })
+  const row = enabled.locator('xpath=../../../..')
+  const box = await row.boundingBox()
+  if (!box) throw new Error('Scope row is not visible')
+  await page.mouse.click(box.x + box.width - 5, box.y + box.height / 2)
+  await expect(enabled).toBeChecked()
+  await enabled.press('Space')
+  await expect(enabled).not.toBeChecked()
+  await group.getByText('prod', { exact: true }).click()
+  await expect(enabled).toBeChecked()
+  await enabled.click()
+  await expect(enabled).not.toBeChecked()
+  const disabled = group.getByRole('checkbox', { name: 'retired' })
+  const disabledBox = await disabled.locator('xpath=../../../..').boundingBox()
+  if (!disabledBox) throw new Error('Disabled scope row is not visible')
+  await page.mouse.click(disabledBox.x + disabledBox.width - 5, disabledBox.y + disabledBox.height / 2)
+  await expect(disabled).not.toBeChecked()
+})
+
 
 test('the total cost limit uses the theme success tokens for remaining quota', async ({ page }) => {
   await mockAccessKeys(page, { quota: true })

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { TextInput } from '@astryxdesign/core'
 import type { JSX } from 'react'
 
 const narrow = '@media (max-width: 767px)'
@@ -6,6 +7,13 @@ const touch = '@media (pointer: coarse)'
 
 const styles = stylex.create({
   numberField: { display: 'grid', minWidth: 0, gap: 4 },
+  control: {
+    width: '100%',
+    minWidth: 0,
+    minHeight: { default: 32, [narrow]: 44, [touch]: 44 },
+  },
+
+  numericControl: { fontSize: 'inherit', fontVariantNumeric: 'tabular-nums' },
   inputShell: {
     display: 'flex',
     width: '100%',
@@ -22,7 +30,6 @@ const styles = stylex.create({
     fontSize: 'var(--text-meta)',
   },
   inputShellInvalid: { borderColor: 'var(--color-danger)' },
-  compactInput: { textAlign: 'center' },
   inputError: {
     color: 'var(--color-danger)',
     fontSize: 'var(--text-meta)',
@@ -46,6 +53,7 @@ const styles = stylex.create({
     fontVariantNumeric: 'tabular-nums',
     cursor: { ':disabled': 'not-allowed' },
   },
+  compactInput: { textAlign: 'center' },
   srOnly: {
     position: 'absolute',
     width: 1,
@@ -81,43 +89,98 @@ export function ScheduleNumberInput({
   compact?: boolean
   onChange(value: string): void
 }): JSX.Element {
+  if (compact) {
+    return (
+      <div {...stylex.props(styles.numberField)}>
+        <div
+          data-input-shell
+          {...stylex.props(
+            styles.inputShell,
+            invalid === true && styles.inputShellInvalid,
+            disabled === true && styles.inputShellDisabled,
+          )}
+        >
+          <label {...stylex.props(styles.srOnly)} htmlFor={id}>
+            {label}
+          </label>
+          <input
+            id={id}
+            data-input-inner
+            {...stylex.props(styles.inputInner, styles.compactInput)}
+            type="number"
+            value={value}
+            placeholder={placeholder}
+            min={min}
+            max={max}
+            disabled={disabled}
+            aria-invalid={invalid === true || undefined}
+            aria-describedby={invalid === true ? `${id}-error` : undefined}
+            autoComplete="off"
+            spellCheck={false}
+            inputMode="numeric"
+            onChange={(event) => onChange(event.currentTarget.value)}
+          />
+        </div>
+        {invalid === true && (
+          <span id={`${id}-error`} {...stylex.props(styles.inputError)} role="alert">
+            {invalidMessage} (
+            {min !== undefined ? `${min}${max !== undefined ? `–${max}` : '+'}` : ''})
+          </span>
+        )}
+      </div>
+    )
+  }
+  const message =
+    invalid === true
+      ? `${invalidMessage} (${
+          min !== undefined ? `${min}${max !== undefined ? `–${max}` : '+'}` : ''
+        })`
+      : undefined
+  const numberValue = Number(value)
+
   return (
     <div {...stylex.props(styles.numberField)}>
-      <div
-        data-input-shell
-        {...stylex.props(
-          styles.inputShell,
-          invalid === true && styles.inputShellInvalid,
-          disabled === true && styles.inputShellDisabled,
-        )}
-      >
-        <label {...stylex.props(styles.srOnly)} htmlFor={id}>
-          {label}
-        </label>
-        <input
-          id={id}
-          data-input-inner
-          {...stylex.props(styles.inputInner, compact && styles.compactInput)}
-          type="number"
-          value={value}
-          placeholder={placeholder}
-          min={min}
-          max={max}
-          disabled={disabled}
-          aria-invalid={invalid === true || undefined}
-          aria-describedby={invalid === true ? `${id}-error` : undefined}
-          autoComplete="off"
-          spellCheck={false}
-          inputMode="numeric"
-          onChange={(event) => onChange(event.currentTarget.value)}
-        />
-      </div>
-      {invalid === true && (
-        <span id={`${id}-error`} {...stylex.props(styles.inputError)} role="alert">
-          {invalidMessage} (
-          {min !== undefined ? `${min}${max !== undefined ? `–${max}` : '+'}` : ''})
-        </span>
-      )}
+      <TextInput
+        id={id}
+        label={label}
+        isLabelHidden
+        value={value}
+        placeholder={placeholder}
+        isDisabled={disabled === true}
+        status={invalid === true ? { type: 'error', message } : undefined}
+        statusVariant="detached"
+        inputMode="numeric"
+        autoComplete="off"
+        hasSpellCheck={false}
+        role="spinbutton"
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value !== '' && Number.isFinite(numberValue) ? numberValue : undefined}
+        aria-valuetext={value}
+        data-input-inner
+        controlXstyle={[styles.control, styles.numericControl]}
+        onChange={(next) => onChange(next)}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+          event.preventDefault()
+          if (
+            disabled ||
+            !/^\d+$/.test(value) ||
+            !Number.isSafeInteger(numberValue) ||
+            (min !== undefined && numberValue < min) ||
+            (max !== undefined && numberValue > max)
+          )
+            return
+          const next = numberValue + (event.key === 'ArrowUp' ? 1 : -1)
+          if (
+            !Number.isSafeInteger(next) ||
+            (min !== undefined && next < min) ||
+            (max !== undefined && next > max)
+          )
+            return
+          onChange(String(next))
+        }}
+      />
     </div>
   )
 }
