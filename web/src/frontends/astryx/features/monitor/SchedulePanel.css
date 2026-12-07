@@ -1,8 +1,4 @@
-.schedule-model-search input {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
+@layer app.base {
 
 .schedule-model-sidebar {
   display: none;
@@ -130,4 +126,5 @@
   .schedule-model-selector {
     min-height: 44px;
   }
+}
 }

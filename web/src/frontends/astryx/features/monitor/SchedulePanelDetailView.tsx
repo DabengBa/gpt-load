@@ -177,7 +177,7 @@ export function SchedulePanelDetailView({
             <div ref={scheduleTableRef} {...stylex.props(styles.tableWrap)}>
               <div
                 role="table"
-                data-custom-row-background
+                data-app-table
                 aria-label={text('title')}
                 data-schedule-candidates
                 {...stylex.props(styles.table)}

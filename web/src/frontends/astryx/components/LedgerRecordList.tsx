@@ -176,6 +176,7 @@ export function LedgerRecordList({
       style={vars}
       data-testid="ledger-record-list"
       role="table"
+      data-app-table
       aria-label={accessibleLabel}
       aria-rowcount={rowCount}
       tabIndex={overflowing ? 0 : undefined}

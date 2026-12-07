@@ -326,6 +326,25 @@ function collectionTable(page: Page) {
   return page.getByRole('table', { name: 'Group list' })
 }
 
+test('group collection header and pinned cells retain app painting', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockCollection(page, makeGroups(3))
+  await page.goto('/groups')
+  const table = collectionTable(page)
+  const header = table.getByRole('columnheader').first()
+  const row = table.getByRole('row').nth(1)
+  const pinned = row.getByRole('cell').first()
+  await expect(pinned).toHaveCSS('position', 'sticky')
+  const surface = await table.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const sunken = await header.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(sunken).not.toBe(surface)
+  await expect(header).toHaveCSS('border-bottom-width', '1px')
+  await expect(header).toHaveCSS('font-weight', '600')
+  await expect(pinned).toHaveCSS('background-color', surface)
+  await row.getByRole('cell').nth(1).hover()
+  await expect(pinned).toHaveCSS('background-color', sunken)
+})
+
 test('group table centers single-line headers beside a wrapped header', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await mockCollection(page, makeGroups(3))

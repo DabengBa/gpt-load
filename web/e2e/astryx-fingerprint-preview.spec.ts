@@ -23,6 +23,13 @@ for (const viewport of [
       }))
       result.analysis.used_outputs = 3
       result.analysis.results[1]!.probability = 0.088
+      result.analysis.results.push(
+        ...Array.from({ length: 6 }, (_, index) => ({
+          ...result.analysis.results[1]!,
+          model: `extra-model-${index}`,
+          display_name: `extra-model-${index}`,
+        })),
+      )
       if (unavailable) {
         result.challenges[1] = {
           ...result.challenges[1]!,
@@ -46,6 +53,20 @@ for (const viewport of [
     await button.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText('91.2%', { exact: true }).first()).toBeVisible()
+
+    const box = await dialog.boundingBox()
+    expect(box).not.toBeNull()
+    expect(box!.width).toBeLessThanOrEqual(Math.min(840, viewport.width - 16))
+    expect(box!.height).toBeLessThanOrEqual(viewport.height - 16)
+    const candidates = dialog.locator('ol')
+    await expect(candidates).toHaveAttribute('tabindex', '0')
+    expect(await candidates.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+    await dialog.locator('summary').focus()
+    await page.keyboard.press('Tab')
+    await expect(candidates).toBeFocused()
+    expect(await candidates.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')
+    await page.keyboard.press('ArrowDown')
+    await expect.poll(() => candidates.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
     await dialog.screenshot({
       path: testInfo.outputPath('success.png'),
     })
@@ -58,5 +79,8 @@ for (const viewport of [
       path: testInfo.outputPath('failure.png'),
     })
     expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(dialog).not.toBeVisible()
+    await expect(button).toBeFocused()
   })
 }

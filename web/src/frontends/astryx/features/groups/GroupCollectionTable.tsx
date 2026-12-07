@@ -11,6 +11,7 @@ import {
   useTableStickyColumns,
   type TableColumn,
 } from '@astryxdesign/core'
+import type { TablePlugin } from '@astryxdesign/core/Table'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowRight, Copy, ExternalLink, KeyRound, MoveHorizontal } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
@@ -44,6 +45,31 @@ const statusLabelIds: Record<GroupCollectionStatus, MessageId> = {
 }
 
 const styles = stylex.create({
+  tableSurface: {
+    backgroundColor: 'var(--color-surface)',
+  },
+  tableBodyRow: {
+    backgroundColor: { default: 'var(--color-surface)', ':hover': 'var(--color-surface-sunken)' },
+  },
+  tableHeaderRow: {
+    backgroundColor: 'var(--color-surface-sunken)',
+  },
+  tableBodyCell: {
+    // Sticky cells must paint the same opaque background as the row under them.
+    backgroundColor: 'inherit',
+  },
+  tableHeaderCell: {
+    backgroundColor: 'var(--color-surface-sunken)',
+    color: 'var(--color-text-secondary)',
+    fontFamily: 'var(--font-family-body)',
+    fontSize: 'var(--text-label-size)',
+    fontWeight: 'var(--font-weight-semibold)',
+    letterSpacing: 'normal',
+    textTransform: 'none',
+    borderBottomWidth: 1,
+    borderBottomStyle: 'solid',
+    borderBottomColor: 'var(--color-border)',
+  },
   tableWrap: {
     marginTop: 'var(--space-1)',
     minWidth: 0,
@@ -478,8 +504,18 @@ export function GroupCollectionTable({
         plugins={{
           pagination: paginationPlugin,
           sticky: stickyPlugin,
+          appearance: collectionAppearance,
         }}
       />
     </div>
   )
+}
+
+const collectionAppearance: TablePlugin<GroupRow> = {
+  rowModel: 'flat',
+  transformTable: (props) => ({ ...props, xstyle: [...props.xstyle, styles.tableSurface] }),
+  transformHeaderRow: (props) => ({ ...props, xstyle: [...props.xstyle, styles.tableHeaderRow] }),
+  transformHeaderCell: (props) => ({ ...props, xstyle: [...props.xstyle, styles.tableHeaderCell] }),
+  transformBodyRow: (props) => ({ ...props, xstyle: [...props.xstyle, styles.tableBodyRow] }),
+  transformBodyCell: (props) => ({ ...props, xstyle: [...props.xstyle, styles.tableBodyCell] }),
 }
