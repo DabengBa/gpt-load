@@ -1,4 +1,4 @@
-import { Button, IconButton, Selector, Tooltip } from '@astryxdesign/core'
+import { Button, IconButton, Selector, TextArea, TextInput, Tooltip } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Plus, X } from 'lucide-react'
 
@@ -76,7 +76,6 @@ export function ParameterOverrideRuleParams({
   const booleanOptions = options.booleans
   const pathsCrossing = pathsCross(row)
   const modelErrorId = `${instanceId}-model-${row.key}-error`
-  const setErrorId = `${instanceId}-set-${row.key}-error`
 
   return (
     <div id={`${instanceId}-rule-${row.key}`} {...stylex.props(styles.ruleBody)}>
@@ -133,28 +132,21 @@ export function ParameterOverrideRuleParams({
         </span>
         <div {...stylex.props(styles.paramsStack)}>
           {row.json && (
-            <div>
-              <textarea
-                {...stylex.props(
-                  styles.input,
-                  styles.textarea,
-                  errors?.set !== undefined && styles.inputInvalid,
-                )}
+            <fieldset disabled={disabled} {...stylex.props(styles.controlFieldset)}>
+              <TextArea
                 id={`${instanceId}-set-${row.key}`}
+                label={tr('group.settings.parameterOverrides.setLabel')}
+                isLabelHidden
+                width="100%"
                 value={row.setText}
-                aria-label={tr('group.settings.parameterOverrides.setLabel')}
-                aria-invalid={errors?.set !== undefined ? true : undefined}
-                aria-describedby={errors?.set !== undefined ? setErrorId : undefined}
-                disabled={disabled}
-                spellCheck={false}
-                onChange={(event) => onUpdateRule(row.key, { setText: event.target.value })}
+                status={
+                  errors?.set !== undefined ? { type: 'error', message: errors.set } : undefined
+                }
+                isDisabled={disabled}
+                hasSpellCheck={false}
+                onChange={(value) => onUpdateRule(row.key, { setText: value })}
               />
-              {errors?.set !== undefined && (
-                <small id={setErrorId} {...stylex.props(styles.errorText)} role="alert">
-                  {errors.set}
-                </small>
-              )}
-            </div>
+            </fieldset>
           )}
 
           {(!row.json || row.params.some(({ op }) => op === 'remove')) && (
@@ -163,7 +155,7 @@ export function ParameterOverrideRuleParams({
                 .filter(({ op }) => !row.json || op === 'remove')
                 .map((param) => {
                   const paramError = errors?.params.get(param.key)
-                  const pathErrorId = `${instanceId}-path-${param.key}-error`
+
                   return (
                     <div
                       key={param.key}
@@ -188,33 +180,31 @@ export function ParameterOverrideRuleParams({
                         </span>
                       )}
                       <span {...stylex.props(styles.pathCell)}>
-                        <input
-                          {...stylex.props(
-                            styles.input,
-                            styles.path,
-                            paramError !== undefined && styles.inputInvalid,
-                          )}
-                          id={`${instanceId}-path-${param.key}`}
-                          value={param.path}
-                          placeholder={
-                            param.op === 'remove' ? 'generationConfig/topP' : 'thinking/type'
-                          }
-                          aria-label={tr('group.settings.parameterOverrides.paramPath')}
-                          aria-invalid={paramError !== undefined ? true : undefined}
-                          aria-describedby={paramError !== undefined ? pathErrorId : undefined}
-                          disabled={disabled}
-                          spellCheck={false}
-                          onChange={(event) =>
-                            onUpdateParam(row.key, param.key, {
-                              path: event.target.value,
-                            })
-                          }
-                        />
-                        {paramError !== undefined && (
-                          <small id={pathErrorId} {...stylex.props(styles.errorText)} role="alert">
-                            {paramError}
-                          </small>
-                        )}
+                        <fieldset disabled={disabled} {...stylex.props(styles.controlFieldset)}>
+                          <TextInput
+                            id={`${instanceId}-path-${param.key}`}
+                            label={tr('group.settings.parameterOverrides.paramPath')}
+                            isLabelHidden
+                            size="sm"
+                            width="100%"
+                            value={param.path}
+                            placeholder={
+                              param.op === 'remove' ? 'generationConfig/topP' : 'thinking/type'
+                            }
+                            status={
+                              paramError !== undefined
+                                ? { type: 'error', message: paramError }
+                                : undefined
+                            }
+                            isDisabled={disabled}
+                            hasSpellCheck={false}
+                            onChange={(value) =>
+                              onUpdateParam(row.key, param.key, {
+                                path: value,
+                              })
+                            }
+                          />
+                        </fieldset>
                       </span>
                       {param.op === 'set' && (
                         <>
@@ -251,20 +241,30 @@ export function ParameterOverrideRuleParams({
                               />
                             </span>
                           ) : (
-                            <input
-                              {...stylex.props(styles.input, styles.valueInput)}
-                              value={param.valueText}
-                              placeholder={param.kind === 'json' ? '[&quot;\n\n&quot;]' : '0.7'}
-                              aria-label={tr('group.settings.parameterOverrides.paramValue')}
-                              disabled={disabled}
-                              spellCheck={false}
-                              onChange={(event) =>
-                                onUpdateParam(row.key, param.key, {
-                                  valueText: event.target.value,
-                                })
-                              }
-                              onBlur={(event) => onSetParamValue(row, param, event.target.value)}
-                            />
+                            <fieldset disabled={disabled} {...stylex.props(styles.controlFieldset)}>
+                              <TextInput
+                                label={tr('group.settings.parameterOverrides.paramValue')}
+                                isLabelHidden
+                                size="sm"
+                                width="100%"
+                                isDisabled={disabled}
+                                value={param.valueText}
+                                placeholder={param.kind === 'json' ? '[&quot;\n\n&quot;]' : '0.7'}
+                                hasSpellCheck={false}
+                                onChange={(value) =>
+                                  onUpdateParam(row.key, param.key, {
+                                    valueText: value,
+                                  })
+                                }
+                                onBlur={(event) =>
+                                  onSetParamValue(
+                                    row,
+                                    param,
+                                    (event.target as HTMLInputElement).value,
+                                  )
+                                }
+                              />
+                            </fieldset>
                           )}
                         </>
                       )}
@@ -360,6 +360,12 @@ const styles = stylex.create({
   countZero: {
     color: 'var(--color-warning)',
     fontWeight: 600,
+  },
+  controlFieldset: {
+    borderWidth: 0,
+    minWidth: 0,
+    padding: 0,
+    margin: 0,
   },
   errorText: {
     color: 'var(--color-danger)',
@@ -468,7 +474,7 @@ const styles = stylex.create({
     display: 'grid',
     gap: 'var(--space-2)',
   },
-  path: {},
+
   pathCell: {
     display: 'grid',
     minWidth: 0,
@@ -488,14 +494,7 @@ const styles = stylex.create({
     paddingLeft: '12px',
     paddingRight: '12px',
   },
-  textarea: {
-    minHeight: '96px',
-    paddingTop: '7px',
-    paddingBottom: '7px',
-    resize: 'vertical',
-    lineHeight: 1.55,
-  },
-  valueInput: {},
+
   valueNone: {
     alignSelf: 'center',
     color: 'var(--color-text-faint)',

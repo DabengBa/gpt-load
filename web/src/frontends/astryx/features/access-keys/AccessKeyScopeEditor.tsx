@@ -1,5 +1,11 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, SegmentedControl, SegmentedControlItem, TextInput } from '@astryxdesign/core'
+import {
+  Button,
+  CheckboxInput,
+  SegmentedControl,
+  SegmentedControlItem,
+  TextInput,
+} from '@astryxdesign/core'
 import { Plus, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -15,7 +21,6 @@ import { useT } from '../../app/i18n'
 
 import { styles, selectStyles } from './parts/accessKeyScopeStyles'
 
-
 export type AccessKeyScopeValue = string | number
 
 /** Same shape as classic `SearchableMultiSelectOption`. */
@@ -25,7 +30,6 @@ export interface AccessKeyScopeOption {
   description?: string
   disabled?: boolean
 }
-
 
 /**
  * Always-open searchable checkbox list — the React port of classic
@@ -87,6 +91,7 @@ function ScopeMultiSelect({
   })
   const selectedCountText = t('accessKeys.drawer.selectedCount', { count: value.length })
   const inert = disabled || loading
+  const unavailableMessage = t('accessKeys.drawer.staleGroupScopeInvalid')
 
   // Classic `auto-focus-search`: focus the search input once the picker is
   // visible and interactive (mount for this always-open variant).
@@ -187,30 +192,30 @@ function ScopeMultiSelect({
             {filteredOptions.map((option, index) => {
               const optionDisabled = inert || Boolean(option.disabled)
               return (
-                <label
+                <div
                   key={String(option.value)}
+                  onClick={(event) => {
+                    if (optionDisabled || (event.target as HTMLElement).closest('input, label'))
+                      return
+                    toggle(option.value, !selected.has(option.value))
+                  }}
                   {...stylex.props(
                     selectStyles.option,
                     index > 0 && selectStyles.optionDivider,
                     optionDisabled && selectStyles.optionDisabled,
                   )}
                 >
-                  <input
-                    type="checkbox"
-                    {...stylex.props(selectStyles.optionInput)}
-                    checked={selected.has(option.value)}
-                    disabled={optionDisabled}
-                    onChange={(event) => toggle(option.value, event.target.checked)}
+                  <CheckboxInput
+                    id={`${id}-option-${String(option.value)}`}
+                    label={option.label}
+                    value={selected.has(option.value)}
+                    description={option.description}
+                    isDisabled={optionDisabled}
+                    disabledMessage={option.disabled ? unavailableMessage : undefined}
+                    size="sm"
+                    onChange={(checked) => toggle(option.value, checked)}
                   />
-                  <span {...stylex.props(selectStyles.optionContent)}>
-                    <span>{option.label}</span>
-                    {option.description ? (
-                      <small {...stylex.props(selectStyles.optionDescription)}>
-                        {option.description}
-                      </small>
-                    ) : null}
-                  </span>
-                </label>
+                </div>
               )
             })}
           </div>

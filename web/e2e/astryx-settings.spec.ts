@@ -394,11 +394,9 @@ test('header-rule rows edit, validate, and publish to the save patch', async ({ 
   // Duplicate names fail validation case-insensitively and block save.
   await editor.getByRole('button', { name: 'Add rule' }).click()
   await editor.getByLabel('Header name').nth(1).fill('x-trace-id')
-  // Per-row error is surfaced via the describedby span (tooltip variant keeps
-  // the visible copy hidden until focus); the global summary + disabled save
-  // are the user-visible contract.
-  await expect(page.locator('span[id$="-header-name-2-error"]')).toContainText(
-    'Duplicate header names',
+  // Astryx links its generated tooltip description to each invalid field.
+  await expect(editor.getByLabel('Header name').nth(1)).toHaveAccessibleDescription(
+    'Duplicate header names are not allowed (case-insensitive).',
   )
   await expect(page.getByText('Fix these settings before saving:')).toBeVisible()
   await expect(saveButton(page)).toBeDisabled()

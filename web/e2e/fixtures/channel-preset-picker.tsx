@@ -8,21 +8,42 @@ import { ChannelPresetPicker } from '../../src/frontends/astryx/components/Chann
 import { gptloadTheme } from '../../src/frontends/astryx/theme/gptload'
 import '../../src/frontends/astryx/entry.css'
 
-const channels: ChannelDto[] = Array.from({ length: 12 }, (_, index) => ({
-  channel_id: `channel-${index}`,
-  name: `Channel ${index}`,
-  mark: 'C',
-  icon: '',
-  search_terms: [],
-  description: '',
-  default_base_url: '',
-  param_fields: [],
-  credential_fields: [],
-  connection: { credential_input: 'batch_text' },
-  capabilities: { model_discovery: false, outbound_proxy: false },
-  routes: [],
-  client_protocols: [],
-}))
+function fixtureChannel(channel: Partial<ChannelDto> & Pick<ChannelDto, 'channel_id' | 'name'>): ChannelDto {
+  return {
+    mark: 'C',
+    icon: '',
+    search_terms: [],
+    description: '',
+    default_base_url: '',
+    param_fields: [],
+    credential_fields: [],
+    connection: { credential_input: 'batch_text' },
+    capabilities: { model_discovery: false, outbound_proxy: false },
+    routes: [],
+    client_protocols: [],
+    ...channel,
+  }
+}
+
+const channels: ChannelDto[] = [
+  fixtureChannel({ channel_id: 'openai_compatible', name: 'OpenAI Compatible' }),
+  ...Array.from({ length: 12 }, (_, index) =>
+    fixtureChannel({ channel_id: `channel-${index}`, name: `Channel ${index}` }),
+  ),
+  fixtureChannel({ channel_id: 'channel-12', name: 'Sky First' }),
+  fixtureChannel({ channel_id: 'channel-13', name: 'Sky Included' }),
+  fixtureChannel({ channel_id: 'sky-identifier', name: 'Identifier Alias' }),
+  fixtureChannel({
+    channel_id: 'channel-15',
+    name: 'Term Alias',
+    search_terms: ['sky-term'],
+  }),
+  fixtureChannel({
+    channel_id: 'channel-16',
+    name: 'Description Alias',
+    description: 'sky description',
+  }),
+]
 
 function Fixture() {
   const [channel, setChannel] = useState<ChannelDto | null>(null)

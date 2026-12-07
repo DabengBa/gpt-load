@@ -1,9 +1,10 @@
-import { Button, IconButton, ToggleButton, ToggleButtonGroup, Tooltip } from '@astryxdesign/core'
+import { Button, IconButton, TextInput, ToggleButton, ToggleButtonGroup } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
-import { CircleAlert, Plus, X } from 'lucide-react'
+import { Plus, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
 
 import { useT } from '../app/i18n'
+import { monoInputStyle } from './mono-input-style'
 import type { HeaderRulesDto } from '@shared/control/types'
 import {
   validateHeaderRuleRows,
@@ -54,38 +55,11 @@ const styles = stylex.create({
     gridColumnStart: { [compact]: 1 },
     gridRow: { [compact]: 'auto' },
   },
-  input: {
+  inputControl: {
     width: '100%',
     minHeight: { default: 'var(--control-xs)', [narrow]: 'var(--touch-target)' },
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    paddingBlock: '6px',
-    paddingInline: '9px',
     fontFamily: 'var(--font-mono)',
     fontSize: { default: 'var(--text-meta)', [narrow]: '16px' },
-  },
-  inputInvalid: {
-    borderColor: 'var(--color-danger)',
-    paddingInlineEnd: '26px',
-  },
-  errorIndicator: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    insetInlineEnd: 0,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '24px',
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    color: 'var(--color-danger)',
-    padding: 0,
-    cursor: 'help',
   },
   mode: {
     display: 'inline-flex',
@@ -177,37 +151,6 @@ function rowsMatchRules(rows: readonly RuleRow[], rules: HeaderRulesDto): boolea
         row.name === expected[index].name &&
         row.value === expected[index].value,
     )
-  )
-}
-
-function FieldErrorMarker({
-  id,
-  error,
-  errorCode,
-}: {
-  id: string
-  error: string | undefined
-  errorCode?: HeaderRuleValidationError['code']
-}) {
-  const t = useT()
-  if (error === undefined) return null
-  return (
-    <>
-      <Tooltip content={error}>
-        <IconButton
-          type="button"
-          tabIndex={-1}
-          variant="ghost"
-          size="sm"
-          {...stylex.props(styles.errorIndicator)}
-          label={t(`common.headerRules.errors.${errorCode ?? 'required'}`)}
-          icon={<CircleAlert size={13} aria-hidden />}
-        />
-      </Tooltip>
-      <span id={`${id}-error`} style={{ display: 'none' }}>
-        {error}
-      </span>
-    </>
   )
 }
 
@@ -372,29 +315,30 @@ export function HeaderRulesEditor({
             return (
               <div key={row.key} {...stylex.props(styles.rule)}>
                 <div {...stylex.props(styles.field)}>
-                  <label htmlFor={nameId} style={{ display: 'none' }}>
-                    {t('common.headerRules.name')}
-                  </label>
-                  <input
+                  <TextInput
                     id={nameId}
-                    {...stylex.props(styles.input, nameError !== undefined && styles.inputInvalid)}
+                    label={t('common.headerRules.name')}
+                    isLabelHidden
+                    size="sm"
+                    controlXstyle={styles.inputControl}
+                    controlStyle={
+                      { ...monoInputStyle, '--text-body-size': '1em' } as React.CSSProperties
+                    }
                     value={row.name}
                     placeholder={t('common.headerRules.name')}
                     autoComplete="off"
-                    spellCheck={false}
-                    disabled={disabled}
-                    aria-invalid={nameError !== undefined || undefined}
-                    aria-describedby={nameError !== undefined ? `${nameId}-error` : undefined}
-                    onChange={(event) =>
+                    hasSpellCheck={false}
+                    isDisabled={disabled}
+                    status={
+                      nameError !== undefined ? { type: 'error', message: nameError } : undefined
+                    }
+                    statusVariant="tooltip"
+
+                    onChange={(value) =>
                       mutateRow(row.key, (next) => {
-                        next.name = event.target.value
+                        next.name = value
                       })
                     }
-                  />
-                  <FieldErrorMarker
-                    id={nameId}
-                    error={nameError}
-                    errorCode={validationErrorsByRow.get(row.key)?.code}
                   />
                 </div>
 
@@ -423,30 +367,34 @@ export function HeaderRulesEditor({
 
                 {row.action === 'set' ? (
                   <div {...stylex.props(styles.field)}>
-                    <label htmlFor={valueId} style={{ display: 'none' }}>
-                      {t('common.headerRules.value')}
-                    </label>
-                    <input
+                    <TextInput
                       id={valueId}
+                      label={t('common.headerRules.value')}
+                      isLabelHidden
                       type="text"
-                      {...stylex.props(
-                        styles.input,
-                        valueError !== undefined && styles.inputInvalid,
-                      )}
+                      size="sm"
+                      controlXstyle={styles.inputControl}
+                      controlStyle={
+                        { ...monoInputStyle, '--text-body-size': '1em' } as React.CSSProperties
+                      }
                       value={row.value}
                       placeholder={t('common.headerRules.value')}
                       autoComplete="off"
-                      spellCheck={false}
-                      disabled={disabled}
-                      aria-invalid={valueError !== undefined || undefined}
-                      aria-describedby={valueError !== undefined ? `${valueId}-error` : undefined}
-                      onChange={(event) =>
+                      hasSpellCheck={false}
+                      isDisabled={disabled}
+                      status={
+                        valueError !== undefined
+                          ? { type: 'error', message: valueError }
+                          : undefined
+                      }
+                      statusVariant="tooltip"
+
+                      onChange={(value) =>
                         mutateRow(row.key, (next) => {
-                          next.value = event.target.value
+                          next.value = value
                         })
                       }
                     />
-                    <FieldErrorMarker id={valueId} error={valueError} errorCode="invalid_value" />
                   </div>
                 ) : (
                   <span {...stylex.props(styles.removeHint)}>
