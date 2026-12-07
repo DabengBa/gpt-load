@@ -23,6 +23,7 @@ const panelSlideIn = stylex.keyframes({
 // pickers stay on the compact default.
 const COMPACT_WIDTH = 'min(92vw, 520px)'
 const COMPLEX_WIDTH = 'min(92vw, 640px)'
+const drawerGutter = { default: 'var(--spacing-6)', '@media (width < 521px)': 'var(--space-4-5)' }
 
 const styles = stylex.create({
   panel: {
@@ -55,18 +56,22 @@ const styles = stylex.create({
   layout: {
     height: '100%',
   },
-  // Drawer gutter source: 24px desktop, 18px on the <=520px full-bleed
-  // drawer. LayoutHeader / LayoutFooter / LayoutContent all resolve their
-  // padding from these variables, so one responsive assignment aligns every
-  // region. display:contents keeps the wrapper out of the flex box while the
-  // variables inherit into the Layout slots.
-  // The header band must shrink inside the flex row so a long model id
-  // truncates at the title instead of pushing the close button out of the
-  // drawer (the heading itself is truncated by the theme-layer rule scoped to
-  // [data-detail-panel]; the close button carries its own negative bleed).
+  // Layout padding steps do not express the responsive 18px gutter.
+  gutters: {
+    '--layout-padding-outer-x': drawerGutter,
+    '--layout-padding-inner-x': drawerGutter,
+    '--layout-padding-outer-y': drawerGutter,
+    '--layout-padding-inner-y': drawerGutter,
+  },
   headerBand: {
     minWidth: 0,
     overflow: 'hidden',
+  },
+  title: {
+    display: 'block',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
   },
   content: {
     paddingBlock: 0,
@@ -205,9 +210,10 @@ export function DetailPanel({
     >
       <Layout
         xstyle={styles.layout}
+        className={stylex.props(styles.gutters).className}
         header={
           <DialogHeader
-            title={title}
+            title={<span {...stylex.props(styles.title)}>{title}</span>}
             subtitle={subtitle}
             endContent={titleAdornment}
             onOpenChange={dismissible ? onOpenChange : undefined}

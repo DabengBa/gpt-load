@@ -13,7 +13,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react'
-import { useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { useSyncExternalStore, type ReactNode } from 'react'
 
 import type { MessageId } from '@shared/i18n/message-ids'
 import { pagePath } from '@shared/routing/page-routes'
@@ -95,6 +95,7 @@ const styles = stylex.create({
     marginBottom: '32px',
   },
   workspace: {
+    '--topbar-height': '68px',
     marginLeft: { default: '216px', [narrow]: 0 },
     minWidth: 0,
   },
@@ -367,10 +368,7 @@ export function AuthedShell({
           })}
         </nav>
       </aside>
-      <div
-        {...stylex.props(styles.workspace)}
-        style={{ '--topbar-height': '68px' } as CSSProperties}
-      >
+      <div {...stylex.props(styles.workspace)}>
         <header {...stylex.props(styles.topbar)}>
           <div {...stylex.props(styles.topbarInner)}>
             <RouteLink

@@ -30,6 +30,7 @@ export function LogsTable(props: LogsTableProps) {
     <div
       {...stylex.props(styles.list, isAccessKey ? styles.listScoped : styles.listAdmin)}
       role="table"
+      data-app-table
       data-testid="logs-list"
       aria-label={t('monitor.logs.caption')}
       aria-rowcount={logs.length + 1}

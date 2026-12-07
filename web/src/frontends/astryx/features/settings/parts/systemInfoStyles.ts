@@ -7,6 +7,14 @@ const spin = stylex.keyframes({
 })
 
 export const styles = stylex.create({
+  liveRegion: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+    clipPath: 'inset(50%)',
+  },
+  skeleton: { minHeight: 320 },
   panel: {
     minWidth: 0,
   },

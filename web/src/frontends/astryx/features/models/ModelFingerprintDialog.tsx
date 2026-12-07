@@ -1,4 +1,5 @@
 import { Banner, Button, Dialog } from '@astryxdesign/core'
+import * as stylex from '@stylexjs/stylex'
 import { FingerprintPattern, Info, LoaderCircle, X } from 'lucide-react'
 import { useId } from 'react'
 import { useIntl } from 'react-intl'
@@ -11,6 +12,24 @@ import { formatLocalInstant } from '@shared/lib/format'
 
 import { useT } from '../../app/i18n'
 import styles from './ModelFingerprintDialog.module.css'
+
+const surfaceStyles = stylex.create({
+  shell: {
+    flexDirection: 'column',
+    minWidth: 0,
+    boxSizing: 'border-box',
+    margin: 'auto',
+    padding: 0,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: 'var(--color-border-subtle)',
+    borderRadius: 'var(--radius-sheet)',
+    backgroundColor: 'var(--color-surface)',
+    color: 'var(--color-text)',
+    boxShadow: 'var(--shadow-overlay)',
+  },
+})
 
 export function ModelFingerprintDialog({
   open,
@@ -94,7 +113,7 @@ export function ModelFingerprintDialog({
       isOpen={open}
       onOpenChange={setOpen}
       aria-labelledby={id + '-title'}
-      className={styles.shell}
+      xstyle={surfaceStyles.shell}
       width="min(840px, calc(100dvw - 16px))"
       maxHeight="calc(100dvh - 16px)"
       padding={0}

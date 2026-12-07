@@ -4,7 +4,7 @@ import { Plus, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
 
 import { useT } from '../app/i18n'
-import { monoInputStyle } from './mono-input-style'
+
 import type { HeaderRulesDto } from '@shared/control/types'
 import {
   validateHeaderRuleRows,
@@ -56,6 +56,8 @@ const styles = stylex.create({
     gridRow: { [compact]: 'auto' },
   },
   inputControl: {
+    '--font-family-body': 'var(--font-mono)',
+    '--text-body-size': '1em',
     width: '100%',
     minHeight: { default: 'var(--control-xs)', [narrow]: 'var(--touch-target)' },
     fontFamily: 'var(--font-mono)',
@@ -321,9 +323,7 @@ export function HeaderRulesEditor({
                     isLabelHidden
                     size="sm"
                     controlXstyle={styles.inputControl}
-                    controlStyle={
-                      { ...monoInputStyle, '--text-body-size': '1em' } as React.CSSProperties
-                    }
+
                     value={row.name}
                     placeholder={t('common.headerRules.name')}
                     autoComplete="off"
@@ -374,9 +374,7 @@ export function HeaderRulesEditor({
                       type="text"
                       size="sm"
                       controlXstyle={styles.inputControl}
-                      controlStyle={
-                        { ...monoInputStyle, '--text-body-size': '1em' } as React.CSSProperties
-                      }
+
                       value={row.value}
                       placeholder={t('common.headerRules.value')}
                       autoComplete="off"

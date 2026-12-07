@@ -1,27 +1,4 @@
-.shell {
-  flex-direction: column;
-  min-width: 0;
-  box-sizing: border-box;
-  margin: auto;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-sheet);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-overlay);
-}
-
-.shell[open] {
-  display: flex;
-}
-
-.shell:focus-visible,
-.shell :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
+@layer app.base {
 /* Compact header */
 
 .header {
@@ -407,6 +384,11 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-control) transparent;
+}
+
+.candidateList:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 
 .candidateRow {
@@ -862,4 +844,5 @@
     align-items: flex-end;
     flex-direction: column-reverse;
   }
+}
 }

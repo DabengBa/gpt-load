@@ -89,21 +89,12 @@ export function SystemInfoSection() {
       title={t('settings.system.title')}
       description={t('settings.system.description')}
     >
-      <span
-        aria-live="polite"
-        style={{
-          position: 'absolute',
-          width: 1,
-          height: 1,
-          overflow: 'hidden',
-          clipPath: 'inset(50%)',
-        }}
-      >
+      <span aria-live="polite" {...stylex.props(styles.liveRegion)}>
         {infoRefreshing ? t('settings.system.loading') : ''}
       </span>
 
       {(infoQuery.isPending && info === undefined) || initialLoading ? (
-        <div role="status" aria-label={t('settings.system.loading')} style={{ minHeight: 320 }}>
+        <div role="status" aria-label={t('settings.system.loading')} {...stylex.props(styles.skeleton)}>
           <Skeleton height={320} radius={2} />
         </div>
       ) : infoQuery.isError && info === undefined ? (

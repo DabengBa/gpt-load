@@ -539,7 +539,7 @@ export function UsageBreakdownTable({
         aria-label={overflowing ? caption : undefined}
         aria-describedby={overflowing && scrollHint !== '' ? scrollHintId : undefined}
       >
-        <table ref={tableRef} {...stylex.props(styles.table)}>
+        <table ref={tableRef} data-app-table {...stylex.props(styles.table)}>
           <caption {...stylex.props(styles.srOnly)}>{caption}</caption>
           <thead>
             <tr>

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { Banner } from '@astryxdesign/core'
 import type { ReactNode } from 'react'
 
 export type InlineNoticeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
@@ -170,6 +171,20 @@ export function InlineNotice({
   const soft = tone === 'neutral' || tone === 'info' || tone === 'success'
   const ledgerGlyph = appearance === 'ledger' || appearance === 'ledger-hint'
   const hintGlyph = appearance === 'hint'
+
+  if (appearance === 'default') {
+    return (
+      <Banner
+        status={tone === 'danger' ? 'error' : tone === 'neutral' ? 'info' : tone}
+        role={soft ? 'status' : 'alert'}
+        aria-live={soft ? 'polite' : 'assertive'}
+        aria-atomic="true"
+        title={children}
+        icon={<span aria-hidden="true">{glyph ?? defaultGlyph(tone)}</span>}
+        endContent={action}
+      />
+    )
+  }
 
   return (
     <div

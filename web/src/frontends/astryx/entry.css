@@ -36,24 +36,28 @@
     }
   }
 
-  /* One painting contract for native/kit tables and semantic grid tables.
-     Cells inherit an opaque row so pinned columns never reveal the canvas. */
-  :is(table, [role='table']) {
+  /* App-owned native and semantic-grid tables; Astryx Table uses its plugins. */
+  [data-app-table] {
     background-color: var(--color-surface);
   }
-  :is(table tbody > tr, [role='table']:not([data-custom-row-background]) > [role='row']) {
+  [data-app-table] > tbody > tr,
+  [data-app-table]:not([data-schedule-candidates]) > [role='row'] {
     background-color: var(--color-surface);
   }
-  :is(table tbody > tr, [role='table']:not([data-custom-row-background]) > [role='row']):hover {
+  [data-app-table] > tbody > tr:hover,
+  [data-app-table]:not([data-schedule-candidates]) > [role='row']:hover {
     background-color: var(--color-surface-sunken);
   }
-  :is(table thead > tr, [role='table'] > [role='row']:has(> [role='columnheader'])) {
+  [data-app-table] > thead > tr,
+  [data-app-table] > [role='row']:has(> [role='columnheader']) {
     background-color: var(--color-surface-sunken);
   }
-  :is(table th, table td, [role='table'] > [role='row'] > [role='cell']) {
+  [data-app-table] > :is(thead, tbody, tfoot) > tr > :is(th, td),
+  [data-app-table] > [role='row'] > [role='cell'] {
     background-color: inherit;
   }
-  :is(table th, [role='table'] > [role='row'] > [role='columnheader']) {
+  [data-app-table] > :is(thead, tbody, tfoot) > tr > th,
+  [data-app-table] > [role='row'] > [role='columnheader'] {
     background-color: var(--color-surface-sunken);
     color: var(--color-text-secondary);
     font-family: var(--font-family-body);
@@ -63,10 +67,9 @@
     text-transform: none;
     border-bottom: 1px solid var(--color-border);
   }
-  [data-schedule-candidates] > [role='row'] > [role='columnheader'] {
+  [data-app-table][data-schedule-candidates] > [role='row'] > [role='columnheader'] {
     border-bottom: 0;
   }
-
 
   /* <details>/<summary> parity rules the StyleX per-element model cannot
      express: hide WebKit's native disclosure marker (Firefox/Chromium already
@@ -79,47 +82,11 @@
     transform: rotate(90deg);
   }
 
-  /* DetailPanel drawer geometry: one inline gutter for header / content /
-     footer assigned at the drawer root (the Layout slots resolve their
-     padding from these variables), 18px on the <=520px full-bleed drawer.
-     Vertical padding comes from the same variables: the zero-padding dialog
-     surface pins --layout-padding-outer-y/inner-y to 0, but DialogHeader's
-     negative title/close margins need outer-y breathing room, and
-     LayoutContent's default inner-y keeps the body off the divider.
-     Scoped to [data-detail-panel] so standard Dialogs keep Astryx defaults. */
-  [data-detail-panel] .astryx-layout {
-    --layout-padding-outer-x: var(--spacing-6);
-    --layout-padding-inner-x: var(--spacing-6);
-    --layout-padding-outer-y: var(--spacing-6);
-    --layout-padding-inner-y: var(--spacing-6);
-  }
-  @media (width < 521px) {
-    [data-detail-panel] .astryx-layout {
-      --layout-padding-outer-x: var(--space-4-5, 18px);
-      --layout-padding-inner-x: var(--space-4-5, 18px);
-      --layout-padding-outer-y: var(--space-4-5, 18px);
-      --layout-padding-inner-y: var(--space-4-5, 18px);
+  /* Reserve the same activation area as adjacent schedule actions without enlarging the track. */
+  @media (max-width: 767px), (pointer: coarse) {
+    [data-schedule-entry-switch] [role='switch'] {
+      min-width: var(--touch-target);
+      min-height: var(--touch-target);
     }
-  }
-
-  /* Long drawer titles truncate at the title block instead of pushing the
-     close button out of the header band. Horizontal truncation is owned by
-     the title block's own min-width/overflow pair; the inner
-     .astryx-dialog-header must stay unclipped — DialogHeader's negative
-     title margins make its border box end before the subtitle, so any
-     overflow rule here would amputate the subtitle's lower half. The outer
-     header band (DetailPanel's headerBand xstyle) already carries the
-     vertical padding that absorbs the close button's -8px bleed. Scoped to
-     [data-detail-panel] — standard Dialog headers keep native wrapping. */
-  [data-detail-panel] .astryx-dialog-header-title-block {
-    min-width: 0;
-    overflow: hidden;
-  }
-}
-/* Reserve the same activation area as adjacent schedule actions without enlarging the track. */
-@media (max-width: 767px), (pointer: coarse) {
-  [data-schedule-entry-switch] [role='switch'] {
-    min-width: var(--touch-target);
-    min-height: var(--touch-target);
   }
 }
