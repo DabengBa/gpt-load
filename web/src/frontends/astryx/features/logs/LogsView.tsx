@@ -179,7 +179,6 @@ export function LogsView() {
       groupsQuery={groupsQuery}
       groupsLoaded={groupsQuery.isSuccess}
       hasNonTimeFilters={hasNonTimeFilters}
-      routeState={routeState}
       logs={logs}
       selectedRequestID={selectedRequestID}
       detailClosing={detailClosing}

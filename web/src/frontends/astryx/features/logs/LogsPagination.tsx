@@ -1,6 +1,10 @@
 import * as stylex from '@stylexjs/stylex'
-import { IconButton, Selector } from '@astryxdesign/core'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  InternationalizationProvider,
+  Pagination,
+  Selector,
+  useLocale,
+} from '@astryxdesign/core'
 import { useMemo } from 'react'
 
 import type { RequestLogPageSize } from '@shared/control/resources/request-logs'
@@ -10,11 +14,21 @@ import { styles } from './logs-view.styles'
 
 const logPageSizes: readonly RequestLogPageSize[] = [20, 50, 100]
 
+const paginationLabels: Record<string, Record<string, string>> = {
+  'en-US': {
+    '@astryx.pagination.previous': 'Previous',
+    '@astryx.pagination.next': 'Next',
+  },
+  'zh-CN': {
+    '@astryx.pagination.previous': '上一页',
+    '@astryx.pagination.next': '下一页',
+  },
+}
+
 export function LogsPagination({
   page,
   pageSize,
   resultCount,
-  hasPrevious,
   hasNext,
   busy,
   onPrevious,
@@ -24,7 +38,6 @@ export function LogsPagination({
   page: number
   pageSize: number
   resultCount: number
-  hasPrevious: boolean
   hasNext: boolean
   busy: boolean
   onPrevious: () => void
@@ -32,6 +45,10 @@ export function LogsPagination({
   onPageSize: (size: RequestLogPageSize) => void
 }) {
   const t = useT()
+  const astryxLocale = useLocale()
+  const paginationOverrides = {
+    [astryxLocale]: paginationLabels[astryxLocale] ?? paginationLabels['en-US'],
+  }
   const pageSizeOptions = useMemo(
     () =>
       logPageSizes.map((size) => ({
@@ -68,23 +85,24 @@ export function LogsPagination({
           }}
         />
       </span>
-      <IconButton
-        variant="secondary"
-        size="sm"
-        label={t('common.pagination.previous')}
-        icon={<ChevronLeft size={16} aria-hidden />}
-        isDisabled={busy || !hasPrevious}
-        onClick={onPrevious}
-      />
+      <InternationalizationProvider locale={astryxLocale} overrides={paginationOverrides}>
+        <Pagination
+          page={page}
+          onChange={(nextPage) => {
+            if (nextPage === page - 1) {
+              onPrevious()
+            } else if (nextPage === page + 1) {
+              onNext()
+            }
+          }}
+          hasMore={hasNext}
+          isDisabled={busy}
+          role="group"
+          variant="none"
+          size="sm"
+        />
+      </InternationalizationProvider>
       <span {...stylex.props(styles.pageNumber)}>{page}</span>
-      <IconButton
-        variant="secondary"
-        size="sm"
-        label={t('common.pagination.next')}
-        icon={<ChevronRight size={16} aria-hidden />}
-        isDisabled={busy || !hasNext}
-        onClick={onNext}
-      />
     </nav>
   )
 }

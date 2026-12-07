@@ -581,6 +581,38 @@ test('client model selector searches historical models', async ({ page }) => {
   expect(latestLogRequest(routes).searchParams.get('client_model')).toBe('worker')
 })
 
+test('inline model and affinity shortcuts apply canonical filters', async ({ page }) => {
+  const routes = await installRequestLogDisplayRoutes(page, (items) =>
+    items.map((item) => ({
+      ...item,
+      affinity_key: 'abcdef0123456789****0123456789fedcba',
+    })),
+  )
+  await openLogs(page)
+
+  const modelShortcut = records(page).first().getByTestId('logs-list__model')
+  await expect(modelShortcut).toHaveClass(/astryx-button/u)
+  await expect(modelShortcut).toHaveAttribute('data-variant', 'ghost')
+  await expect(modelShortcut).toHaveAccessibleName('Show only logs for model worker')
+  await modelShortcut.click()
+  await expect(page).toHaveURL(/client_model=worker/u)
+  await expect.poll(() => routes.logRequests.length).toBe(2)
+  expect(latestLogRequest(routes).searchParams.get('client_model')).toBe('worker')
+
+  const affinityShortcut = page.getByTestId('logs-affinity-key-filter').first()
+  await expect(affinityShortcut).toHaveClass(/astryx-button/u)
+  await expect(affinityShortcut).toHaveAttribute('data-variant', 'ghost')
+  await expect(affinityShortcut).toHaveAccessibleName(
+    'Show only logs for affinity scope key abcdef0123456789****0123456789fedcba',
+  )
+  await affinityShortcut.click()
+  await expect(page).toHaveURL(/affinity_key=abcdef0123456789/u)
+  await expect.poll(() => routes.logRequests.length).toBe(3)
+  expect(latestLogRequest(routes).searchParams.get('affinity_key')).toBe(
+    'abcdef0123456789****0123456789fedcba',
+  )
+})
+
 test('applied chips mirror advanced filters and removal issues a fresh query', async ({ page }) => {
   const routes = await installRequestLogDisplayRoutes(page)
   await openLogs(page, '?upstream_model=gpt-5.6-luna')
@@ -634,6 +666,9 @@ test('cursor pagination: next pushes log_cursors, previous pops, page size commi
   await next.click()
   await expect(page).toHaveURL(/log_cursors=/u)
   await expect.poll(() => latestLogRequest(routes).searchParams.get('cursor')).toBe('p2')
+  await expect.poll(() => new URL(page.url()).searchParams.getAll('log_cursors')).toEqual([
+    '["p2"]',
+  ])
   await expect(page.getByText('page-two-0').first()).toBeVisible()
   // The page indicator advances past page 1.
   await expect(page.getByRole('navigation', { name: 'Pagination' })).toContainText('2')
@@ -647,7 +682,25 @@ test('cursor pagination: next pushes log_cursors, previous pops, page size commi
   await page.getByRole('option', { name: '50 / page' }).click()
   await expect(page).toHaveURL(/limit=50/u)
   await expect.poll(() => routes.logRequests.length).toBe(requestCount + 1)
+  expect(new URL(page.url()).searchParams.has('log_cursors')).toBe(false)
   expect(latestLogRequest(routes).searchParams.get('limit')).toBe('50')
+  expect(latestLogRequest(routes).searchParams.get('cursor')).toBeNull()
+})
+
+test('pagination exposes Astryx component contracts without inventing page totals', async ({
+  page,
+}) => {
+  await installRequestLogTableRoutes(page)
+  await openLogs(page, '?limit=20')
+  await expect(records(page)).toHaveCount(4)
+
+  const pagination = page.getByRole('navigation', { name: 'Pagination' })
+  await expect(pagination).not.toHaveText(/\bof\s+\d+\b/u)
+  await expect(pagination.getByRole('button', { name: 'Next' })).toBeEnabled()
+  await expect(pagination.getByRole('button', { name: 'Previous' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
 })
 
 test('a failed page transition restores the previous URL and preserves stale rows', async ({

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Tooltip } from '@astryxdesign/core'
+import { Button, Tooltip } from '@astryxdesign/core'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -263,17 +263,18 @@ export function LogRouteIdentity({
 
   const credentialChip = () =>
     canFilterCredential ? (
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
+        className={stylex.props(...credentialChipStyle, styles.filterable).className}
         data-testid="log-route-identity__credential"
-        {...stylex.props(...credentialChipStyle, styles.filterable)}
-        aria-label={credentialAction}
+        label={credentialAction}
         onClick={() => {
           if (credentialId !== null) onFilterCredential?.(credentialId)
         }}
       >
         {credentialLabel}
-      </button>
+      </Button>
     ) : (
       <span data-testid="log-route-identity__credential" {...stylex.props(...credentialChipStyle)}>
         {credentialLabel}
@@ -330,17 +331,18 @@ export function LogRouteIdentity({
           )}
         >
           {canFilterGroup ? (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              className={stylex.props(...groupChipStyle, styles.filterable).className}
               data-testid="log-route-identity__group"
-              {...stylex.props(...groupChipStyle, styles.filterable)}
-              aria-label={groupAction}
+              label={groupAction}
               onClick={() => {
                 if (groupId !== null) onFilterGroup?.(groupId)
               }}
             >
               {groupLabel}
-            </button>
+            </Button>
           ) : (
             <span data-testid="log-route-identity__group" {...stylex.props(...groupChipStyle)}>
               {groupLabel}

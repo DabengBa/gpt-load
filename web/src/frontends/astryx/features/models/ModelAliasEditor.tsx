@@ -20,6 +20,7 @@ import {
 } from '@shared/domain/models/model-draft'
 
 import { LedgerRecordList, ledgerRecordStyles } from '@app/components/LedgerRecordList'
+import { useT } from '../../app/i18n'
 
 import { styles } from './model-alias-editor-styles'
 
@@ -89,6 +90,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
   onVisibleValidationChange,
   ref,
 }: ModelAliasEditorProps<T>) {
+  const t = useT()
   const instanceId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
   const [internalSearch, setInternalSearch] = useState(search ?? '')
@@ -187,17 +189,27 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
     const id = `${instanceId}-model-priority-${index}`
     return (
       <span {...stylex.props(styles.routeField)}>
-        <input
+        <TextInput
+          label={labels.priority}
           id={id}
-          {...stylex.props(styles.input, error !== '' && styles.inputInvalid)}
+          isLabelHidden
+          size="sm"
+          controlClassName={error === '' && !disabled ? 'group-model-inline-control' : undefined}
+          controlXstyle={[styles.inputControl, error !== '' && styles.inputControlInvalid]}
+          controlStyle={
+            {
+              '--font-family-body': 'var(--font-mono)',
+              '--text-body-size': 'var(--text-meta)',
+            } as React.CSSProperties
+          }
           value={routeCountText(item, 'priority')}
           aria-label={labels.priority}
-          aria-invalid={error !== '' || undefined}
+          status={error !== '' ? { type: 'error' } : undefined}
+          hasSpellCheck={false}
+          isDisabled={disabled}
           aria-describedby={error !== '' ? `${id}-error` : undefined}
-          data-model-priority-index={index}
-          spellCheck={false}
-          disabled={disabled}
-          onChange={(event) => updateRouteCount(index, 'priority', event.target.value)}
+          data-model-priority-index={String(index)}
+          onChange={(value) => updateRouteCount(index, 'priority', value)}
           onBlur={() => releaseRouteText(item, 'priority')}
         />
         {error !== '' && <FieldError id={id} error={error} />}
@@ -360,6 +372,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
 
       <LedgerRecordList
         label={labels.tableLabel}
+        scrollHint={t('groups.collection.scrollHint')}
         rowCount={visibleRowCount + groupHeaderCount + 1}
         grid={
           splitRoutingColumns
@@ -471,18 +484,30 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
                   return (
                     <span {...stylex.props(styles.fieldWrap)}>
                       {render.item.editable_id ? (
-                        <input
+                        <TextInput
+                          label={labels.id}
                           id={idFieldId}
-                          {...stylex.props(styles.input, idError !== '' && styles.inputInvalid)}
+                          isLabelHidden
+                          size="sm"
+                          controlXstyle={[
+                            styles.inputControl,
+                            idError !== '' && styles.inputControlInvalid,
+                          ]}
+                          controlStyle={
+                            {
+                              '--font-family-body': 'var(--font-mono)',
+                              '--text-body-size': 'var(--text-meta)',
+                            } as React.CSSProperties
+                          }
                           value={render.item.id}
                           aria-label={labels.id}
                           placeholder={labels.manualId}
-                          aria-invalid={idError !== '' || undefined}
+                          status={idError !== '' ? { type: 'error' } : undefined}
+                          hasSpellCheck={false}
+                          isDisabled={disabled}
                           aria-describedby={idError !== '' ? `${idFieldId}-error` : undefined}
-                          data-model-id-index={render.index}
-                          spellCheck={false}
-                          disabled={disabled}
-                          onChange={(event) => updateRow(render.index, { id: event.target.value })}
+                          data-model-id-index={String(render.index)}
+                          onChange={(value) => updateRow(render.index, { id: value })}
                           onBlur={() => touchModelID(render.item.key)}
                         />
                       ) : (
@@ -514,20 +539,33 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
                     const aliasFieldId = `${instanceId}-model-alias-${render.index}`
                     return (
                       <span {...stylex.props(styles.fieldWrap, styles.aliasField)}>
-                        <input
+                        <TextInput
+                          label={labels.aliasFor(render.item.id)}
                           id={aliasFieldId}
-                          {...stylex.props(styles.input, aliasError !== '' && styles.inputInvalid)}
+                          isLabelHidden
+                          size="sm"
+                          controlClassName={
+                            aliasError === '' && !disabled ? 'group-model-inline-control' : undefined
+                          }
+                          controlXstyle={[
+                            styles.inputControl,
+                            aliasError !== '' && styles.inputControlInvalid,
+                          ]}
+                          controlStyle={
+                            {
+                              '--font-family-body': 'var(--font-mono)',
+                              '--text-body-size': 'var(--text-meta)',
+                            } as React.CSSProperties
+                          }
                           value={render.item.alias}
                           aria-label={labels.aliasFor(render.item.id)}
-                          disabled={disabled}
                           placeholder={labels.aliasPlaceholder}
-                          aria-invalid={aliasError !== '' || undefined}
+                          status={aliasError !== '' ? { type: 'error' } : undefined}
+                          hasSpellCheck={false}
+                          isDisabled={disabled}
                           aria-describedby={aliasError !== '' ? `${aliasFieldId}-error` : undefined}
-                          data-alias-input-index={render.index}
-                          spellCheck={false}
-                          onChange={(event) =>
-                            updateRow(render.index, { alias: event.target.value })
-                          }
+                          data-alias-input-index={String(render.index)}
+                          onChange={(value) => updateRow(render.index, { alias: value })}
                           onBlur={() => touchAlias(render.item.key)}
                         />
                         {aliasError !== '' && <FieldError id={aliasFieldId} error={aliasError} />}
@@ -568,19 +606,32 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
                     const weightId = `${instanceId}-model-weight-${render.index}`
                     return (
                       <span {...stylex.props(styles.routeField)}>
-                        <input
+                        <TextInput
+                          label={labels.weight}
                           id={weightId}
-                          {...stylex.props(styles.input, weightError !== '' && styles.inputInvalid)}
+                          size="sm"
+                          isLabelHidden
+                          controlClassName={
+                            weightError === '' && !disabled ? 'group-model-inline-control' : undefined
+                          }
+                          controlXstyle={[
+                            styles.inputControl,
+                            weightError !== '' && styles.inputControlInvalid,
+                          ]}
+                          controlStyle={
+                            {
+                              '--font-family-body': 'var(--font-mono)',
+                              '--text-body-size': 'var(--text-meta)',
+                            } as React.CSSProperties
+                          }
                           value={routeCountText(render.item, 'weight')}
                           aria-label={labels.weight}
-                          aria-invalid={weightError !== '' || undefined}
+                          status={weightError !== '' ? { type: 'error' } : undefined}
+                          hasSpellCheck={false}
+                          isDisabled={disabled}
                           aria-describedby={weightError !== '' ? `${weightId}-error` : undefined}
-                          data-model-weight-index={render.index}
-                          spellCheck={false}
-                          disabled={disabled}
-                          onChange={(event) =>
-                            updateRouteCount(render.index, 'weight', event.target.value)
-                          }
+                          data-model-weight-index={String(render.index)}
+                          onChange={(value) => updateRouteCount(render.index, 'weight', value)}
                           onBlur={() => releaseRouteText(render.item, 'weight')}
                         />
                         {weightError !== '' && <FieldError id={weightId} error={weightError} />}

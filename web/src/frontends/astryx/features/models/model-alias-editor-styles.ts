@@ -103,6 +103,21 @@ export const styles = stylex.create({
   inputInvalid: {
     borderColor: 'var(--color-danger)',
   },
+  inputControl: {
+    width: '100%',
+    minHeight: 'var(--control-xs)',
+    borderRadius: 'var(--radius-control)',
+  },
+  inputControlInvalid: {
+    borderColor: 'var(--color-danger)',
+  },
+  inputNative: {
+    width: '100%',
+    fontFamily: 'var(--font-mono)',
+    fontSize: { default: 'var(--text-meta)', [narrow]: '16px' },
+    paddingInline: '9px',
+    paddingInlineEnd: '30px',
+  },
   errorIndicator: {
     position: 'absolute',
     insetInlineEnd: '3px',

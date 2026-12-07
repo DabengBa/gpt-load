@@ -61,7 +61,6 @@ interface LogsViewContentProps {
   detailClosing: boolean
   setDetailOpen: (id: string | undefined, open: boolean) => void
   hasNonTimeFilters: boolean
-  routeState: { cursorHistory: string[] }
   filterByGroup: (groupID: number) => void
   filterByCredential: (credentialID: number) => void
   filterByClientModel: (clientModel: string) => void
@@ -108,7 +107,6 @@ export function LogsViewContent({
   detailClosing,
   setDetailOpen,
   hasNonTimeFilters,
-  routeState,
   filterByGroup,
   filterByCredential,
   filterByClientModel,
@@ -239,7 +237,6 @@ export function LogsViewContent({
                       page={currentPage}
                       pageSize={appliedFilters.limit ?? 20}
                       resultCount={logs.length}
-                      hasPrevious={routeState.cursorHistory.length > 0}
                       hasNext={Boolean(logsQuery.data.next_cursor)}
                       busy={paginationBusy}
                       onPrevious={previousPage}

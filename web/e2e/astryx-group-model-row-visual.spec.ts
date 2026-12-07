@@ -15,9 +15,10 @@ for (const width of [1440, 375]) {
     await expect(id).toHaveValue('gpt-5.4')
     await expect(id).toBeEditable()
     await expect(id).not.toBeFocused()
-    await expect(id).toHaveCSS('border-top-style', 'solid')
-    await expect(id).not.toHaveCSS('border-top-color', transparent)
-    await expect(id).not.toHaveCSS('background-color', transparent)
+    const idControl = id.locator('..')
+    await expect(idControl).toHaveCSS('border-top-style', 'solid')
+    await expect(idControl).not.toHaveCSS('border-top-color', transparent)
+    await expect(idControl).not.toHaveCSS('background-color', transparent)
 
     if (width === 375) {
       const remove = row.getByRole('button', { name: 'Remove model gpt-5.4' })
@@ -27,8 +28,8 @@ for (const width of [1440, 375]) {
 
     for (const name of ['Client alias for gpt-5.4', 'Weight', 'Priority']) {
       const field = row.getByRole('textbox', { name, exact: true })
-      await expect(field).toHaveCSS('border-top-color', transparent)
-      await expect(field).toHaveCSS('background-color', transparent)
+      await expect(field.locator('..')).toHaveCSS('border-top-color', transparent)
+      await expect(field.locator('..')).toHaveCSS('background-color', transparent)
     }
   })
 }
@@ -102,8 +103,8 @@ for (const width of [1440, 900, 375]) {
       expect(Math.abs(headerRect!.y + headerRect!.height - rowRect!.y)).toBeLessThan(1)
     } else {
       await expect(cells.nth(2)).toContainText('Test alias')
-      await expect(cells.nth(4).getByText('Weight', { exact: true })).toBeVisible()
-      await expect(cells.nth(5).getByText('Priority', { exact: true })).toBeVisible()
+      await expect(cells.nth(4).locator(':scope > span').filter({ hasText: /^Weight$/ })).toBeVisible()
+      await expect(cells.nth(5).locator(':scope > span').filter({ hasText: /^Priority$/ })).toBeVisible()
       const labelBox = await cells.nth(2).getByText('Test alias', { exact: true }).boundingBox()
       const valueBox = await cells.nth(2).getByTestId('group-models__test-alias').boundingBox()
       expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(valueBox!.y)

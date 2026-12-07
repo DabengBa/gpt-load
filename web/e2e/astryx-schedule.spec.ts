@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mockGroupModels } from './fixtures/group-models-mock'
 
 // Phase 3 schedule-domain coverage for the Astryx entry: index loading and
@@ -860,6 +860,7 @@ async function waitForScheduleTable(page: Page): Promise<void> {
 }
 
 const rows = (page: Page) => page.locator('[data-row-key]')
+const rowSelection = (row: Locator) => row.getByRole('cell').first().getByRole('button')
 
 test('current model is shown once across the schedule picker breakpoint', async ({
   page,
@@ -1780,7 +1781,7 @@ test('successful switch with failed refresh reports stale state without retrying
   await expect.poll(() => requests.length).toBe(1)
   releaseFirst()
   await expect(
-    page.getByText(
+    page.getByTestId('astryx-shell').getByText(
       'The change was saved, but refreshing failed. Refresh before making further changes.',
     ),
   ).toBeVisible()
@@ -1845,14 +1846,13 @@ test('disabled status has no misleading edge stripe in either theme', async ({ p
     await waitForScheduleTable(page)
     const disabled = rows(page).nth(1)
     await expect(disabled.getByRole('cell').nth(1)).toContainText('disabled')
-    await expect(disabled.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+    await expect(disabled.getByRole('switch')).toBeChecked()
     expect(await disabled.evaluate((element) => getComputedStyle(element).boxShadow), theme).toBe(
       'none',
     )
-    await disabled.focus()
-    await page.keyboard.press('Enter')
-    await expect(disabled).toHaveAttribute('aria-selected', 'true')
-    await expect(disabled).toBeFocused()
+    await rowSelection(disabled).press('Enter')
+    await expect(rowSelection(disabled)).toHaveAttribute('aria-pressed', 'true')
+    await expect(rowSelection(disabled)).toBeFocused()
   }
 })
 
@@ -1863,25 +1863,25 @@ test('disabled schedule rows remain visually distinct without changing their swi
   await openSchedule(page, '?schedule_model=worker')
   await waitForScheduleDetailReady(page)
   const disabledGroup = rows(page).nth(1)
-  await expect(disabledGroup.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+  await expect(disabledGroup.getByRole('switch')).toBeChecked()
   await expect(disabledGroup.getByRole('cell').nth(1)).toContainText('disabled')
   await disabledGroup.click()
   await page.locator('#weight-1').fill('40')
   await disabledGroup.hover()
-  await expect(disabledGroup).toHaveAttribute('aria-selected', 'true')
-  await expect(disabledGroup.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+  await expect(rowSelection(disabledGroup)).toHaveAttribute('aria-pressed', 'true')
+  await expect(disabledGroup.getByRole('switch')).toBeChecked()
   await expect(disabledGroup.getByRole('cell').nth(1)).toContainText('disabled')
-  expect(
+  const selectedColors =
     await disabledGroup.evaluate((element) => {
       const probe = document.createElement('i')
       probe.style.backgroundColor = 'var(--color-action-soft)'
       element.append(probe)
-      const matches =
-        getComputedStyle(element).backgroundColor === getComputedStyle(probe).backgroundColor
+      const actual = getComputedStyle(element).backgroundColor
+      const expected = getComputedStyle(probe).backgroundColor
       probe.remove()
-      return matches
-    }),
-  ).toBe(true)
+      return { actual, expected }
+    })
+  expect(selectedColors.actual).toBe(selectedColors.expected)
   await page.screenshot({ path: testInfo.outputPath('disabled-selected-draft-light.png') })
   await page.evaluate(() => localStorage.setItem('gpt-load.theme', 'dark'))
   await page.reload()
@@ -2073,14 +2073,14 @@ test('optimistic disable hides schedulable eligibility and failure restores the 
   const status = row.getByRole('cell').nth(1)
   await row.getByRole('switch', { name: /^Disable entry model-a/ }).click()
   try {
-    await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
+    await expect(row.getByRole('switch')).not.toBeChecked()
     await expect(row.getByRole('switch')).toHaveAccessibleName(/^Enable entry model-a/)
     await expect(status).toHaveText('Route entry is disabled')
     await expect(status).not.toContainText('Schedulable')
   } finally {
     release()
   }
-  await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+  await expect(row.getByRole('switch')).toBeChecked()
   expect(await row.evaluate((element) => getComputedStyle(element).boxShadow)).toBe('none')
   await expect(status).toContainText('Schedulable')
 })
@@ -2114,13 +2114,13 @@ test('optimistic enable does not show a stale disabled reason before rollback', 
   await expect(status).toHaveText('Route entry is disabled')
   await row.getByRole('switch', { name: /^Enable entry model-a/ }).click()
   try {
-    await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+    await expect(row.getByRole('switch')).toBeChecked()
     await expect(status).toHaveText('Unknown route reason')
     await expect(status).not.toContainText('Schedulable')
   } finally {
     release()
   }
-  await expect(row.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
+  await expect(row.getByRole('switch')).not.toBeChecked()
   await expect(status).toHaveText('Route entry is disabled')
 })
 
@@ -2183,7 +2183,7 @@ test('candidate status names disabled entries without hiding abnormal health', a
   const status = (index: number) => rows(page).nth(index).getByRole('cell').nth(1)
   await expect(status(0)).toHaveText('可调度')
   for (const index of [1, 2, 3, 4]) {
-    await expect(rows(page).nth(index).getByRole('switch')).toHaveAttribute('aria-checked', 'false')
+    await expect(rows(page).nth(index).getByRole('switch')).not.toBeChecked()
     await expect(status(index)).toContainText('路由条目已禁用')
     await expect(status(index)).not.toContainText('可调度')
     await expect(status(index)).not.toContainText('条目健康: 可用')
@@ -2198,7 +2198,7 @@ test('candidate status names disabled entries without hiding abnormal health', a
   await expect(status(9)).toHaveText('未知路由原因')
   const disabledGroupRow = rows(page).filter({ hasText: 'model-z-disabled' })
   const disabledGroupStatus = disabledGroupRow.getByRole('cell').nth(1)
-  await expect(disabledGroupRow.getByRole('switch')).toHaveAttribute('aria-checked', 'false')
+  await expect(disabledGroupRow.getByRole('switch')).not.toBeChecked()
   await expect(disabledGroupStatus).toContainText('分组已停用')
   await expect(disabledGroupStatus).toContainText('条目健康: 已拉黑')
   await expect(disabledGroupStatus).toContainText('2 次失败')
@@ -2404,17 +2404,16 @@ test('candidate soft badges and disabled content retain contrast and usable cont
       expect(await disabled.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
       const toggle = disabled.getByRole('switch')
       await expect(toggle).toBeEnabled()
-      await expect(toggle).toHaveAttribute('aria-checked', 'false')
-      await disabled.focus()
-      await page.keyboard.press('Enter')
-      await expect(disabled).toHaveAttribute('aria-selected', 'true')
+      await expect(toggle).not.toBeChecked()
+      await rowSelection(disabled).press('Enter')
+      await expect(rowSelection(disabled)).toHaveAttribute('aria-pressed', 'true')
       for (const row of [disabled, disabledGroup]) {
         const contrast = await row.evaluate((element) => {
           const cells = element.querySelectorAll('[role="cell"]')
           const name = cells[0]!.querySelector('strong')!
           const share = cells[4]!
-          const track = element.querySelector('[role="switch"] > span')!
-          const thumb = track.querySelector('span')!
+          const track = element.querySelector('[role="switch"]')!.nextElementSibling!
+          const thumb = track.firstElementChild!
           const luminance = (color: string) => {
             const channels = color
               .match(/[\d.]+/g)!
@@ -2519,7 +2518,7 @@ test('eligibility snapshot separates health, group statistics and unsaved share 
   const toggle = rows(page)
     .first()
     .getByRole('switch', { name: /^Disable entry model-a/ })
-  await expect(toggle).toHaveAttribute('title', 'Disable entry model-a · primary group')
+  await expect(toggle).toHaveAccessibleName('Disable entry model-a · primary group')
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -3019,16 +3018,20 @@ test('schedule rows support keyboard selection without hijacking input keys', as
   await openSchedule(page, '?schedule_model=worker')
   await waitForScheduleDetailReady(page)
   const first = rows(page).first()
-  await expect(first).toHaveAttribute('tabindex', '0')
-  await first.focus()
-  await first.press('Enter')
-  await expect(first).toHaveAttribute('aria-selected', 'true')
   const second = rows(page).nth(1)
-  await second.focus()
-  await second.press('Space')
-  await expect(second).toHaveAttribute('aria-selected', 'true')
+  const firstSelect = first.getByRole('button', { name: 'model-a · primary group', exact: true })
+  const secondSelect = second.getByRole('button', { name: 'model-b · secondary group', exact: true })
+  await expect(first).not.toHaveAttribute('aria-selected')
+  await expect(first).not.toHaveAttribute('tabindex')
+  await firstSelect.press('Enter')
+  await expect(firstSelect).toHaveAttribute('aria-pressed', 'true')
+  await secondSelect.press('Space')
+  await expect(secondSelect).toHaveAttribute('aria-pressed', 'true')
+  await expect(firstSelect).toHaveAttribute('aria-pressed', 'false')
+  await expect(secondSelect).toBeFocused()
+  await expect(page).toHaveURL(/schedule_row=2%3Aentry-2/)
   await first.getByRole('spinbutton').first().press('Enter')
-  await expect(second).toHaveAttribute('aria-selected', 'true')
+  await expect(secondSelect).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('invalid schedule numbers explain their accepted range', async ({ page }) => {
@@ -4085,9 +4088,9 @@ test('schedule_row deep link selects the target row', async ({ page }) => {
   await openSchedule(page, '?schedule_model=worker&schedule_row=2%3Aentry-2')
   await waitForScheduleDetailReady(page)
 
-  await expect(page.locator('[data-row-key][aria-selected="true"]')).toHaveAttribute(
-    'data-row-key',
-    '2:entry-2',
+  await expect(rowSelection(page.locator('[data-row-key="2:entry-2"]'))).toHaveAttribute(
+    'aria-pressed',
+    'true',
   )
 })
 

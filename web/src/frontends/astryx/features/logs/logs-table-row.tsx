@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, IconButton, Tooltip } from '@astryxdesign/core'
+import { Badge, Button, IconButton, Tooltip } from '@astryxdesign/core'
 import {
   ArrowRight,
   Brain,
@@ -281,18 +281,20 @@ export const LogRow = memo(function LogRow({
           <span {...stylex.props(rowStyles.cellValue)}>
             {log.affinity_key !== null ? (
               <Tooltip content={log.affinity_key}>
-                <button
-                  type="button"
-                  {...stylex.props(rowStyles.affinityKey, rowStyles.affinityKeyButton)}
-                  aria-label={t('monitor.logs.filterAffinityKey', {
+                <Button
+                  label={t('monitor.logs.filterAffinityKey', {
                     value: log.affinity_key,
                   })}
-                  title={log.affinity_key}
+                  variant="ghost"
+                  size="sm"
+                  width="100%"
                   data-testid="logs-affinity-key-filter"
+                  xstyle={rowStyles.affinityKey}
+                  className={stylex.props(rowStyles.affinityKeyButton).className}
                   onClick={() => ctx.onFilterAffinityKey(log.affinity_key)}
                 >
                   …{log.affinity_key.slice(-6)}
-                </button>
+                </Button>
               </Tooltip>
             ) : (
               <code {...stylex.props(rowStyles.affinityKey)}>—</code>
@@ -331,17 +333,19 @@ export const LogRow = memo(function LogRow({
         <span {...stylex.props(rowStyles.cellValue, rowStyles.inline)}>
           {log.client_model ? (
             <Tooltip content={log.client_model}>
-              <button
-                type="button"
-                {...stylex.props(rowStyles.model, rowStyles.modelButton)}
+              <Button
+                label={t('monitor.logs.filterModel', { name: log.client_model })}
+                variant="ghost"
+                size="sm"
                 data-testid="logs-list__model"
-                aria-label={t('monitor.logs.filterModel', { name: log.client_model })}
+                xstyle={rowStyles.model}
+                className={stylex.props(rowStyles.modelButton).className}
                 onClick={() =>
                   log.client_model !== null && ctx.onFilterClientModel(log.client_model)
                 }
               >
                 {log.client_model}
-              </button>
+              </Button>
             </Tooltip>
           ) : (
             <code {...stylex.props(rowStyles.model)} data-testid="logs-list__model">
@@ -357,20 +361,22 @@ export const LogRow = memo(function LogRow({
           )}
           {(log.model_consistency === 'unknown' || log.model_consistency === 'mismatch') && (
             <Tooltip content={modelConsistencyTooltip} touchTrigger="tap">
-              <button
-                type="button"
-                {...stylex.props(
+              <IconButton
+                label={modelConsistencyLabel}
+                variant="ghost"
+                size="sm"
+                icon={
+                  log.model_consistency === 'mismatch' ? (
+                    <TriangleAlert size={14} aria-hidden />
+                  ) : (
+                    <CircleHelp size={13} aria-hidden />
+                  )
+                }
+                xstyle={[
                   rowStyles.hint,
                   log.model_consistency === 'mismatch' && rowStyles.hintMismatch,
-                )}
-                aria-label={modelConsistencyLabel}
-              >
-                {log.model_consistency === 'mismatch' ? (
-                  <TriangleAlert size={14} aria-hidden />
-                ) : (
-                  <CircleHelp size={13} aria-hidden />
-                )}
-              </button>
+                ]}
+              />
             </Tooltip>
           )}
         </span>
@@ -490,27 +496,28 @@ export const LogRow = memo(function LogRow({
                     .join('\n')}
                   touchTrigger="tap"
                 >
-                  <button
-                    type="button"
-                    {...stylex.props(
-                      rowStyles.hint,
-                      rowStyles.cacheRate,
-                      partialUsage ? rowStyles.hintMismatch : undefined,
-                    )}
-                    data-testid={
-                      cacheAvailable ? 'logs-list__cache-rate' : 'logs-list__cache-state'
-                    }
-                    aria-label={[
+                  <Button
+                    label={[
                       cacheLabel,
                       cacheAvailable && t('monitor.logs.tokens.cacheDetails'),
                       partialUsage,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
+                    variant="ghost"
+                    size="sm"
+                    icon={<Layers size={12} aria-hidden />}
+                    data-testid={
+                      cacheAvailable ? 'logs-list__cache-rate' : 'logs-list__cache-state'
+                    }
+                    xstyle={[
+                      rowStyles.hint,
+                      rowStyles.cacheRate,
+                      partialUsage ? rowStyles.hintMismatch : undefined,
+                    ]}
                   >
-                    <Layers size={12} aria-hidden />
                     {cacheValue}
-                  </button>
+                  </Button>
                 </Tooltip>
               </span>
             </span>

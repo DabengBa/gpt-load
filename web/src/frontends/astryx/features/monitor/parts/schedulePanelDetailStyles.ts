@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 
 const narrow = '@media (max-width: 767px)'
 const touch = '@media (pointer: coarse)'
-const reduceMotion = '@media (prefers-reduced-motion: reduce)'
+
 export const styles = stylex.create({
   detail: {
     display: 'grid',
@@ -130,6 +130,13 @@ export const styles = stylex.create({
     backgroundColor: 'var(--color-surface)',
   },
 
+  rowHover: {
+    backgroundColor: { default: 'var(--color-surface)', ':hover': 'var(--color-surface-sunken)' },
+  },
+  rowSelected: { backgroundColor: 'var(--color-action-soft)' },
+  rowChanged: {
+    backgroundColor: 'color-mix(in srgb, var(--color-action-soft) 35%, var(--color-surface))',
+  },
   rowHeader: {
     display: { default: 'grid', [narrow]: 'none' },
     position: 'sticky',
@@ -143,6 +150,7 @@ export const styles = stylex.create({
     borderBottomWidth: 0,
   },
   priorityGroup: {
+    backgroundColor: 'color-mix(in srgb, var(--color-surface-sunken) 55%, var(--color-surface))',
     display: 'flex',
     minHeight: 28,
     boxSizing: 'border-box',
@@ -200,6 +208,19 @@ export const styles = stylex.create({
     color: 'var(--color-text)',
     fontWeight: 650,
     lineHeight: 1.45,
+  },
+  selectRow: {
+    display: 'block',
+    maxWidth: '100%',
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+    color: 'inherit',
+    font: 'inherit',
+    textAlign: 'start',
+    overflowWrap: 'anywhere',
+    cursor: 'pointer',
+    textDecorationLine: { default: 'none', ':hover': 'underline' },
   },
   cellSmall: {
     display: 'block',
@@ -302,6 +323,15 @@ export const styles = stylex.create({
     justifyContent: 'flex-end',
     gap: { default: 5, [narrow]: 8 },
   },
+  entrySwitch: {
+    '--gptload-switch-off-track': 'var(--color-text-muted)',
+
+    display: 'grid',
+    placeItems: 'center',
+    flexShrink: 0,
+    minWidth: { [narrow]: 'var(--touch-target)', [touch]: 'var(--touch-target)' },
+    minHeight: { [narrow]: 'var(--touch-target)', [touch]: 'var(--touch-target)' },
+  },
   rowAction: {
     minWidth: 0,
     paddingInline: { default: 5, [narrow]: 10 },
@@ -327,37 +357,7 @@ export const styles = stylex.create({
     color: 'var(--color-text-muted)',
     fontSize: 'var(--text-meta)',
   },
-  toggle: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: { default: 32, [narrow]: 44, [touch]: 44 },
-    minHeight: { default: 32, [narrow]: 44, [touch]: 44 },
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    cursor: { default: 'pointer', ':disabled': 'not-allowed' },
-    opacity: { ':disabled': 0.55 },
-    flexShrink: 0,
-  },
-  toggleTrack: {
-    display: 'flex',
-    width: 30,
-    height: 18,
-    padding: 2,
-    borderRadius: 12,
-    backgroundColor: 'var(--color-text-muted)',
-  },
-  toggleTrackOn: { backgroundColor: 'var(--color-action)' },
-  toggleThumb: {
-    width: 14,
-    height: 14,
-    borderRadius: '50%',
-    backgroundColor: 'var(--color-surface)',
-    transitionProperty: 'transform',
-    transitionDuration: { default: '140ms', [reduceMotion]: '0s' },
-  },
-  toggleThumbOn: { transform: 'translateX(12px)' },
+
   srOnly: {
     position: 'absolute',
     width: 1,
