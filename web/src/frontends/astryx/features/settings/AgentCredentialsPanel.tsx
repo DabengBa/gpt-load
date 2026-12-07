@@ -43,7 +43,7 @@ import { createUUID } from '@shared/lib/uuid'
 
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
-import { plainTextInputAttrs } from '../../components/input-attrs'
+
 import { CopyChip } from '@app/components/CopyChip'
 import { styles } from './parts/agentCredentialsStyles'
 
@@ -405,7 +405,8 @@ function AgentCredentialCreateDialog({
                   onChange={setName}
                   isDisabled={pending}
                   autoComplete="off"
-                  {...plainTextInputAttrs}
+                  hasAutoCorrect={false}
+                  hasSpellCheck={false}
                 />
                 <fieldset {...stylex.props(styles.scopeGroup)}>
                   <legend {...stylex.props(styles.scopeLegend)}>

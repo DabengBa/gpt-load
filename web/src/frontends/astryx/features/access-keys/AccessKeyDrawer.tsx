@@ -46,9 +46,6 @@ import { AccessKeyScopeEditor, type AccessKeyScopeOption } from './AccessKeyScop
 import { styles } from './parts/accessKeyDrawerStyles'
 import { drawerDerived } from './parts/drawerDerived'
 
-
-
-
 export function AccessKeyDrawer({
   open,
   accessKey,
@@ -482,13 +479,13 @@ export function AccessKeyDrawer({
             {saveBlockerKey && blockerAnchor ? (
               <>
                 {t(saveBlockerKey)}{' '}
-                <button
-                  type="button"
-                  {...stylex.props(styles.blockerAction)}
+                <Button
+                  label={t('accessKeys.drawer.fixThisField')}
+                  variant="ghost"
+                  size="sm"
+                  xstyle={styles.blockerAction}
                   onClick={focusBlocker}
-                >
-                  {t('accessKeys.drawer.fixThisField')}
-                </button>
+                />
               </>
             ) : saveBlockerKey ? (
               t(saveBlockerKey)

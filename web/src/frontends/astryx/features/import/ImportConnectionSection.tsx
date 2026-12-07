@@ -20,8 +20,8 @@ import {
 import type { ImportProxyDraft } from '@shared/domain/import/model-draft'
 
 import { useT } from '../../app/i18n'
-import { plainTextInputAttrs } from '../../components/input-attrs'
 import { BaseURLSuggestionNotice } from './BaseURLSuggestionNotice'
+import { monoInputStyle } from '../../components/mono-input-style'
 
 const styles = stylex.create({
   root: {
@@ -284,12 +284,13 @@ export function ImportConnectionSection({
           <TextInput
             label={t('group.settings.base.providerUrl')}
             isOptional
-            data-gptload-mono
+            controlStyle={monoInputStyle}
             value={providerUrl}
             {...{ inputMode: 'url' as const, autoCapitalize: 'none' }}
             isDisabled={disabled}
             autoComplete="off"
-            {...plainTextInputAttrs}
+            hasAutoCorrect={false}
+            hasSpellCheck={false}
             placeholder="https://"
             status={
               providerUrl.trim() && !isValidProviderUrlForWrite(providerUrl)
@@ -309,7 +310,7 @@ export function ImportConnectionSection({
                   <TextInput
                     label={isBaseURL ? t('import.connection.url') : param.label}
                     description={isBaseURL ? baseURLDescription() : undefined}
-                    data-gptload-mono={param.input_kind === 'url' || undefined}
+                    controlStyle={param.input_kind === 'url' ? monoInputStyle : undefined}
                     value={params[param.key] ?? ''}
                     {...{
                       inputMode: param.input_kind === 'url' ? ('url' as const) : ('text' as const),
@@ -317,7 +318,8 @@ export function ImportConnectionSection({
                     }}
                     isDisabled={disabled}
                     autoComplete="off"
-                    {...plainTextInputAttrs}
+                    hasAutoCorrect={false}
+                    hasSpellCheck={false}
                     placeholder={
                       param.input_kind === 'url'
                         ? channel.default_base_url || 'https://'
@@ -413,14 +415,15 @@ export function ImportConnectionSection({
                     {proxySupported && proxy.mode === 'custom' && (
                       <TextInput
                         controlXstyle={styles.proxyInput}
-                        data-gptload-mono
+                        controlStyle={monoInputStyle}
                         value={proxy.url}
                         label={t('common.proxy.urlLabel')}
                         isLabelHidden
                         placeholder={t('common.proxy.placeholder')}
                         size="sm"
                         autoComplete="off"
-                        {...plainTextInputAttrs}
+                        hasAutoCorrect={false}
+                        hasSpellCheck={false}
                         isDisabled={disabled}
                         status={proxyError ? { type: 'error', message: proxyError } : undefined}
                         statusVariant="tooltip"

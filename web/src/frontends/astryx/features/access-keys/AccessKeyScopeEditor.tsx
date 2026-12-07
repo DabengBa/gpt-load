@@ -12,7 +12,7 @@ import type {
 } from '@shared/domain/access-keys/access-key-scope'
 
 import { useT } from '../../app/i18n'
-import { plainTextInputAttrs } from '../../components/input-attrs'
+
 import { styles, selectStyles } from './parts/accessKeyScopeStyles'
 
 
@@ -171,7 +171,8 @@ function ScopeMultiSelect({
             size="sm"
             startIcon={<Search size={15} aria-hidden="true" />}
             onChange={setQuery}
-            {...plainTextInputAttrs}
+            hasAutoCorrect={false}
+            hasSpellCheck={false}
           />
         )}
 

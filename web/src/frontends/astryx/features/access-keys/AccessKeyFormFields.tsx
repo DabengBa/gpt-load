@@ -5,7 +5,7 @@ import { useImperativeHandle, useRef, type Ref } from 'react'
 import type { AccessKeyDto } from '@shared/control/types'
 
 import { useT } from '../../app/i18n'
-import { numericInputAttrs } from '../../components/input-attrs'
+
 
 const styles = stylex.create({
   stack: {
@@ -86,7 +86,9 @@ export function AccessKeyFormFields({
         isDisabled={disabled}
         onChange={(value) => onRpmLimitChange(value === '' ? 0 : Number(value))}
         autoComplete="off"
-        {...numericInputAttrs}
+        inputMode="numeric"
+        hasAutoCorrect={false}
+        hasSpellCheck={false}
       />
     </div>
   )

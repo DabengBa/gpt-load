@@ -17,7 +17,7 @@ import { RequestCancelledError } from '@shared/http/errors'
 
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
-import { plainTextInputAttrs } from '../../components/input-attrs'
+
 
 const styles = stylex.create({
   body: {
@@ -151,7 +151,8 @@ export function AccessKeyDeleteDialog({
                 onChange={setTypedName}
                 isDisabled={pending}
                 autoComplete="off"
-                {...plainTextInputAttrs}
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
               {failed && <Banner status="error" title={t('accessKeys.delete.failed')} />}
             </div>

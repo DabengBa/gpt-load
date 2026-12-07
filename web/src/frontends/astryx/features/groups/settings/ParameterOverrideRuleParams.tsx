@@ -75,6 +75,8 @@ export function ParameterOverrideRuleParams({
   const kindOptions = options.kinds
   const booleanOptions = options.booleans
   const pathsCrossing = pathsCross(row)
+  const modelErrorId = `${instanceId}-model-${row.key}-error`
+  const setErrorId = `${instanceId}-set-${row.key}-error`
 
   return (
     <div id={`${instanceId}-rule-${row.key}`} {...stylex.props(styles.ruleBody)}>
@@ -102,12 +104,13 @@ export function ParameterOverrideRuleParams({
               placeholder={tr('group.settings.parameterOverrides.allModels')}
               aria-label={tr('group.settings.parameterOverrides.model')}
               aria-invalid={errors?.model !== undefined ? true : undefined}
+              aria-describedby={errors?.model !== undefined ? modelErrorId : undefined}
               disabled={disabled}
               autoComplete="off"
               onChange={(event) => onUpdateRule(row.key, { model: event.target.value })}
             />
             {errors?.model !== undefined && (
-              <small {...stylex.props(styles.errorText)} role="alert">
+              <small id={modelErrorId} {...stylex.props(styles.errorText)} role="alert">
                 {errors.model}
               </small>
             )}
@@ -141,12 +144,13 @@ export function ParameterOverrideRuleParams({
                 value={row.setText}
                 aria-label={tr('group.settings.parameterOverrides.setLabel')}
                 aria-invalid={errors?.set !== undefined ? true : undefined}
+                aria-describedby={errors?.set !== undefined ? setErrorId : undefined}
                 disabled={disabled}
                 spellCheck={false}
                 onChange={(event) => onUpdateRule(row.key, { setText: event.target.value })}
               />
               {errors?.set !== undefined && (
-                <small {...stylex.props(styles.errorText)} role="alert">
+                <small id={setErrorId} {...stylex.props(styles.errorText)} role="alert">
                   {errors.set}
                 </small>
               )}
@@ -159,6 +163,7 @@ export function ParameterOverrideRuleParams({
                 .filter(({ op }) => !row.json || op === 'remove')
                 .map((param) => {
                   const paramError = errors?.params.get(param.key)
+                  const pathErrorId = `${instanceId}-path-${param.key}-error`
                   return (
                     <div
                       key={param.key}
@@ -196,6 +201,7 @@ export function ParameterOverrideRuleParams({
                           }
                           aria-label={tr('group.settings.parameterOverrides.paramPath')}
                           aria-invalid={paramError !== undefined ? true : undefined}
+                          aria-describedby={paramError !== undefined ? pathErrorId : undefined}
                           disabled={disabled}
                           spellCheck={false}
                           onChange={(event) =>
@@ -205,7 +211,7 @@ export function ParameterOverrideRuleParams({
                           }
                         />
                         {paramError !== undefined && (
-                          <small {...stylex.props(styles.errorText)} role="alert">
+                          <small id={pathErrorId} {...stylex.props(styles.errorText)} role="alert">
                             {paramError}
                           </small>
                         )}

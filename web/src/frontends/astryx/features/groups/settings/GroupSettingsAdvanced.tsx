@@ -24,6 +24,7 @@ import {
   type GroupSettingsDraft,
   type GroupTimeoutKey,
 } from '@shared/domain/groups/settings/group-settings-patch'
+import { monoInputStyle } from '../../../components/mono-input-style'
 
 const policyRows = [
   {
@@ -267,12 +268,12 @@ export function GroupSettingsAdvanced({
                       <TextInput
                         type="text"
                         size="sm"
+                        controlStyle={monoInputStyle}
                         value={String(draft.overrides[key])}
                         label={t('group.settings.runtime.valueFor', {
                           field: t(`group.settings.runtime.${key}` as MessageId),
                         })}
                         isLabelHidden
-                        data-gptload-mono
                         isDisabled={pending}
                         onChange={(value) => onSetTimeoutValue(key, value)}
                       />
@@ -319,12 +320,12 @@ export function GroupSettingsAdvanced({
                         id={`group-settings-${policy.key}`}
                         type="text"
                         size="sm"
+                        controlStyle={monoInputStyle}
                         value={String(draft.overrides[policy.key])}
                         label={t('group.settings.runtime.valueFor', {
                           field: t(`group.settings.runtime.${policy.key}` as MessageId),
                         })}
                         isLabelHidden
-                        data-gptload-mono
                         isDisabled={pending}
                         status={
                           onPolicyCountError(policy.key) === undefined

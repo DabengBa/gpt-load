@@ -3,9 +3,9 @@ import * as stylex from '@stylexjs/stylex'
 import { useId } from 'react'
 
 import { useT } from '../app/i18n'
-import { plainTextInputAttrs } from './input-attrs'
 import type { ProxyConfiguredMode, ProxyViewDto } from '@shared/control/types'
 import { proxyDraftState, proxyPlaceholderURL } from '@shared/control/resources/proxy'
+import { monoInputStyle } from './mono-input-style'
 
 const styles = stylex.create({
   root: {
@@ -68,14 +68,15 @@ export function ProxyOverrideControl({
         <TextInput
           id={inputId}
           controlXstyle={styles.input}
-          data-gptload-mono
+          controlStyle={monoInputStyle}
           value={endpoint}
           label={t('common.proxy.urlLabel')}
           isLabelHidden
           placeholder={placeholder}
           size="sm"
           autoComplete="off"
-          {...plainTextInputAttrs}
+          hasAutoCorrect={false}
+          hasSpellCheck={false}
           isDisabled={disabled}
           status={error === undefined ? undefined : { type: 'error', message: error }}
           statusVariant="tooltip"

@@ -9,7 +9,7 @@ import type { UsageFilterDraft, UsageFilterErrors } from '@shared/domain/monitor
 import type { MessageId } from '@shared/i18n/message-ids'
 
 import { useT } from '../../app/i18n'
-import { numericInputAttrs, plainTextInputAttrs } from '../../components/input-attrs'
+
 
 // LogsFilterForm-style inline bar: sunken card shell, single control row that
 // wraps and drops to a full-width grid at 560px. The usage surface has three
@@ -200,7 +200,9 @@ export function UsageFilterBar({
                 aria-describedby={
                   fieldError('group_id') !== undefined ? 'usage-filter-error-group' : undefined
                 }
-                {...numericInputAttrs}
+                inputMode="numeric"
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
             ) : (
               <Selector
@@ -235,7 +237,8 @@ export function UsageFilterBar({
                 ? 'usage-filter-error-client-model'
                 : undefined
             }
-            {...plainTextInputAttrs}
+            hasAutoCorrect={false}
+            hasSpellCheck={false}
           />
         </span>
         <span {...stylex.props(styles.fieldModel)}>
@@ -252,7 +255,8 @@ export function UsageFilterBar({
               aria-describedby={
                 fieldError('upstream_model') !== undefined ? 'usage-filter-error-model' : undefined
               }
-              {...plainTextInputAttrs}
+              hasAutoCorrect={false}
+              hasSpellCheck={false}
             />
           ) : (
             <Selector

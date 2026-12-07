@@ -28,7 +28,6 @@ import {
 } from '@shared/lib/time'
 
 import { useT } from '../../app/i18n'
-import { plainTextInputAttrs } from '../../components/input-attrs'
 import { LogsAdvancedFilterDrawer } from './LogsAdvancedFilterDrawer'
 
 // The control row wraps when needed and drops to a two-column grid
@@ -355,16 +354,16 @@ export function LogsFilterForm({
           <div {...stylex.props(styles.chips)}>
             <span {...stylex.props(styles.chipsLabel)}>{t('monitor.logs.filters.applied')}</span>
             {appliedChips.map((chip) => (
-              <button
+              <Button
                 key={chip.key}
-                type="button"
-                {...stylex.props(styles.chip)}
+                variant="ghost"
+                size="sm"
+                xstyle={styles.chip}
+                label={chip.label}
                 aria-label={t('monitor.logs.filters.remove', { value: chip.label })}
                 onClick={() => onRemoveFilter(chip.key)}
-              >
-                <span>{chip.label}</span>
-                <X size={12} aria-hidden="true" />
-              </button>
+                endContent={<X size={12} aria-hidden="true" />}
+              />
             ))}
           </div>
         )}
@@ -410,7 +409,8 @@ export function LogsFilterForm({
                 }
                 data-1p-ignore="true"
                 data-lpignore="true"
-                {...plainTextInputAttrs}
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
             ) : (
               <Selector

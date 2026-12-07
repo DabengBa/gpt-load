@@ -516,13 +516,37 @@ test('scopes home to the access-key session', async ({ page }) => {
 
   const quota = page.getByRole('progressbar', { name: 'Total allowance' })
   await expect(quota).toHaveAttribute('aria-valuenow', '80')
-  const progress = quota.locator('..')
-  await progress.evaluate((element) => {
+  const root = quota.locator('xpath=../..')
+  const fill = quota.locator('div').first()
+  await expect(root).toHaveAttribute('data-variant', 'success')
+  const percentage = root.locator('..').getByText('80%', { exact: true })
+  await expect(percentage).toBeVisible()
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 850 })
+    await expect
+      .poll(async () => {
+        const [row, bar, text] = await Promise.all([
+          root.locator('..').boundingBox(),
+          quota.boundingBox(),
+          percentage.boundingBox(),
+        ])
+        return (
+          !!row &&
+          !!bar &&
+          !!text &&
+          Math.abs(bar.width - row.width) < 2 &&
+          Math.abs(bar.y + bar.height - (row.y + row.height)) < 2 &&
+          text.y + text.height <= bar.y + 1
+        )
+      })
+      .toBe(true)
+  }
+  await root.evaluate((element) => {
     element.style.setProperty('--color-success', 'rgb(1, 2, 3)')
     element.style.setProperty('--color-success-bg', 'rgb(4, 5, 6)')
   })
-  await expect(progress).toHaveCSS('background-color', 'rgb(4, 5, 6)')
-  await expect(quota.locator('span')).toHaveCSS('background-color', 'rgb(1, 2, 3)')
+  await expect(quota).toHaveCSS('background-color', 'rgb(4, 5, 6)')
+  await expect(fill).toHaveCSS('background-color', 'rgb(1, 2, 3)')
 
   // The access-key selector is disabled and the admin-only queries never run.
   await expect(page.getByRole('combobox', { name: 'Access key' })).toBeDisabled()

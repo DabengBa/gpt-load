@@ -1,0 +1,51 @@
+import { Theme } from '@astryxdesign/core/theme'
+import { useState } from 'react'
+import { createRoot } from 'react-dom/client'
+
+import type { ChannelDto } from '../../src/shared/control/resources/channels'
+import { AppI18nProviders, createAppI18n } from '../../src/frontends/astryx/app/i18n'
+import { ChannelPresetPicker } from '../../src/frontends/astryx/components/ChannelPresetPicker'
+import { gptloadTheme } from '../../src/frontends/astryx/theme/gptload'
+import '../../src/frontends/astryx/entry.css'
+
+const channels: ChannelDto[] = Array.from({ length: 12 }, (_, index) => ({
+  channel_id: `channel-${index}`,
+  name: `Channel ${index}`,
+  mark: 'C',
+  icon: '',
+  search_terms: [],
+  description: '',
+  default_base_url: '',
+  param_fields: [],
+  credential_fields: [],
+  connection: { credential_input: 'batch_text' },
+  capabilities: { model_discovery: false, outbound_proxy: false },
+  routes: [],
+  client_protocols: [],
+}))
+
+function Fixture() {
+  const [channel, setChannel] = useState<ChannelDto | null>(null)
+  return (
+    <ChannelPresetPicker
+      channels={channels}
+      value={channel?.channel_id ?? null}
+      selectedChannel={channel}
+      loading={false}
+      error={false}
+      onSelect={setChannel}
+      onRetry={() => {}}
+    />
+  )
+}
+
+void createAppI18n().then(async (i18n) => {
+  await i18n.ensureNamespaces(['import'])
+  createRoot(document.getElementById('root')!).render(
+    <Theme theme={gptloadTheme} mode="light">
+      <AppI18nProviders i18n={i18n}>
+        <Fixture />
+      </AppI18nProviders>
+    </Theme>,
+  )
+})

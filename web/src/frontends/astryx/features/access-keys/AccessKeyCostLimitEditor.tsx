@@ -1,7 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
 import { IconButton, Selector, Switch, TextInput } from '@astryxdesign/core'
+import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Plus, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
 
 import type {
@@ -10,74 +11,53 @@ import type {
 } from '@shared/control/types'
 import type { AccessKeyCostLimitRuleDraft } from '@shared/domain/access-keys/access-key-patch'
 import type { MessageId } from '@shared/i18n/message-ids'
-import { quotaProgressTone, type QuotaProgressTone } from '@shared/lib/quota-progress'
+import { quotaProgressTone } from '@shared/lib/quota-progress'
 import { createUUID } from '@shared/lib/uuid'
 
 import { useT } from '../../app/i18n'
-import { decimalInputAttrs, numericInputAttrs } from '../../components/input-attrs'
 import { CostLimitWindowTime } from './CostLimitWindowTime'
-import { styles, quotaStyles } from './parts/accessKeyCostLimitStyles'
+import { styles } from './parts/accessKeyCostLimitStyles'
+import { monoInputStyle } from '../../components/mono-input-style'
 
+const quotaProgressVariants = {
+  success: 'success',
+  warning: 'warning',
+  danger: 'error',
+} as const
 
+const quotaProgressStyles = stylex.create({
+  root: {
+    minWidth: 0,
+    flexGrow: 1,
+  },
+})
 
-/** Port of classic `QuotaProgressBar` — fixed-tone strip with ARIA progress semantics. */
-function QuotaBar({
-  value,
-  tone = 'success',
-  label,
-  valueText,
-  compact = false,
-}: {
-  value?: number
-  tone?: QuotaProgressTone
-  label: string
-  valueText: string
-  compact?: boolean
-}) {
-  const normalized =
-    value === undefined || !Number.isFinite(value) ? undefined : Math.max(0, Math.min(100, value))
-  const toneStyle =
-    tone === 'warning'
-      ? quotaStyles.quotaWarning
-      : tone === 'danger'
-        ? quotaStyles.quotaDanger
-        : quotaStyles.quotaSuccess
-  const fillToneStyle =
-    tone === 'warning'
-      ? quotaStyles.quotaFillWarning
-      : tone === 'danger'
-        ? quotaStyles.quotaFillDanger
-        : undefined
+type QuotaProgressTokens = CSSProperties & {
+  '--color-background-muted': string
+  '--color-text-success': string
+  '--color-text-warning': string
+  '--color-text-error': string
+}
 
-  if (normalized === undefined) {
-    return (
-      <span
-        {...stylex.props(
-          quotaStyles.quota,
-          quotaStyles.quotaUnknown,
-          compact && quotaStyles.quotaCompact,
-        )}
-        role="img"
-        aria-label={`${label}: ${valueText}`}
-      />
-    )
-  }
-  return (
-    <span
-      {...stylex.props(quotaStyles.quota, toneStyle, compact && quotaStyles.quotaCompact)}
-      role="progressbar"
-      aria-label={label}
-      aria-valuenow={normalized}
-      aria-valuetext={valueText}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
-      <span
-        {...stylex.props(quotaStyles.quotaFill, fillToneStyle)}
-        style={{ width: `${normalized}%` }}
-      />
-    </span>
-  )
+const quotaProgressTokens: Record<'success' | 'warning' | 'danger', QuotaProgressTokens> = {
+  success: {
+    '--color-background-muted': 'var(--color-success-bg)',
+    '--color-text-success': 'var(--color-success)',
+    '--color-text-warning': 'var(--color-warning)',
+    '--color-text-error': 'var(--color-danger)',
+  },
+  warning: {
+    '--color-background-muted': 'var(--color-warning-bg)',
+    '--color-text-success': 'var(--color-success)',
+    '--color-text-warning': 'var(--color-warning)',
+    '--color-text-error': 'var(--color-danger)',
+  },
+  danger: {
+    '--color-background-muted': 'var(--color-danger-bg)',
+    '--color-text-success': 'var(--color-success)',
+    '--color-text-warning': 'var(--color-warning)',
+    '--color-text-error': 'var(--color-danger)',
+  },
 }
 
 /** Bordered multi-control box that owns the focus ring for its cells. */
@@ -138,8 +118,10 @@ function AmountCell({
       isDisabled={disabled}
       startIcon={<span aria-hidden="true">$</span>}
       controlXstyle={[styles.embeddedCell, styles.embeddedTextInput]}
-      data-gptload-mono
-      {...decimalInputAttrs}
+      controlStyle={monoInputStyle}
+      inputMode="decimal"
+      hasAutoCorrect={false}
+      hasSpellCheck={false}
       onChange={onChange}
     />
   )
@@ -192,17 +174,20 @@ function RuleRuntime({
   const t = useT()
   const intl = useIntl()
   const percent = remainingPercent(runtime)
+  const tone = quotaProgressTone(percent, runtime.status === 'exhausted')
   const valueText = t('accessKeys.costLimits.remainingPercent', {
     value: intl.formatNumber(percent),
   })
   return (
     <div {...stylex.props(styles.runtime)}>
-      <QuotaBar
+      <ProgressBar
         value={percent}
-        tone={quotaProgressTone(percent, runtime.status === 'exhausted')}
+        variant={quotaProgressVariants[tone]}
         label={label}
-        valueText={valueText}
-        compact
+        formatValueLabel={() => valueText}
+        isLabelHidden
+        style={quotaProgressTokens[tone]}
+        xstyle={quotaProgressStyles.root}
       />
       <strong {...stylex.props(styles.runtimeValue, tail === undefined && styles.runtimeTail)}>
         {valueText}
@@ -409,8 +394,10 @@ export function AccessKeyCostLimitEditor({
                             styles.embeddedTextInput,
                             styles.embeddedDivider,
                           ]}
-                          data-gptload-mono
-                          {...numericInputAttrs}
+                          controlStyle={monoInputStyle}
+                          inputMode="numeric"
+                          hasAutoCorrect={false}
+                          hasSpellCheck={false}
                           onChange={(raw) => updatePeriodValue(rule, raw)}
                         />
                         <Selector

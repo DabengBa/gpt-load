@@ -1,4 +1,4 @@
-import { IconButton, Tooltip } from '@astryxdesign/core'
+import { Button, IconButton, ToggleButton, ToggleButtonGroup, Tooltip } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { CircleAlert, Plus, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
@@ -97,31 +97,6 @@ const styles = stylex.create({
     gridColumnStart: { [compact]: 1 },
     gridRow: { [compact]: 'auto' },
   },
-  modeButton: {
-    minWidth: '52px',
-    minHeight: { default: 'var(--control-xs)', [narrow]: 'var(--touch-target)' },
-    borderWidth: 0,
-    borderLeftWidth: { default: '1px', ':first-child': 0 },
-    borderLeftStyle: 'solid',
-    borderLeftColor: 'var(--color-border-control)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text-faint)',
-    paddingBlock: '5px',
-    paddingInline: '8px',
-    fontSize: 'var(--text-label-xs)',
-    whiteSpace: 'nowrap',
-    cursor: { default: 'pointer', ':disabled': 'not-allowed' },
-    opacity: { ':disabled': 0.55 },
-  },
-  modeButtonSet: {
-    backgroundColor: 'var(--color-text)',
-    color: 'var(--color-surface)',
-    fontWeight: 560,
-  },
-  modeButtonRemove: {
-    backgroundColor: 'var(--color-danger-bg)',
-    color: 'var(--color-danger)',
-  },
   removeHint: {
     display: 'flex',
     alignItems: 'center',
@@ -159,22 +134,8 @@ const styles = stylex.create({
     gridRowStart: { [compact]: 1 },
   },
   add: {
-    display: 'inline-flex',
     width: 'fit-content',
-    minWidth: 0,
-    minHeight: { default: 'var(--control-md)', [narrow]: 'var(--touch-target)' },
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: 'var(--space-2)',
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    color: 'var(--color-action)',
     marginTop: '2px',
-    paddingBlock: '5px',
-    paddingInline: '1px',
-    fontWeight: 650,
-    cursor: { default: 'pointer', ':disabled': 'not-allowed' },
-    opacity: { ':disabled': 0.55 },
   },
 })
 
@@ -219,14 +180,29 @@ function rowsMatchRules(rows: readonly RuleRow[], rules: HeaderRulesDto): boolea
   )
 }
 
-function FieldErrorMarker({ id, error }: { id: string; error: string | undefined }) {
+function FieldErrorMarker({
+  id,
+  error,
+  errorCode,
+}: {
+  id: string
+  error: string | undefined
+  errorCode?: HeaderRuleValidationError['code']
+}) {
+  const t = useT()
   if (error === undefined) return null
   return (
     <>
       <Tooltip content={error}>
-        <button type="button" tabIndex={-1} {...stylex.props(styles.errorIndicator)}>
-          <CircleAlert size={13} aria-hidden />
-        </button>
+        <IconButton
+          type="button"
+          tabIndex={-1}
+          variant="ghost"
+          size="sm"
+          {...stylex.props(styles.errorIndicator)}
+          label={t(`common.headerRules.errors.${errorCode ?? 'required'}`)}
+          icon={<CircleAlert size={13} aria-hidden />}
+        />
       </Tooltip>
       <span id={`${id}-error`} style={{ display: 'none' }}>
         {error}
@@ -415,48 +391,34 @@ export function HeaderRulesEditor({
                       })
                     }
                   />
-                  <FieldErrorMarker id={nameId} error={nameError} />
+                  <FieldErrorMarker
+                    id={nameId}
+                    error={nameError}
+                    errorCode={validationErrorsByRow.get(row.key)?.code}
+                  />
                 </div>
 
-                <div
-                  {...stylex.props(styles.mode)}
-                  role="group"
-                  aria-label={t('common.headerRules.action')}
-                >
-                  <button
-                    type="button"
-                    {...stylex.props(
-                      styles.modeButton,
-                      row.action === 'set' && styles.modeButtonSet,
-                    )}
-                    aria-pressed={row.action === 'set'}
-                    disabled={disabled}
-                    onClick={() =>
-                      mutateRow(row.key, (next) => {
-                        next.action = 'set'
+                <div {...stylex.props(styles.mode)}>
+                  <ToggleButtonGroup
+                    type="single"
+                    value={row.action}
+                    label={t('common.headerRules.action')}
+                    size="sm"
+                    isDisabled={disabled}
+                    onChange={(next) => {
+                      if (next === null || next === row.action) return
+                      mutateRow(row.key, (current) => {
+                        current.action = next as HeaderRuleAction
+                        if (current.action === 'remove') current.value = ''
                       })
-                    }
+                    }}
                   >
-                    {t('common.headerRules.set')}
-                  </button>
-                  <button
-                    type="button"
-                    data-mode="remove"
-                    {...stylex.props(
-                      styles.modeButton,
-                      row.action === 'remove' && styles.modeButtonRemove,
-                    )}
-                    aria-pressed={row.action === 'remove'}
-                    disabled={disabled}
-                    onClick={() =>
-                      mutateRow(row.key, (next) => {
-                        next.action = 'remove'
-                        next.value = ''
-                      })
-                    }
-                  >
-                    {removeLabel ?? t('common.headerRules.remove')}
-                  </button>
+                    <ToggleButton value="set" label={t('common.headerRules.set')} />
+                    <ToggleButton
+                      value="remove"
+                      label={removeLabel ?? t('common.headerRules.remove')}
+                    />
+                  </ToggleButtonGroup>
                 </div>
 
                 {row.action === 'set' ? (
@@ -484,7 +446,7 @@ export function HeaderRulesEditor({
                         })
                       }
                     />
-                    <FieldErrorMarker id={valueId} error={valueError} />
+                    <FieldErrorMarker id={valueId} error={valueError} errorCode="invalid_value" />
                   </div>
                 ) : (
                   <span {...stylex.props(styles.removeHint)}>
@@ -508,10 +470,15 @@ export function HeaderRulesEditor({
         </div>
       )}
       {showAdd && (
-        <button type="button" {...stylex.props(styles.add)} disabled={disabled} onClick={addRow}>
-          <Plus size={16} aria-hidden />
-          {t('common.headerRules.add')}
-        </button>
+        <Button
+          variant="ghost"
+          size="sm"
+          xstyle={styles.add}
+          isDisabled={disabled}
+          icon={<Plus size={16} aria-hidden />}
+          label={t('common.headerRules.add')}
+          onClick={addRow}
+        />
       )}
     </section>
   )

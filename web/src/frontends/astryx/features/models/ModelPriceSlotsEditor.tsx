@@ -8,7 +8,7 @@ import {
 } from '@shared/domain/model-prices/model-price-form'
 
 import { useT } from '../../app/i18n'
-import { decimalInputAttrs } from '../../components/input-attrs'
+
 
 const styles = stylex.create({
   slots: {
@@ -75,7 +75,9 @@ export function ModelPriceSlotsEditor({
             isDisabled={pending}
             status={errors[field] ? { type: 'error' } : undefined}
             aria-describedby={errorID}
-            {...decimalInputAttrs}
+            inputMode="decimal"
+            hasAutoCorrect={false}
+            hasSpellCheck={false}
             onChange={(value) => onDraftChange({ ...draft, [field]: value })}
           />
         </label>

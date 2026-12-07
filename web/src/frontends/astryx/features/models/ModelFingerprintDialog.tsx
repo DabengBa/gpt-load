@@ -132,15 +132,15 @@ export function ModelFingerprintDialog({
               {formatLocalInstant(result.tested_at_ms, intl.locale)}
             </time>
           )}
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label={close}
-            disabled={pending}
+          <Button
+            variant="ghost"
+            size="sm"
+            isIconOnly
+            label={close}
+            icon={<X size={16} aria-hidden="true" />}
+            isDisabled={pending}
             onClick={() => setOpen(false)}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
+          />
         </div>
       </header>
 
@@ -336,13 +336,12 @@ export function ModelFingerprintDialog({
                     </span>
                   </div>
                   {contextLog !== null && (
-                    <button
-                      type="button"
-                      className={styles.link}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      label={log}
                       onClick={() => onViewLog(contextLog)}
-                    >
-                      {log}
-                    </button>
+                    />
                   )}
                 </div>
                 <div className={styles.fidelity}>
@@ -447,28 +446,25 @@ export function ModelFingerprintDialog({
                     </span>
                     <div className={styles.actions}>
                       {result?.run_id != null && challenge.retryable && (
-                        <button
-                          type="button"
-                          className={styles.action}
-                          data-tone="error"
-                          disabled={pending}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          label={t('monitor.modelFingerprint.challenge.retry')}
+                          isDisabled={pending}
                           onClick={() => onRetryChallenge(challenge.id)}
-                        >
-                          {t('monitor.modelFingerprint.challenge.retry')}
-                        </button>
+                        />
                       )}
                       {logId === null ? (
                         <span className={styles.srOnly}>
                           {t('monitor.modelFingerprint.challenge.noLog')}
                         </span>
                       ) : (
-                        <button
-                          type="button"
-                          className={styles.action}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          label={log}
                           onClick={() => onViewLog(logId)}
-                        >
-                          {log}
-                        </button>
+                        />
                       )}
                     </div>
                   </li>
