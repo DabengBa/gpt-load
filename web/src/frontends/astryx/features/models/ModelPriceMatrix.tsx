@@ -23,7 +23,7 @@ import {
 import { formatInteger } from '@shared/lib/format'
 
 import { useT } from '../../app/i18n'
-import { decimalInputAttrs, numericInputAttrs } from '../../components/input-attrs'
+
 
 const MATRIX_NARROW = '@media (max-width: 560px)'
 
@@ -380,7 +380,9 @@ export function ModelPriceMatrix({
                     index > 0 && styles.cellInputDivider,
                     !!baseFieldError(field) && styles.cellInputInvalid,
                   ]}
-                  {...decimalInputAttrs}
+                  inputMode="decimal"
+                  hasAutoCorrect={false}
+                  hasSpellCheck={false}
                   onChange={(value) =>
                     onDraftChange({ ...draft, base: { ...draft.base, [field]: value } })
                   }
@@ -414,7 +416,9 @@ export function ModelPriceMatrix({
                     styles.cellInput,
                     !!tierThresholdError(tier.key) && styles.cellInputInvalid,
                   ]}
-                  {...numericInputAttrs}
+                  inputMode="numeric"
+                  hasAutoCorrect={false}
+                  hasSpellCheck={false}
                   onChange={(value) =>
                     onDraftChange({
                       ...draft,
@@ -452,7 +456,9 @@ export function ModelPriceMatrix({
                         fieldIndex > 0 && styles.cellInputDivider,
                         !!tierSlotError(tier.key, field) && styles.cellInputInvalid,
                       ]}
-                      {...decimalInputAttrs}
+                      inputMode="decimal"
+                      hasAutoCorrect={false}
+                      hasSpellCheck={false}
                       onChange={(value) =>
                         onDraftChange({
                           ...draft,

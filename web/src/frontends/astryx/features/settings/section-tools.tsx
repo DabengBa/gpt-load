@@ -2,13 +2,13 @@ import { TextInput } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
 import { useT } from '../../app/i18n'
-import { numericInputAttrs } from '../../components/input-attrs'
 import {
   cloneSettingsDraft,
   setSettingsOverride,
   type SettingsDraft,
 } from '@shared/domain/settings/settings-patch'
 import type { RuntimeSettingKey, SettingsResource } from '@shared/control/resources/settings'
+import { monoInputStyle } from '../../components/mono-input-style'
 
 const sectionStyles = stylex.create({
   section: {
@@ -147,9 +147,11 @@ export function SettingNumberInput({
       <TextInput
         id={id}
         type="text"
-        {...numericInputAttrs}
         {...bounds}
-        data-gptload-mono
+        controlStyle={monoInputStyle}
+        inputMode="numeric"
+        hasAutoCorrect={false}
+        hasSpellCheck={false}
         value={value}
         label={label}
         isLabelHidden

@@ -464,6 +464,7 @@ export function ChannelPresetPicker({
                                 id={optionId(match.channel.channel_id)}
                                 type="button"
                                 role="option"
+                                tabIndex={-1}
                                 aria-selected={channelSelected(match.channel)}
                                 aria-describedby={
                                   compatibleAlternative ? compatibleHelpId : undefined

@@ -638,13 +638,18 @@ test('the total cost limit uses the theme success tokens for remaining quota', a
   await expectAstryxDocument(page)
   const drawer = await openEditDrawer(page, 'prod key')
   const quota = drawer.getByRole('progressbar', { name: 'Total limit' })
+  const amount = drawer.getByRole('textbox', { name: 'Limit (USD)', exact: true }).first()
+  await expect(amount).toHaveCSS('font-family', /monospace/)
   await expect(quota).toHaveAttribute('aria-valuenow', '80')
-  await quota.evaluate((element) => {
+  const root = quota.locator('xpath=../..')
+  const fill = quota.locator('div').first()
+  await expect(root).toHaveAttribute('data-variant', 'success')
+  await root.evaluate((element) => {
     element.style.setProperty('--color-success', 'rgb(1, 2, 3)')
     element.style.setProperty('--color-success-bg', 'rgb(4, 5, 6)')
   })
   await expect(quota).toHaveCSS('background-color', 'rgb(4, 5, 6)')
-  await expect(quota.locator('span')).toHaveCSS('background-color', 'rgb(1, 2, 3)')
+  await expect(fill).toHaveCSS('background-color', 'rgb(1, 2, 3)')
 })
 
 test('save blocker focuses a cost limit control for an invalid amount', async ({ page }) => {

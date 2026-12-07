@@ -20,11 +20,7 @@ import type { MessageId } from '@shared/i18n/message-ids'
 
 import { useT } from '../../app/i18n'
 import { DetailPanel } from '../../components/DetailPanel'
-import {
-  decimalInputAttrs,
-  numericInputAttrs,
-  plainTextInputAttrs,
-} from '../../components/input-attrs'
+import { monoInputStyle } from '../../components/mono-input-style'
 
 // Classic breakpoints: the two-column field grid collapses to one column at
 // <=520px, and the footer action pair switches to a 2-up grid there.
@@ -346,12 +342,13 @@ export function LogsAdvancedFilterDrawer({
                 id="logs-affinity-key"
                 label={t('monitor.logs.filters.affinityKey')}
                 size="sm"
+                controlStyle={monoInputStyle}
                 value={draft.affinity_key}
                 onChange={(value) => onUpdateField('affinity_key', value)}
                 status={error('affinity_key')}
                 autoComplete="off"
-                data-gptload-mono
-                {...plainTextInputAttrs}
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
             )}
             <Selector
@@ -374,12 +371,13 @@ export function LogsAdvancedFilterDrawer({
               id="logs-request-id"
               label={t('monitor.logs.filters.requestId')}
               size="sm"
+              controlStyle={monoInputStyle}
               value={draft.request_id}
               onChange={(value) => onUpdateField('request_id', value)}
               status={error('request_id')}
               autoComplete="off"
-              data-gptload-mono
-              {...plainTextInputAttrs}
+              hasAutoCorrect={false}
+              hasSpellCheck={false}
             />
             <Selector
               id="logs-stream"
@@ -408,7 +406,8 @@ export function LogsAdvancedFilterDrawer({
                   onChange={(value) => onUpdateField('channel_id', value)}
                   status={error('channel_id')}
                   autoComplete="off"
-                  {...plainTextInputAttrs}
+                  hasAutoCorrect={false}
+                  hasSpellCheck={false}
                 />
               ) : (
                 <Selector
@@ -429,7 +428,9 @@ export function LogsAdvancedFilterDrawer({
                 onChange={(value) => onUpdateField('credential_id', value)}
                 status={error('credential_id')}
                 autoComplete="off"
-                {...numericInputAttrs}
+                inputMode="numeric"
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
               <TextInput
                 id="logs-upstream-model"
@@ -439,7 +440,8 @@ export function LogsAdvancedFilterDrawer({
                 onChange={(value) => onUpdateField('upstream_model', value)}
                 status={error('upstream_model')}
                 autoComplete="off"
-                {...plainTextInputAttrs}
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
               <Selector
                 id="logs-model-consistency"
@@ -465,7 +467,9 @@ export function LogsAdvancedFilterDrawer({
                 onChange={(value) => onUpdateField('retry_count_min', value)}
                 status={error('retry_count_min')}
                 autoComplete="off"
-                {...numericInputAttrs}
+                inputMode="numeric"
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
               <TextInput
                 id="logs-retry-max"
@@ -475,7 +479,9 @@ export function LogsAdvancedFilterDrawer({
                 onChange={(value) => onUpdateField('retry_count_max', value)}
                 status={error('retry_count_max')}
                 autoComplete="off"
-                {...numericInputAttrs}
+                inputMode="numeric"
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
               <TextInput
                 id="logs-attempt-code"
@@ -485,7 +491,9 @@ export function LogsAdvancedFilterDrawer({
                 onChange={(value) => onUpdateField('attempt_status_code', value)}
                 status={error('attempt_status_code')}
                 autoComplete="off"
-                {...numericInputAttrs}
+                inputMode="numeric"
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
               <Selector
                 id="logs-failure"
@@ -503,7 +511,8 @@ export function LogsAdvancedFilterDrawer({
                 onChange={(value) => onUpdateField('error_code', value)}
                 status={error('error_code')}
                 autoComplete="off"
-                {...plainTextInputAttrs}
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
             </div>
           </details>
@@ -523,7 +532,9 @@ export function LogsAdvancedFilterDrawer({
               onChange={(value) => onUpdateField('final_status_code', value)}
               status={error('final_status_code')}
               autoComplete="off"
-              {...numericInputAttrs}
+              inputMode="numeric"
+              hasAutoCorrect={false}
+              hasSpellCheck={false}
             />
             <Selector
               id="logs-usage-state"
@@ -579,7 +590,9 @@ export function LogsAdvancedFilterDrawer({
                 onChange={(value) => onUpdateField(field, value)}
                 status={error(field)}
                 autoComplete="off"
-                {...decimalInputAttrs}
+                inputMode="decimal"
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
               />
             ))}
           </div>

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Tooltip } from '@astryxdesign/core'
+import { Badge, IconButton, Tooltip } from '@astryxdesign/core'
 import { CircleAlert, CircleHelp, CircleOff, PencilLine, RotateCcw } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
@@ -166,9 +166,14 @@ const styles = stylex.create({
 function HintButton({ label, help }: { label: string; help: string }) {
   return (
     <Tooltip content={help}>
-      <button type="button" {...stylex.props(styles.hint)} aria-label={`${label} · ${help}`}>
-        <CircleHelp size={13} aria-hidden />
-      </button>
+      <IconButton
+        label={`${label} · ${help}`}
+        icon={<CircleHelp size={13} aria-hidden />}
+        variant="ghost"
+        size="sm"
+        type="button"
+        {...stylex.props(styles.hint)}
+      />
     </Tooltip>
   )
 }
@@ -190,20 +195,23 @@ function ActionButton({
 }) {
   return (
     <Tooltip content={actionLabel}>
-      <button
+      <IconButton
+        label={`${actionLabel} · ${label}`}
+        icon={
+          overridden ? <RotateCcw size={14} aria-hidden /> : <PencilLine size={14} aria-hidden />
+        }
+        variant="ghost"
+        size="sm"
         type="button"
         {...stylex.props(
           styles.action,
           overridden ? styles.actionToneWarning : styles.actionToneAction,
           reveal && styles.actionReveal,
         )}
-        aria-label={`${actionLabel} · ${label}`}
         aria-pressed={overridden}
-        disabled={disabled}
+        isDisabled={disabled}
         onClick={onToggle}
-      >
-        {overridden ? <RotateCcw size={14} aria-hidden /> : <PencilLine size={14} aria-hidden />}
-      </button>
+      />
     </Tooltip>
   )
 }

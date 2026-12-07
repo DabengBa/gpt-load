@@ -67,9 +67,6 @@
     border-bottom: 0;
   }
 
-  [data-gptload-mono] input {
-    font-family: var(--font-mono);
-  }
 
   /* <details>/<summary> parity rules the StyleX per-element model cannot
      express: hide WebKit's native disclosure marker (Firefox/Chromium already

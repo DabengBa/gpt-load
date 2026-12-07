@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { Button } from '@astryxdesign/core'
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -63,23 +64,25 @@ function LogIdCopyChip({
 
   return (
     <span {...stylex.props(styles.copyChipWrap)}>
-      <button
-        type="button"
-        {...stylex.props(
+      <Button
+        variant="ghost"
+        size="sm"
+        label={label}
+        xstyle={[
           styles.copyChip,
           state === 'success' && styles.copyChipSuccess,
           state === 'failure' && styles.copyChipFailure,
-        )}
+        ]}
         data-state={state}
         aria-label={label}
         aria-busy={pending}
-        disabled={pending}
+        isDisabled={pending}
         onClick={() => void copyValue()}
       >
         {layout === 'leading' && <Copy size={14} aria-hidden="true" />}
         <span {...stylex.props(styles.copyChipValue)}>{value}</span>
         {layout === 'trailing' && <Copy size={14} aria-hidden="true" />}
-      </button>
+      </Button>
       {state !== 'idle' && (
         <span
           {...stylex.props(
@@ -118,9 +121,13 @@ export function LogIdActions({
         successLabel={t('common.copied')}
         failureLabel={t('common.copyFailed')}
       />
-      <button type="button" {...stylex.props(styles.linkButton)} onClick={() => onViewLog(logId)}>
-        {t('monitor.modelProbe.viewLog')}
-      </button>
+      <Button
+        variant="ghost"
+        size="sm"
+        xstyle={styles.linkButton}
+        label={t('monitor.modelProbe.viewLog')}
+        onClick={() => onViewLog(logId)}
+      />
     </>
   )
 }

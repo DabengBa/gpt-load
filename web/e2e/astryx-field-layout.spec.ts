@@ -155,6 +155,36 @@ test('group settings exposes optional address without a switch', async ({ page }
   await expect(page.getByRole('switch', { name: '自定义上游地址' })).toHaveCount(0)
 })
 
+test('parameter override fields describe their own validation errors', async ({ page }) => {
+  await installFields(page, 'light')
+  await page.goto('/groups/1', { waitUntil: 'commit' })
+  await page.getByText('高级配置', { exact: true }).click()
+  const section = page.locator('#settings-parameters')
+  await section.getByRole('button', { name: '添加规则', exact: true }).click()
+  const model = section.getByRole('combobox', { name: '模型', exact: true })
+  await model.fill('*invalid')
+  await expect(model).toHaveAccessibleDescription('模型只支持精确值或末尾一个 * 的前缀匹配。')
+  const modelErrorId = await model.getAttribute('aria-describedby')
+  await model.fill('valid')
+  await expect(model).not.toHaveAttribute('aria-describedby', /.+/)
+  await model.fill('*invalid')
+  await expect(model).toHaveAttribute('aria-describedby', modelErrorId!)
+  await model.fill('valid')
+
+  const path = section.getByRole('textbox', { name: '参数路径', exact: true })
+  await path.fill('model')
+  await expect(path).toHaveAccessibleDescription('不能设置或删除根字段 model、stream 或 store。')
+  await path.fill('temperature')
+  await expect(path).not.toHaveAttribute('aria-describedby', /.+/)
+
+  await section.getByRole('button', { name: '转 JSON', exact: true }).click()
+  const json = section.getByRole('textbox', { name: '设置参数', exact: true })
+  await json.fill('{')
+  await expect(json).toHaveAccessibleDescription('JSON 格式不正确。')
+  await json.fill('{"temperature":0.7}')
+  await expect(json).not.toHaveAttribute('aria-describedby', /.+/)
+})
+
 test('clearing an existing upstream sends the remaining params', async ({ page }) => {
   await installFields(page, 'light', { base_url: 'https://relay.example.test', region: 'west' })
   const puts: Record<string, unknown>[] = []

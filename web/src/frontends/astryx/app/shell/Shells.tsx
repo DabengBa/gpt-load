@@ -138,7 +138,7 @@ const styles = stylex.create({
     gap: '5px',
     borderWidth: '1px',
     borderStyle: 'solid',
-    borderColor: 'var(--color-border-control, rgba(0,0,0,0.16))',
+    borderColor: 'var(--color-border-control)',
     borderRadius: 'var(--radius-tag, 7px)',
     backgroundColor: 'var(--color-surface-sunken)',
     color: 'var(--color-text-muted)',

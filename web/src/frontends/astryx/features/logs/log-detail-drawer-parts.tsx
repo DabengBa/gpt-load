@@ -1,9 +1,13 @@
 import * as stylex from '@stylexjs/stylex'
-import { Tooltip } from '@astryxdesign/core'
+import { Button, Tooltip } from '@astryxdesign/core'
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import type { RequestLogAttemptDto, RequestLogFeedbackStatus, RequestLogStatus } from '@shared/control/resources/request-logs'
+import type {
+  RequestLogAttemptDto,
+  RequestLogFeedbackStatus,
+  RequestLogStatus,
+} from '@shared/control/resources/request-logs'
 import type { MessageId } from '@shared/i18n/message-ids'
 import { formatISOInstant, formatLocalInstantWithSeconds } from '@shared/lib/format'
 
@@ -113,23 +117,25 @@ export function CredentialCopyChip({
 
   return (
     <span {...stylex.props(styles.copyChipWrap)}>
-      <button
-        type="button"
-        {...stylex.props(
+      <Button
+        variant="ghost"
+        size="sm"
+        isIconOnly
+        label={label}
+        icon={<Copy size={14} aria-hidden="true" />}
+        xstyle={[
           styles.copyChip,
           styles.copyChipIcon,
           state === 'success' && styles.copyChipSuccess,
           state === 'failure' && styles.copyChipFailure,
           xstyle,
-        )}
+        ]}
         data-state={state}
         aria-label={label}
         aria-busy={pending}
-        disabled={pending}
+        isDisabled={pending}
         onClick={() => void copyValue()}
-      >
-        <Copy size={14} aria-hidden="true" />
-      </button>
+      />
       {state !== 'idle' && (
         <span
           {...stylex.props(
@@ -148,7 +154,9 @@ export function CredentialCopyChip({
   )
 }
 
-export function logTranslator(t: (id: MessageId, values?: Record<string, string | number>) => string) {
+export function logTranslator(
+  t: (id: MessageId, values?: Record<string, string | number>) => string,
+) {
   return (key: string, named?: Record<string, string | number>) => t(key as MessageId, named)
 }
 
@@ -174,18 +182,26 @@ export function errorMessageNeedsDisclosure(message: string): boolean {
   return message.length > 240
 }
 
-export function ErrorMessageToggle({ expanded, onClick }: { expanded: boolean; onClick: () => void }) {
+export function ErrorMessageToggle({
+  expanded,
+  onClick,
+}: {
+  expanded: boolean
+  onClick: () => void
+}) {
   const t = useT()
   return (
-    <button
-      type="button"
-      {...stylex.props(styles.linkToggle, styles.errorMessageToggle)}
+    <Button
+      variant="ghost"
+      size="sm"
+      xstyle={[styles.linkToggle, styles.errorMessageToggle]}
       aria-expanded={expanded}
       onClick={onClick}
-    >
-      {expanded
-        ? t('monitor.logs.drawer.collapseErrorMessage')
-        : t('monitor.logs.drawer.expandErrorMessage')}
-    </button>
+      label={
+        expanded
+          ? t('monitor.logs.drawer.collapseErrorMessage')
+          : t('monitor.logs.drawer.expandErrorMessage')
+      }
+    />
   )
 }

@@ -1,6 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
 import { Badge, Tooltip } from '@astryxdesign/core'
+import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Gauge, KeyRound, LockKeyhole } from 'lucide-react'
+import { type CSSProperties } from 'react'
 import { useIntl } from 'react-intl'
 
 import type {
@@ -16,7 +18,12 @@ import { CostLimitWindowTime } from '@app/features/access-keys/CostLimitWindowTi
 
 const NARROW = '@media (max-width: 860px)'
 const TIGHT = '@media (max-width: 560px)'
-const REDUCED_MOTION = '@media (prefers-reduced-motion: reduce)'
+
+const quotaProgressVariants = {
+  success: 'success',
+  warning: 'warning',
+  danger: 'error',
+} as const
 
 const styles = stylex.create({
   section: {
@@ -206,32 +213,12 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-danger-bg)',
     boxShadow: 'inset 3px 0 0 var(--color-danger)',
   },
-  limitMeter: {
+  limitProgressBar: {
     position: 'absolute',
-    zIndex: 0,
-    top: 0,
-    right: 0,
     bottom: 0,
-    left: 0,
-    overflow: 'hidden',
-    borderRadius: 'inherit',
+    insetInline: 0,
+    minWidth: 0,
     pointerEvents: 'none',
-  },
-  limitFillBase: { backgroundColor: 'var(--color-border-control)' },
-  limitFillSuccess: { backgroundColor: 'var(--color-success)' },
-  limitFillWarning: { backgroundColor: 'var(--color-warning)' },
-  limitFillDanger: { backgroundColor: 'var(--color-danger)' },
-  limitFill: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    height: 3,
-    transitionProperty: {
-      default: 'width',
-      [REDUCED_MOTION]: 'none',
-    },
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
   },
   limitUsage: {
     position: 'relative',
@@ -265,6 +252,13 @@ const styles = stylex.create({
   },
 })
 
+type QuotaProgressTokens = CSSProperties & {
+  '--color-background-muted': string
+  '--color-text-success': string
+  '--color-text-warning': string
+  '--color-text-error': string
+}
+
 function remainingPercent(rule: AccessKeyCostLimitRuleStatusDto): number {
   if (rule.status === 'inactive') return 100
   const limit = Number(rule.limit_usd)
@@ -284,17 +278,32 @@ const limitProgressStyles = {
   danger: styles.limitProgressDanger,
 } as const
 
-const limitFillStyles = {
-  success: styles.limitFillSuccess,
-  warning: styles.limitFillWarning,
-  danger: styles.limitFillDanger,
-} as const
-
 const ruleStateVariants = {
   available: 'success',
   inactive: 'neutral',
   exhausted: 'error',
 } as const
+
+const quotaProgressTokens: Record<'success' | 'warning' | 'danger', QuotaProgressTokens> = {
+  success: {
+    '--color-background-muted': 'var(--color-success-bg)',
+    '--color-text-success': 'var(--color-success)',
+    '--color-text-warning': 'var(--color-warning)',
+    '--color-text-error': 'var(--color-danger)',
+  },
+  warning: {
+    '--color-background-muted': 'var(--color-warning-bg)',
+    '--color-text-success': 'var(--color-success)',
+    '--color-text-warning': 'var(--color-warning)',
+    '--color-text-error': 'var(--color-danger)',
+  },
+  danger: {
+    '--color-background-muted': 'var(--color-danger-bg)',
+    '--color-text-success': 'var(--color-success)',
+    '--color-text-warning': 'var(--color-warning)',
+    '--color-text-error': 'var(--color-danger)',
+  },
+}
 
 export function CurrentAccessKeyCard({ accessKey }: { accessKey: AccessKeyCollectionItemDto }) {
   const intl = useIntl()
@@ -319,14 +328,6 @@ export function CurrentAccessKeyCard({ accessKey }: { accessKey: AccessKeyCollec
       ? t('home.ledger.currentAccessKey.allModels')
       : accessKey.filters.models.join(', ')
   const costLimits = accessKey.cost_limit_status
-
-
-
-
-
-
-
-
 
   return (
     <section {...stylex.props(styles.section)} aria-labelledby="current-access-key-title">
@@ -401,11 +402,15 @@ export function CurrentAccessKeyCard({ accessKey }: { accessKey: AccessKeyCollec
   )
 }
 
-function CurrentAccessKeyCostLimits({ costLimits }: { costLimits: AccessKeyCollectionItemDto['cost_limit_status'] }) {
+function CurrentAccessKeyCostLimits({
+  costLimits,
+}: {
+  costLimits: AccessKeyCollectionItemDto['cost_limit_status']
+}) {
   const t = useT()
   const intl = useIntl()
 
-function periodLabel(seconds: number): string {
+  function periodLabel(seconds: number): string {
     if (seconds % 86_400 === 0) {
       return t('home.ledger.currentAccessKey.costLimits.periodDays', {
         count: seconds / 86_400,
@@ -424,7 +429,7 @@ function periodLabel(seconds: number): string {
     return t('home.ledger.currentAccessKey.costLimits.periodSeconds', { count: seconds })
   }
 
-function ruleLabel(kind: 'total' | 'periodic', periodSeconds: number): string {
+  function ruleLabel(kind: 'total' | 'periodic', periodSeconds: number): string {
     return kind === 'total'
       ? t('home.ledger.currentAccessKey.costLimits.total')
       : t('home.ledger.currentAccessKey.costLimits.periodic', {
@@ -432,7 +437,7 @@ function ruleLabel(kind: 'total' | 'periodic', periodSeconds: number): string {
         })
   }
 
-function ruleUsageLabel(rule: AccessKeyCostLimitRuleStatusDto): string {
+  function ruleUsageLabel(rule: AccessKeyCostLimitRuleStatusDto): string {
     return t('home.ledger.currentAccessKey.costLimits.usage', {
       used: formatUSD(rule.used_usd, intl.locale),
       limit: formatUSD(rule.limit_usd, intl.locale),
@@ -440,103 +445,100 @@ function ruleUsageLabel(rule: AccessKeyCostLimitRuleStatusDto): string {
     })
   }
 
-function ruleTone(rule: AccessKeyCostLimitRuleStatusDto): 'success' | 'warning' | 'danger' {
+  function ruleTone(rule: AccessKeyCostLimitRuleStatusDto): 'success' | 'warning' | 'danger' {
     return quotaProgressTone(remainingPercent(rule), rule.status === 'exhausted')
   }
 
   return (
-    costLimits !== null && costLimits.rules.length > 0 && (
-        <section {...stylex.props(styles.limits)} aria-labelledby="cost-limits-title">
-          <header {...stylex.props(styles.limitsHeader)}>
-            <div {...stylex.props(styles.limitsTitle)}>
-              <Gauge size={15} aria-hidden="true" />
-              <h3 id="cost-limits-title" {...stylex.props(styles.limitsHeading)}>
-                {t('home.ledger.currentAccessKey.costLimits.title')}
-              </h3>
-            </div>
-            <Badge
-              variant={costLimits.allowed ? 'success' : 'error'}
-              label={t(
-                costLimits.allowed
-                  ? 'home.ledger.currentAccessKey.costLimits.available'
-                  : 'home.ledger.currentAccessKey.costLimits.blocked',
-              )}
-            />
-          </header>
+    costLimits !== null &&
+    costLimits.rules.length > 0 && (
+      <section {...stylex.props(styles.limits)} aria-labelledby="cost-limits-title">
+        <header {...stylex.props(styles.limitsHeader)}>
+          <div {...stylex.props(styles.limitsTitle)}>
+            <Gauge size={15} aria-hidden="true" />
+            <h3 id="cost-limits-title" {...stylex.props(styles.limitsHeading)}>
+              {t('home.ledger.currentAccessKey.costLimits.title')}
+            </h3>
+          </div>
+          <Badge
+            variant={costLimits.allowed ? 'success' : 'error'}
+            label={t(
+              costLimits.allowed
+                ? 'home.ledger.currentAccessKey.costLimits.available'
+                : 'home.ledger.currentAccessKey.costLimits.blocked',
+            )}
+          />
+        </header>
 
-          <div {...stylex.props(styles.limitList)}>
-            {costLimits.rules.map((rule) => {
-              const tone = ruleTone(rule)
-              const percent = remainingPercent(rule)
-              const label = ruleLabel(rule.kind, rule.period_seconds)
-              const usage = ruleUsageLabel(rule)
-              return (
-                <article
-                  key={rule.id}
+        <div {...stylex.props(styles.limitList)}>
+          {costLimits.rules.map((rule) => {
+            const tone = ruleTone(rule)
+            const percent = remainingPercent(rule)
+            const label = ruleLabel(rule.kind, rule.period_seconds)
+            const usage = ruleUsageLabel(rule)
+            return (
+              <article
+                key={rule.id}
+                {...stylex.props(
+                  styles.limitCard,
+                  tone !== 'success' ? limitCardTones[tone] : undefined,
+                )}
+              >
+                <div {...stylex.props(styles.limitHeading)}>
+                  <strong>{label}</strong>
+                  <Badge
+                    variant={ruleStateVariants[rule.status]}
+                    label={t(`accessKeys.costLimits.status.${rule.status}` as MessageId)}
+                  />
+                </div>
+                <div
                   {...stylex.props(
-                    styles.limitCard,
-                    tone !== 'success' ? limitCardTones[tone] : undefined,
+                    styles.limitProgress,
+                    tone === 'success' ? styles.limitProgressSuccess : limitProgressStyles[tone],
                   )}
                 >
-                  <div {...stylex.props(styles.limitHeading)}>
-                    <strong>{label}</strong>
-                    <Badge
-                      variant={ruleStateVariants[rule.status]}
-                      label={t(`accessKeys.costLimits.status.${rule.status}` as MessageId)}
-                    />
-                  </div>
-                  <div
-                    {...stylex.props(
-                      styles.limitProgress,
-                      tone === 'success' ? styles.limitProgressSuccess : limitProgressStyles[tone],
-                    )}
-                  >
-                    <span
-                      {...stylex.props(styles.limitMeter)}
-                      role="progressbar"
-                      aria-label={label}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={percent}
-                      aria-valuetext={t('accessKeys.costLimits.remainingPercent', {
+                  <Tooltip content={usage}>
+                    <span {...stylex.props(styles.limitUsage)}>{usage}</span>
+                  </Tooltip>
+                  <strong {...stylex.props(styles.limitPercent)}>
+                    {intl.formatNumber(percent)}%
+                  </strong>
+                  <ProgressBar
+                    value={percent}
+                    variant={quotaProgressVariants[tone]}
+                    label={label}
+                    formatValueLabel={() =>
+                      t('accessKeys.costLimits.remainingPercent', {
                         value: intl.formatNumber(percent),
-                      })}
-                    >
-                      <span
-                        {...stylex.props(styles.limitFill, limitFillStyles[tone])}
-                        style={{ width: `${percent}%` }}
-                        aria-hidden="true"
-                      />
-                    </span>
-                    <Tooltip content={usage}>
-                      <span {...stylex.props(styles.limitUsage)}>{usage}</span>
-                    </Tooltip>
-                    <strong {...stylex.props(styles.limitPercent)}>
-                      {intl.formatNumber(percent)}%
-                    </strong>
-                  </div>
-                  <div {...stylex.props(styles.limitRecovery)}>
-                    {rule.kind === 'periodic' ? (
-                      <>
-                        {t(
-                          rule.status === 'inactive'
-                            ? 'home.ledger.currentAccessKey.costLimits.previewEndsAt'
-                            : rule.status === 'exhausted'
-                              ? 'home.ledger.currentAccessKey.costLimits.availableAgain'
-                              : 'home.ledger.currentAccessKey.costLimits.resetsAt',
-                        )}{' '}
-                        <CostLimitWindowTime rule={rule} />
-                      </>
-                    ) : (
-                      rule.status === 'exhausted' &&
-                      t('home.ledger.currentAccessKey.costLimits.notAutomatic')
-                    )}
-                  </div>
-                </article>
-              )
-            })}
-          </div>
-        </section>
-      )
+                      })
+                    }
+                    isLabelHidden
+                    style={quotaProgressTokens[tone]}
+                    xstyle={styles.limitProgressBar}
+                  />
+                </div>
+                <div {...stylex.props(styles.limitRecovery)}>
+                  {rule.kind === 'periodic' ? (
+                    <>
+                      {t(
+                        rule.status === 'inactive'
+                          ? 'home.ledger.currentAccessKey.costLimits.previewEndsAt'
+                          : rule.status === 'exhausted'
+                            ? 'home.ledger.currentAccessKey.costLimits.availableAgain'
+                            : 'home.ledger.currentAccessKey.costLimits.resetsAt',
+                      )}{' '}
+                      <CostLimitWindowTime rule={rule} />
+                    </>
+                  ) : (
+                    rule.status === 'exhausted' &&
+                    t('home.ledger.currentAccessKey.costLimits.notAutomatic')
+                  )}
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      </section>
+    )
   )
 }

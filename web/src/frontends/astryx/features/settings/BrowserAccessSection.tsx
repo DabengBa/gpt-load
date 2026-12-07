@@ -3,12 +3,12 @@ import * as stylex from '@stylexjs/stylex'
 import { useEffect, useState } from 'react'
 
 import { HeaderRulesEditor } from '../../components/HeaderRulesEditor'
-import { numericInputAttrs } from '../../components/input-attrs'
 import { SettingBlock } from '../../components/setting-chrome'
 import { useT } from '../../app/i18n'
 import type { HeaderRulesDto } from '@shared/control/types'
 import { isValidCORSConfig, setSettingsOverride } from '@shared/domain/settings/settings-patch'
 import { SettingsSectionFrame, useSettingTools, type SettingsSectionProps } from './section-tools'
+import { monoInputStyle } from '../../components/mono-input-style'
 
 type CORSListKey = 'allowed_origins' | 'allowed_methods' | 'allowed_headers' | 'exposed_headers'
 type ToggleableKey = 'header_rules' | 'cors' | 'response_header_rules'
@@ -294,7 +294,7 @@ export function BrowserAccessSection({
       <span {...stylex.props(styles.fieldLabel)}>{label}</span>
       <TextInput
         id={id}
-        data-gptload-mono
+        controlStyle={monoInputStyle}
         value={cors[listKey].join(', ')}
         label={label}
         isLabelHidden
@@ -390,9 +390,11 @@ export function BrowserAccessSection({
                 <TextInput
                   id="settings-value-cors-max-age"
                   type="text"
-                  {...numericInputAttrs}
                   {...maxAgeBounds}
-                  data-gptload-mono
+                  controlStyle={monoInputStyle}
+                  inputMode="numeric"
+                  hasAutoCorrect={false}
+                  hasSpellCheck={false}
                   value={Number.isNaN(cors.max_age) ? '' : String(cors.max_age)}
                   label={t('settings.browserAccess.cors.maxAge')}
                   isLabelHidden

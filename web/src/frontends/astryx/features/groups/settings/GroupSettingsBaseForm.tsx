@@ -288,9 +288,13 @@ export function GroupSettingsBaseForm({
         {channelsError && channels.length === 0 && (
           <div role="alert">
             {t('import.presets.loadFailed')}{' '}
-            <button type="button" onClick={onChannelsRetry}>
-              {t('common.retry')}
-            </button>
+            <Button
+              variant="ghost"
+              size="sm"
+              label={t('common.retry')}
+              xstyle={styles.retryAction}
+              onClick={onChannelsRetry}
+            />
           </div>
         )}
       </div>
@@ -521,6 +525,15 @@ const styles = stylex.create({
     color: 'var(--color-danger)',
     fontSize: 'var(--text-meta)',
     lineHeight: 'var(--line-normal)',
+  },
+  retryAction: {
+    display: 'inline',
+    minHeight: 0,
+    padding: 0,
+    color: 'var(--color-action)',
+    font: 'inherit',
+    textDecoration: 'underline',
+    verticalAlign: 'baseline',
   },
   testRow: {
     display: 'flex',

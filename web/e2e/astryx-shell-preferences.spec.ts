@@ -88,7 +88,7 @@ test('rapid locale changes during navigation publish complete catalogs', async (
       await route.continue()
     })
     const coreRequested = page.waitForRequest('**/shared/i18n/locales/zh-CN/core.ts*')
-    await page.getByRole('radio', { name: '中文', exact: true }).locator('..').click()
+    await page.getByRole('radio', { name: '中文', exact: true }).click()
     await coreRequested
     const monitorRequested = page.waitForRequest('**/shared/i18n/locales/en-US/monitor.ts*')
     await page.getByRole('dialog').getByRole('link', { name: 'Monitor', exact: true }).click()
@@ -172,7 +172,7 @@ for (const width of [1440, 375]) {
       { radio: '中文', tag: 'zh-CN', title: '设置', body: '路由与调度' },
       { radio: 'EN', tag: 'en-US', title: 'Settings', body: 'Routing and scheduling' },
     ]) {
-      await page.getByRole('radio', { name: locale.radio, exact: true }).locator('..').click()
+      await page.getByRole('radio', { name: locale.radio, exact: true }).click()
       await expect(page.locator('html')).toHaveAttribute('lang', locale.tag)
       await expect(page.getByRole('radio', { name: locale.radio, exact: true })).toBeChecked()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(locale.title)

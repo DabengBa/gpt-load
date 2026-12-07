@@ -43,7 +43,7 @@ const styles = stylex.create({
     borderInlineStartWidth: 1,
     borderStyle: 'solid',
     borderColor: 'var(--color-border-subtle)',
-    boxShadow: 'var(--shadow-overlay, -16px 0 44px rgba(0, 0, 0, 0.12))',
+    boxShadow: 'var(--shadow-overlay)',
     animationName: {
       default: panelSlideIn,
       '@media (prefers-reduced-motion: reduce)': 'none',
