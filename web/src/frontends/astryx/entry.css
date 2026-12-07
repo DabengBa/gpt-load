@@ -41,10 +41,10 @@
   :is(table, [role='table']) {
     background-color: var(--color-surface);
   }
-  :is(table tbody > tr, [role='table'] > [role='row']) {
+  :is(table tbody > tr, [role='table']:not([data-custom-row-background]) > [role='row']) {
     background-color: var(--color-surface);
   }
-  :is(table tbody > tr, [role='table'] > [role='row']):hover {
+  :is(table tbody > tr, [role='table']:not([data-custom-row-background]) > [role='row']):hover {
     background-color: var(--color-surface-sunken);
   }
   :is(table thead > tr, [role='table'] > [role='row']:has(> [role='columnheader'])) {
@@ -114,5 +114,12 @@
   [data-detail-panel] .astryx-dialog-header-title-block {
     min-width: 0;
     overflow: hidden;
+  }
+}
+/* Reserve the same activation area as adjacent schedule actions without enlarging the track. */
+@media (max-width: 767px), (pointer: coarse) {
+  [data-schedule-entry-switch] [role='switch'] {
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
   }
 }

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { AlertDialog, Button, Popover, Selector } from '@astryxdesign/core'
+import { AlertDialog, Button, Popover, Selector, Switch } from '@astryxdesign/core'
 import { Ellipsis, TriangleAlert } from 'lucide-react'
 import { Fragment, type JSX, type ReactNode } from 'react'
 
@@ -17,6 +17,7 @@ import { contextKey } from './schedule-write-target'
 import { ScheduleTableHeader } from './ScheduleTableHeader'
 import { styles } from './parts/schedulePanelDetailStyles'
 import type { SchedulePanelDetailLabels } from './schedule-panel-detail-types'
+
 
 export interface SchedulePanelDetailViewProps {
   t: ReturnType<typeof useT>
@@ -176,6 +177,7 @@ export function SchedulePanelDetailView({
             <div ref={scheduleTableRef} {...stylex.props(styles.tableWrap)}>
               <div
                 role="table"
+                data-custom-row-background
                 aria-label={text('title')}
                 data-schedule-candidates
                 {...stylex.props(styles.table)}
@@ -202,6 +204,7 @@ export function SchedulePanelDetailView({
                           ? t('monitor.schedule.detail.schedulable')
                           : text('unknownReason')
                   const toggleLabel = `${t(enabled ? 'monitor.schedule.detail.disableEntry' : 'monitor.schedule.detail.enableEntry')} ${rowLabel}`
+                  const toggleDisabled = pending || writeBlocks.has(contextKey(detail)) || derived
                   const displayedShare = (shareValue(group.group_id, entry) * 100).toFixed(1)
                   return (
                     <Fragment key={key}>
@@ -209,10 +212,7 @@ export function SchedulePanelDetailView({
                         <div
                           role="row"
                           data-priority-group={entry.priority}
-                          style={{
-                            backgroundColor:
-                              'color-mix(in srgb, var(--color-surface-sunken) 55%, var(--color-surface))',
-                          }}
+
                           {...stylex.props(styles.priorityGroup)}
                         >
                           <span role="rowheader" aria-colspan={6}>
@@ -224,27 +224,15 @@ export function SchedulePanelDetailView({
                       <div
                         data-row-key={key}
                         role="row"
-                        tabIndex={0}
-                        aria-selected={selectedRow === key}
-                        style={{
-                          backgroundColor:
-                            selectedRow === key
-                              ? 'var(--color-action-soft)'
-                              : rowChanged
-                                ? 'color-mix(in srgb, var(--color-action-soft) 35%, var(--color-surface))'
-                                : undefined,
-                        }}
                         onClick={() => onRowChange(key)}
-                        onKeyDown={(event) => {
-                          if (
-                            event.target === event.currentTarget &&
-                            (event.key === 'Enter' || event.key === ' ')
-                          ) {
-                            event.preventDefault()
-                            onRowChange(key)
-                          }
-                        }}
-                        {...stylex.props(styles.row)}
+                        {...stylex.props(
+                          styles.row,
+                          selectedRow === key
+                            ? styles.rowSelected
+                            : rowChanged
+                              ? styles.rowChanged
+                              : styles.rowHover,
+                        )}
                       >
                         <div role="cell" {...stylex.props(styles.cell, styles.identity)}>
                           <strong
@@ -253,7 +241,18 @@ export function SchedulePanelDetailView({
                               (!group.enabled || !enabled) && styles.disabledContent,
                             )}
                           >
-                            {entry.model_id}
+                            <button
+                              type="button"
+                              aria-label={rowLabel}
+                              aria-pressed={selectedRow === key}
+                              {...stylex.props(styles.selectRow)}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                onRowChange(key)
+                              }}
+                            >
+                              {entry.model_id}
+                            </button>
                           </strong>
                           <RouteLink
                             to={groupDetailHref(group.group_id)}
@@ -395,33 +394,31 @@ export function SchedulePanelDetailView({
                           {...stylex.props(styles.cell, styles.actions)}
                           onClick={(event) => event.stopPropagation()}
                         >
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={enabled}
-                            aria-label={toggleLabel}
+                          <div
                             title={toggleLabel}
-                            disabled={
-                              pending ||
-                              (detail !== undefined && writeBlocks.has(contextKey(detail))) ||
-                              derived
-                            }
-                            {...stylex.props(styles.toggle)}
-                            onClick={() => {
-                              void toggleEntryEnabled(group.group_id, entry, !enabled)
-                            }}
+                            {...stylex.props(styles.entrySwitch)}
+                            data-schedule-entry-switch
                           >
-                            <span
-                              {...stylex.props(styles.toggleTrack, enabled && styles.toggleTrackOn)}
-                            >
-                              <span
-                                {...stylex.props(
-                                  styles.toggleThumb,
-                                  enabled && styles.toggleThumbOn,
-                                )}
-                              />
-                            </span>
-                          </button>
+                            <Switch
+
+                              value={enabled}
+                              label={toggleLabel}
+                              isLabelHidden
+                              size="sm"
+
+                              isDisabled={toggleDisabled}
+                              onChange={(value) => {
+                                void toggleEntryEnabled(group.group_id, entry, value)
+                              }}
+                              onKeyDown={(event) => {
+                                if (event.key !== 'Enter') return
+                                event.preventDefault()
+                                if (!event.repeat) {
+                                  void toggleEntryEnabled(group.group_id, entry, !enabled)
+                                }
+                              }}
+                            />
+                          </div>
                           {needsRecovery ? (
                             <Button
                               label={text('recover')}

@@ -119,6 +119,13 @@ export default defineTheme({
     '--text-display-2-size': '30px',
     '--text-display-3-size': '26px',
   },
+  components: {
+    switch: {
+      base: {
+        '--color-background-gray': 'var(--gptload-switch-off-track, var(--color-border-emphasized))',
+      },
+    },
+  },
   adaptations: {
     // Classic applies --touch-target (44px) to shell actions at
     // max-width:860px; `below md` with md=861 matches that range.

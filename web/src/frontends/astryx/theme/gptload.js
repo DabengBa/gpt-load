@@ -423,7 +423,7 @@ export const gptloadTheme = {
     },
     "switch": {
       "base": {
-        "--color-background-gray": "var(--color-border-emphasized)"
+        "--color-background-gray": "var(--gptload-switch-off-track, var(--color-border-emphasized))"
       }
     },
     "progress-bar": {

@@ -41,7 +41,10 @@ for (const width of [1440, 900, 375]) {
     expect(sizes[0]!.width).toBeLessThanOrEqual(80)
     if (width > 860) {
       const header = table.getByRole('columnheader').nth(1)
-      const [h, a] = await Promise.all([header.boundingBox(), alias.boundingBox()])
+      const [h, a] = await Promise.all([
+        header.boundingBox(),
+        alias.locator('..').boundingBox(),
+      ])
       expect(Math.abs(h!.x - a!.x)).toBeLessThan(1)
     }
     if (process.env.MODEL_POLISH_SCREENSHOTS) {
@@ -130,15 +133,17 @@ test('multiple rows align, hover reveals controls, and dark mode preserves focus
   expect(Math.abs(aliasBoxes[0].x - aliasBoxes[1].x)).toBeLessThan(1)
   expect(Math.abs(aliasBoxes[0].width - aliasBoxes[1].width)).toBeLessThan(1)
   const alias = aliases.first()
+  const aliasControl = alias.locator('..')
   await page.mouse.move(0, 0)
-  await expect(alias).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
+  await expect(aliasControl).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
   await alias.hover()
-  await expect(alias).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
+  await expect(aliasControl).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
   await page.evaluate(() => localStorage.setItem('gpt-load.theme', 'dark'))
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await alias.focus()
-  await expect(alias).toHaveCSS('outline-width', '2px')
+  await expect(alias).toBeFocused()
+  await expect(aliasControl).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
   if (process.env.MODEL_POLISH_SCREENSHOTS) {
     await page.screenshot({ path: '/tmp/gpt-load-model-polish-dark.png', fullPage: true })
   }
