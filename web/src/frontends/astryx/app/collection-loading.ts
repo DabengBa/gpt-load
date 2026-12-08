@@ -93,9 +93,13 @@ export function useCollectionLoading(
     setRows(Math.min(maximumRows, Math.max(1, current || fallbackRows)))
   }, [transitionActive, input.itemCount, fallbackRows, maximumRows])
 
+  // Bare statements first: hook calls inside the returned object literal get
+  // memoized away by the React Compiler on re-renders with unchanged inputs.
+  const initial = useStableLoading(input.pending)
+  const transition = useStableLoading(transitionActive)
   return {
-    initial: useStableLoading(input.pending),
-    transition: useStableLoading(transitionActive),
+    initial,
+    transition,
     refreshing: input.hasData && input.fetching && !input.placeholder,
     rows,
   }
