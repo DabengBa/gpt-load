@@ -595,7 +595,7 @@ func TestInteractionsCreateSetsExplicitNoReplayTransportFlag(t *testing.T) {
 	}
 	create := interactionsAttempt(t, "http://127.0.0.1:1", execution.OperationInteractionsCreate, http.MethodPost, "/v1beta/interactions", []byte(`{"model":"upstream-model"}`))
 	get := interactionsAttempt(t, "http://127.0.0.1:1", execution.OperationInteractionsGet, http.MethodGet, "/v1beta/interactions/i", nil)
-	for _, operation := range []execution.Operation{execution.OperationInteractionsCreate, execution.OperationResponsesCreate, execution.OperationChatCompletion} {
+	for _, operation := range []execution.Operation{execution.OperationInteractionsCreate, execution.OperationResponsesCreate, execution.OperationChatCompletion, execution.OperationModelTrace} {
 		create.Operation = operation
 		if got := runtimeShell.newSDKContext(context.Background(), create, schemas.Key{}).Value(schemas.BifrostContextKeyDisableInteractionsCreateRetry); got != true {
 			t.Fatalf("%s no-replay flag = %v, want true", operation, got)

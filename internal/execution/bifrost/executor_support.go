@@ -125,7 +125,7 @@ func (r *Runtime) newSDKContext(parent context.Context, spec execution.AttemptSp
 	}
 	if spec.ChannelID == string(channel.GeminiInteractions) {
 		switch spec.Operation {
-		case execution.OperationInteractionsCreate, execution.OperationResponsesCreate, execution.OperationChatCompletion:
+		case execution.OperationInteractionsCreate, execution.OperationResponsesCreate, execution.OperationChatCompletion, execution.OperationModelTrace:
 			bifrostContext.SetValue(schemas.BifrostContextKeyDisableInteractionsCreateRetry, true)
 		}
 	}

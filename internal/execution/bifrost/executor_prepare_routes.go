@@ -122,6 +122,15 @@ func (r *Runtime) prepareProbeAttempt(
 			(mode == channel.RouteConverted &&
 				(spec.ClientProtocol == protocol.Anthropic || spec.ClientProtocol == protocol.Gemini))
 		request := newProbeRequest(spec, provider, providerKind, spec.UpstreamModel, probeOutputTokenBudget(spec))
+		if isInteractionsModelTrace(spec) {
+			responsesRequest := request.ToResponsesRequest()
+			responsesRequest.Params.Store = schemas.Ptr(false)
+			return preparedAttempt{
+				provider: provider, mode: mode, upstreamProtocol: protocol.GeminiInteractions,
+				responsesRequest: responsesRequest, typedURL: interactionsPathContext,
+				clientProtocol: spec.ClientProtocol, directKey: directKey, secrets: secrets,
+			}, nil
+		}
 		if providerKind == channel.ProviderMultiProtocolGateway {
 			baseURL, configured, targetErr := targetBaseURL(resolved.TargetConfig)
 			if targetErr != nil || !configured {
