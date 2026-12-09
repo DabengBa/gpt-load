@@ -151,8 +151,7 @@ func (r *Runtime) buildPreparedAttempt(
 	// The outer attempt stays a probe for result classification and route
 	// validation. Typed Responses providers use the normal request builder so
 	// configured additions and removals survive SDK conversion.
-	if spec.Operation == execution.OperationProbe && spec.ClientProtocol == protocol.OpenAIResponses &&
-		len(spec.ProbePreparedBody) > 0 && providerKind != channel.ProviderOpenAI && providerKind != channel.ProviderMultiProtocolGateway {
+	if usesPreparedResponsesCreate(providerKind, spec) {
 		spec.Operation = execution.OperationResponsesCreate
 		spec.Method, spec.Path = http.MethodPost, "/v1/responses"
 		spec.Body, spec.ProbePreparedBody = spec.ProbePreparedBody, nil
@@ -284,4 +283,9 @@ func (r *Runtime) buildPreparedAttempt(
 		return r.prepareNativePassthroughAttempt(spec, stream, resolved, provider, providerKind, mode, safeQuery, convertedImages, convertedEmbeddings, nativeMessagePassthrough, directKey, secrets)
 	}
 	return prepareConvertedAttempt(spec, stream, providerKind, mode, customTargetBaseURL, safeQuery, provider, directKey, secrets)
+}
+
+func usesPreparedResponsesCreate(providerKind channel.ProviderKind, spec execution.AttemptSpec) bool {
+	return spec.Operation == execution.OperationProbe && spec.ClientProtocol == protocol.OpenAIResponses &&
+		len(spec.ProbePreparedBody) > 0 && providerKind != channel.ProviderOpenAI && providerKind != channel.ProviderMultiProtocolGateway
 }

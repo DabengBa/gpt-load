@@ -18,8 +18,14 @@ import (
 )
 
 func nativeMessageProvider(providerKind channel.ProviderKind, spec execution.AttemptSpec) (schemas.ModelProvider, bool) {
+	operation := spec.Operation
+	// Match the request builder's wire operation without changing the outer probe.
+	if providerKind == channel.ProviderOpenRouter && usesPreparedResponsesCreate(providerKind, spec) {
+		operation = execution.OperationResponsesCreate
+	}
+
 	if spec.RouteMode != execution.RouteNative ||
-		(spec.Operation != execution.OperationChatCompletion && spec.Operation != execution.OperationResponsesCreate) {
+		(operation != execution.OperationChatCompletion && operation != execution.OperationResponsesCreate) {
 		return "", false
 	}
 	switch providerKind {
