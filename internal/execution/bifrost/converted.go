@@ -357,6 +357,14 @@ func (r *Runtime) executeConvertedResponses(
 		return attemptedUnaryFailure(execution.ErrorKindInternal, "execution runtime returned no response")
 	}
 	headers := responseHeaders(outcome.response.ExtraFields.ProviderResponseHeaders, bifrostContext, false)
+	if isInteractionsModelTrace(spec) && (outcome.response.Status == nil || *outcome.response.Status != schemas.ResponsesResponseStatusCompleted) {
+		failure := startedUnaryFailure(http.StatusOK, headers, execution.ErrorKindProvider, "provider interaction did not complete")
+		// Keep reported usage for logging without treating it as a valid context check.
+		if evidence, err := usageEvidenceFromResponses(outcome.response.Usage); err == nil {
+			failure.Usage = evidence
+		}
+		return failure
+	}
 	body, usageEvidence, err := encodeConvertedResponsesResponse(prepared.clientProtocol, bifrostContext, outcome.response)
 	if err != nil {
 		return startedUnaryFailure(http.StatusOK, headers, execution.ErrorKindInternal, "encode converted response")

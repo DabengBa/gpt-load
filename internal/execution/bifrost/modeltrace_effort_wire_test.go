@@ -296,6 +296,86 @@ func TestModelTraceGatewayOrdinaryProbeUnchanged(t *testing.T) {
 	}
 }
 
+func TestModelTraceGeminiInteractionsWire(t *testing.T) {
+	const prompt = "challenge prompt"
+	for _, status := range []string{"completed", "failed", "requires_continuation"} {
+		t.Run(status, func(t *testing.T) {
+			wire := make(chan recordedRequest, 2)
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body, _ := io.ReadAll(r.Body)
+				wire <- recordedRequest{method: r.Method, path: r.URL.Path, body: string(body)}
+				if r.Method != http.MethodPost || r.URL.Path != "/v1beta/interactions" {
+					http.NotFound(w, r)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"id":"v1_trace","object":"interaction","model":"gemini-3-flash-preview","status":"`+status+`","steps":[{"type":"thought","summary":[{"type":"text","text":"not the answer"}]},{"type":"model_output","content":[{"type":"text","text":"trace answer"}]}],"usage":{"total_input_tokens":10,"total_cached_tokens":2,"total_output_tokens":5,"total_thought_tokens":7,"total_tokens":22}}`)
+			}))
+			defer server.Close()
+			runtime := newProtocolTestRuntime(t, testRuntimeOptions{allowPrivateNetwork: true})
+			runtime.baseURLs[channel.GeminiInteractions] = server.URL + "/v1beta"
+			spec := utilitySpec(t, channel.GeminiInteractions, protocol.OpenAICompletions, execution.OperationModelTrace, "", "", nil)
+			spec.ClientModel, spec.UpstreamModel = "client-alias", "gemini-3-flash-preview"
+			spec.PromptText, spec.ProbeMaxOutputTokens = prompt, 2048
+			result := runtime.Execute(t.Context(), freezeTestAttempt(t, spec))
+			if len(wire) != 1 {
+				t.Fatalf("provider requests = %d, want 1; result: %+v", len(wire), result)
+			}
+			request := <-wire
+			if request.method != http.MethodPost || request.path != "/v1beta/interactions" {
+				t.Fatalf("provider request = %s %s, want POST /v1beta/interactions", request.method, request.path)
+			}
+			body := gjson.Parse(request.body)
+			if body.Get("model").String() != spec.UpstreamModel ||
+				body.Get("input").String() != prompt ||
+				body.Get("store").Type != gjson.False || body.Get("previous_interaction_id").Exists() || body.Get("continuation_token").Exists() ||
+				body.Get("generation_config.max_output_tokens").Int() != 2048 || body.Get("generation_config.thinking_level").String() != "low" {
+				t.Fatalf("unexpected Interactions request: %s", request.body)
+			}
+			if result.UpstreamProtocol != protocol.GeminiInteractions {
+				t.Errorf("upstream protocol = %q, want %q", result.UpstreamProtocol, protocol.GeminiInteractions)
+			}
+			if status != "completed" {
+				if result.Error == nil || result.GeneratedText != "" || result.Usage == nil {
+					t.Errorf("non-completed response was not rejected: %+v", result)
+				}
+				return
+			}
+			if result.Error != nil || result.StatusCode != http.StatusOK || result.GeneratedText != "trace answer" || result.Usage == nil {
+				t.Fatalf("unexpected result: %+v", result)
+			}
+			if tok := result.Usage.Normalized.Tokens; tok.UncachedInput != 8 || tok.CacheRead != 2 || tok.Output != 12 || tok.Thinking != 7 || !tok.ThinkingPresent {
+				t.Errorf("unexpected usage: %+v", tok)
+			}
+		})
+	}
+}
+
+func TestPreparedGeminiInteractionsProbeUnchanged(t *testing.T) {
+	const model = "gemini-3-flash-preview"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/v1beta/interactions" {
+			t.Errorf("probe target = %s %s, want POST /v1beta/interactions", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		if json := gjson.ParseBytes(body); json.Get("input").String() != "probe question" || json.Get("model").String() != model || json.Get("generation_config.thinking_level").Exists() {
+			t.Errorf("unexpected probe request: %s", body)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":"v1_probe","object":"interaction","status":"completed","steps":[{"type":"model_output","content":[{"type":"text","text":"pong"}]}]}`)
+	}))
+	defer server.Close()
+	runtime, spec := gatewayProbeForTest(t, channel.GeminiInteractions, protocol.OpenAICompletions, server.URL+"/v1beta")
+	spec.UpstreamModel = model
+	spec.ProbePreparedBody = []byte(`{"model":"` + model + `","messages":[{"role":"user","content":"probe question"}],"max_tokens":128,"stream":false}`)
+	result := runtime.Execute(t.Context(), spec)
+	if result.Error != nil || !result.ProbeAnswerPresent || result.UpstreamProtocol != protocol.OpenAIResponses {
+		t.Fatalf("ordinary probe result changed: %+v", result)
+	}
+}
+
 func TestModelTraceTypedResponsesWire(t *testing.T) {
 	for _, model := range []string{"openai/gpt-5.4", "openai/gpt-5-pro"} {
 		for _, op := range []execution.Operation{execution.OperationModelTrace, execution.OperationProbe} {

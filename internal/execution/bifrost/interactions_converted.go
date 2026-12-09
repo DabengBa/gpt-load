@@ -8,10 +8,15 @@ import (
 
 	"github.com/maximhq/bifrost/core/schemas"
 
+	"gpt-load/internal/channel"
 	"gpt-load/internal/execution"
 )
 
 const interactionsPathContext = "/v1beta/interactions"
+
+func isInteractionsModelTrace(spec execution.AttemptSpec) bool {
+	return spec.ChannelID == string(channel.GeminiInteractions) && spec.Operation == execution.OperationModelTrace
+}
 
 func isResponsesLifecycle(operation execution.Operation) bool {
 	switch operation {
