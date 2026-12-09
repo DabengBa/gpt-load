@@ -172,14 +172,26 @@ func (forwarder *ExecutionForwarder) forwardStream(
 			return false, err
 		}
 		if !wasTerminal && !providerError && input.OnResponse != nil {
-			object, err := decodeResponsesStoreObject(event.Payload)
-			if err != nil {
-				return false, err
-			}
-			if response, exists := object["response"]; exists {
-				if err := input.OnResponse(response); err != nil {
+			observed := event.Payload
+			if input.ClientProtocol != protocol.GeminiInteractions {
+				object, err := decodeResponsesStoreObject(event.Payload)
+				if err != nil {
 					return false, err
 				}
+				response, exists := object["response"]
+				if !exists {
+					return false, nil
+				}
+				observed = response
+			}
+			if err := input.OnResponse(observed); err != nil {
+				return false, err
+			}
+			if input.ClientProtocol == protocol.GeminiInteractions && event.Name == "interaction.created" &&
+				input.OnFirstResponse != nil {
+				// The ownership observer runs before this notification, so a live
+				// stream can be paused here and still be retrievable by GET.
+				input.OnFirstResponse()
 			}
 		}
 		if !wasTerminal {

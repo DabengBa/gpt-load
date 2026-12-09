@@ -33,6 +33,10 @@ type Operation string
 const (
 	OperationChatCompletion       Operation = "chat_completion"
 	OperationResponsesCreate      Operation = "responses_create"
+	OperationInteractionsCreate   Operation = "interactions_create"
+	OperationInteractionsGet      Operation = "interactions_get"
+	OperationInteractionsCancel   Operation = "interactions_cancel"
+	OperationInteractionsDelete   Operation = "interactions_delete"
 	OperationResponsesRetrieve    Operation = "responses_retrieve"
 	OperationResponsesDelete      Operation = "responses_delete"
 	OperationResponsesCancel      Operation = "responses_cancel"
@@ -58,6 +62,10 @@ const (
 func (o Operation) Valid() bool {
 	switch o {
 	case OperationChatCompletion,
+		OperationInteractionsCreate,
+		OperationInteractionsGet,
+		OperationInteractionsCancel,
+		OperationInteractionsDelete,
 		OperationResponsesCreate,
 		OperationResponsesRetrieve,
 		OperationResponsesDelete,

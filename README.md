@@ -111,6 +111,8 @@ OpenAI Chat Completions, OpenAI Responses `create`, and Anthropic Messages SSE s
 
 Clients keep their native OpenAI, Anthropic, or Gemini interfaces. Each channel declares exactly which protocols and capabilities it can execute; GPT-Load converts between supported capabilities but is not a general-purpose translator. The current channel catalog is visible in the management UI and owned by the code. Product semantics live in [`.docs/db/`](.docs/README.md).
 
+Choose **Gemini Interactions** as the channel for a Google AI Studio credential to use `/v1beta/interactions` or route OpenAI Responses and Chat Completions to the Interactions API. The existing Gemini channel continues to use `generateContent`. For stored interactions, use the same GPT-Load access key and keep the original route and upstream credential available. GPT-Load checkpoints ownership, not conversation history; Google stores the history. Native GET can resume an event stream, but create requests with `continuation_token` are not supported.
+
 ## Deployment and data
 
 Docker Compose uses application-managed SQLite by default. Data lives in the `gpt-load-data` named volume and includes the database, `auth.key`, and `encryption.key`.

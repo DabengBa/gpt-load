@@ -13,6 +13,7 @@ func builtInModules() []spec.Module {
 
 		modules.Anthropic(),
 		modules.Gemini(),
+		modules.GeminiInteractions(),
 		modules.AzureOpenAI(),
 		modules.AWSBedrock(),
 		modules.GoogleVertex(),

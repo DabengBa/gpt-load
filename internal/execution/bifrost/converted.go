@@ -129,8 +129,23 @@ func buildConvertedResponsesRequest(spec execution.AttemptSpec, provider schemas
 	if err := mergeConvertedParameterOverrides(spec, &request.Params.ExtraParams); err != nil {
 		return nil, err
 	}
+	if hasResponsesContinuationToken(request.Params) {
+		return nil, criticalSemanticLoss("continuation_token cannot be replayed through converted Interactions")
+	}
 	stripResponsesControlParams(request.Params)
 	return request, nil
+}
+
+func hasResponsesContinuationToken(params *schemas.ResponsesParameters) bool {
+	if params == nil {
+		return false
+	}
+	for key := range params.ExtraParams {
+		if strings.ReplaceAll(strings.ToLower(key), "-", "_") == "continuation_token" {
+			return true
+		}
+	}
+	return false
 }
 
 type countTokensSDKResult struct {
@@ -380,6 +395,8 @@ func encodeConvertedResponsesResponse(
 	switch clientProtocol {
 	case protocol.OpenAIResponses:
 		wire = response.WithDefaults()
+	case protocol.OpenAICompletions:
+		wire = response.ToBifrostChatResponse()
 	case protocol.Anthropic:
 		wire = anthropic.ToAnthropicResponsesResponse(ctx, response)
 	case protocol.Gemini:
@@ -507,7 +524,7 @@ func (r *Runtime) executeConvertedResponsesStream(
 		return streamSinkFailure(headers, requestID, "", nil)
 	}
 
-	encoder := newConvertedResponsesStreamEncoder(prepared.clientProtocol)
+	encoder := newConvertedResponsesStreamEncoder(prepared.clientProtocol, spec.ChannelID == string(channel.GeminiInteractions))
 	encoder.anthropicSource = wireUsage != nil
 	sequence := uint64(1)
 	model := spec.UpstreamModel

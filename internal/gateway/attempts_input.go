@@ -54,7 +54,7 @@ func (loop *attemptLoop) makeForwardInput(selection scheduler.Selection, ref sta
 			ObserveUsage:   attemptObservations.ObserveUsage,
 			BufferedStream: loop.buffered,
 			ContinuityKey:  dispatch.affinity.continuityKey,
-			OnResponse:     handler.responseBindingObserver(recorder.accessKeyID, selection, ref, prepared.request),
+			OnResponse:     handler.responseBindingObserver(recorder.accessKeyID, selection, ref, prepared.request, dispatch.originalModel, loop.stream),
 			OnFirstResponse: func() {
 				recorder.recordFirstResponse()
 			},

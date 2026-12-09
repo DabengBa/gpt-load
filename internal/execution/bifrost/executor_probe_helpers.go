@@ -243,6 +243,8 @@ func probeRequestShape(spec execution.AttemptSpec, stream bool) bool {
 
 func protocolRequestShape(spec execution.AttemptSpec, stream bool) bool {
 	switch spec.ClientProtocol {
+	case protocol.GeminiInteractions:
+		return interactionsRequestShape(spec, stream)
 	case protocol.OpenAICompletions:
 		return spec.Operation == execution.OperationChatCompletion &&
 			spec.Method == http.MethodPost && spec.Path == openAIChatPath
@@ -268,6 +270,35 @@ func protocolRequestShape(spec execution.AttemptSpec, stream bool) bool {
 		return geminiRequestShape(spec, stream)
 	}
 	return false
+}
+
+func interactionsRequestShape(spec execution.AttemptSpec, stream bool) bool {
+	if spec.RouteMode != execution.RouteNative {
+		return false
+	}
+	switch spec.Operation {
+	case execution.OperationInteractionsCreate:
+		return !stream && spec.Method == http.MethodPost && spec.Path == "/v1beta/interactions"
+	case execution.OperationInteractionsGet:
+		return spec.Method == http.MethodGet && validInteractionsResourcePath(spec.Path, "")
+	case execution.OperationInteractionsCancel:
+		return !stream && spec.Method == http.MethodPost && validInteractionsResourcePath(spec.Path, "cancel")
+	case execution.OperationInteractionsDelete:
+		return !stream && spec.Method == http.MethodDelete && validInteractionsResourcePath(spec.Path, "")
+	}
+	return false
+}
+
+func validInteractionsResourcePath(path, action string) bool {
+	remainder, ok := strings.CutPrefix(path, "/v1beta/interactions/")
+	if !ok || remainder == "" {
+		return false
+	}
+	parts := strings.Split(remainder, "/")
+	if action == "" {
+		return len(parts) == 1 && validResourceID(parts[0])
+	}
+	return len(parts) == 2 && validResourceID(parts[0]) && parts[1] == action
 }
 
 func responsesRequestShape(spec execution.AttemptSpec, stream bool) bool {
@@ -384,6 +415,9 @@ func validGeminiGeneratePath(path, action string) bool {
 }
 
 func nativePassthroughPath(spec execution.AttemptSpec, providerKind channel.ProviderKind) (string, error) {
+	if spec.ClientProtocol == protocol.GeminiInteractions {
+		return spec.Path, nil
+	}
 	switch providerKind {
 	case channel.ProviderOpenAI, channel.ProviderOpenAICompatible:
 		return spec.Path, nil

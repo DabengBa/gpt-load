@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -9,11 +10,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gpt-load/internal/accessquota"
+	"gpt-load/internal/channel"
 	"gpt-load/internal/codexrecovery"
 	"gpt-load/internal/dialect"
 	"gpt-load/internal/execution"
 	"gpt-load/internal/health"
 	"gpt-load/internal/parameteroverride/prepare"
+	"gpt-load/internal/protocol"
 
 	"gpt-load/internal/scheduler"
 	"gpt-load/internal/state"
@@ -113,6 +116,33 @@ func (cache *preparedRequestCache) get(selection scheduler.Selection) preparedRe
 	if !applied {
 		cache.cached = &prepared
 		return prepared
+	}
+	if selection.ChannelID == channel.GeminiInteractions {
+		switch cache.metadata.Operation {
+		case execution.OperationInteractionsCreate, execution.OperationResponsesCreate:
+			var ids struct {
+				Interaction string `json:"previous_interaction_id"`
+				Response    string `json:"previous_response_id"`
+			}
+			err := json.Unmarshal(body, &ids)
+			parent := ids.Response
+			if cache.metadata.Operation == execution.OperationInteractionsCreate {
+				parent = ids.Interaction
+			}
+			if err != nil || parent != cache.metadata.PreviousResponseID {
+				prepared.err = fmt.Errorf("parameter overrides cannot change the admitted continuation ID")
+				cache.cached = &prepared
+				return prepared
+			}
+		}
+	}
+	if cache.dialect.Protocol() == protocol.GeminiInteractions &&
+		cache.metadata.Operation == execution.OperationInteractionsCreate {
+		if err := dialect.RejectGeminiInteractionsContinuationToken(body); err != nil {
+			prepared.err = err
+			cache.cached = &prepared
+			return prepared
+		}
 	}
 	if int64(len(body)) > maxRequestBodyBytes {
 		prepared.err = errRequestTooLarge

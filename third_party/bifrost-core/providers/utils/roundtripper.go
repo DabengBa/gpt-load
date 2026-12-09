@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/maximhq/bifrost/core/schemas"
 	"github.com/valyala/fasthttp"
 )
 
@@ -61,9 +62,9 @@ var requestContexts sync.Map // *fasthttp.Request -> context.Context
 // bindRequestContext associates ctx with req for the duration of a client.Do call
 // so contextTransport can honor its deadline and cancellation. The returned unbind
 // is idempotent and must run after client.Do has returned. A ctx that can never be
-// cancelled or expire binds nothing.
+// cancelled or expire only needs binding when it disables replay.
 func bindRequestContext(req *fasthttp.Request, ctx context.Context) (unbind func()) {
-	if req == nil || ctx == nil || ctx.Done() == nil {
+	if req == nil || ctx == nil || (ctx.Done() == nil && !interactionsCreateNoReplay(ctx)) {
 		return func() {}
 	}
 	requestContexts.Store(req, ctx)
@@ -73,6 +74,11 @@ func bindRequestContext(req *fasthttp.Request, ctx context.Context) (unbind func
 			requestContexts.CompareAndDelete(req, ctx)
 		})
 	}
+}
+
+func interactionsCreateNoReplay(ctx context.Context) bool {
+	noReplay, _ := ctx.Value(schemas.BifrostContextKeyDisableInteractionsCreateRetry).(bool)
+	return noReplay
 }
 
 func lookupRequestContext(req *fasthttp.Request) context.Context {
@@ -136,7 +142,7 @@ func (t *contextTransport) RoundTrip(hc *fasthttp.HostClient, req *fasthttp.Requ
 	// pool, so a zero value means this socket was dialed for this request.
 	reused := !cc.LastUseTime().IsZero()
 	retryOn := func(err error) bool {
-		return reused && !errors.Is(err, fasthttp.ErrBodyTooLarge)
+		return reused && !interactionsCreateNoReplay(ctx) && !errors.Is(err, fasthttp.ErrBodyTooLarge)
 	}
 
 	watcher := startCancelWatcher(ctx, abort, conn)

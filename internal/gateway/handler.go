@@ -127,6 +127,7 @@ type Handler struct {
 	affinityStore        affinity.BindingStore
 	affinityBindingLocks [affinityBindingLockStripes]sync.Mutex
 	responseBindings     *state.ResponseBindings
+	interactionBindings  interactionRouteBindings
 	websocketLimits      websocketLimits
 	websocketBudget      websocketBudget
 }
@@ -176,16 +177,17 @@ func NewHandler(
 		manager: manager, channels: channelRegistry, registry: registry, encryption: encryptionService,
 		forwarder: forwarder, dialects: dialects, stats: stats, mutations: mutations,
 		limiter: limiter, requestLogSink: requestLogSink, priceTables: priceTables,
-		affinityCache:    affinity.NewCache(),
-		responseBindings: state.NewResponseBindings(),
-		websocketLimits:  defaultWebsocketLimits(),
-		newRandom:        func() *rand.Rand { return rand.New(rand.NewSource(rand.Int63())) },
-		newRequestID:     newRequestID,
-		requestNow:       time.Now,
-		now:              time.Now,
-		writeTimeout:     downstreamWriteTimeout,
-		modelListLimit:   maxNonStreamingResponseBodyBytes,
-		logger:           logrus.StandardLogger(),
+		affinityCache:       affinity.NewCache(),
+		responseBindings:    state.NewResponseBindings(),
+		interactionBindings: state.NewGeminiInteractionBindings(),
+		websocketLimits:     defaultWebsocketLimits(),
+		newRandom:           func() *rand.Rand { return rand.New(rand.NewSource(rand.Int63())) },
+		newRequestID:        newRequestID,
+		requestNow:          time.Now,
+		now:                 time.Now,
+		writeTimeout:        downstreamWriteTimeout,
+		modelListLimit:      maxNonStreamingResponseBodyBytes,
+		logger:              logrus.StandardLogger(),
 		authFailureEvents: utils.NewRateLimitedEventCounter(
 			time.Minute,
 			time.Now,
@@ -223,6 +225,7 @@ func NewHandlerWithLifecycle(
 	accessQuota *accessquota.Runtime,
 	lifecycle *httplifecycle.Coordinator,
 	responseBindings *state.ResponseBindings,
+	interactionBindings *state.GeminiInteractionBindings,
 	affinityCache *affinity.Cache,
 	affinityStore affinity.BindingStore,
 ) *Handler {
@@ -243,6 +246,7 @@ func NewHandlerWithLifecycle(
 
 	handler.lifecycle = lifecycle
 	handler.responseBindings = responseBindings
+	handler.interactionBindings = interactionBindings
 	if affinityCache != nil {
 		handler.affinityCache = affinityCache
 	}

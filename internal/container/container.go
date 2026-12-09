@@ -61,6 +61,7 @@ func coreProviders() []any {
 		webui.NewServer,
 		state.NewCredentialRegistry,
 		state.NewResponseBindings,
+		state.NewGeminiInteractionBindings,
 		affinity.NewCache,
 		storage.NewAffinityStore,
 		func(store *storage.AffinityStore) affinity.BindingStore { return store },
@@ -134,8 +135,12 @@ func controlProviders() []any {
 			registry *state.CredentialRegistry,
 			stats *health.StatsStore,
 			responseBindings *state.ResponseBindings,
+			interactionBindings *state.GeminiInteractionBindings,
 		) app.RuntimeStateCheckpoint {
-			return app.NewFileRuntimeStateCheckpoint(cfg.DataDir, registry, stats, responseBindings)
+			return app.RuntimeStateCheckpointGroup{
+				app.NewFileRuntimeStateCheckpoint(cfg.DataDir, registry, stats, responseBindings),
+				app.NewGeminiInteractionRuntimeStateCheckpoint(cfg.DataDir, interactionBindings),
+			}
 		},
 		func(
 			registry *state.CredentialRegistry,
@@ -204,6 +209,7 @@ func executionProviders() []any {
 		dialect.NewAnthropic,
 		dialect.NewGemini,
 		dialect.NewGeminiEmbeddings,
+		dialect.NewGeminiInteractions,
 		func(
 			openAI *dialect.OpenAI,
 			openAIResponses *dialect.OpenAIResponses,
@@ -213,8 +219,9 @@ func executionProviders() []any {
 			anthropic *dialect.Anthropic,
 			gemini *dialect.Gemini,
 			geminiEmbeddings *dialect.GeminiEmbeddings,
+			geminiInteractions *dialect.GeminiInteractions,
 		) dialect.Set {
-			return dialect.NewSet(openAI, openAIResponses, openAIImages, openAIEmbeddings, rerank, anthropic, gemini, geminiEmbeddings)
+			return dialect.NewSet(openAI, openAIResponses, openAIImages, openAIEmbeddings, rerank, anthropic, gemini, geminiEmbeddings, geminiInteractions)
 		},
 		func(registry *channel.Registry) (*bifrostexecutor.RuntimeManager, error) {
 			return bifrostexecutor.NewManagedRuntime(registry)

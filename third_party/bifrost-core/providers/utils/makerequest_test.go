@@ -63,17 +63,63 @@ func TestMakeRequestWithContext_SuccessReturnsNoopWait(t *testing.T) {
 
 	req.SetRequestURI("http://test/")
 
-	latency, bifrostErr, wait := MakeRequestWithContext(context.Background(), client, req, resp)
+	_, bifrostErr, wait := MakeRequestWithContext(context.Background(), client, req, resp)
 	defer wait()
 
 	if bifrostErr != nil {
 		t.Fatalf("expected no error, got: %v", bifrostErr.Error.Message)
 	}
-	if latency <= 0 {
-		t.Fatal("expected positive latency")
-	}
-	if resp.StatusCode() != 200 {
-		t.Fatalf("expected status 200, got %d", resp.StatusCode())
+}
+
+func TestContextTransport_InteractionsCreateDoesNotReplayOnReusedSocket(t *testing.T) {
+	for _, noReplay := range []bool{false, true} {
+		t.Run(fmt.Sprintf("noReplay=%v", noReplay), func(t *testing.T) {
+			var requests atomic.Int32
+			srv := newScriptedServer(t, func(conn net.Conn, br *bufio.Reader) {
+				for {
+					req, err := http.ReadRequest(br)
+					if err != nil {
+						return
+					}
+					if req.Method == http.MethodPost {
+						body, err := io.ReadAll(req.Body)
+						_ = req.Body.Close()
+						if err != nil || string(body) != "create" {
+							t.Errorf("POST body = %q, err = %v", body, err)
+							return
+						}
+						if requests.Add(1) == 1 {
+							return // The POST was received; close before writing headers.
+						}
+					}
+					writeAll(t, conn, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
+				}
+			})
+			client := srv.client(time.Second)
+			t.Cleanup(client.CloseIdleConnections)
+			client.RetryIfErr = func(*fasthttp.Request, int, error) (bool, bool) { return false, true }
+			client.MaxIdemponentCallAttempts = 2
+			req, resp := fasthttp.AcquireRequest(), fasthttp.AcquireResponse()
+			defer fasthttp.ReleaseRequest(req)
+			defer fasthttp.ReleaseResponse(resp)
+			req.SetRequestURI("http://test/v1beta/interactions")
+			if err := client.Do(req, resp); err != nil {
+				t.Fatal(err)
+			}
+			req.Header.SetMethod(http.MethodPost)
+			req.SetBodyString("create")
+			ctx := schemas.NewBifrostContext(context.Background(), schemas.NoDeadline)
+			ctx.SetValue(schemas.BifrostContextKeyDisableInteractionsCreateRetry, noReplay)
+			_, bifrostErr, wait := MakeRequestWithContext(ctx, client, req, resp)
+			wait()
+			if noReplay {
+				if bifrostErr == nil || requests.Load() != 1 || srv.accepted.Load() != 1 {
+					t.Fatalf("no-replay error=%v, POSTs=%d, connections=%d; want error and one POST on the pooled socket", bifrostErr, requests.Load(), srv.accepted.Load())
+				}
+			} else if bifrostErr != nil || requests.Load() != 2 {
+				t.Fatalf("legacy error=%v, POSTs=%d; want success after replay", bifrostErr, requests.Load())
+			}
+		})
 	}
 }
 

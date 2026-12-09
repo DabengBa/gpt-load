@@ -495,6 +495,7 @@ func makeRequestWithDoFunc(ctx context.Context, do func() error) (time.Duration,
 // path it blocks until the background client.Do goroutine finishes, preventing a data race
 // between the still-running goroutine and the caller's release of req/resp.
 func MakeRequestWithContext(ctx context.Context, client *fasthttp.Client, req *fasthttp.Request, resp *fasthttp.Response) (time.Duration, *schemas.BifrostError, func()) {
+
 	// Bound to the goroutine that runs client.Do: the binding must outlive a
 	// ctx-cancelled return of makeRequestWithDoFunc and be gone before the
 	// caller's wait() returns, since req is pooled.
@@ -571,6 +572,7 @@ func MakeRequestWithContextFollowRedirects(ctx context.Context, client *fasthttp
 // Returns client.Do's error untouched so callers keep their own error
 // classification and latency bookkeeping.
 func DoStreamingRequest(ctx context.Context, client *fasthttp.Client, req *fasthttp.Request, resp *fasthttp.Response) error {
+
 	state := newHTTPObserverState(ctx)
 	if state != nil {
 		state.attachToContext(ctx)
@@ -2018,6 +2020,12 @@ func BuildPassthroughURL(baseURL, path, rawQuery string) (string, error) {
 	// end at the ? or #; re-encode them so the path stays exactly what was sent. The real
 	// query arrives separately in rawQuery.
 	path = passthroughPathDelimiters.Replace(path)
+	// Interactions clients send the full /v1beta/interactions path, while the
+	// Gemini provider base already ends in /v1beta by default. Collapse only
+	// that duplicate; legacy model passthrough keeps byte-for-byte paths.
+	if strings.HasSuffix(base, "/v1beta") && strings.HasPrefix(path, "/v1beta/interactions") {
+		path = strings.TrimPrefix(path, "/v1beta")
+	}
 	full := base + path
 	if rawQuery != "" {
 		full += "?" + rawQuery
@@ -4594,6 +4602,11 @@ func attachBilledUsageFromContext(ctx *schemas.BifrostContext, bifrostErr *schem
 	if ctx == nil || bifrostErr == nil {
 		return
 	}
+	// A stored run the stream started goes on without it and is settled once, so nothing is billed here.
+	if job, ok := ctx.Value(schemas.BifrostContextKeyStreamProviderJob).(*schemas.BifrostPassthroughJob); ok && job != nil {
+		bifrostErr.ExtraFields.ProviderJob = job
+		return
+	}
 	usage, ok := ctx.Value(schemas.BifrostContextKeyStreamAccumulatedUsage).(*schemas.BifrostLLMUsage)
 	if !ok || usage == nil {
 		return
@@ -4752,28 +4765,8 @@ func ProcessAndSendError(
 	// A read error (an idle timeout, a dropped connection) ends the stream like a
 	// cancel does, so it bills the usage the provider already reported.
 	attachBilledUsageFromContext(ctx, bifrostError)
-	processedResponse, processedError := postHookRunner(ctx, nil, bifrostError)
-
-	if HandleStreamControlSkip(processedError) {
-		return
-	}
-
-	streamResponse := &schemas.BifrostStreamChunk{}
-	if processedResponse != nil {
-		streamResponse.BifrostTextCompletionResponse = processedResponse.TextCompletionResponse
-		streamResponse.BifrostChatResponse = processedResponse.ChatResponse
-		streamResponse.BifrostResponsesStreamResponse = processedResponse.ResponsesStreamResponse
-		streamResponse.BifrostSpeechStreamResponse = processedResponse.SpeechStreamResponse
-		streamResponse.BifrostTranscriptionStreamResponse = processedResponse.TranscriptionStreamResponse
-	}
-	if processedError != nil {
-		streamResponse.BifrostError = processedError
-	}
-
-	GateSendChunk(ctx, streamResponse, responseChan)
-	if final, _ := ctx.Value(schemas.BifrostContextKeyStreamEndIndicator).(bool); final {
-		markStreamTerminalHandled(ctx)
-	}
+	// Completes the span as failed before CloseStream, whose safety net would end it OK.
+	ProcessAndSendBifrostError(ctx, postHookRunner, bifrostError, responseChan, logger, postHookSpanFinalizer)
 }
 
 // SendStreamTruncatedError surfaces an upstream stream that ended without a

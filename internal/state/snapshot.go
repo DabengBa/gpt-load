@@ -340,7 +340,10 @@ func appendExecutionTargets(
 			case execution.OperationResponsesRetrieve,
 				execution.OperationResponsesDelete,
 				execution.OperationResponsesCancel,
-				execution.OperationResponsesInputItems:
+				execution.OperationResponsesInputItems,
+				execution.OperationInteractionsGet,
+				execution.OperationInteractionsCancel,
+				execution.OperationInteractionsDelete:
 				appendExecutionTarget(index, clientProtocol, operation, NoModelRouteKey, RouteTarget{
 					GroupID: group.ID, Mode: mode, ResolvedTarget: cloneResolvedTarget(target),
 					EntryID:     NoModelRouteEntryID,
@@ -355,6 +358,7 @@ func appendExecutionTargets(
 				fallthrough
 			case execution.OperationChatCompletion,
 				execution.OperationResponsesCreate,
+				execution.OperationInteractionsCreate,
 				execution.OperationResponsesCompact,
 				execution.OperationResponsesInputTokens,
 				execution.OperationCountTokens,

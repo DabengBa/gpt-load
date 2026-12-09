@@ -152,6 +152,7 @@ func TestAccessKeyCreateAcceptsAllEnabledProtocolsInCanonicalOrder(t *testing.T)
 		Filters: &AccessKeyFilters{
 			Protocols: []protocol.Protocol{
 				protocol.Gemini,
+				protocol.GeminiInteractions,
 				protocol.GeminiEmbeddings,
 				protocol.OpenAIImages,
 				protocol.OpenAIEmbeddings,

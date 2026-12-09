@@ -21,36 +21,88 @@ type RuntimeStateCheckpoint interface {
 	Save(context.Context) error
 }
 
+// RuntimeStateCheckpointGroup persists runtime state as one lifecycle group.
+// It allows native Gemini Interactions bindings to share a single checkpoint
+// file without turning them into OpenAI Responses bindings.
+type RuntimeStateCheckpointGroup []RuntimeStateCheckpoint
+
+func (group RuntimeStateCheckpointGroup) Restore(ctx context.Context) error {
+	for _, checkpoint := range group {
+		if checkpoint == nil {
+			continue
+		}
+		if err := checkpoint.Restore(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (group RuntimeStateCheckpointGroup) Save(ctx context.Context) error {
+	for _, checkpoint := range group {
+		if checkpoint == nil {
+			continue
+		}
+		if err := checkpoint.Save(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 type runtimeStateCheckpointDocument struct {
-	Credentials []state.CredentialRuntimeCheckpoint `json:"credentials,omitempty"`
-	Stats       []health.StatsRuntimeCheckpoint     `json:"stats,omitempty"`
-	Responses   []state.ResponseBinding             `json:"responses,omitempty"`
+	Credentials        []state.CredentialRuntimeCheckpoint `json:"credentials,omitempty"`
+	Stats              []health.StatsRuntimeCheckpoint     `json:"stats,omitempty"`
+	Responses          []state.ResponseBinding             `json:"responses,omitempty"`
+	GeminiInteractions []state.ResponseBinding             `json:"gemini_interactions,omitempty"`
 }
 
 // FileRuntimeStateCheckpoint stores the small, disposable runtime checkpoint
 // in DATA_DIR. The startup path consumes the file before parsing it so a
 // malformed or partially written file cannot be retried on every restart.
 type FileRuntimeStateCheckpoint struct {
-	path             string
-	registry         *state.CredentialRegistry
-	stats            *health.StatsStore
-	responseBindings *state.ResponseBindings
-	removeFile       func(string) error
+	path                string
+	registry            *state.CredentialRegistry
+	stats               *health.StatsStore
+	responseBindings    *state.ResponseBindings
+	interactionBindings *state.GeminiInteractionBindings
+	removeFile          func(string) error
 }
 
+func newFileRuntimeStateCheckpointWithBindings(
+	dataDir string,
+	registry *state.CredentialRegistry,
+	stats *health.StatsStore,
+	responseBindings *state.ResponseBindings,
+	interactionBindings *state.GeminiInteractionBindings,
+) *FileRuntimeStateCheckpoint {
+	return &FileRuntimeStateCheckpoint{
+		path:                filepath.Join(dataDir, runtimeStateCheckpointFileName),
+		registry:            registry,
+		stats:               stats,
+		responseBindings:    responseBindings,
+		interactionBindings: interactionBindings,
+		removeFile:          os.Remove,
+	}
+}
+
+// NewFileRuntimeStateCheckpoint is the Responses-only compatibility
+// constructor. Native Gemini Interactions bindings have a dedicated
+// checkpoint constructor in this package.
 func NewFileRuntimeStateCheckpoint(
 	dataDir string,
 	registry *state.CredentialRegistry,
 	stats *health.StatsStore,
 	responseBindings *state.ResponseBindings,
 ) *FileRuntimeStateCheckpoint {
-	return &FileRuntimeStateCheckpoint{
-		path:             filepath.Join(dataDir, runtimeStateCheckpointFileName),
-		registry:         registry,
-		stats:            stats,
-		responseBindings: responseBindings,
-		removeFile:       os.Remove,
-	}
+	return newFileRuntimeStateCheckpointWithBindings(dataDir, registry, stats, responseBindings, nil)
+}
+
+func NewGeminiInteractionRuntimeStateCheckpoint(
+	dataDir string,
+	interactionBindings *state.GeminiInteractionBindings,
+) *FileRuntimeStateCheckpoint {
+	return newFileRuntimeStateCheckpointWithBindings(dataDir, nil, nil, nil, interactionBindings)
 }
 
 // Restore consumes the checkpoint file if present. Failures are returned to
@@ -85,6 +137,11 @@ func (checkpoint *FileRuntimeStateCheckpoint) Restore(ctx context.Context) error
 			return err
 		}
 	}
+	if checkpoint.interactionBindings != nil {
+		if err := checkpoint.interactionBindings.RestoreCheckpoint(document.GeminiInteractions); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -104,6 +161,9 @@ func (checkpoint *FileRuntimeStateCheckpoint) Save(ctx context.Context) error {
 	}
 	if checkpoint.responseBindings != nil {
 		document.Responses = checkpoint.responseBindings.CaptureCheckpoint()
+	}
+	if checkpoint.interactionBindings != nil {
+		document.GeminiInteractions = checkpoint.interactionBindings.CaptureCheckpoint()
 	}
 	payload, err := json.Marshal(document)
 	if err != nil {

@@ -26,9 +26,11 @@ type Query struct {
 	RouteRequirement         execution.RouteRequirement
 	ResponsesStorePreference execution.ResponsesStorePreference
 	ExternalModel            *string
-	AccessKey                state.AccessKeyView
-	AllowedCredentialIDs     map[uint]struct{}
-	PreferredCredentialID    uint
+	// PermissionModel is the original approved alias for a model-less resource route.
+	PermissionModel       *string
+	AccessKey             state.AccessKeyView
+	AllowedCredentialIDs  map[uint]struct{}
+	PreferredCredentialID uint
 	// PreferredIdentityGeneration freezes the bound credential identity so a
 	// same-ID replacement cannot lend its health state to the old binding.
 	PreferredIdentityGeneration uint64
@@ -40,6 +42,13 @@ type Query struct {
 	// resource route and still pins the entry.
 	PreferredEntryID       string
 	PreferredUpstreamModel string
+	// RequiredEntryID and RequiredUpstreamModel are mandatory route constraints
+	// for ownership-scoped requests. Unlike the preferred fields they must not
+	// fall back to a sibling entry or upstream model. An empty required upstream
+	// model is a legitimate exact resource route; only an empty required entry
+	// disables the constraint.
+	RequiredEntryID       string
+	RequiredUpstreamModel string
 
 	// ResponsesWebsocket 非 nil 时按原生 WS 合同准入，不要求 HTTP 资源接口。
 	ResponsesWebsocket *execution.WebsocketCapabilities
@@ -103,6 +112,8 @@ type Iterator struct {
 	preferredGroupID            uint
 	preferredEntryID            string
 	preferredUpstreamModel      string
+	requiredEntryID             string
+	requiredUpstreamModel       string
 	preferredHealthBypassed     bool
 	tried                       map[candidateKey]struct{}
 	skippedGroups               map[uint]struct{}
@@ -119,6 +130,7 @@ type normalizedQuery struct {
 	responsesStorePreference execution.ResponsesStorePreference
 	responsesWebsocket       *execution.WebsocketCapabilities
 	externalModel            *string
+	permissionModel          *string
 	accessKey                state.AccessKeyView
 	allowedCredentialIDs     map[uint]struct{}
 }
@@ -146,6 +158,9 @@ func CandidateGroupIDsForQuery(snapshot *state.ConfigSnapshot, query Query) []ui
 	seenGroups := make(map[uint]struct{}, len(decisions))
 	for _, decision := range decisions {
 		if !decision.included {
+			continue
+		}
+		if !queryRequiredRouteMatches(query, decision.target) {
 			continue
 		}
 		if _, duplicate := seenGroups[decision.target.GroupID]; duplicate {
@@ -176,6 +191,8 @@ func newWithClock(
 		preferredGroupID:            query.PreferredGroupID,
 		preferredEntryID:            query.PreferredEntryID,
 		preferredUpstreamModel:      query.PreferredUpstreamModel,
+		requiredEntryID:             query.RequiredEntryID,
+		requiredUpstreamModel:       query.RequiredUpstreamModel,
 		tried:                       make(map[candidateKey]struct{}),
 		skippedGroups:               make(map[uint]struct{}),
 		now:                         now,
@@ -577,7 +594,24 @@ func filterTargetsWithReason(
 			responsesStoreDowngraded: decision.responsesStoreDowngraded,
 		})
 	}
-	return targets, staticReason
+	filtered := make([]candidateTarget, 0, len(targets))
+	for _, target := range targets {
+		if queryRequiredRouteMatches(query, target.target) {
+			filtered = append(filtered, target)
+		}
+	}
+	return filtered, staticReason
+}
+
+// queryRequiredRouteMatches applies the mandatory route identity carried by
+// ownership-scoped requests. A missing required entry is treated as an empty
+// candidate set, never as permission to fall back to the preferred route.
+func queryRequiredRouteMatches(query Query, target state.RouteTarget) bool {
+	if query.RequiredEntryID == "" {
+		return true
+	}
+	return target.EntryID == query.RequiredEntryID &&
+		target.UpstreamModelID == query.RequiredUpstreamModel
 }
 
 func cloneRouteTarget(target state.RouteTarget) state.RouteTarget {

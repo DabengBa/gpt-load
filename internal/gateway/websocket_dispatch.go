@@ -75,7 +75,7 @@ func (s *websocketConnection) prepareTurn(turn websocketTurn, recorder *requestR
 			}
 		} else {
 			stored, found := h.responseBindings.Lookup(key.ID, original.previous)
-			if !found {
+			if !found || stored.Protocol == string(protocol.OpenAIResponses) {
 				reject(reasonResponseBindingNotFound)
 				return websocketTurnPreparation{}, false
 			}

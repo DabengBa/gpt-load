@@ -12,6 +12,8 @@ const (
 	anthropicMessagesPath       = "/v1/messages"
 	geminiModelsPath            = "/v1beta/models"
 	geminiGenerationPattern     = geminiModelsPath + "/:model_action"
+	geminiInteractionsPath      = "/v1beta/interactions"
+	interactionsResourcePattern = geminiInteractionsPath + "/*resource_path"
 	modelsPath                  = "/v1/models"
 	openAIResponsesPath         = "/v1/responses"
 	responsesResourcePattern    = openAIResponsesPath + "/*resource_path"
@@ -75,6 +77,20 @@ func dataPlaneEndpointCatalog() []dataPlaneEndpoint {
 			resolve: staticRoute(protocol.Gemini, endpointModels),
 		},
 		{
+			name:            "data.gemini.interactions",
+			methods:         []string{http.MethodPost},
+			path:            geminiInteractionsPath,
+			rejectAfterAuth: rejectInteractionsAfterAuthentication,
+			resolve:         staticRoute(protocol.GeminiInteractions, endpointForward),
+		},
+		{
+			name:            "data.gemini.interactions.resource",
+			methods:         interactionsRegisteredMethods(),
+			path:            interactionsResourcePattern,
+			rejectAfterAuth: rejectInteractionsAfterAuthentication,
+			resolve:         staticRoute(protocol.GeminiInteractions, endpointForward),
+		},
+		{
 			name:    "data.models",
 			methods: []string{http.MethodGet},
 			path:    modelsPath,
@@ -130,6 +146,20 @@ func responsesRegisteredMethods() []string {
 	}
 }
 
+func interactionsRegisteredMethods() []string {
+	return []string{
+		http.MethodGet,
+		http.MethodPost,
+		http.MethodPut,
+		http.MethodPatch,
+		http.MethodHead,
+		http.MethodOptions,
+		http.MethodDelete,
+		http.MethodConnect,
+		http.MethodTrace,
+	}
+}
+
 func staticRoute(selectedProtocol protocol.Protocol, kind endpointKind) func(*http.Request) route {
 	return func(*http.Request) route {
 		return route{Protocol: selectedProtocol, Kind: kind}
@@ -155,6 +185,32 @@ func rejectResponsesAfterAuthentication(request *http.Request) bool {
 		request.URL == nil ||
 		!responsesPath(request.URL.Path) ||
 		locallyRejectedForwardMethod(request.Method)
+}
+
+func rejectInteractionsAfterAuthentication(request *http.Request) bool {
+	return request == nil ||
+		request.URL == nil ||
+		!interactionsPath(request.URL.Path) ||
+		locallyRejectedForwardMethod(request.Method)
+}
+
+func interactionsPath(path string) bool {
+	if path == geminiInteractionsPath {
+		return true
+	}
+	if !strings.HasPrefix(path, geminiInteractionsPath+"/") {
+		return false
+	}
+	resource := strings.TrimPrefix(path, geminiInteractionsPath+"/")
+	if resource == "" {
+		return false
+	}
+	for _, segment := range strings.Split(resource, "/") {
+		if segment == "." || segment == ".." {
+			return false
+		}
+	}
+	return strings.Count(resource, "/") <= 1
 }
 
 func responsesPath(path string) bool {

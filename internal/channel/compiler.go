@@ -213,7 +213,8 @@ func compileRoutes(
 				}
 			}
 		}
-		if isResponsesLifecycle(candidate.Operation) && candidate.Mode != execution.RouteNative {
+		interactionsLifecycle := channelID == string(spec.GeminiInteractions) && (candidate.Operation == execution.OperationResponsesRetrieve || candidate.Operation == execution.OperationResponsesCancel || candidate.Operation == execution.OperationResponsesDelete)
+		if isResponsesLifecycle(candidate.Operation) && candidate.Mode != execution.RouteNative && !interactionsLifecycle {
 			return nil, nil, nil, nil, fmt.Errorf("channel %q has converted Responses lifecycle route %q", channelID, candidate.Operation)
 		}
 		if !candidate.ResponsesStoreHandling.Valid() {
@@ -226,7 +227,7 @@ func compileRoutes(
 			return nil, nil, nil, nil, fmt.Errorf("channel %q Responses create route has no store handling", channelID)
 		case !responsesCreate && candidate.ResponsesStoreHandling != spec.ResponsesStoreHandlingNone:
 			return nil, nil, nil, nil, fmt.Errorf("channel %q has Responses store handling on an incompatible route", channelID)
-		case candidate.ResponsesStoreHandling == spec.ResponsesStoreHandlingUpstreamManaged &&
+		case channelID != string(spec.GeminiInteractions) && candidate.ResponsesStoreHandling == spec.ResponsesStoreHandlingUpstreamManaged &&
 			(candidate.Mode != execution.RouteNative || slices.Contains(
 				candidate.PossibleModes,
 				execution.RouteConverted,
@@ -359,8 +360,10 @@ var probeGenerationProtocols = map[protocol.Protocol]bool{
 
 func validProtocolOperation(clientProtocol protocol.Protocol, operation execution.Operation) bool {
 	switch operation {
+	case execution.OperationInteractionsCreate, execution.OperationInteractionsGet, execution.OperationInteractionsCancel, execution.OperationInteractionsDelete:
+		return clientProtocol == protocol.GeminiInteractions
 	case execution.OperationChatCompletion:
-		return clientProtocol != protocol.OpenAIResponses && clientProtocol != protocol.OpenAIImages &&
+		return clientProtocol != protocol.GeminiInteractions && clientProtocol != protocol.OpenAIResponses && clientProtocol != protocol.OpenAIImages &&
 			clientProtocol != protocol.OpenAIEmbeddings && clientProtocol != protocol.GeminiEmbeddings && clientProtocol != protocol.Rerank
 	case execution.OperationCountTokens:
 		return clientProtocol == protocol.Anthropic || clientProtocol == protocol.Gemini
@@ -381,7 +384,7 @@ func validProtocolOperation(clientProtocol protocol.Protocol, operation executio
 	case execution.OperationEmbeddingsCreate:
 		return clientProtocol == protocol.OpenAIEmbeddings || clientProtocol == protocol.GeminiEmbeddings
 	case execution.OperationListModels:
-		return clientProtocol != protocol.OpenAIResponses && clientProtocol != protocol.OpenAIImages &&
+		return clientProtocol != protocol.GeminiInteractions && clientProtocol != protocol.OpenAIResponses && clientProtocol != protocol.OpenAIImages &&
 			clientProtocol != protocol.OpenAIEmbeddings && clientProtocol != protocol.GeminiEmbeddings && clientProtocol != protocol.Rerank
 	case execution.OperationProbe:
 		return clientProtocol.Valid() && clientProtocol != protocol.OpenAIImages

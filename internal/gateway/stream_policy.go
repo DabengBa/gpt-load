@@ -47,6 +47,13 @@ func evaluateStreamDelivery(
 			return streamDeliveryBuffered, nil
 		}
 		return streamDeliveryReject, &reasonStreamingOperationUnsupported
+	case protocol.GeminiInteractions:
+		switch operation {
+		case execution.OperationInteractionsCreate, execution.OperationInteractionsGet:
+			return streamDeliveryLiveException, nil
+		default:
+			return streamDeliveryReject, &reasonStreamingOperationUnsupported
+		}
 	case protocol.Gemini:
 		if operation == execution.OperationChatCompletion {
 			return streamDeliveryLiveException, nil

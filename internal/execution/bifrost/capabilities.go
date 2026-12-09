@@ -26,6 +26,11 @@ func (manager *RuntimeManager) ValidateRouteCapability(
 		if convertedRouteImplemented(providerKind, route.ClientProtocol, route.Operation) {
 			return nil
 		}
+		if providerKind == channel.ProviderGemini &&
+			(route.ClientProtocol == protocol.OpenAIResponses || route.ClientProtocol == protocol.OpenAICompletions) &&
+			isResponsesLifecycle(route.Operation) {
+			return nil
+		}
 		return fmt.Errorf("converted route is not implemented")
 	}
 	if route.RouteMode != execution.RouteNative || !nativeRouteImplemented(providerKind, route.ClientProtocol, route.Operation) {
@@ -93,6 +98,12 @@ func nativeRouteImplemented(
 	case channel.ProviderGemini:
 		if clientProtocol == protocol.GeminiEmbeddings {
 			return operation == execution.OperationEmbeddingsCreate || isGeneratedTextDiagnostic(operation)
+		}
+		if clientProtocol == protocol.GeminiInteractions {
+			return operation == execution.OperationInteractionsCreate ||
+				operation == execution.OperationInteractionsGet ||
+				operation == execution.OperationInteractionsCancel ||
+				operation == execution.OperationInteractionsDelete
 		}
 		return clientProtocol == protocol.Gemini && standardProtocolOperation(clientProtocol, operation)
 	case channel.ProviderMultiProtocolGateway:

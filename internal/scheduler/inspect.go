@@ -118,10 +118,14 @@ func evaluateTargets(
 		}
 	}
 	if len(query.accessKey.Filters.Models) > 0 {
-		if query.externalModel == nil {
+		permissionModel := query.externalModel
+		if permissionModel == nil {
+			permissionModel = query.permissionModel
+		}
+		if permissionModel == nil {
 			return []targetDecision{}, ReasonModelRequiredByFilter, nil
 		}
-		if _, allowed := query.accessKey.Filters.Models[*query.externalModel]; !allowed {
+		if _, allowed := query.accessKey.Filters.Models[*permissionModel]; !allowed {
 			return []targetDecision{}, ReasonModelFiltered, nil
 		}
 	}
@@ -215,7 +219,8 @@ func routeRequirementSatisfied(
 	query normalizedQuery,
 	route state.RouteTarget,
 ) (bool, bool, ReasonCode) {
-	if !query.routeRequirement.Allows(execution.RouteMode(route.Mode)) {
+	convertedInteractions := query.responsesWebsocket == nil && AllowsConvertedInteractionsResponses(route.ResolvedTarget, query.clientProtocol, query.operation, query.responsesStorePreference)
+	if !query.routeRequirement.Allows(execution.RouteMode(route.Mode)) && !convertedInteractions {
 		return false, false, ReasonNativeRouteRequired
 	}
 	if query.responsesWebsocket != nil {
@@ -229,11 +234,12 @@ func routeRequirementSatisfied(
 		return true, false, ""
 	}
 	if query.responsesStorePreference == execution.ResponsesStorePreferenceRequireStored {
-		if route.Mode == channel.RouteNative && route.ResolvedTarget.ResponsesStoreHandling(
+		if (route.Mode == channel.RouteNative || convertedInteractions) && route.ResolvedTarget.ResponsesStoreHandling(
 			protocol.OpenAIResponses, execution.OperationResponsesCreate,
 		) == channel.ResponsesStoreHandlingUpstreamManaged {
 			return true, false, ""
 		}
+
 		return false, false, ReasonNativeRouteRequired
 	}
 	if query.routeRequirement.Normalize() == execution.RouteRequirementNative {
@@ -256,6 +262,26 @@ func routeRequirementSatisfied(
 		return true, true, ""
 	default:
 		return false, false, ReasonOperationUnsupported
+	}
+}
+
+// AllowsConvertedInteractionsResponses recognizes only the stateful routes
+// explicitly advertised by the Interactions channel, not arbitrary conversions.
+func AllowsConvertedInteractionsResponses(target channel.ResolvedTarget, client protocol.Protocol, operation execution.Operation, store execution.ResponsesStorePreference) bool {
+	if target.ChannelID != channel.GeminiInteractions || client != protocol.OpenAIResponses {
+		return false
+	}
+	mode, ok := target.Mode(client, operation)
+	if !ok || mode != channel.RouteConverted {
+		return false
+	}
+	switch operation {
+	case execution.OperationResponsesCreate:
+		return store == execution.ResponsesStorePreferenceRequireStored && target.ResponsesStoreHandling(client, operation) == channel.ResponsesStoreHandlingUpstreamManaged
+	case execution.OperationResponsesRetrieve, execution.OperationResponsesCancel, execution.OperationResponsesDelete:
+		return true
+	default:
+		return false
 	}
 }
 

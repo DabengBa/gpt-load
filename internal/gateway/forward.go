@@ -52,6 +52,7 @@ type preparedRoute struct {
 	ReasoningEffortOverridden bool
 	Request                   *dialect.ParsedRequest
 	ExternalModel             string
+	OriginalModel             string
 	Operation                 execution.Operation
 	RouteRequirement          execution.RouteRequirement
 	ResponsesStorePreference  execution.ResponsesStorePreference

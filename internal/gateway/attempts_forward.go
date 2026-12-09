@@ -1,7 +1,9 @@
 package gateway
 
 import (
+	"gpt-load/internal/channel"
 	"gpt-load/internal/execution"
+	"gpt-load/internal/health"
 	"gpt-load/internal/protocol"
 	"gpt-load/internal/scheduler"
 	"gpt-load/internal/state"
@@ -70,6 +72,12 @@ func (loop *attemptLoop) forwardPreparedAttempt(selection scheduler.Selection, r
 	)
 	if loop.operation == execution.OperationResponsesCreate && dispatch.dialect.Protocol() == protocol.OpenAIResponses {
 		decision = responsesBufferedRecoveryDecision(resultForDecision, decision, loop.buffered && loop.bufferedReplayEligible)
+	}
+	// Interactions create is not replayable once dispatch may have reached the
+	// provider, even when buffered Responses recovery would otherwise retry.
+	if selection.ChannelID == channel.GeminiInteractions && resultForDecision.DispatchState == execution.DispatchMaybeSent &&
+		(loop.operation == execution.OperationInteractionsCreate || loop.operation == execution.OperationResponsesCreate || loop.operation == execution.OperationChatCompletion) {
+		decision.Retry = health.RetryNone
 	}
 	result.Feedback = providerFeedbackForAttempt(result, decision, providerFeedback, loop.stream)
 	performanceFault := isSuccessfulPerformanceFault(result, decision)

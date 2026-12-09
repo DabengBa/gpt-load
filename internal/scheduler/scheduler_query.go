@@ -31,6 +31,7 @@ func normalizeQuery(query Query) normalizedQuery {
 		responsesStorePreference: query.ResponsesStorePreference,
 		responsesWebsocket:       cloneWebsocketCapabilities(query.ResponsesWebsocket),
 		externalModel:            cloneString(query.ExternalModel),
+		permissionModel:          cloneString(query.PermissionModel),
 		accessKey:                query.AccessKey,
 		allowedCredentialIDs:     cloneAllowedCredentialIDs(query),
 	}

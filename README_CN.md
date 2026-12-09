@@ -111,6 +111,8 @@ OpenAI Chat Completions、OpenAI Responses `create` 与 Anthropic Messages SSE �
 
 客户端保留 OpenAI、Anthropic 或 Gemini 原生接口。每个渠道只声明自己能执行的协议与能力；GPT-Load 在受支持的能力间转换，但不是通用翻译器。当前渠道目录在管理界面可见，由代码拥有。产品语义见 [`.docs/db/`](.docs/README.md)。
 
+使用 Google AI Studio 凭据时，可选择 **Gemini Interactions** 渠道，直接调用 `/v1beta/interactions`，也可让 OpenAI Responses 和 Chat Completions 请求走 Interactions API。原有 Gemini 渠道仍使用 `generateContent`。访问已存储的交互时，请使用同一把 GPT-Load 访问密钥，并保留原路由和上游凭据。GPT-Load 只检查点保存归属，对话历史由 Google 保存。原生 GET 可以续接事件流；创建请求暂不支持 `continuation_token`。
+
 ## 部署与数据
 
 Docker Compose 默认使用应用自管理的 SQLite。数据存于 `gpt-load-data` 命名卷，包含数据库、`auth.key` 与 `encryption.key`。

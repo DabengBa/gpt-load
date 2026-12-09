@@ -53,6 +53,7 @@ func TestProtocolKnownAndDataPlaneEnabled(t *testing.T) {
 		{value: OpenAIEmbeddings, known: true, enabled: true},
 		{value: Anthropic, known: true, enabled: true},
 		{value: Gemini, known: true, enabled: true},
+		{value: GeminiInteractions, known: true, enabled: true},
 		{value: Protocol("openai"), known: false, enabled: false},
 		{value: Protocol("openai-response"), known: false, enabled: false},
 		{value: Protocol("unknown"), known: false, enabled: false},
@@ -114,6 +115,7 @@ func TestDataPlaneProtocolsReturnsCanonicalOrderAndIndependentCopies(t *testing.
 		Rerank,
 		Anthropic,
 		Gemini,
+		GeminiInteractions,
 		GeminiEmbeddings,
 	}
 	if len(first) != len(want) {

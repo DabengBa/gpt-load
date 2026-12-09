@@ -12,7 +12,7 @@ import (
 
 func compileModule(source spec.Definition, extensions compiledExtensions) (definition, error) {
 	id := string(source.ID)
-	if id == "" || strings.Trim(id, "abcdefghijklmnopqrstuvwxyz0123456789_") != "" ||
+	if id == "" || strings.Trim(id, "abcdefghijklmnopqrstuvwxyz0123456789_-") != "" ||
 		strings.HasPrefix(id, "_") || strings.HasSuffix(id, "_") {
 		return definition{}, fmt.Errorf("invalid channel ID %q", id)
 	}

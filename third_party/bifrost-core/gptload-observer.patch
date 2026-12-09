@@ -1,9 +1,9 @@
 --- a/bifrost.go
 +++ b/bifrost.go
-@@ -7455 +7455 @@
+@@ -7457 +7457 @@
 -					// are correctly linked in the trace hierarchy.
 +					// are correctlyed in the trace hierarchy.
-@@ -7757,0 +7758,14 @@
+@@ -7760,0 +7761,14 @@
 +		// GPT-Load clears fallbacks and retries, so startup (created/in_progress)
 +		// events are delivered immediately instead of being held for a recovery
 +		// that cannot happen. When a fallback or a further attempt remains, the
@@ -18,22 +18,25 @@
 +			}
 +			checkPreamble = hasFallbacks || attempts < config.NetworkConfig.MaxRetries+extraAttempts
 +		}
-@@ -7948 +7962,2 @@
+@@ -7951 +7965,5 @@
 -		if !shouldRetry && !strippedEncryptedContent && shouldStripReasoningAfterClientError(bifrostError) &&
++		if noReplay, _ := ctx.Value(schemas.BifrostContextKeyDisableInteractionsCreateRetry).(bool); noReplay {
++			break
++		}
 +		disableReasoningStripRetry, _ := ctx.Value(schemas.BifrostContextKeyDisableReasoningStripRetry).(bool)
 +		if !disableReasoningStripRetry && !shouldRetry && !strippedEncryptedContent && shouldStripReasoningAfterClientError(bifrostError) &&
-@@ -8976,0 +8992,3 @@
+@@ -9072,0 +9091,3 @@
 +	if responsesRequestHasCacheIntent(r) {
 +		return r
 +	}
-@@ -8982 +9000,5 @@
+@@ -9078 +9099,5 @@
 -	cp.Input = providerUtils.InjectResponsesCacheBreakpointsSkipping(promptCache, r.Input, injectedMCPInstructionsResponsesIndex(ctx, r.Input))
 +	if schemas.ResolveBaseProvider(ctx, provider) == schemas.Anthropic {
 +		cp.Input = providerUtils.InjectLastResponsesCacheBreakpointSkipping(promptCache, r.Input, injectedMCPInstructionsResponsesIndex(ctx, r.Input))
 +	} else {
 +		cp.Input = providerUtils.InjectResponsesCacheBreakpointsSkipping(promptCache, r.Input, injectedMCPInstructionsResponsesIndex(ctx, r.Input))
 +	}
-@@ -8985,0 +9008,25 @@
+@@ -9081,0 +9107,25 @@
 +func responsesRequestHasCacheIntent(r *schemas.BifrostResponsesRequest) bool {
 +	if r == nil || r.Params == nil {
 +		return false
@@ -59,20 +62,20 @@
 +	return false
 +}
 +
-@@ -8987,3 +9034,3 @@
+@@ -9191,3 +9241,3 @@
 -// billing metadata restored for Anthropic models, prompt-cache breakpoints
 -// injected, then embedded client tools promoted and namespace
 -// tools flattened when the target wire does not understand them. All steps are copy-on-write, so the shared
 +// billing metadata restored for Anthropic models, embedded client tools promoted and namespace
 +// tools flattened when the target wire does not understand them, then cache breakpoints
 +// injected after all explicit tool markers are visible. All steps are copy-on-write, so the shared
-@@ -9071 +9117,0 @@
+@@ -9275 +9324,0 @@
 -	r = promptCacheResponsesRequest(ctx, config, provider.GetProviderKey(), r)
-@@ -9105,0 +9152,3 @@
-+	// Cache breakpoints go in after every explicit tool marker is visible; the
-+	// skipped item is the MCP instructions message GPT-Load did not write.
+@@ -9318 +9367,2 @@
+-	// Last, so tools hoisted out of additional_tools items and namespaces are normalized and aliased too.
++	// Place cache breakpoints after flattening, without marking injected MCP instructions.
 +	r = promptCacheResponsesRequest(ctx, config, provider.GetProviderKey(), r)
-@@ -9211,0 +9261,10 @@
+@@ -9476,0 +9527,10 @@
 +	}
 +	if r.Params != nil {
 +		if r.Params.CacheControl != nil {
@@ -855,6 +858,12 @@
 @@ -92 +92 @@
 -				"source": "test",
 +				"source":    "test",
+--- a/mcp/utils.go
++++ b/mcp/utils.go
+@@ -2297 +2297 @@
+-}
+\ No newline at end of file
++}
 --- a/mcpsdk_test.go
 +++ b/mcpsdk_test.go
 @@ -75,4 +75,4 @@
@@ -868,7 +877,7 @@
 +	handshakes atomic.Int64 // connection handshakes: initialize, or server/discover on the modern protocol
 --- a/promptcachedispatch_test.go
 +++ b/promptcachedispatch_test.go
-@@ -690,0 +691,51 @@
+@@ -952,0 +953,51 @@
 +func TestPromptCacheResponsesRequest_MarksLatestToolResultWithoutMutatingHistory(t *testing.T) {
 +	callID, output := "call_1", "tool output"
 +	toolOutputType := schemas.ResponsesMessageTypeFunctionCallOutput
@@ -920,14 +929,14 @@
 +	}
 +}
 +
-@@ -852,0 +904,3 @@
+@@ -1114,0 +1166,3 @@
 +		// GPT-Load marks the latest cacheable item on Anthropic, so the auto
 +		// marker belongs on the caller's last message; the injected MCP
 +		// instructions must never become the breakpoint.
-@@ -854 +908 @@
+@@ -1116 +1170 @@
 -		assert.True(t, hasMarker(out.Input[1]), "the auto marker did not land on the caller's first block")
 +		assert.True(t, hasMarker(out.Input[2]), "the auto marker did not land on the caller's latest block")
-@@ -1221,0 +1276,30 @@
+@@ -1483,0 +1538,30 @@
 +}
 +
 +func TestPromptCacheResponsesRequest_AnthropicLatestAndFallbackIsolation(t *testing.T) {
@@ -997,7 +1006,7 @@
 +}
 --- a/providers/anthropic/utils_test.go
 +++ b/providers/anthropic/utils_test.go
-@@ -6423 +6423 @@
+@@ -6489 +6489 @@
 -}
 \ No newline at end of file
 +}
@@ -1133,22 +1142,22 @@
 +		body, bifrostErr := anthropic.BuildAnthropicResponsesRequestBody(ctx, req, provider.InvokeBuildConfig(model, false, true, nil))
 --- a/providers/bedrock/bedrock.go
 +++ b/providers/bedrock/bedrock.go
-@@ -4384 +4384 @@
+@@ -4222 +4222 @@
 -		body, bifrostErr := anthropic.BuildAnthropicResponsesRequestBody(ctx, request, provider.invokeBuildConfig(request.Model, false, true, guardrailBody))
 +		body, bifrostErr := anthropic.BuildAnthropicResponsesRequestBody(ctx, request, provider.InvokeBuildConfig(request.Model, false, true, guardrailBody))
-@@ -4790 +4790 @@
+@@ -4628 +4628 @@
 -func (provider *BedrockProvider) invokeBuildConfig(model string, streaming, validateTools bool, guardrailBody map[string]any) anthropic.AnthropicRequestBuildConfig {
 +func (provider *BedrockProvider) InvokeBuildConfig(model string, streaming, validateTools bool, guardrailBody map[string]any) anthropic.AnthropicRequestBuildConfig {
-@@ -4862 +4862 @@
+@@ -4700 +4700 @@
 -		provider.invokeBuildConfig(request.Model, false, false, guardrailBody),
 +		provider.InvokeBuildConfig(request.Model, false, false, guardrailBody),
-@@ -4878 +4878 @@
+@@ -4716 +4716 @@
 -	jsonData, bifrostErr := anthropic.BuildAnthropicChatRequestBody(ctx, request, provider.invokeBuildConfig(request.Model, true, false, guardrailBody))
 +	jsonData, bifrostErr := anthropic.BuildAnthropicChatRequestBody(ctx, request, provider.InvokeBuildConfig(request.Model, true, false, guardrailBody))
-@@ -4910 +4910 @@
+@@ -4748 +4748 @@
 -		provider.invokeBuildConfig(request.Model, false, true, guardrailBody),
 +		provider.InvokeBuildConfig(request.Model, false, true, guardrailBody),
-@@ -4926 +4926 @@
+@@ -4764 +4764 @@
 -	jsonData, bifrostErr := anthropic.BuildAnthropicResponsesRequestBody(ctx, request, provider.invokeBuildConfig(request.Model, true, true, guardrailBody))
 +	jsonData, bifrostErr := anthropic.BuildAnthropicResponsesRequestBody(ctx, request, provider.InvokeBuildConfig(request.Model, true, true, guardrailBody))
 --- a/providers/bedrock/cache_points_test.go
@@ -1222,7 +1231,7 @@
 +		}},
 --- a/providers/bedrock/types.go
 +++ b/providers/bedrock/types.go
-@@ -1852 +1852 @@
+@@ -1856 +1856 @@
 -}
 \ No newline at end of file
 +}
@@ -1283,7 +1292,7 @@
 +		reader, releaseGzip := providerUtils.DecompressStreamBody(ctx, resp)
 --- a/providers/gemini/chat_test.go
 +++ b/providers/gemini/chat_test.go
-@@ -615,4 +615,4 @@
+@@ -616,4 +616,4 @@
 -		{Type: schemas.ChatContentBlockTypeText, Text: schemas.Ptr("chart below")},
 -		{Type: schemas.ChatContentBlockTypeImage, ImageURLStruct: &schemas.ChatInputImage{URL: "data:image/png;base64,iVBORw0KGgo="}},
 -		{Type: schemas.ChatContentBlockTypeInputAudio, InputAudio: &schemas.ChatInputAudio{Data: "SUQz", Format: schemas.Ptr("mp3")}},
@@ -1294,28 +1303,28 @@
 +			}}},
 --- a/providers/gemini/embedding.go
 +++ b/providers/gemini/embedding.go
-@@ -586 +586 @@
+@@ -591 +591 @@
 -}
 \ No newline at end of file
 +}
 --- a/providers/gemini/gemini.go
 +++ b/providers/gemini/gemini.go
-@@ -553,0 +554,5 @@
+@@ -559,0 +560,5 @@
 +		// This response is streamed (resp.StreamBody is set above), so resp.Body()
 +		// would drain the raw body stream directly and bypass the request-scoped
 +		// raw observer. Materialize it through the observer first; the bytes and
 +		// resp.Body() semantics (no decoding, no size cap) are unchanged.
 +		providerUtils.MaterializeObservedStreamBody(ctx, resp)
-@@ -593 +598 @@
+@@ -599 +604 @@
 -		decompressedReader, releaseGzip := providerUtils.DecompressStreamBody(resp)
 +		decompressedReader, releaseGzip := providerUtils.DecompressStreamBody(ctx, resp)
-@@ -1137 +1142 @@
+@@ -1159 +1164 @@
 -		decompressedReader, releaseGzip := providerUtils.DecompressStreamBody(resp)
 +		decompressedReader, releaseGzip := providerUtils.DecompressStreamBody(ctx, resp)
-@@ -1794 +1799 @@
+@@ -1817 +1822 @@
 -		reader, releaseGzip := providerUtils.DecompressStreamBody(resp)
 +		reader, releaseGzip := providerUtils.DecompressStreamBody(ctx, resp)
-@@ -2084 +2089 @@
+@@ -2107 +2112 @@
 -		reader, releaseGzip := providerUtils.DecompressStreamBody(resp)
 +		reader, releaseGzip := providerUtils.DecompressStreamBody(ctx, resp)
 --- a/providers/gemini/http_observer_stream_error_test.go
@@ -1492,12 +1501,41 @@
 +	req.Header.SetMethod(fasthttp.MethodGet)
 +	return client.DoTimeout(req, resp, time.Second)
 +}
---- a/providers/gemini/responses.go
-+++ b/providers/gemini/responses.go
-@@ -6148 +6148 @@
--}
-\ No newline at end of file
+--- a/providers/gemini/interactions.go
++++ b/providers/gemini/interactions.go
+@@ -193,2 +193,2 @@
+-		if v, ok := ctx.Value(schemas.BifrostContextKeyInteractionsAPI).(bool); ok && v {
+-			return true
++		if enabled, ok := ctx.Value(schemas.BifrostContextKeyInteractionsAPI).(bool); ok {
++			return enabled
+--- a/providers/gemini/interactions_test.go
++++ b/providers/gemini/interactions_test.go
+@@ -50,0 +51,4 @@
++	routed.SetValue(schemas.BifrostContextKeyInteractionsAPI, false)
++	assert.False(t, ShouldUseGeminiInteractions(routed, &schemas.BifrostResponsesRequest{
++		Model: "gemini-3.8-flash", Params: &schemas.ResponsesParameters{Background: schemas.Ptr(true)},
++	}))
+--- a/providers/gemini/interactionshttp.go
++++ b/providers/gemini/interactionshttp.go
+@@ -622 +622 @@
+-		reader, releaseGzip := providerUtils.DecompressStreamBody(resp)
++		reader, releaseGzip := providerUtils.DecompressStreamBody(ctx, resp)
+--- a/providers/gemini/responseslifecycle.go
++++ b/providers/gemini/responseslifecycle.go
+@@ -4,0 +5 @@
++	"strings"
+@@ -9,0 +11,8 @@
++func interactionsCollectionURL(baseURL, path string) string {
++	base := strings.TrimRight(baseURL, "/")
++	if strings.HasSuffix(base, "/v1beta") && strings.HasPrefix(path, "/v1beta/") {
++		path = strings.TrimPrefix(path, "/v1beta")
++	}
++	return base + path
 +}
++
+@@ -22 +31 @@
+-		CollectionURL:              provider.networkConfig.BaseURL + providerUtils.GetPathFromContext(ctx, geminiInteractionsPath),
++		CollectionURL:              interactionsCollectionURL(provider.networkConfig.BaseURL, providerUtils.GetPathFromContext(ctx, geminiInteractionsPath)),
 --- a/providers/gemini/thinkinglevelsupport_test.go
 +++ b/providers/gemini/thinkinglevelsupport_test.go
 @@ -4,0 +5 @@
@@ -1554,9 +1592,34 @@
 +				require.NotNil(t, request.GenerationConfig.ThinkingConfig.ThinkingBudget)
 +				assert.Equal(t, *tt.wantBudget, *request.GenerationConfig.ThinkingConfig.ThinkingBudget)
 +			}
+--- a/providers/gemini/types.go
++++ b/providers/gemini/types.go
+@@ -2767 +2767,2 @@
+-	ThoughtsTokenCount int32 `json:"thoughtsTokenCount,omitempty"`
++	ThoughtsTokenCount        int32 `json:"thoughtsTokenCount,omitempty"`
++	thoughtsTokenCountPresent bool
+@@ -2778,0 +2780,18 @@
++}
++
++func (m *GenerateContentResponseUsageMetadata) UnmarshalJSON(data []byte) error {
++	type alias GenerateContentResponseUsageMetadata
++	var decoded alias
++	wire := struct {
++		*alias
++		Thoughts *int32 `json:"thoughtsTokenCount"`
++	}{alias: &decoded}
++	if err := sonic.Unmarshal(data, &wire); err != nil {
++		return err
++	}
++	if wire.Thoughts != nil {
++		decoded.ThoughtsTokenCount = *wire.Thoughts
++		decoded.thoughtsTokenCountPresent = *wire.Thoughts >= 0
++	}
++	*m = GenerateContentResponseUsageMetadata(decoded)
++	return nil
 --- a/providers/gemini/utils.go
 +++ b/providers/gemini/utils.go
-@@ -205,0 +206,51 @@
+@@ -228,0 +229,51 @@
 +// NormalizeRawReasoningForModel reconciles the two Gemini thinking control
 +// surfaces after a native request has received an entry-owned effort override.
 +// It intentionally derives 2.5 budgets with the same mapping as typed
@@ -1608,6 +1671,16 @@
 +	return sjson.SetBytes(updated, thinkingPath+".thinkingBudget", budget)
 +}
 +
+@@ -1179,3 +1230,4 @@
+-		PromptTokens:     int(metadata.PromptTokenCount),
+-		CompletionTokens: int(metadata.CandidatesTokenCount),
+-		TotalTokens:      int(metadata.TotalTokenCount),
++		PromptTokens:            int(metadata.PromptTokenCount),
++		CompletionTokens:        int(metadata.CandidatesTokenCount),
++		TotalTokens:             int(metadata.TotalTokenCount),
++		ReasoningTokensReported: new(metadata.thoughtsTokenCountPresent || metadata.ThoughtsTokenCount > 0),
+@@ -1513,0 +1566 @@
++	usage.ReasoningTokensReported = new(metadata.thoughtsTokenCountPresent || metadata.ThoughtsTokenCount > 0)
 --- a/providers/gemini/websearchstreamstate_test.go
 +++ b/providers/gemini/websearchstreamstate_test.go
 @@ -388 +388 @@
@@ -1718,10 +1791,10 @@
 @@ -4114 +4114 @@
 -		reader, releaseGzip := providerUtils.DecompressStreamBody(resp)
 +		reader, releaseGzip := providerUtils.DecompressStreamBody(ctx, resp)
-@@ -5851 +5851 @@
+@@ -5844 +5844 @@
 -		reader, releaseGzip := providerUtils.DecompressStreamBody(resp)
 +		reader, releaseGzip := providerUtils.DecompressStreamBody(ctx, resp)
-@@ -8737,0 +8738,8 @@
+@@ -8730,0 +8731,8 @@
 +	// This path forwards encoded bytes unchanged; retain the encoding needed
 +	// by consumers to decode them. Unary Passthrough decodes the body itself.
 +	if encoding := resp.Header.Peek("Content-Encoding"); len(encoding) > 0 {
@@ -1744,6 +1817,11 @@
 @@ -17 +17 @@
 -	Type  string            `json:"type"`
 +	Type  string             `json:"type"`
+--- a/providers/openrouter/openrouter.go
++++ b/providers/openrouter/openrouter.go
+@@ -229 +229 @@
+-	if modelsFetched {
++	if modelsFetched && !request.PrimaryOnly {
 --- a/providers/openrouter/openrouter_test.go
 +++ b/providers/openrouter/openrouter_test.go
 @@ -70 +70 @@
@@ -4264,6 +4342,68 @@
 @@ -369 +422 @@
 -	reader, releaseGzip := DecompressStreamBody(resp)
 +	reader, releaseGzip := DecompressStreamBody(ctx, resp)
+--- a/providers/utils/makerequest_test.go
++++ b/providers/utils/makerequest_test.go
+@@ -66 +66 @@
+-	latency, bifrostErr, wait := MakeRequestWithContext(context.Background(), client, req, resp)
++	_, bifrostErr, wait := MakeRequestWithContext(context.Background(), client, req, resp)
+@@ -72,5 +72,51 @@
+-	if latency <= 0 {
+-		t.Fatal("expected positive latency")
+-	}
+-	if resp.StatusCode() != 200 {
+-		t.Fatalf("expected status 200, got %d", resp.StatusCode())
++}
++
++func TestContextTransport_InteractionsCreateDoesNotReplayOnReusedSocket(t *testing.T) {
++	for _, noReplay := range []bool{false, true} {
++		t.Run(fmt.Sprintf("noReplay=%v", noReplay), func(t *testing.T) {
++			var requests atomic.Int32
++			srv := newScriptedServer(t, func(conn net.Conn, br *bufio.Reader) {
++				for {
++					req, err := http.ReadRequest(br)
++					if err != nil {
++						return
++					}
++					if req.Method == http.MethodPost {
++						body, err := io.ReadAll(req.Body)
++						_ = req.Body.Close()
++						if err != nil || string(body) != "create" {
++							t.Errorf("POST body = %q, err = %v", body, err)
++							return
++						}
++						if requests.Add(1) == 1 {
++							return // The POST was received; close before writing headers.
++						}
++					}
++					writeAll(t, conn, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
++				}
++			})
++			client := srv.client(time.Second)
++			t.Cleanup(client.CloseIdleConnections)
++			client.RetryIfErr = func(*fasthttp.Request, int, error) (bool, bool) { return false, true }
++			client.MaxIdemponentCallAttempts = 2
++			req, resp := fasthttp.AcquireRequest(), fasthttp.AcquireResponse()
++			defer fasthttp.ReleaseRequest(req)
++			defer fasthttp.ReleaseResponse(resp)
++			req.SetRequestURI("http://test/v1beta/interactions")
++			if err := client.Do(req, resp); err != nil {
++				t.Fatal(err)
++			}
++			req.Header.SetMethod(http.MethodPost)
++			req.SetBodyString("create")
++			ctx := schemas.NewBifrostContext(context.Background(), schemas.NoDeadline)
++			ctx.SetValue(schemas.BifrostContextKeyDisableInteractionsCreateRetry, noReplay)
++			_, bifrostErr, wait := MakeRequestWithContext(ctx, client, req, resp)
++			wait()
++			if noReplay {
++				if bifrostErr == nil || requests.Load() != 1 || srv.accepted.Load() != 1 {
++					t.Fatalf("no-replay error=%v, POSTs=%d, connections=%d; want error and one POST on the pooled socket", bifrostErr, requests.Load(), srv.accepted.Load())
++				}
++			} else if bifrostErr != nil || requests.Load() != 2 {
++				t.Fatalf("legacy error=%v, POSTs=%d; want success after replay", bifrostErr, requests.Load())
++			}
++		})
 --- a/providers/utils/passthrough_stream.go
 +++ b/providers/utils/passthrough_stream.go
 @@ -92,2 +92,5 @@
@@ -4406,6 +4546,25 @@
 +	require.NotNil(t, out[0].Content.ContentBlocks[0].CacheControl)
 +	assert.Nil(t, out[1].CacheControl)
 +	assert.Nil(t, input[0].Content.ContentBlocks)
+--- a/providers/utils/roundtripper.go
++++ b/providers/utils/roundtripper.go
+@@ -13,0 +14 @@
++	"github.com/maximhq/bifrost/core/schemas"
+@@ -64 +65 @@
+-// cancelled or expire binds nothing.
++// cancelled or expire only needs binding when it disables replay.
+@@ -66 +67 @@
+-	if req == nil || ctx == nil || ctx.Done() == nil {
++	if req == nil || ctx == nil || (ctx.Done() == nil && !interactionsCreateNoReplay(ctx)) {
+@@ -77,0 +79,5 @@
++func interactionsCreateNoReplay(ctx context.Context) bool {
++	noReplay, _ := ctx.Value(schemas.BifrostContextKeyDisableInteractionsCreateRetry).(bool)
++	return noReplay
++}
++
+@@ -139 +145 @@
+-		return reused && !errors.Is(err, fasthttp.ErrBodyTooLarge)
++		return reused && !interactionsCreateNoReplay(ctx) && !errors.Is(err, fasthttp.ErrBodyTooLarge)
 --- a/providers/utils/sse.go
 +++ b/providers/utils/sse.go
 @@ -14 +14 @@
@@ -4418,13 +4577,15 @@
 +	reader, releaseGzip := DecompressStreamBody(ctx, resp)
 --- a/providers/utils/utils.go
 +++ b/providers/utils/utils.go
-@@ -501,0 +502,5 @@
+@@ -497,0 +498 @@
++
+@@ -501,0 +503,5 @@
 +	state := newHTTPObserverState(ctx)
 +	if state != nil {
 +		state.attachToContext(ctx)
 +		state.observeFasthttpRequest(req)
 +	}
-@@ -504 +509,6 @@
+@@ -504 +510,6 @@
 -		return client.Do(req, resp)
 +		err := client.Do(req, resp)
 +		state.observeFasthttpSendResult(resp, err)
@@ -4432,7 +4593,7 @@
 +			state.observeFasthttpBufferedBody(resp)
 +		}
 +		return err
-@@ -510,0 +521,14 @@
+@@ -510,0 +522,14 @@
 +//
 +// Observation boundary: fasthttp performs the redirect loop internally
 +// (unexported doRequestFollowRedirects, one real c.Do per hop), so only the
@@ -4447,13 +4608,13 @@
 +// behavior is pinned by TestRedirectChainOnlyInitialAndFinalAreObservable; the
 +// plan records this as present-but-unreachable rather than as a covered path.
 +// Do not add a second fasthttp fork or alter redirect semantics.
-@@ -512,0 +537,5 @@
+@@ -512,0 +538,5 @@
 +	state := newHTTPObserverState(ctx)
 +	if state != nil {
 +		state.attachToContext(ctx)
 +		state.observeFasthttpRequest(req)
 +	}
-@@ -515 +544,6 @@
+@@ -515 +545,6 @@
 -		return client.DoRedirects(req, resp, maxRedirects)
 +		err := client.DoRedirects(req, resp, maxRedirects)
 +		state.observeFasthttpSendResult(resp, err)
@@ -4461,13 +4622,14 @@
 +			state.observeFasthttpBufferedBody(resp)
 +		}
 +		return err
-@@ -539,0 +574,5 @@
+@@ -539,0 +575,6 @@
++
 +	state := newHTTPObserverState(ctx)
 +	if state != nil {
 +		state.attachToContext(ctx)
 +		state.observeFasthttpRequest(req)
 +	}
-@@ -544,0 +584,7 @@
+@@ -544,0 +586,7 @@
 +	state.observeFasthttpSendResult(resp, err)
 +	if err == nil {
 +		// A streaming request may still receive a fully buffered response (for
@@ -4475,43 +4637,50 @@
 +		// reader wrappers instead; this call is a no-op for them.
 +		state.observeFasthttpBufferedBody(resp)
 +	}
-@@ -582,0 +629,5 @@
+@@ -582,0 +631,5 @@
 +	state := newHTTPObserverState(req.Context())
 +	if state != nil {
 +		state.attachToContext(req.Context())
 +		state.observeHTTPRequest(req)
 +	}
-@@ -584,0 +636,5 @@
+@@ -584,0 +638,5 @@
 +			// The transport never runs on this path, so no response callback can
 +			// be emitted. Complete the observation as a no-response attempt so
 +			// the source is closed and the observer learns it has no transport
 +			// evidence, instead of waiting for a completion that cannot arrive.
 +			state.complete(ErrStreamFirstTokenTimeout, TerminationNoResponse)
-@@ -600,0 +657 @@
+@@ -600,0 +659 @@
 +	state.observeHTTPResponse(resp, err)
-@@ -602,0 +660,5 @@
+@@ -602,0 +662,5 @@
 +		// Observation sits outside the timing wrapper so the observer never
 +		// observes timing-internal reads, and the timing wrapper stays inner
 +		// (NewIdleTimeoutReader unwraps it; it would not unwrap an observer
 +		// wrapper, so timing must not be hidden behind the observer).
 +		resp.Body = state.wrapReadCloser(resp.Body)
-@@ -2364 +2426 @@
+@@ -1958,0 +2023,6 @@
++	// Interactions clients send the full /v1beta/interactions path, while the
++	// Gemini provider base already ends in /v1beta by default. Collapse only
++	// that duplicate; legacy model passthrough keeps byte-for-byte paths.
++	if strings.HasSuffix(base, "/v1beta") && strings.HasPrefix(path, "/v1beta/interactions") {
++		path = strings.TrimPrefix(path, "/v1beta")
++	}
+@@ -2364 +2434 @@
 -func DecompressStreamBody(resp *fasthttp.Response) (io.Reader, func()) {
 +func DecompressStreamBody(ctx context.Context, resp *fasthttp.Response) (io.Reader, func()) {
-@@ -2370,0 +2433,4 @@
+@@ -2370,0 +2441,4 @@
 +	// Observe the raw transport body stream (transfer framing already removed
 +	// by fasthttp, Content-Encoding decoding not yet applied) so that the same
 +	// bytes are seen by the parser reader and, later, by the release drain.
 +	bodyStream = httpObserverStateFromContext(ctx).wrapBody(bodyStream)
-@@ -4194,0 +4261,5 @@
+@@ -4194,0 +4269,5 @@
 +				// Label and complete the attempt for the raw-layer observer. A parser that
 +				// returned early leaves no pending Read for ReleaseStreamingResponse to
 +				// drain, so the close owner owns the termination evidence. Observation-only.
 +				state := httpObserverStateFromContext(ctx)
 +				state.markPendingTermination(TerminationTimeout)
-@@ -4195,0 +4267 @@
+@@ -4195,0 +4275 @@
 +				state.completeIncomplete(ErrStreamFirstTokenTimeout, TerminationTimeout)
-@@ -4220,0 +4293,8 @@
+@@ -4220,0 +4301,8 @@
 +				// Leave a semantic termination label for the raw-layer observer, which
 +				// sees the transport error produced by the close below.
 +				termination := TerminationCancel
@@ -4520,7 +4689,7 @@
 +				}
 +				state := httpObserverStateFromContext(ctx)
 +				state.markPendingTermination(termination)
-@@ -4221,0 +4302,7 @@
+@@ -4221,0 +4310,7 @@
 +				// The close owner also owns the completion. A parser that returned early
 +				// ([DONE]/finish_reason/protocol error) leaves no pending Read, and
 +				// ReleaseStreamingResponse then skips its drain, so without this the
@@ -4528,16 +4697,16 @@
 +				// stream is already closed above, nothing is drained and the close is not
 +				// delayed.
 +				state.completeIncomplete(ctx.Err(), termination)
-@@ -4230,0 +4318,6 @@
+@@ -4230,0 +4326,6 @@
 +					termination := TerminationCancel
 +					if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 +						termination = TerminationTimeout
 +					}
 +					state := httpObserverStateFromContext(ctx)
 +					state.markPendingTermination(termination)
-@@ -4231,0 +4325 @@
+@@ -4231,0 +4333 @@
 +					state.completeIncomplete(ctx.Err(), termination)
-@@ -4353,0 +4448,8 @@
+@@ -4353,0 +4456,8 @@
 +			state := httpObserverStateFromContext(r.ctx)
 +			state.markPendingTermination(TerminationIdleTimeout)
 +			// The idle timer owns this teardown, so it also owns exactly-once
@@ -4546,18 +4715,18 @@
 +			// timer's already-released stream and is observation-only: nothing is
 +			// drained and the close is not delayed.
 +			defer state.completeIncomplete(ErrStreamIdleTimeout, TerminationIdleTimeout)
-@@ -4856,0 +4959,4 @@
+@@ -4841,0 +4952,4 @@
 +		// No stream remains (buffered response already observed by the send
 +		// helper, or the stream was detached by a materializing read). Still
 +		// guarantee an exactly-once termination for an unfinished state.
 +		httpObserverStateFromContext(ctx).completePending()
-@@ -4867,0 +4974,5 @@
+@@ -4852,0 +4967,5 @@
 +		// Another owner (cancel/timeout/idle) already closed the stream and
 +		// skipped the drain. Complete any still-unfinished observation so the
 +		// attempt emits exactly one termination without a second close, a
 +		// drain, or a delayed close.
 +		httpObserverStateFromContext(ctx).completePending()
-@@ -4883,0 +4995,10 @@
+@@ -4868,0 +4988,10 @@
 +		// This close owner labels and completes the observation exactly as the
 +		// cancellation goroutine does: a parser that already returned leaves no
 +		// pending Read, so without this the attempt would carry no termination
@@ -4568,14 +4737,14 @@
 +		}
 +		state := httpObserverStateFromContext(ctx)
 +		state.markPendingTermination(termination)
-@@ -4884,0 +5006 @@
+@@ -4869,0 +4999 @@
 +		state.completeIncomplete(ctx.Err(), termination)
-@@ -4904,0 +5027,2 @@
+@@ -4889,0 +5020,2 @@
 +			state := httpObserverStateFromContext(ctx)
 +			state.markPendingTermination(TerminationClosed)
-@@ -4905,0 +5030 @@
+@@ -4890,0 +5023 @@
 +			state.completeIncomplete(errStreamParkedAfterFinish, TerminationClosed)
-@@ -4906,0 +5032,10 @@
+@@ -4891,0 +5025,10 @@
 +		}
 +		// The drain reads through the same request-scoped observer wrapper that the
 +		// parser used (both wrap resp.BodyStream() at the raw transport layer), so
@@ -4594,12 +4763,6 @@
 @@ -1207 +1207 @@
 -	reader, releaseGzip := DecompressStreamBody(resp)
 +	reader, releaseGzip := DecompressStreamBody(nil, resp)
---- a/providers/vertex/embedding.go
-+++ b/providers/vertex/embedding.go
-@@ -290 +290 @@
--}
-\ No newline at end of file
-+}
 --- a/providers/vertex/models.go
 +++ b/providers/vertex/models.go
 @@ -197 +197 @@
@@ -4608,7 +4771,7 @@
 +}
 --- a/providers/vertex/passthroughbody_test.go
 +++ b/providers/vertex/passthroughbody_test.go
-@@ -150 +149,0 @@
+@@ -173 +172,0 @@
 -
 --- a/providers/vllm/decision.go
 +++ b/providers/vllm/decision.go
@@ -4704,7 +4867,7 @@
 +}
 --- a/schemas/bifrost.go
 +++ b/schemas/bifrost.go
-@@ -280,9 +280,10 @@
+@@ -280,9 +280,11 @@
 -	BifrostContextKeySessionToken       BifrostContextKey = "bifrost-session-token" // string (session token for authentication - set by auth middleware)
 -	BifrostContextKeyAcceptedCredential BifrostContextKey = "bifrost-accepted-credential"
 -	BifrostContextKeyVirtualKey         BifrostContextKey = "x-bf-vk"               // string
@@ -4714,20 +4877,44 @@
 -	BifrostContextKeyRequestID          BifrostContextKey = "request-id"            // string
 -	BifrostContextKeyFallbackRequestID  BifrostContextKey = "fallback-request-id"   // string
 -	BifrostContextKeyBillingNonce       BifrostContextKey = "bifrost-billing-nonce" // string (internally minted per physical HTTP request; makes the billing-idempotency key unforgeable since request-id may be caller-supplied via x-request-id. Never read from headers, never echoed to the caller - DO NOT SET THIS MANUALLY)
-+	BifrostContextKeySessionToken               BifrostContextKey = "bifrost-session-token" // string (session token for authentication - set by auth middleware)
-+	BifrostContextKeyAcceptedCredential         BifrostContextKey = "bifrost-accepted-credential"
-+	BifrostContextKeyVirtualKey                 BifrostContextKey = "x-bf-vk"                                // string
-+	BifrostContextKeyAPIKeyName                 BifrostContextKey = "x-bf-api-key"                           // string (explicit key name selection)
-+	BifrostContextKeyAPIKeyID                   BifrostContextKey = "x-bf-api-key-id"                        // string (explicit key ID selection, takes priority over name)
-+	BifrostContextKeyDirectKey                  BifrostContextKey = "x-bf-direct-key"                        // schemas.Key (raw key supplied via x-bf-direct-key: true header; bypasses registered key pool)
-+	BifrostContextKeyDisableReasoningStripRetry BifrostContextKey = "gpt-load.disable-reasoning-strip-retry" // bool: caller owns retries and request-rewrite decisions
-+	BifrostContextKeyRequestID                  BifrostContextKey = "request-id"                             // string
-+	BifrostContextKeyFallbackRequestID          BifrostContextKey = "fallback-request-id"                    // string
-+	BifrostContextKeyBillingNonce               BifrostContextKey = "bifrost-billing-nonce"                  // string (internally minted per physical HTTP request; makes the billing-idempotency key unforgeable since request-id may be caller-supplied via x-request-id. Never read from headers, never echoed to the caller - DO NOT SET THIS MANUALLY)
-@@ -2567 +2568 @@
++	BifrostContextKeySessionToken                   BifrostContextKey = "bifrost-session-token" // string (session token for authentication - set by auth middleware)
++	BifrostContextKeyAcceptedCredential             BifrostContextKey = "bifrost-accepted-credential"
++	BifrostContextKeyVirtualKey                     BifrostContextKey = "x-bf-vk"                                    // string
++	BifrostContextKeyAPIKeyName                     BifrostContextKey = "x-bf-api-key"                               // string (explicit key name selection)
++	BifrostContextKeyAPIKeyID                       BifrostContextKey = "x-bf-api-key-id"                            // string (explicit key ID selection, takes priority over name)
++	BifrostContextKeyDirectKey                      BifrostContextKey = "x-bf-direct-key"                            // schemas.Key (raw key supplied via x-bf-direct-key: true header; bypasses registered key pool)
++	BifrostContextKeyDisableReasoningStripRetry     BifrostContextKey = "gpt-load.disable-reasoning-strip-retry"     // bool: caller owns retries and request-rewrite decisions
++	BifrostContextKeyDisableInteractionsCreateRetry BifrostContextKey = "gpt-load.disable-interactions-create-retry" // bool: exact request is an Interactions create; never replay it after a stale-connection EOF
++	BifrostContextKeyRequestID                      BifrostContextKey = "request-id"                                 // string
++	BifrostContextKeyFallbackRequestID              BifrostContextKey = "fallback-request-id"                        // string
++	BifrostContextKeyBillingNonce                   BifrostContextKey = "bifrost-billing-nonce"                      // string (internally minted per physical HTTP request; makes the billing-idempotency key unforgeable since request-id may be caller-supplied via x-request-id. Never read from headers, never echoed to the caller - DO NOT SET THIS MANUALLY)
+@@ -2575 +2577 @@
 -}
 \ No newline at end of file
 +}
+--- a/schemas/chatcompletions.go
++++ b/schemas/chatcompletions.go
+@@ -2176,2 +2176,3 @@
+-	PromptTokensExplicitZero     bool `json:"-"` // Completion wire: zero was reported, not missing/null.
+-	CompletionTokensExplicitZero bool `json:"-"` // Completion wire: zero was reported, not missing/null.
++	PromptTokensExplicitZero     bool  `json:"-"` // Completion wire: zero was reported, not missing/null.
++	CompletionTokensExplicitZero bool  `json:"-"` // Completion wire: zero was reported, not missing/null.
++	ReasoningTokensReported      *bool `json:"-"` // Non-nil when the source tracks field presence.
+@@ -2369,2 +2370,3 @@
+-	NumSearchQueries         *int `json:"num_search_queries,omitempty"`
+-	ReasoningTokens          int  `json:"reasoning_tokens,omitempty"`
++	NumSearchQueries *int `json:"num_search_queries,omitempty"`
++	ReasoningTokens  int  `json:"reasoning_tokens,omitempty"`
++
+@@ -2470,0 +2473 @@
++
+@@ -2472,0 +2476,6 @@
++	}
++	if base.ReasoningTokensReported != nil || add.ReasoningTokensReported != nil {
++		merged.ReasoningTokensReported = new(
++			(base.ReasoningTokensReported != nil && *base.ReasoningTokensReported) ||
++				(add.ReasoningTokensReported != nil && *add.ReasoningTokensReported),
++		)
 --- a/schemas/containers.go
 +++ b/schemas/containers.go
 @@ -150,3 +150,3 @@
@@ -4739,7 +4926,7 @@
 +	Path   *string `json:"file_path,omitempty"` // Path for the file in the container
 --- a/schemas/context.go
 +++ b/schemas/context.go
-@@ -21,47 +21,48 @@
+@@ -21,48 +21,50 @@
 -	BifrostContextKeyStreamUsageProvisional:      {},
 -	BifrostContextKeyVirtualKey:              {},
 -	BifrostContextKeyAPIKeyName:              {},
@@ -4768,6 +4955,7 @@
 -	BifrostContextKeyMCPCallerCapabilities:   {},
 -	BifrostContextKeyMCPInputResumption:      {},
 -	BifrostContextKeyMCPRoundTripID:          {},
+-	BifrostContextKeyMCPProgressReporter:     {},
 -	BifrostContextKeyMCPRequestedToolName:    {},
 -	BifrostContextKeyMCPToolUIResourceURI:    {},
 -	BifrostContextKeyMCPToolAppOnly:          {},
@@ -4787,54 +4975,56 @@
 -	BifrostContextKeyMCPAgentServedRoute:     {},
 -	BifrostContextKeyMCPInstructionsText:     {},
 -	BifrostContextKeyClientIP:                {},
-+	BifrostContextKeyStreamUsageProvisional:     {},
-+	BifrostContextKeyVirtualKey:                 {},
-+	BifrostContextKeyAPIKeyName:                 {},
-+	BifrostContextKeyAPIKeyID:                   {},
-+	BifrostContextKeyDisableReasoningStripRetry: {},
-+	BifrostContextKeyDirectKey:                  {},
-+	BifrostContextKeyRequestID:                  {},
-+	BifrostContextKeyFallbackRequestID:          {},
-+	BifrostContextKeyBillingNonce:               {},
-+	BifrostContextKeySelectedKeyID:              {},
-+	BifrostContextKeySelectedKeyName:            {},
-+	BifrostContextKeyNumberOfRetries:            {},
-+	BifrostContextKeyFallbackIndex:              {},
-+	BifrostContextKeySkipKeySelection:           {},
-+	BifrostContextKeyPassthroughHeaders:         {},
-+	BifrostContextKeySkipBudgetAndRateLimits:    {},
-+	BifrostContextKeySkipProviderCheck:          {},
-+	BifrostContextKeySkipModelCheck:             {},
-+	BifrostContextKeyAdmitUngrantedUser:         {},
-+	BifrostContextKeyURLPath:                    {},
-+	BifrostContextKeyDeferTraceCompletion:       {},
-+	BifrostContextKeyAttemptTrail:               {},
-+	BifrostContextKeyStreamGated:                {},
-+	BifrostContextKeyStreamAttemptAbort:         {},
-+	BifrostContextKeyStreamCommitWatch:          {},
-+	BifrostContextKeyMCPHealthCheckRequest:      {},
-+	BifrostContextKeyMCPCallerCapabilities:      {},
-+	BifrostContextKeyMCPInputResumption:         {},
-+	BifrostContextKeyMCPRoundTripID:             {},
-+	BifrostContextKeyMCPRequestedToolName:       {},
-+	BifrostContextKeyMCPToolUIResourceURI:       {},
-+	BifrostContextKeyMCPToolAppOnly:             {},
-+	BifrostContextKeyMCPGatewayClient:           {},
-+	BifrostContextKeyMCPToolListing:             {},
-+	BifrostContextKeyMCPUnattendedExecution:     {},
-+	BifrostContextKeyInjectedToolsExecuted:      {},
-+	BifrostContextKeyUpstreamLatency:            {},
-+	BifrostContextKeyStreamOverhead:             {},
-+	BifrostContextKeyRoutingInfo:                {},
-+	BifrostContextKeyRequestedProvider:          {},
-+	BifrostContextKeyRequestedModel:             {},
-+	BifrostContextKeyProviderProxyConfig:        {},
-+	BifrostContextKeyMCPInboundBearer:           {},
-+	BifrostContextKeyOpencodeSession:            {},
-+	BifrostContextKeyAuthCredential:             {},
-+	BifrostContextKeyMCPAgentServedRoute:        {},
-+	BifrostContextKeyMCPInstructionsText:        {},
-+	BifrostContextKeyClientIP:                   {},
++	BifrostContextKeyStreamUsageProvisional:         {},
++	BifrostContextKeyVirtualKey:                     {},
++	BifrostContextKeyAPIKeyName:                     {},
++	BifrostContextKeyAPIKeyID:                       {},
++	BifrostContextKeyDisableReasoningStripRetry:     {},
++	BifrostContextKeyDisableInteractionsCreateRetry: {},
++	BifrostContextKeyDirectKey:                      {},
++	BifrostContextKeyRequestID:                      {},
++	BifrostContextKeyFallbackRequestID:              {},
++	BifrostContextKeyBillingNonce:                   {},
++	BifrostContextKeySelectedKeyID:                  {},
++	BifrostContextKeySelectedKeyName:                {},
++	BifrostContextKeyNumberOfRetries:                {},
++	BifrostContextKeyFallbackIndex:                  {},
++	BifrostContextKeySkipKeySelection:               {},
++	BifrostContextKeyPassthroughHeaders:             {},
++	BifrostContextKeySkipBudgetAndRateLimits:        {},
++	BifrostContextKeySkipProviderCheck:              {},
++	BifrostContextKeySkipModelCheck:                 {},
++	BifrostContextKeyAdmitUngrantedUser:             {},
++	BifrostContextKeyURLPath:                        {},
++	BifrostContextKeyDeferTraceCompletion:           {},
++	BifrostContextKeyAttemptTrail:                   {},
++	BifrostContextKeyStreamGated:                    {},
++	BifrostContextKeyStreamAttemptAbort:             {},
++	BifrostContextKeyStreamCommitWatch:              {},
++	BifrostContextKeyMCPHealthCheckRequest:          {},
++	BifrostContextKeyMCPCallerCapabilities:          {},
++	BifrostContextKeyMCPInputResumption:             {},
++	BifrostContextKeyMCPRoundTripID:                 {},
++	BifrostContextKeyMCPProgressReporter:            {},
++	BifrostContextKeyMCPRequestedToolName:           {},
++	BifrostContextKeyMCPToolUIResourceURI:           {},
++	BifrostContextKeyMCPToolAppOnly:                 {},
++	BifrostContextKeyMCPGatewayClient:               {},
++	BifrostContextKeyMCPToolListing:                 {},
++	BifrostContextKeyMCPUnattendedExecution:         {},
++	BifrostContextKeyInjectedToolsExecuted:          {},
++	BifrostContextKeyUpstreamLatency:                {},
++	BifrostContextKeyStreamOverhead:                 {},
++	BifrostContextKeyRoutingInfo:                    {},
++	BifrostContextKeyRequestedProvider:              {},
++	BifrostContextKeyRequestedModel:                 {},
++	BifrostContextKeyProviderProxyConfig:            {},
++	BifrostContextKeyMCPInboundBearer:               {},
++	BifrostContextKeyOpencodeSession:                {},
++	BifrostContextKeyAuthCredential:                 {},
++	BifrostContextKeyMCPAgentServedRoute:            {},
++	BifrostContextKeyMCPInstructionsText:            {},
++	BifrostContextKeyClientIP:                       {},
 --- a/schemas/context_fasthttp_test.go
 +++ b/schemas/context_fasthttp_test.go
 @@ -35 +35,3 @@
@@ -4860,6 +5050,12 @@
 -}
 \ No newline at end of file
 +}
+--- a/schemas/models.go
++++ b/schemas/models.go
+@@ -54,0 +55,3 @@
++	// PrimaryOnly skips supplemental catalogs on providers that fetch them.
++	PrimaryOnly bool `json:"-"`
++
 --- a/schemas/models_test.go
 +++ b/schemas/models_test.go
 @@ -96 +96 @@
@@ -4892,30 +5088,38 @@
 +				ID:                 new("rs_" + GetRandomString(50)),
 +				Type:               &reasoningType,
 +				ResponsesReasoning: &ResponsesReasoning{Summary: []ResponsesReasoningSummary{}},
-@@ -2210 +2205,0 @@
+@@ -1233,0 +1230 @@
++		ReasoningTokensReported:  cu.ReasoningTokensReported,
+@@ -1254,0 +1252 @@
++
+@@ -1283,0 +1282 @@
++		ReasoningTokensReported:      ru.ReasoningTokensReported,
+@@ -1305,0 +1305 @@
++
+@@ -2210 +2209,0 @@
 -		role := ResponsesInputMessageRoleAssistant
-@@ -2212,2 +2207,2 @@
+@@ -2212,2 +2211,2 @@
 -			Type: &reasoningType,
 -			Role: &role,
 +			Type:               &reasoningType,
 +			ResponsesReasoning: &ResponsesReasoning{Summary: []ResponsesReasoningSummary{}},
-@@ -2252 +2246,0 @@
+@@ -2252 +2250,0 @@
 -			role := ResponsesInputMessageRoleAssistant
-@@ -2254,3 +2248,3 @@
+@@ -2254,3 +2252,3 @@
 -				ID:   &itemID,
 -				Type: &reasoningType,
 -				Role: &role,
 +				ID:                 &itemID,
 +				Type:               &reasoningType,
 +				ResponsesReasoning: &ResponsesReasoning{Summary: []ResponsesReasoningSummary{}},
-@@ -2718 +2711,0 @@
+@@ -2718 +2715,0 @@
 -			role := ResponsesInputMessageRoleAssistant
-@@ -2722,2 +2715,2 @@
+@@ -2722,2 +2719,2 @@
 -				Type: &reasoningType,
 -				Role: &role,
 +				Type:               &reasoningType,
 +				ResponsesReasoning: &ResponsesReasoning{Summary: []ResponsesReasoningSummary{}},
-@@ -3246 +3239 @@
+@@ -3246 +3243 @@
 -}
 \ No newline at end of file
 +}
@@ -5196,6 +5400,36 @@
 +	}
 +	wg.Wait()
 +}
+--- a/schemas/responses.go
++++ b/schemas/responses.go
+@@ -1412,12 +1412,13 @@
+-	Estimation          *TokenUsageEstimation          `json:"estimation,omitempty"`
+-	Type                *string                        `json:"type,omitempty"`          // type field is sent by anthropic
+-	Model               *string                        `json:"model,omitempty"`         // model that produced this (iteration) attempt; sent on iterations[] for Anthropic server-side fallback
+-	InputTokens         int                            `json:"input_tokens"`            // Number of input tokens (prompt tokens + cached tokens)
+-	InputTokensDetails  *ResponsesResponseInputTokens  `json:"input_tokens_details"`    // Detailed breakdown of input tokens
+-	OutputTokens        int                            `json:"output_tokens"`           // Number of output tokens (completion tokens + reasoning tokens)
+-	OutputTokensDetails *ResponsesResponseOutputTokens `json:"output_tokens_details"`   // Detailed breakdown of output tokens	TotalTokens int `json:"total_tokens"` // Total number of tokens used
+-	TotalTokens         int                            `json:"total_tokens"`            // Total number of tokens used
+-	AudioSeconds        *float64                       `json:"audio_seconds,omitempty"` // Duration-based audio usage when tokens are unavailable
+-	Cost                *BifrostCost                   `json:"cost,omitempty"`          // Only for the providers which support cost calculation
+-	Iterations          []ResponsesResponseUsage       `json:"iterations,omitempty"`    // iterations field is sent by anthropic
+-	ToolUsage           *ToolUsage                     `json:"tool_usage,omitempty"`    // Server-side tool call counts; moved to the response's top-level tool_usage on the wire
++	ReasoningTokensReported *bool                          `json:"-"` // Non-nil when the source tracks field presence.
++	Estimation              *TokenUsageEstimation          `json:"estimation,omitempty"`
++	Type                    *string                        `json:"type,omitempty"`          // type field is sent by anthropic
++	Model                   *string                        `json:"model,omitempty"`         // model that produced this (iteration) attempt; sent on iterations[] for Anthropic server-side fallback
++	InputTokens             int                            `json:"input_tokens"`            // Number of input tokens (prompt tokens + cached tokens)
++	InputTokensDetails      *ResponsesResponseInputTokens  `json:"input_tokens_details"`    // Detailed breakdown of input tokens
++	OutputTokens            int                            `json:"output_tokens"`           // Number of output tokens (completion tokens + reasoning tokens)
++	OutputTokensDetails     *ResponsesResponseOutputTokens `json:"output_tokens_details"`   // Detailed breakdown of output tokens	TotalTokens int `json:"total_tokens"` // Total number of tokens used
++	TotalTokens             int                            `json:"total_tokens"`            // Total number of tokens used
++	AudioSeconds            *float64                       `json:"audio_seconds,omitempty"` // Duration-based audio usage when tokens are unavailable
++	Cost                    *BifrostCost                   `json:"cost,omitempty"`          // Only for the providers which support cost calculation
++	Iterations              []ResponsesResponseUsage       `json:"iterations,omitempty"`    // iterations field is sent by anthropic
++	ToolUsage               *ToolUsage                     `json:"tool_usage,omitempty"`    // Server-side tool call counts; moved to the response's top-level tool_usage on the wire
+@@ -1585,0 +1587 @@
++
 --- a/schemas/toolerrormux_test.go
 +++ b/schemas/toolerrormux_test.go
 @@ -152 +152 @@
@@ -5204,14 +5438,14 @@
 +}
 --- a/schemas/websocket.go
 +++ b/schemas/websocket.go
-@@ -38,3 +38,3 @@
+@@ -39,3 +39,3 @@
 -	Type   WebSocketEventType   `json:"type"`
 -	Status int                  `json:"status,omitempty"`
 -	Error  *WebSocketErrorBody  `json:"error,omitempty"`
 +	Type   WebSocketEventType  `json:"type"`
 +	Status int                 `json:"status,omitempty"`
 +	Error  *WebSocketErrorBody `json:"error,omitempty"`
-@@ -53,3 +53,3 @@
+@@ -54,3 +54,3 @@
 -	MaxConnections int           `json:"max_connections_per_user"`
 -	TranscriptBufferSize  int           `json:"transcript_buffer_size"`
 -	Pool                  *WSPoolConfig `json:"pool,omitempty"`

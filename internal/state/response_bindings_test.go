@@ -171,3 +171,33 @@ func TestResponseBindingsRejectConflictingCheckpoint(t *testing.T) {
 		t.Fatal("conflicting checkpoint left routable ownership")
 	}
 }
+
+func TestGeminiInteractionBindingsAreIsolatedFromResponsesBindings(t *testing.T) {
+	responses := NewResponseBindings()
+	interactions := NewGeminiInteractionBindings()
+	ref := CredentialRef{ID: 1, GroupID: 1, IdentityGeneration: 1}
+
+	if !responses.Record(1, "shared-id", ref) {
+		t.Fatal("response binding record failed")
+	}
+	if !interactions.Record(1, "shared-id", ref) {
+		t.Fatal("interaction binding record failed")
+	}
+	if _, ok := interactions.Lookup(1, "shared-id"); !ok {
+		t.Fatal("interaction binding missing")
+	}
+	if _, ok := responses.Lookup(1, "other-id"); ok {
+		t.Fatal("unexpected response binding")
+	}
+	interactions.capacity = 1
+	interactions.Record(1, "older", ref)
+	if !interactions.Record(1, "newer", ref) {
+		t.Fatal("interaction binding record failed")
+	}
+	if _, ok := interactions.Lookup(1, "older"); ok {
+		t.Fatal("interaction capacity did not evict oldest")
+	}
+	if _, ok := responses.Lookup(1, "shared-id"); !ok {
+		t.Fatal("interaction capacity evicted response namespace")
+	}
+}
