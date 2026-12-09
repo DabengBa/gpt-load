@@ -307,6 +307,9 @@ func (r *Runtime) prepareNativePassthroughAttempt(
 		} else {
 			passthroughPath, err = nativePassthroughPath(spec, providerKind)
 		}
+		if err == nil && spec.ClientProtocol == protocol.GeminiInteractions && spec.Operation == execution.OperationInteractionsCreate && spec.ClientModel != spec.UpstreamModel {
+			body, err = rewriteInteractionsCreateModel(body, spec.UpstreamModel)
+		}
 		if err != nil {
 			failure := notSentUnaryFailure(execution.ErrorKindInvalidRequest, "invalid native request path")
 			return preparedAttempt{}, &failure
@@ -417,6 +420,71 @@ func prepareConvertedAttempt(
 	directKey schemas.Key,
 	secrets []string,
 ) (preparedAttempt, *execution.AttemptResult) {
+	interactionsConverted := spec.ChannelID == string(channel.GeminiInteractions) && spec.ClientProtocol != protocol.GeminiInteractions &&
+		(spec.Operation == execution.OperationResponsesCreate || spec.Operation == execution.OperationChatCompletion ||
+			isResponsesLifecycle(spec.Operation))
+	if interactionsConverted {
+		if spec.Operation == execution.OperationChatCompletion {
+			var openAIRequest openai.OpenAIChatRequest
+			if err := json.Unmarshal(spec.Body, &openAIRequest); err != nil {
+				failure := notSentUnaryFailure(execution.ErrorKindInvalidRequest, "invalid OpenAI chat request body")
+				return preparedAttempt{}, &failure
+			}
+			conversionContext := schemas.NewBifrostContext(context.Background(), schemas.NoDeadline)
+			chatRequest := openAIRequest.ToBifrostChatRequest(conversionContext)
+			conversionContext.Cancel()
+			if chatRequest == nil || chatRequest.Input == nil {
+				failure := notSentUnaryFailure(execution.ErrorKindInvalidRequest, "OpenAI chat messages are required")
+				return preparedAttempt{}, &failure
+			}
+			request := chatRequest.ToResponsesRequest()
+			request.Provider = provider
+			request.Model = spec.UpstreamModel
+			request.Fallbacks = nil
+			request.RawRequestBody = nil
+			if request.Params == nil {
+				request.Params = &schemas.ResponsesParameters{}
+			}
+			if err := mergeConvertedParameterOverrides(spec, &request.Params.ExtraParams); err != nil {
+				failure := notSentUnaryFailure(execution.ErrorKindInvalidRequest, err.Error())
+				return preparedAttempt{}, &failure
+			}
+			if hasResponsesContinuationToken(request.Params) {
+				failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, "continuation_token cannot be replayed through converted Interactions")
+				return preparedAttempt{}, &failure
+			}
+			stripResponsesControlParams(request.Params)
+			return preparedAttempt{
+				provider: provider, mode: mode, upstreamProtocol: protocol.OpenAIResponses,
+				responsesRequest: request, typedURL: interactionsPathContext,
+				clientProtocol: spec.ClientProtocol, directKey: directKey, secrets: secrets,
+			}, nil
+		}
+		if isResponsesLifecycle(spec.Operation) {
+			prepared := buildConvertedResponsesLifecycle(spec, provider)
+			prepared.provider, prepared.mode = provider, mode
+			prepared.upstreamProtocol = protocol.OpenAIResponses
+			prepared.typedURL = interactionsPathContext
+			prepared.clientProtocol = spec.ClientProtocol
+			prepared.directKey, prepared.secrets = directKey, secrets
+			return prepared, nil
+		}
+		request, conversionErr := buildConvertedResponsesRequest(spec, provider)
+		if conversionErr != nil {
+			var classified interface{ ConversionCode() string }
+			if errors.As(conversionErr, &classified) {
+				failure := notSentConversionFailure(classified.ConversionCode(), conversionErr.Error())
+				return preparedAttempt{}, &failure
+			}
+			failure := notSentUnaryFailure(execution.ErrorKindInvalidRequest, conversionErr.Error())
+			return preparedAttempt{}, &failure
+		}
+		return finishConvertedPreparation(spec, providerKind, preparedAttempt{
+			provider: provider, mode: mode, upstreamProtocol: protocol.OpenAIResponses,
+			responsesRequest: request, typedURL: interactionsPathContext,
+			clientProtocol: spec.ClientProtocol, directKey: directKey, secrets: secrets,
+		})
+	}
 	if spec.ClientProtocol == protocol.Anthropic && spec.Operation == execution.OperationChatCompletion &&
 		dialect.AnthropicRequestsZeroOutput(spec.Body) {
 		failure := notSentConversionFailure(

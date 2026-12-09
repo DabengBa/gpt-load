@@ -60,6 +60,10 @@ func standardRequest(
 		selected = NewGeminiEmbeddings()
 		request.Path = geminiGenerationPrefix + model + geminiEmbedContentSuffix
 		body = map[string]any{"content": map[string]any{"parts": []any{}}}
+	case protocol.GeminiInteractions:
+		selected = NewGeminiInteractions()
+		request.Path = geminiInteractionsPath
+		body = map[string]any{"model": model, "input": []any{}, "store": false}
 	default:
 		return nil, nil, fmt.Errorf("unsupported data protocol %q", clientProtocol)
 	}

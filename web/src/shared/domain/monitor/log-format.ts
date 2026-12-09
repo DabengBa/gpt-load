@@ -20,6 +20,7 @@ const REQUEST_LOG_PROTOCOL_LABELS: Record<string, string> = {
   anthropic: 'Anthropic',
   gemini: 'Gemini',
   'gemini-embeddings': 'Gemini Embeddings',
+  'gemini-interactions': 'Gemini Interactions',
 }
 
 export function requestLogProtocolLabel(protocol: ProtocolValue): string {

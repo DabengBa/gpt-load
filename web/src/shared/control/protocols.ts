@@ -31,6 +31,10 @@ export const protocolCatalog = [
     value: 'gemini-embeddings',
     supportsProtocolOnlyRouting: false,
   },
+  {
+    value: 'gemini-interactions',
+    supportsProtocolOnlyRouting: false,
+  },
 ] as const
 
 export type ProtocolValue = (typeof protocolCatalog)[number]['value']

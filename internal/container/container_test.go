@@ -444,6 +444,7 @@ func TestBuildContainerResolvesAllDialects(t *testing.T) {
 		anthropic *dialect.Anthropic,
 		gemini *dialect.Gemini,
 		geminiEmbeddings *dialect.GeminiEmbeddings,
+		geminiInteractions *dialect.GeminiInteractions,
 		values dialect.Set,
 		db *gorm.DB,
 	) {
@@ -459,7 +460,8 @@ func TestBuildContainerResolvesAllDialects(t *testing.T) {
 			values[protocol.OpenAIEmbeddings] != openAIEmbeddings ||
 			values[protocol.Rerank] != rerank ||
 			values[protocol.Anthropic] != anthropic ||
-			values[protocol.Gemini] != gemini || values[protocol.GeminiEmbeddings] != geminiEmbeddings || len(values) != 8 {
+			values[protocol.Gemini] != gemini || values[protocol.GeminiEmbeddings] != geminiEmbeddings ||
+			values[protocol.GeminiInteractions] != geminiInteractions || len(values) != 9 {
 			t.Fatalf("dialect Set = %#v", values)
 		}
 	})

@@ -18,15 +18,20 @@ type convertedResponsesStreamEncoder struct {
 	anthropicSource bool
 	geminiState     *gemini.BifrostToGeminiStreamState
 	chatState       *anthropicChatStreamEncoder
+	chatResponses   *chatResponsesStreamEncoder
 }
 
-func newConvertedResponsesStreamEncoder(clientProtocol protocol.Protocol) *convertedResponsesStreamEncoder {
+func newConvertedResponsesStreamEncoder(clientProtocol protocol.Protocol, chatViaResponses bool) *convertedResponsesStreamEncoder {
 	encoder := &convertedResponsesStreamEncoder{clientProtocol: clientProtocol}
 	if clientProtocol == protocol.Gemini {
 		encoder.geminiState = gemini.NewBifrostToGeminiStreamState()
 	}
 	if clientProtocol == protocol.OpenAICompletions {
-		encoder.chatState = &anthropicChatStreamEncoder{state: anthropic.NewAnthropicStreamState()}
+		if chatViaResponses {
+			encoder.chatResponses = newChatResponsesStreamEncoder(clientProtocol)
+		} else {
+			encoder.chatState = &anthropicChatStreamEncoder{state: anthropic.NewAnthropicStreamState()}
+		}
 	}
 	return encoder
 }
@@ -38,6 +43,9 @@ func (e *convertedResponsesStreamEncoder) encode(
 ) ([][]byte, error) {
 	switch e.clientProtocol {
 	case protocol.OpenAICompletions:
+		if e.chatResponses != nil {
+			return e.chatResponses.encode(response)
+		}
 		return e.chatState.encode(ctx, response, raw)
 	case protocol.OpenAIResponses:
 		wire := response.WithDefaults()

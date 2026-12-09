@@ -64,7 +64,7 @@ func newRegistry(definitions []definition) (*Registry, error) {
 
 func validateDefinition(definition definition) error {
 	id := string(definition.descriptor.ID)
-	if id == "" || strings.Trim(id, "abcdefghijklmnopqrstuvwxyz0123456789_") != "" || strings.HasPrefix(id, "_") || strings.HasSuffix(id, "_") {
+	if id == "" || strings.Trim(id, "abcdefghijklmnopqrstuvwxyz0123456789_-") != "" || strings.HasPrefix(id, "_") || strings.HasSuffix(id, "_") {
 		return fmt.Errorf("invalid channel ID %q", id)
 	}
 	if strings.TrimSpace(definition.descriptor.Name) == "" {

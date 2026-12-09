@@ -115,6 +115,20 @@ func (r *Runtime) newSDKContext(parent context.Context, spec execution.AttemptSp
 	// The gateway owns retries and their request-wide budget; an SDK fail-soft
 	// retry would silently issue another provider attempt with rewritten input.
 	bifrostContext.SetValue(schemas.BifrostContextKeyDisableReasoningStripRetry, true)
+	// The selected supplier, not request parameters, decides whether to use
+	// Interactions. Preserve the generateContent wire on existing suppliers.
+	if kind := r.providerKind(spec); kind == channel.ProviderGemini || kind == channel.ProviderGoogleVertex {
+		bifrostContext.SetValue(schemas.BifrostContextKeyInteractionsAPI, false)
+	}
+	if spec.ClientProtocol == protocol.GeminiInteractions || spec.ChannelID == string(channel.GeminiInteractions) {
+		bifrostContext.SetValue(schemas.BifrostContextKeyInteractionsAPI, true)
+	}
+	if spec.ChannelID == string(channel.GeminiInteractions) {
+		switch spec.Operation {
+		case execution.OperationInteractionsCreate, execution.OperationResponsesCreate, execution.OperationChatCompletion:
+			bifrostContext.SetValue(schemas.BifrostContextKeyDisableInteractionsCreateRetry, true)
+		}
+	}
 	// The fork in third_party/bifrost-core reads the request-scoped raw HTTP
 	// observer and attempt identity from these same string keys. They are set
 	// here so every fasthttp/net-http send performed by the SDK for this

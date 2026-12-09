@@ -5,16 +5,16 @@ Pinned local fork of the Bifrost Go SDK used by gpt-load.
 | fact | value |
 |---|---|
 | module path | `github.com/maximhq/bifrost/core` |
-| upstream version | `v1.16.0` (`version` file contains `1.16.0`) |
-| upstream source | `github.com/maximhq/bifrost`, tag `core/v1.16.0`, commit `890fe26c7fd91cccf8e87ea499fa60c6ceeda987`, module cache `github.com/maximhq/bifrost/core@v1.16.0` |
-| root wiring | `go.mod`: `require github.com/maximhq/bifrost/core v1.16.0` + `replace github.com/maximhq/bifrost/core => ./third_party/bifrost-core` |
-| nested go.mod / go.sum | byte-identical to upstream v1.16.0; the root module repeats upstream's `github.com/mark3labs/mcp-go` replacement because dependency module replacements are not inherited |
+| upstream version | `v1.17.0` (`version` file contains `1.17.0`) |
+| upstream source | `github.com/maximhq/bifrost`, tag `core/v1.17.0`, commit `d4b5f760a48f5213ba183132047eac8c1dbd4f70`, module cache `github.com/maximhq/bifrost/core@v1.17.0` |
+| root wiring | `go.mod`: `require github.com/maximhq/bifrost/core v1.17.0` + `replace github.com/maximhq/bifrost/core => ./third_party/bifrost-core` |
+| nested go.mod / go.sum | byte-identical to upstream v1.17.0; the root module repeats upstream's `github.com/mark3labs/mcp-go` replacement because dependency module replacements are not inherited |
 
 ## Why the fork exists
 
 gpt-load must record the raw bytes of every real provider HTTP attempt (request
 headers/body, response status/headers/body, termination) for the debug-capture
-feature. Bifrost v1.9.0 exposes no request-scoped transport hook: `BifrostConfig`
+feature. Bifrost v1.17.0 exposes no request-scoped raw transport hook: `BifrostConfig`
 / `ProviderConfig` / `NetworkConfig` have no client or RoundTripper field, the
 provider construction table is hardcoded, and the plugin hooks only see
 structured requests/responses. A minimal local fork is the smallest maintainable
@@ -22,12 +22,44 @@ way to add a request-scoped observer without a global registry.
 
 ## Fork delta
 
-`gptload-observer.patch` is the complete source diff against pristine v1.16.0,
+`gptload-observer.patch` is the complete source diff against pristine v1.17.0,
 excluding this document, the patch and `hack/`. Apply it with `patch -p1 -l` in a
 fresh copy of the upstream module. Its historical name also covers the remaining
 cache, tool, stream, and schema changes; Git is the history of those changes.
-Applying the patch to a fresh copy of `core@v1.16.0` reproduces this tree with
+Applying the patch to a fresh copy of `core@v1.17.0` reproduces this tree with
 zero differences, excluding this document, the patch and `hack/`.
+
+### v1.17.0 upgrade
+
+Merged pristine v1.16.0, the actual fork (not the older exported patch) and
+pristine v1.17.0. Dropped the local newline-only Gemini `responses.go` change.
+The upstream Interactions bridge reuses the shared HTTP wrappers; its SSE
+reader now also passes its context for raw capture. Upstream usage does not
+replace the reported-usage snapshot required by GPT-Load billing. The reasoning
+strip retry opt-out still bounds the number of provider calls, and the startup
+event change still lets the no-retry stream deliver before upstream EOF. The new
+advisor-tool alias pass runs before the retained Anthropic cache placement (the
+upstream general injector is not equivalent), and the MCP progress context key
+coexists with the local reasoning opt-out. The Gemini effort normalizer,
+reasoning replay wire shape, thinking-token presence and OpenRouter model-list
+filter remain required by existing GPT-Load consumers. Upstream Bedrock still
+keeps its build-config helper private; the local export keeps the external
+package tests buildable.
+
+The Interactions context flag respects explicit `false` in addition to `true`;
+GPT-Load uses this to keep existing Gemini and Vertex suppliers from switching
+wire APIs due to newly recognized request parameters. Unset retains upstream
+auto-selection for other Core consumers.
+
+For the `gemini-interactions` channel, GPT-Load also sets
+`BifrostContextKeyDisableInteractionsCreateRetry` on the SDK context for actual
+Interactions creates. Both the SDK retry loop and its pooled fasthttp transport
+honor that flag, so an EOF after the upstream read the POST body cannot replay
+an unknown create. Reads, lifecycle requests and all legacy traffic keep the client's
+existing retry policy. `BuildPassthroughURL` and the Gemini Interactions
+collection URL unwrap a full `/v1beta/interactions...` path only when the base
+URL already ends in `/v1beta`, so the default Gemini endpoint and a root/custom
+base both reach exactly `/v1beta/interactions...`.
 
 ### v1.16.0 upgrade
 

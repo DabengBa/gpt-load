@@ -53,6 +53,16 @@ func TestDataPlaneEndpointCatalogDeclaresCompleteHTTPRoutes(t *testing.T) {
 			path:    "/v1beta/models",
 		},
 		{
+			name:    "data.gemini.interactions",
+			methods: []string{http.MethodPost},
+			path:    "/v1beta/interactions",
+		},
+		{
+			name:    "data.gemini.interactions.resource",
+			methods: registeredResponsesMethods,
+			path:    "/v1beta/interactions/*resource_path",
+		},
+		{
 			name:    "data.models",
 			methods: []string{http.MethodGet},
 			path:    "/v1/models",

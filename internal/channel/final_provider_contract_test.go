@@ -16,6 +16,7 @@ func TestFinalRegistryContainsOnlyApprovedChannels(t *testing.T) {
 		OpenAI,
 		Anthropic,
 		Gemini,
+		GeminiInteractions,
 		AzureOpenAI,
 		AWSBedrock,
 		GoogleVertex,

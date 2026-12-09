@@ -4,11 +4,16 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
+	"strings"
 
 	"gpt-load/internal/accessquota"
+	"gpt-load/internal/channel"
 	"gpt-load/internal/dialect"
+	"gpt-load/internal/execution"
 	"gpt-load/internal/platform/contentcoding"
 	platformheader "gpt-load/internal/platform/httpheader"
+	"gpt-load/internal/protocol"
 	"gpt-load/internal/scheduler"
 	"gpt-load/internal/state"
 )
@@ -45,6 +50,7 @@ type requestDispatch struct {
 	parsed                *dialect.ParsedRequest
 	metadata              dialect.RequestMetadata
 	model                 string
+	originalModel         string
 	streamMode            streamDelivery
 	query                 scheduler.Query
 	allowedCredentialRefs map[uint]state.CredentialRef
@@ -226,45 +232,87 @@ func (handler *Handler) admitRequest(
 		ExternalModel:            metadata.Model,
 		AccessKey:                accessKey,
 	}
-	var resourceBinding state.ResponseBinding
-	if metadata.ResponseResourceID != "" {
+	isNativeInteraction := selectedRoute.Protocol == protocol.GeminiInteractions
+	originalModel := model
+	var binding state.ResponseBinding
+	boundID := metadata.ResponseResourceID
+	boundFailure := reasonResponseResourceNotFound
+	if boundID == "" {
+		boundID = metadata.PreviousResponseID
+		boundFailure = reasonResponseBindingNotFound
+	}
+	if boundID != "" {
 		var found bool
-		resourceBinding, found = handler.responseBindings.Lookup(accessKey.ID, metadata.ResponseResourceID)
-		if !found {
-			return rejectAdmission(reasonResponseResourceNotFound).withInspected(inspected)
+		if isNativeInteraction {
+			binding, found = handler.interactionBindings.Lookup(accessKey.ID, boundID)
+		} else {
+			binding, found = handler.responseBindings.Lookup(accessKey.ID, boundID)
 		}
+		if !found {
+			return rejectAdmission(boundFailure).withInspected(inspected)
+		}
+		converted := !isNativeInteraction && binding.Protocol == string(protocol.OpenAIResponses)
+		group := snapshot.Groups[binding.GroupID]
+		if (group.ChannelID == channel.GeminiInteractions) != (isNativeInteraction || converted) {
+			return rejectAdmission(boundFailure).withInspected(inspected)
+		}
+		if isNativeInteraction || converted {
+			if (isNativeInteraction && binding.Protocol != string(protocol.GeminiInteractions)) ||
+				binding.Model == "" || binding.EntryID == "" || binding.UpstreamModelID == "" {
+				return rejectAdmission(boundFailure).withInspected(inspected)
+			}
+			originalModel = binding.Model
+			if metadata.Model != nil && strings.TrimSpace(*metadata.Model) != originalModel {
+				return rejectAdmission(reasonModelFiltered).withInspected(inspected)
+			}
+			if len(accessKey.Filters.Models) > 0 {
+				if _, allowed := accessKey.Filters.Models[originalModel]; !allowed {
+					return rejectAdmission(reasonModelFiltered).withInspected(inspected)
+				}
+			}
+			// Permissions are checked against the original model-bearing create
+			// route, separately from the model-less lifecycle endpoint.
+			create := query
+			create.ExternalModel = &originalModel
+			create.Operation = execution.OperationInteractionsCreate
+			create.RouteRequirement = execution.RouteRequirementNative
+			if converted {
+				create.Operation = execution.OperationResponsesCreate
+				create.ResponsesStorePreference = execution.ResponsesStorePreferenceRequireStored
+			}
+			create.RequiredEntryID = binding.EntryID
+			create.RequiredUpstreamModel = binding.UpstreamModelID
+			if !slices.Contains(scheduler.CandidateGroupIDsForQuery(snapshot, create), binding.GroupID) {
+				return rejectAdmission(boundFailure).withInspected(inspected)
+			}
+			if metadata.ResponseResourceID != "" {
+				query.ExternalModel = nil
+				query.PermissionModel = &originalModel
+			} else {
+				query.ExternalModel = &originalModel
+				query.RequiredEntryID = binding.EntryID
+				query.RequiredUpstreamModel = binding.UpstreamModelID
+			}
+		}
+		query.PreferredCredentialID = binding.CredentialID
+		query.PreferredGroupID = binding.GroupID
+		query.PreferredIdentityGeneration = binding.IdentityGeneration
 	}
 	candidateGroupIDs := scheduler.CandidateGroupIDsForQuery(snapshot, query)
 	capturedRefs := handler.registry.CaptureActiveCredentialRefs(candidateGroupIDs)
 	allowedCredentialRefs := make(map[uint]state.CredentialRef, len(capturedRefs))
+	allowedCredentialIDs := make(map[uint]struct{}, len(capturedRefs))
 	for _, ref := range capturedRefs {
 		allowedCredentialRefs[ref.ID] = ref
-	}
-
-	allowedCredentialIDs := make(map[uint]struct{}, len(allowedCredentialRefs))
-	for credentialID := range allowedCredentialRefs {
-		allowedCredentialIDs[credentialID] = struct{}{}
+		allowedCredentialIDs[ref.ID] = struct{}{}
 	}
 	query.AllowedCredentialIDs = allowedCredentialIDs
 	var requestAff requestAffinity
-	if metadata.ResponseResourceID != "" {
+	if boundID != "" {
 		clear(allowedCredentialIDs)
-		if owner, exists := allowedCredentialRefs[resourceBinding.CredentialID]; exists &&
-			owner.GroupID == resourceBinding.GroupID && owner.IdentityGeneration == resourceBinding.IdentityGeneration {
+		if owner, exists := allowedCredentialRefs[binding.CredentialID]; exists &&
+			owner.GroupID == binding.GroupID && owner.IdentityGeneration == binding.IdentityGeneration {
 			allowedCredentialIDs[owner.ID] = struct{}{}
-		}
-	} else if metadata.PreviousResponseID != "" {
-		binding, found := handler.responseBindings.Lookup(accessKey.ID, metadata.PreviousResponseID)
-		if !found {
-			return rejectAdmission(reasonResponseBindingNotFound).withInspected(inspected)
-		}
-		owner, exists := handler.registry.CredentialRef(binding.CredentialID)
-		if !exists || owner.GroupID != binding.GroupID ||
-			owner.IdentityGeneration != binding.IdentityGeneration {
-			// 响应归属仍存在，但它记录的凭据身份已被替换：续接不能静默换身份。
-			query.AllowedCredentialIDs = map[uint]struct{}{}
-		} else {
-			query.AllowedCredentialIDs = map[uint]struct{}{binding.CredentialID: {}}
 		}
 	} else {
 		requestID := ""
@@ -293,6 +341,7 @@ func (handler *Handler) admitRequest(
 		parsed:                parsed,
 		metadata:              metadata,
 		model:                 model,
+		originalModel:         originalModel,
 		streamMode:            streamMode,
 		query:                 query,
 		allowedCredentialRefs: allowedCredentialRefs,

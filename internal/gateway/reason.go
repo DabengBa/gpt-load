@@ -29,6 +29,7 @@ var (
 	reasonResponseBindingNotFound       = reason{Status: http.StatusBadRequest, Code: "response_binding_not_found", Message: "Previous response ownership could not be located."}
 	reasonResponseResourceNotFound      = reason{Status: http.StatusNotFound, Code: "response_resource_not_found", Message: "Response resource not found."}
 	reasonModelRequiredByFilter         = reason{Status: http.StatusBadRequest, Code: "model_required_by_filter", Message: "A model is required by the access key filter."}
+	reasonModelFiltered                 = reason{Status: http.StatusBadRequest, Code: "model_filtered", Message: "The requested model is not allowed by the access key filter."}
 	reasonNoCandidate                   = reason{Status: http.StatusServiceUnavailable, Code: "no_available_candidate", Message: "No available upstream candidate."}
 	reasonUpstreamConnect               = reason{Status: http.StatusBadGateway, Code: "upstream_connect_failed", Message: "Could not connect to an upstream service."}
 	reasonUpstreamTimeout               = reason{Status: http.StatusRequestTimeout, Code: "upstream_timeout", Message: "Gateway timeout: upstream request timed out"}

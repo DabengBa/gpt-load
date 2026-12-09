@@ -29,6 +29,9 @@ type preparedAttempt struct {
 	request            *schemas.BifrostChatRequest
 	embeddingRequest   *schemas.BifrostEmbeddingRequest
 	responsesRequest   *schemas.BifrostResponsesRequest
+	responsesRetrieve  *schemas.BifrostResponsesRetrieveRequest
+	responsesDelete    *schemas.BifrostResponsesDeleteRequest
+	responsesCancel    *schemas.BifrostResponsesCancelRequest
 	countTokensRequest *schemas.BifrostResponsesRequest
 	listModelsRequest  *schemas.BifrostListModelsRequest
 	passthrough        *schemas.BifrostPassthroughRequest
@@ -118,6 +121,9 @@ func (r *Runtime) dispatchUnary(parent context.Context, state *unaryExecutionSta
 	}
 	if prepared.responsesRequest != nil {
 		return r.executeConvertedResponses(parent, spec, prepared)
+	}
+	if prepared.responsesRetrieve != nil || prepared.responsesDelete != nil || prepared.responsesCancel != nil {
+		return r.executeConvertedResponsesLifecycle(parent, spec, prepared)
 	}
 	if prepared.listModelsRequest != nil {
 		return r.executeListModels(parent, spec, prepared)

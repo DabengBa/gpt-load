@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -151,4 +152,34 @@ func prepareAndAuthenticateGatewayContextForTest(
 		return
 	}
 	t.Fatalf("route %q not found", routeName)
+}
+
+func TestHTTPModuleRegistersGeminiInteractionsRoutes(t *testing.T) {
+	handler := &Handler{}
+	registry, err := httproute.NewRegistry(handler.HTTPModule())
+	if err != nil {
+		t.Fatalf("NewRegistry() error = %v", err)
+	}
+	routes := registry.Routes()
+	want := map[string][]string{
+		"/v1beta/interactions":                {http.MethodPost},
+		"/v1beta/interactions/*resource_path": {http.MethodGet, http.MethodPost, http.MethodDelete},
+	}
+	for path, methods := range want {
+		found := false
+		for _, info := range routes {
+			if info.Path != path {
+				continue
+			}
+			found = true
+			for _, method := range methods {
+				if !slices.Contains(info.Methods, method) {
+					t.Errorf("route %s methods = %v, want %s", path, info.Methods, method)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("route %s not registered", path)
+		}
+	}
 }

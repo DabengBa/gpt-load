@@ -73,7 +73,7 @@ func (s *websocketConnection) runWebsocketAttempt(ctx context.Context, options w
 			a.idle.stop()
 		}
 	}()
-	a.onResponse = s.handler.responseBindingObserver(s.keyID, options.selection, options.ref, options.input.Request)
+	a.onResponse = s.handler.responseBindingObserver(s.keyID, options.selection, options.ref, options.input.Request, options.input.ExternalModel, false)
 	wsResult := options.binding.session.ExecuteTurn(ctx, options.body, a.handleEvent)
 	options.input.providerFeedback.complete()
 	a.first.stop()

@@ -11,36 +11,37 @@ import (
 type ID = spec.ID
 
 const (
-	OpenAI           = spec.OpenAI
-	Anthropic        = spec.Anthropic
-	Gemini           = spec.Gemini
-	AzureOpenAI      = spec.AzureOpenAI
-	AWSBedrock       = spec.AWSBedrock
-	GoogleVertex     = spec.GoogleVertex
-	GPTLoad          = spec.GPTLoad
-	NewAPI           = spec.NewAPI
-	MultiProtocol    = spec.MultiProtocol
-	CLIProxyAPI      = spec.CLIProxyAPI
-	Sub2API          = spec.Sub2API
-	OpenAICompatible = spec.OpenAICompatible
-	DeepSeek         = spec.DeepSeek
-	MoonshotAI       = spec.MoonshotAI
-	SiliconFlow      = spec.SiliconFlow
-	ZhipuAI          = spec.ZhipuAI
-	Alibaba          = spec.Alibaba
-	Volcengine       = spec.Volcengine
-	OpenRouter       = spec.OpenRouter
-	Groq             = spec.Groq
-	XAI              = spec.XAI
-	Cerebras         = spec.Cerebras
-	Mistral          = spec.Mistral
-	Nebius           = spec.Nebius
-	Parasail         = spec.Parasail
-	Wafer            = spec.Wafer
-	HuggingFace      = spec.HuggingFace
-	Cohere           = spec.Cohere
-	OpenCodeGo       = spec.OpenCodeGo
-	OpenCodeZen      = spec.OpenCodeZen
+	OpenAI             = spec.OpenAI
+	Anthropic          = spec.Anthropic
+	Gemini             = spec.Gemini
+	GeminiInteractions = spec.GeminiInteractions
+	AzureOpenAI        = spec.AzureOpenAI
+	AWSBedrock         = spec.AWSBedrock
+	GoogleVertex       = spec.GoogleVertex
+	GPTLoad            = spec.GPTLoad
+	NewAPI             = spec.NewAPI
+	MultiProtocol      = spec.MultiProtocol
+	CLIProxyAPI        = spec.CLIProxyAPI
+	Sub2API            = spec.Sub2API
+	OpenAICompatible   = spec.OpenAICompatible
+	DeepSeek           = spec.DeepSeek
+	MoonshotAI         = spec.MoonshotAI
+	SiliconFlow        = spec.SiliconFlow
+	ZhipuAI            = spec.ZhipuAI
+	Alibaba            = spec.Alibaba
+	Volcengine         = spec.Volcengine
+	OpenRouter         = spec.OpenRouter
+	Groq               = spec.Groq
+	XAI                = spec.XAI
+	Cerebras           = spec.Cerebras
+	Mistral            = spec.Mistral
+	Nebius             = spec.Nebius
+	Parasail           = spec.Parasail
+	Wafer              = spec.Wafer
+	HuggingFace        = spec.HuggingFace
+	Cohere             = spec.Cohere
+	OpenCodeGo         = spec.OpenCodeGo
+	OpenCodeZen        = spec.OpenCodeZen
 )
 
 // InputKind describes how a field is collected without exposing its value.

@@ -100,6 +100,9 @@ func nativeSSEEventHasData(event []byte) bool {
 }
 
 func needsClientModelAlias(spec execution.AttemptSpec) bool {
+	if spec.ClientProtocol == protocol.GeminiInteractions {
+		return false
+	}
 	return responsealias.Needs(spec.ClientModel, spec.UpstreamModel)
 }
 

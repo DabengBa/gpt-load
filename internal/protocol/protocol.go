@@ -4,19 +4,20 @@ package protocol
 type Protocol string
 
 const (
-	OpenAICompletions Protocol = "openai-completions"
-	OpenAIResponses   Protocol = "openai-responses"
-	OpenAIImages      Protocol = "openai-images"
-	OpenAIEmbeddings  Protocol = "openai-embeddings"
-	Rerank            Protocol = "rerank"
-	Anthropic         Protocol = "anthropic"
-	Gemini            Protocol = "gemini"
-	GeminiEmbeddings  Protocol = "gemini-embeddings"
+	OpenAICompletions  Protocol = "openai-completions"
+	OpenAIResponses    Protocol = "openai-responses"
+	OpenAIImages       Protocol = "openai-images"
+	OpenAIEmbeddings   Protocol = "openai-embeddings"
+	Rerank             Protocol = "rerank"
+	Anthropic          Protocol = "anthropic"
+	Gemini             Protocol = "gemini"
+	GeminiInteractions Protocol = "gemini-interactions"
+	GeminiEmbeddings   Protocol = "gemini-embeddings"
 )
 
 func (p Protocol) Valid() bool {
 	switch p {
-	case OpenAICompletions, OpenAIResponses, OpenAIImages, OpenAIEmbeddings, Rerank, Anthropic, Gemini, GeminiEmbeddings:
+	case OpenAICompletions, OpenAIResponses, OpenAIImages, OpenAIEmbeddings, Rerank, Anthropic, Gemini, GeminiInteractions, GeminiEmbeddings:
 		return true
 	default:
 		return false
@@ -25,7 +26,7 @@ func (p Protocol) Valid() bool {
 
 func (p Protocol) DataPlaneEnabled() bool {
 	switch p {
-	case OpenAICompletions, OpenAIResponses, OpenAIImages, OpenAIEmbeddings, Rerank, Anthropic, Gemini, GeminiEmbeddings:
+	case OpenAICompletions, OpenAIResponses, OpenAIImages, OpenAIEmbeddings, Rerank, Anthropic, Gemini, GeminiInteractions, GeminiEmbeddings:
 		return true
 	default:
 		return false
@@ -33,7 +34,7 @@ func (p Protocol) DataPlaneEnabled() bool {
 }
 
 func (p Protocol) SupportsModelOptionalRequests() bool {
-	return p == OpenAIResponses
+	return p == OpenAIResponses || p == GeminiInteractions
 }
 
 // SupportsGeneratedText reports whether a protocol response carries generated
@@ -57,6 +58,7 @@ func DataPlaneProtocols() []Protocol {
 		Rerank,
 		Anthropic,
 		Gemini,
+		GeminiInteractions,
 		GeminiEmbeddings,
 	}
 }

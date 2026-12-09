@@ -17,6 +17,7 @@ func TestRegistryHasStableBuiltInOrderAndSearch(t *testing.T) {
 		OpenAI,
 		Anthropic,
 		Gemini,
+		GeminiInteractions,
 		ID("azure_openai"),
 		ID("aws_bedrock"),
 		ID("google_vertex"),
@@ -48,7 +49,7 @@ func TestRegistryHasStableBuiltInOrderAndSearch(t *testing.T) {
 	if got := descriptorIDs(registry.List()); !reflect.DeepEqual(got, wantIDs) {
 		t.Fatalf("List() IDs = %v, want %v", got, wantIDs)
 	}
-	if got := descriptorIDs(registry.Search("GeMiNi")); !reflect.DeepEqual(got, []ID{Gemini}) {
+	if got := descriptorIDs(registry.Search("GeMiNi")); !reflect.DeepEqual(got, []ID{Gemini, GeminiInteractions}) {
 		t.Fatalf("Search(gemini) IDs = %v", got)
 	}
 	if got := descriptorIDs(registry.Search("subscription")); len(got) != 0 {
@@ -88,7 +89,7 @@ func TestRegistryHasStableBuiltInOrderAndSearch(t *testing.T) {
 	first := registry.List()
 	first[0].ClientProtocols[0] = protocol.Protocol("mutated")
 	first[0].ParamFields = append(first[0].ParamFields, FieldDescriptor{Key: "mutated"})
-	vertexIndex := 5
+	vertexIndex := slices.Index(wantIDs, GoogleVertex)
 	if first[vertexIndex].ID != GoogleVertex || first[vertexIndex].ParamFields[0].DefaultValue == nil {
 		t.Fatalf("unexpected Vertex descriptor = %#v", first[vertexIndex])
 	}
@@ -712,35 +713,36 @@ func TestOpenRouterUsesNativeChatAndResponsesWithoutLifecycle(t *testing.T) {
 func TestEveryResponsesCreateChannelDeclaresStoreHandling(t *testing.T) {
 	registry := newRegistryForTest(t)
 	want := map[ID]ResponsesStoreHandling{
-		OpenAI:           ResponsesStoreHandlingUpstreamManaged,
-		Anthropic:        ResponsesStoreHandlingStateless,
-		Gemini:           ResponsesStoreHandlingStateless,
-		AzureOpenAI:      ResponsesStoreHandlingStateless,
-		AWSBedrock:       ResponsesStoreHandlingStateless,
-		GoogleVertex:     ResponsesStoreHandlingStateless,
-		DeepSeek:         ResponsesStoreHandlingStateless,
-		MoonshotAI:       ResponsesStoreHandlingStateless,
-		SiliconFlow:      ResponsesStoreHandlingStateless,
-		ZhipuAI:          ResponsesStoreHandlingStateless,
-		Alibaba:          ResponsesStoreHandlingStateless,
-		Volcengine:       ResponsesStoreHandlingStateless,
-		OpenRouter:       ResponsesStoreHandlingStateless,
-		Groq:             ResponsesStoreHandlingStateless,
-		XAI:              ResponsesStoreHandlingUpstreamManaged,
-		Cerebras:         ResponsesStoreHandlingStateless,
-		Mistral:          ResponsesStoreHandlingStateless,
-		Nebius:           ResponsesStoreHandlingStateless,
-		Parasail:         ResponsesStoreHandlingStateless,
-		Wafer:            ResponsesStoreHandlingStateless,
-		HuggingFace:      ResponsesStoreHandlingStateless,
-		OpenCodeGo:       ResponsesStoreHandlingStateless,
-		OpenCodeZen:      ResponsesStoreHandlingStateless,
-		GPTLoad:          ResponsesStoreHandlingUpstreamManaged,
-		NewAPI:           ResponsesStoreHandlingUpstreamManaged,
-		MultiProtocol:    ResponsesStoreHandlingUpstreamManaged,
-		CLIProxyAPI:      ResponsesStoreHandlingUpstreamManaged,
-		Sub2API:          ResponsesStoreHandlingUpstreamManaged,
-		OpenAICompatible: ResponsesStoreHandlingStateless,
+		OpenAI:             ResponsesStoreHandlingUpstreamManaged,
+		Anthropic:          ResponsesStoreHandlingStateless,
+		Gemini:             ResponsesStoreHandlingStateless,
+		GeminiInteractions: ResponsesStoreHandlingUpstreamManaged,
+		AzureOpenAI:        ResponsesStoreHandlingStateless,
+		AWSBedrock:         ResponsesStoreHandlingStateless,
+		GoogleVertex:       ResponsesStoreHandlingStateless,
+		DeepSeek:           ResponsesStoreHandlingStateless,
+		MoonshotAI:         ResponsesStoreHandlingStateless,
+		SiliconFlow:        ResponsesStoreHandlingStateless,
+		ZhipuAI:            ResponsesStoreHandlingStateless,
+		Alibaba:            ResponsesStoreHandlingStateless,
+		Volcengine:         ResponsesStoreHandlingStateless,
+		OpenRouter:         ResponsesStoreHandlingStateless,
+		Groq:               ResponsesStoreHandlingStateless,
+		XAI:                ResponsesStoreHandlingUpstreamManaged,
+		Cerebras:           ResponsesStoreHandlingStateless,
+		Mistral:            ResponsesStoreHandlingStateless,
+		Nebius:             ResponsesStoreHandlingStateless,
+		Parasail:           ResponsesStoreHandlingStateless,
+		Wafer:              ResponsesStoreHandlingStateless,
+		HuggingFace:        ResponsesStoreHandlingStateless,
+		OpenCodeGo:         ResponsesStoreHandlingStateless,
+		OpenCodeZen:        ResponsesStoreHandlingStateless,
+		GPTLoad:            ResponsesStoreHandlingUpstreamManaged,
+		NewAPI:             ResponsesStoreHandlingUpstreamManaged,
+		MultiProtocol:      ResponsesStoreHandlingUpstreamManaged,
+		CLIProxyAPI:        ResponsesStoreHandlingUpstreamManaged,
+		Sub2API:            ResponsesStoreHandlingUpstreamManaged,
+		OpenAICompatible:   ResponsesStoreHandlingStateless,
 	}
 
 	key := routeKey{
