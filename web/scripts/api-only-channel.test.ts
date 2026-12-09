@@ -59,6 +59,22 @@ test('external CPA and ordinary/cloud channel schemas project without connection
   }
 })
 
+test('a catalog containing Gemini Interactions keeps existing channels selectable', () => {
+  const interactions = {
+    ...channel,
+    channel_id: 'gemini-interactions',
+    name: 'Google Gemini Interactions',
+    client_protocols: ['gemini-interactions'],
+    routes: ['create', 'get', 'cancel', 'delete'].map((action) => ({
+      ...channel.routes[0],
+      client_protocol: 'gemini-interactions',
+      operation: `interactions_${action}`,
+    })),
+  }
+  const catalog = { items: [channel, interactions], total: 2 }
+  assert.deepEqual(projectChannelList(catalog), catalog)
+})
+
 test('channel connection rejects any input kind beyond batch text', () => {
   assert.throws(() =>
     projectChannelList({

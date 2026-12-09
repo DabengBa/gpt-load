@@ -112,7 +112,7 @@ function invalidResponse(): never {
 
 export function projectChannelID(value: unknown): string {
   const result = projectString(value)
-  if (result !== result.trim() || !/^[a-z][a-z0-9_]*$/u.test(result) || result.length > 100) {
+  if (result !== result.trim() || !/^[a-z][a-z0-9_-]*$/u.test(result) || result.length > 100) {
     invalidResponse()
   }
   return result
