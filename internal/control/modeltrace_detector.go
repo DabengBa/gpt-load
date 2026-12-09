@@ -10,7 +10,7 @@ import (
 	lmfpd "github.com/Ikaleio/dubias/sdk/go"
 )
 
-// Data and SDK are pinned to upstream commit aa45af3b51486be84e43c47a9c1dda806a1caf36.
+// Data and SDK are pinned to upstream commit 6913114843149bbb7fee88e487f3a8dbd933fd17.
 //
 //go:embed lmdata/unified_bank.json
 var modelTraceBank []byte
