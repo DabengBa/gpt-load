@@ -360,10 +360,15 @@ for (const width of [390, 1440]) {
     await expect(dialog).toBeVisible()
     const trigger = dialog.getByRole('button', { name: 'Temporary key' })
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    const regionId = await trigger.getAttribute('aria-controls')
+    expect(regionId).toBeTruthy()
+    const region = dialog.locator(`[id="${regionId}"]`)
+    await expect(region).toHaveAttribute('hidden', '')
     await expect(dialog.getByText('Override the saved key for this test')).toHaveCount(0)
 
-    await trigger.click()
+    await trigger.press('Enter')
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    await expect(region).toBeVisible()
     const help = dialog.getByText(
       'Enter a temporary key to test once. It is never saved. Use a temporary key after changing channels.',
     )
@@ -390,6 +395,7 @@ for (const width of [390, 1440]) {
 
     await trigger.click()
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(region).toHaveAttribute('hidden', '')
     await expect(dialog.getByText('Override the saved key for this test')).toHaveCount(0)
     await expect(
       dialog.getByPlaceholder('Temporary key used only for this test; nothing is saved'),
