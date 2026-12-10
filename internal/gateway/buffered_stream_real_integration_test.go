@@ -3,6 +3,7 @@ package gateway
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,10 +12,136 @@ import (
 	"testing"
 	"time"
 
+	"github.com/maximhq/bifrost/core/schemas"
+
 	"gpt-load/internal/channel"
 	"gpt-load/internal/dialect"
 	"gpt-load/internal/protocol"
 )
+
+func TestBufferedStreamGeminiInteractionsToolCall(t *testing.T) {
+	const toolSSE = `event: interaction.created
+data: {"event_type":"interaction.created","interaction":{"id":"i_tool","status":"in_progress","model":"public-model"}}
+
+event: step.start
+data: {"event_type":"step.start","index":0,"step":{"type":"function_call","id":"call_story","name":"submit_story","arguments":{}}}
+
+event: step.delta
+data: {"event_type":"step.delta","index":0,"delta":{"type":"arguments_delta","arguments":"{\"title\":"}}
+
+event: step.delta
+data: {"event_type":"step.delta","index":0,"delta":{"type":"arguments_delta","arguments":"\"Moon\"}"}}
+
+event: step.stop
+data: {"event_type":"step.stop","index":0}
+
+`
+	const completedSSE = `event: interaction.completed
+data: {"event_type":"interaction.completed","interaction":{"id":"i_tool","status":"requires_action","model":"public-model","usage":{"total_input_tokens":4,"total_output_tokens":6,"total_tokens":10}}}
+
+`
+	for _, tc := range []struct {
+		name     string
+		complete bool
+	}{
+		{name: "completed_with_connection_open", complete: true},
+		{name: "eof_after_step_stop"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			releaseUpstream := make(chan struct{})
+			upstream := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				if request.Method != http.MethodPost || request.URL.Path != "/v1beta/interactions" {
+					t.Errorf("upstream request = %s %s, want POST /v1beta/interactions", request.Method, request.URL.Path)
+				}
+				writer.Header().Set("Content-Type", "text/event-stream")
+				_, _ = io.WriteString(writer, toolSSE)
+				if tc.complete {
+					_, _ = io.WriteString(writer, completedSSE)
+				}
+				writer.(http.Flusher).Flush()
+				if tc.complete {
+					// Do not supply an upstream EOF while the client reads its stream.
+					<-releaseUpstream
+				}
+			}))
+			t.Cleanup(upstream.Close)
+
+			engine, _ := newDialectGatewayEngine(t, protocol.OpenAICompletions, "public-model", dialect.NewSet(dialect.NewOpenAI()),
+				dialectGatewayGroup{id: 1, name: "interactions", channelID: channel.GeminiInteractions,
+					params: json.RawMessage(`{"base_url":"` + upstream.URL + `"}`), apiKeys: []string{"sk-test"}},
+			)
+			gateway := httptest.NewServer(engine)
+			t.Cleanup(gateway.Close)
+			defer close(releaseUpstream)
+			request, err := http.NewRequest(http.MethodPost, gateway.URL+"/v1/chat/completions", strings.NewReader(
+				`{"model":"public-model","messages":[{"role":"user","content":"Submit a story"}],"stream":true,"tool_choice":"required","tools":[{"type":"function","function":{"name":"submit_story","parameters":{"type":"object","properties":{"title":{"type":"string"}},"required":["title"]}}}]}`,
+			))
+			if err != nil {
+				t.Fatal(err)
+			}
+			request.Header.Set("Authorization", "Bearer gl-client")
+			request.Header.Set("Content-Type", "application/json")
+			client := &http.Client{Timeout: 5 * time.Second}
+			response, err := client.Do(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = response.Body.Close() }()
+			body, err := io.ReadAll(response.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			wire := string(body)
+			const done = "data: [DONE]\n\n"
+			if response.StatusCode != http.StatusOK || !strings.HasPrefix(wire, ": keep-alive\n\n") {
+				t.Fatalf("status = %d, body = %q; want buffered SSE", response.StatusCode, wire)
+			}
+			if !tc.complete {
+				if !strings.Contains(wire, "buffered_stream_failed") || strings.Contains(wire, "[DONE]") || strings.Contains(wire, "chat.completion.chunk") {
+					t.Fatalf("body = %q; want buffered failure without partial chunks or [DONE]", wire)
+				}
+				return
+			}
+			if !strings.HasSuffix(wire, done) || strings.Count(wire, done) != 1 || strings.Contains(wire, "buffered_stream_failed") {
+				t.Fatalf("body = %q; want successful buffered stream ending in one [DONE]", wire)
+			}
+			var args strings.Builder
+			var id, name string
+			var last schemas.BifrostChatResponse
+			for _, frame := range strings.Split(strings.TrimSuffix(wire, done), "\n\n") {
+				payload, ok := strings.CutPrefix(frame, "data: ")
+				if !ok {
+					continue // Buffered heartbeat.
+				}
+				last = schemas.BifrostChatResponse{}
+				if err := json.Unmarshal([]byte(payload), &last); err != nil {
+					t.Fatal(err)
+				}
+				for _, choice := range last.Choices {
+					for _, tool := range choice.Delta.ToolCalls {
+						if tool.Index != 0 {
+							t.Fatalf("tool index = %d, want 0", tool.Index)
+						}
+						if tool.ID != nil {
+							id = *tool.ID
+						}
+						if tool.Function.Name != nil {
+							name = *tool.Function.Name
+						}
+						args.WriteString(tool.Function.Arguments)
+					}
+				}
+			}
+			if id != "call_story" || name != "submit_story" || args.String() != `{"title":"Moon"}` {
+				t.Fatalf("tool call = id %q name %q args %q", id, name, args.String())
+			}
+			if len(last.Choices) != 1 || last.Choices[0].FinishReason == nil || *last.Choices[0].FinishReason != "tool_calls" ||
+				last.Usage == nil || last.Usage.TotalTokens != 10 {
+				t.Fatalf("final chunk = %+v; want tool_calls finish with usage before [DONE]", last)
+			}
+		})
+	}
+}
 
 func TestBufferedStreamNativeResponsesUnknownFailureRetriesWithoutLeak(t *testing.T) {
 	const failedSSE = "event: response.created\n" +

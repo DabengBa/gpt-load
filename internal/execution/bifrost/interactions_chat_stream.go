@@ -51,5 +51,8 @@ func (e *chatResponsesStreamEncoder) encode(response *schemas.BifrostResponsesSt
 	if err != nil {
 		return nil, fmt.Errorf("encode Chat stream response: %w", err)
 	}
+	if response.Type == schemas.ResponsesStreamResponseTypeCompleted {
+		return [][]byte{frameSSE(payload), []byte("data: [DONE]\n\n")}, nil
+	}
 	return [][]byte{frameSSE(payload)}, nil
 }

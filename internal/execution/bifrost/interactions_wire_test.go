@@ -428,6 +428,9 @@ func TestInteractionsChatSSEViaResponsesEncoder(t *testing.T) {
 		seenPath = request.URL.Path
 		writer.Header().Set("Content-Type", "text/event-stream")
 		_, _ = io.WriteString(writer, "event: interaction.created\ndata: {\"event_type\":\"interaction.created\",\"interaction\":{\"id\":\"i-chat-sse\",\"status\":\"in_progress\",\"model\":\"upstream-model\"}}\n\n")
+		_, _ = io.WriteString(writer, "event: step.start\ndata: {\"event_type\":\"step.start\",\"index\":0,\"step\":{\"type\":\"model_output\"}}\n\n")
+		_, _ = io.WriteString(writer, "event: step.delta\ndata: {\"event_type\":\"step.delta\",\"index\":0,\"delta\":{\"type\":\"text\",\"text\":\"hi\"}}\n\n")
+		_, _ = io.WriteString(writer, "event: step.stop\ndata: {\"event_type\":\"step.stop\",\"index\":0}\n\n")
 		_, _ = io.WriteString(writer, "event: interaction.completed\ndata: {\"event_type\":\"interaction.completed\",\"interaction\":{\"id\":\"i-chat-sse\",\"status\":\"completed\",\"model\":\"upstream-model\",\"outputs\":[{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"hi\"}]}],\"usage\":{\"total_tokens\":2}}}\n\n")
 		writer.(http.Flusher).Flush()
 	}))
@@ -449,12 +452,15 @@ func TestInteractionsChatSSEViaResponsesEncoder(t *testing.T) {
 	if calls.Load() != 1 || seenPath != "/v1beta/interactions" {
 		t.Fatalf("calls=%d path=%q", calls.Load(), seenPath)
 	}
-	var sawChunk bool
-	for _, frame := range frames {
-		sawChunk = sawChunk || strings.Contains(frame, "chat.completion.chunk")
+	wire := strings.Join(frames, "")
+	if !strings.Contains(wire, `"object":"chat.completion.chunk"`) || !strings.Contains(wire, `"content":"hi"`) {
+		t.Fatalf("frames = %v, want Chat Completion text chunk", frames)
 	}
-	if !sawChunk {
-		t.Fatalf("frames = %+v, want Chat Completion chunks", frames)
+	const done = "data: [DONE]\n\n"
+	if len(frames) < 2 || frames[len(frames)-1] != done || strings.Count(wire, done) != 1 ||
+		!strings.Contains(frames[len(frames)-2], `"finish_reason":"stop"`) ||
+		!strings.Contains(frames[len(frames)-2], `"total_tokens":2`) {
+		t.Fatalf("frames = %v, want stop with usage followed by one [DONE]", frames)
 	}
 }
 
