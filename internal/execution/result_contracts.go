@@ -187,17 +187,20 @@ func (s ReplaySafety) Valid() bool {
 // Summary may retain a bounded, sanitized upstream error message; raw error
 // bodies are never retained.
 type ErrorEvidence struct {
-	Kind         ErrorKind     `json:"kind"`
-	Hint         FailureHint   `json:"hint,omitempty"`
-	OriginHint   ErrorOrigin   `json:"origin_hint,omitempty"`
-	ScopeHint    ErrorScope    `json:"scope_hint,omitempty"`
-	StatusCode   int           `json:"status_code,omitempty"`
-	Type         string        `json:"type,omitempty"`
-	Code         string        `json:"code,omitempty"`
-	Summary      string        `json:"summary,omitempty"`
-	RequestID    string        `json:"request_id,omitempty"`
-	RetryAfter   time.Duration `json:"retry_after,omitempty"`
-	ReplaySafety ReplaySafety  `json:"replay_safety,omitempty"`
+	Kind       ErrorKind   `json:"kind"`
+	Hint       FailureHint `json:"hint,omitempty"`
+	OriginHint ErrorOrigin `json:"origin_hint,omitempty"`
+	ScopeHint  ErrorScope  `json:"scope_hint,omitempty"`
+	StatusCode int         `json:"status_code,omitempty"`
+	Type       string      `json:"type,omitempty"`
+	Code       string      `json:"code,omitempty"`
+	Summary    string      `json:"summary,omitempty"`
+	// ClientMessage is explicitly safe for downstream use. Only local failures
+	// may set it; never copy upstream errors or request content into it.
+	ClientMessage string        `json:"-"`
+	RequestID     string        `json:"request_id,omitempty"`
+	RetryAfter    time.Duration `json:"retry_after,omitempty"`
+	ReplaySafety  ReplaySafety  `json:"replay_safety,omitempty"`
 	// Probe route diagnostics are bounded booleans derived from the executed
 	// request path and the raw upstream response. They carry no URL or body
 	// text and never replace the health failure decision.

@@ -3342,8 +3342,8 @@ func TestHandlerRetriesAnotherGroupAfterLocalConversionFailure(t *testing.T) {
 		Err:           fmt.Errorf("%w: target conversion failed", ErrUpstreamProtocol),
 		DispatchState: execution.DispatchNotSent,
 		ExecutionError: &execution.ErrorEvidence{
-			Kind:    execution.ErrorKind("conversion_unsupported"),
-			Code:    "target_conversion_not_supported",
+			Kind:    execution.ErrorKindConversionUnsupported,
+			Code:    execution.ErrorCodeTargetConversionNotSupported,
 			Summary: "target conversion is not supported",
 		},
 		ErrorSummary: "target conversion is not supported",
@@ -3386,7 +3386,8 @@ func TestHandlerRetriesAnotherGroupAfterLocalConversionFailure(t *testing.T) {
 		engine.ServeHTTP(recorder, request)
 
 		var body struct {
-			Code string `json:"code"`
+			Code    string `json:"code"`
+			Message string `json:"message"`
 		}
 		if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
 			t.Fatalf("decode response: %v", err)
@@ -3394,8 +3395,39 @@ func TestHandlerRetriesAnotherGroupAfterLocalConversionFailure(t *testing.T) {
 		if recorder.Code != http.StatusUnprocessableEntity || body.Code != "protocol_conversion_unsupported" || len(forwarder.inputs) != 2 {
 			t.Fatalf("response/attempts = %d %s / %d", recorder.Code, recorder.Body.String(), len(forwarder.inputs))
 		}
+		if body.Message != reasonProtocolConversionUnsupported.Message {
+			t.Fatalf("unapproved diagnostic exposed: %q", body.Message)
+		}
 		if after := registry.Snapshot(); !reflect.DeepEqual(after, before) {
 			t.Fatalf("credential health changed: before=%#v after=%#v", before, after)
+		}
+	})
+
+	t.Run("returns actionable detail from local conversion failure", func(t *testing.T) {
+		const message = "Conversion cannot preserve the instruction at messages[1] in its original position."
+		failure := conversionFailure
+		failure.ExecutionError = &execution.ErrorEvidence{
+			Kind: execution.ErrorKindConversionUnsupported, Code: execution.ErrorCodeCriticalSemanticLoss,
+			Summary: "internal diagnostic", ClientMessage: message,
+		}
+		forwarder := &scriptedForwarder{results: []UpstreamResult{failure, failure}}
+		engine, _ := newConvertedFallbackHandlerTestRuntime(t, forwarder)
+		request := httptest.NewRequest(http.MethodPost, "/v1/messages", bytes.NewBufferString(
+			`{"model":"claude-client","max_tokens":64,"messages":[{"role":"user","content":"hello"}]}`,
+		))
+		request.Header.Set("Authorization", "Bearer gl-client")
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, request)
+
+		var body struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+			t.Fatalf("decode response: %v", err)
+		}
+		if recorder.Code != http.StatusUnprocessableEntity || body.Code != "protocol_conversion_unsupported" || body.Message != message || len(forwarder.inputs) != 2 {
+			t.Fatalf("response/attempts = %d %s / %d", recorder.Code, recorder.Body.String(), len(forwarder.inputs))
 		}
 	})
 

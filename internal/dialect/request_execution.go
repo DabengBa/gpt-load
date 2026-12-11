@@ -3,6 +3,7 @@ package dialect
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -108,11 +109,12 @@ func hasMeaningfulField(object map[string]any, field string) bool {
 	}
 }
 
-// CountMidConversationSystemMessages 只观察真实角色，不把用户文本中的提示标签当作系统消息。
-func CountMidConversationSystemMessages(clientProtocol protocol.Protocol, body []byte) int {
+// MidConversationSystemMessages counts instruction roles after the conversation
+// starts and identifies the first one without including its content.
+func MidConversationSystemMessages(clientProtocol protocol.Protocol, body []byte) (count int, firstLocation string) {
 	root, ok := decodeExecutionFeatureObject(body)
 	if !ok {
-		return 0
+		return 0, ""
 	}
 	field := "messages"
 	switch clientProtocol {
@@ -120,11 +122,11 @@ func CountMidConversationSystemMessages(clientProtocol protocol.Protocol, body [
 	case protocol.OpenAIResponses:
 		field = "input"
 	default:
-		return 0
+		return 0, ""
 	}
 	messages, _ := root[field].([]any)
-	seenConversation, count := false, 0
-	for _, raw := range messages {
+	seenConversation := false
+	for index, raw := range messages {
 		message, ok := raw.(map[string]any)
 		if !ok {
 			continue
@@ -132,6 +134,9 @@ func CountMidConversationSystemMessages(clientProtocol protocol.Protocol, body [
 		role, _ := message["role"].(string)
 		if role == "system" || role == "developer" {
 			if seenConversation && hasMeaningfulField(message, "content") {
+				if count == 0 {
+					firstLocation = fmt.Sprintf("%s[%d] (role %q; zero-based index)", field, index, role)
+				}
 				count++
 			}
 			continue
@@ -146,7 +151,7 @@ func CountMidConversationSystemMessages(clientProtocol protocol.Protocol, body [
 			seenConversation = true
 		}
 	}
-	return count
+	return count, firstLocation
 }
 
 func responsesCreateRequirements(

@@ -549,7 +549,11 @@ func updateDebugHeaders(headers http.Header, group string, attempts int) {
 func transportReason(result UpstreamResult) reason {
 	switch {
 	case isConversionUnsupportedResult(result):
-		return reasonProtocolConversionUnsupported
+		value := reasonProtocolConversionUnsupported
+		if result.ExecutionError.ClientMessage != "" {
+			value.Message = result.ExecutionError.ClientMessage
+		}
+		return value
 	case result.DispatchState == execution.DispatchNotSent && result.ExecutionError != nil &&
 		result.ExecutionError.Kind == execution.ErrorKindInvalidRequest:
 		return reasonInvalidProtocolRequest

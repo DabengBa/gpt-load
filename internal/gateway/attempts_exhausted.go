@@ -55,9 +55,9 @@ func (loop *attemptLoop) completeExhausted() {
 		}
 		return
 	}
-	if loop.deferred.conversion != nil {
-		value := reasonProtocolConversionUnsupported
-		recorder.completeTransport(value, loop.deferred.conversion.upstreamModel, loop.deferred.conversion.attemptIndex)
+	if conversion := loop.deferred.conversion; conversion != nil {
+		value := transportReason(conversion.result)
+		recorder.completeTransport(value, conversion.upstreamModel, conversion.attemptIndex)
 		if err := handler.writeReason(ginContext, value); err != nil {
 			handler.completeWriteTerminal(ginContext, recorder, value.Status)
 		}

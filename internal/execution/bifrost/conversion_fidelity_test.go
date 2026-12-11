@@ -23,13 +23,13 @@ func TestConvertedMidConversationInstructionsAreNotWeakened(t *testing.T) {
 			channel   channel.ID
 			model     string
 			roles     []string
-			wantError bool
+			wantIndex int // -1 if conversion succeeds
 		}{
-			{"unsupported model", channel.Anthropic, "claude-sonnet-4-6", []string{"user", "system", "assistant"}, true},
-			{"unsupported position", channel.Anthropic, "claude-opus-4-8", []string{"user", "assistant", "system", "user"}, true},
-			{"supported position", channel.Anthropic, "claude-opus-4-8", []string{"user", "system", "assistant"}, false},
-			{"ordinary user reminder", channel.Anthropic, "claude-sonnet-4-6", []string{"user", "assistant", "user"}, false},
-			{"Gemini system hoist", channel.Gemini, "gemini-2.5-pro", []string{"user", "assistant", "system", "user"}, true},
+			{"unsupported model", channel.Anthropic, "claude-sonnet-4-6", []string{"user", "system", "assistant"}, 1},
+			{"unsupported position", channel.Anthropic, "claude-opus-4-8", []string{"user", "assistant", "system", "user"}, 2},
+			{"supported position", channel.Anthropic, "claude-opus-4-8", []string{"user", "system", "assistant"}, -1},
+			{"ordinary user reminder", channel.Anthropic, "claude-sonnet-4-6", []string{"user", "assistant", "user"}, -1},
+			{"Gemini multiple instructions", channel.Gemini, "gemini-2.5-pro", []string{"system", "user", "developer", "assistant", "system", "user"}, 2},
 		} {
 			for _, stream := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%s/%s/stream=%t", clientProtocol, test.name, stream), func(t *testing.T) {
@@ -42,7 +42,7 @@ func TestConvertedMidConversationInstructionsAreNotWeakened(t *testing.T) {
 						if err := json.NewDecoder(request.Body).Decode(&received); err != nil {
 							t.Error(err)
 						}
-						if !test.wantError && test.name == "supported position" &&
+						if test.name == "supported position" &&
 							(len(received.Messages) < 2 || received.Messages[1].Role != "system") {
 							t.Error("supported system instruction did not keep its position")
 						}
@@ -78,10 +78,18 @@ func TestConvertedMidConversationInstructionsAreNotWeakened(t *testing.T) {
 					} else {
 						evidence = runtime.Execute(t.Context(), spec).Error
 					}
-					if test.wantError {
+					if test.wantIndex >= 0 {
 						if calls.Load() != 0 || evidence == nil || evidence.Kind != execution.ErrorKindConversionUnsupported ||
 							evidence.Code != execution.ErrorCodeCriticalSemanticLoss {
 							t.Fatalf("lossy conversion: calls=%d error=%+v", calls.Load(), evidence)
+						}
+						location := fmt.Sprintf(`%s[%d] (role %q; zero-based index)`, field, test.wantIndex, test.roles[test.wantIndex])
+						if evidence.Summary != evidence.ClientMessage || !strings.Contains(evidence.Summary, location) ||
+							!strings.Contains(evidence.Summary, "before the first turn") || strings.Contains(evidence.Summary, "<system-reminder>") {
+							t.Fatalf("expected actionable summary at %s without instruction text; got %q", location, evidence.Summary)
+						}
+						if test.channel == channel.Gemini && !strings.Contains(evidence.Summary, "first of 2 mid-conversation instructions") {
+							t.Fatalf("expected only the two mid-conversation instructions to be counted; got %q", evidence.Summary)
 						}
 					} else if calls.Load() != 1 || evidence != nil {
 						t.Fatalf("supported conversion: calls=%d error=%+v", calls.Load(), evidence)

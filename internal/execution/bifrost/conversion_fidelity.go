@@ -2,6 +2,7 @@ package bifrost
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/maximhq/bifrost/core/providers/anthropic"
@@ -43,12 +44,19 @@ func finishConvertedPreparation(spec execution.AttemptSpec, providerKind channel
 	if chatFallback {
 		preserveChatFallbackToolContract(prepared.responsesRequest)
 	}
-	wantSystems := dialect.CountMidConversationSystemMessages(spec.ClientProtocol, spec.Body)
+	wantSystems, firstLocation := dialect.MidConversationSystemMessages(spec.ClientProtocol, spec.Body)
 	if wantSystems == 0 {
 		return prepared, nil
 	}
 	if !convertedPreservesSystemMessages(spec, providerKind, prepared, wantSystems, vertexChat) {
-		failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, "conversion cannot preserve mid-conversation system instructions")
+		detail := firstLocation
+		if wantSystems > 1 {
+			detail = fmt.Sprintf("%s (first of %d mid-conversation instructions)", firstLocation, wantSystems)
+		}
+		message := "GPT-Load did not send the request to this target: conversion cannot preserve the instruction at " + detail +
+			" in its original position. If the instructions are global, place them before the first turn. If their position matters, use a route that preserves it."
+		failure := notSentConversionFailure(execution.ErrorCodeCriticalSemanticLoss, message)
+		failure.Error.ClientMessage = message
 		return preparedAttempt{}, &failure
 	}
 	return prepared, nil
