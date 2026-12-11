@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
+
+	"github.com/sirupsen/logrus"
 
 	"gpt-load/internal/storage/offlineconvert"
 )
@@ -37,19 +40,25 @@ func convertLegacyDatabase(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 
-	fmt.Fprintf(stdout, "converted %s -> %s\n", *source, *target)
+	// The database is already published; buffered output is written once and
+	// a stdout failure must not turn the successful conversion into a failure.
+	var out strings.Builder
+	fmt.Fprintf(&out, "converted %s -> %s\n", *source, *target)
 	tables := make([]string, 0, len(result.Tables))
 	for table := range result.Tables {
 		tables = append(tables, table)
 	}
 	slices.Sort(tables)
 	for _, table := range tables {
-		fmt.Fprintf(stdout, "  %-32s %d rows\n", table, result.Tables[table])
+		fmt.Fprintf(&out, "  %-32s %d rows\n", table, result.Tables[table])
 	}
 	if len(result.RetiredColumns) != 0 {
-		fmt.Fprintf(stdout, "dropped retired columns: %v\n", result.RetiredColumns)
+		fmt.Fprintf(&out, "dropped retired columns: %v\n", result.RetiredColumns)
 	}
-	fmt.Fprintln(stdout, "not migrated: request/usage logs and debug captures")
-	fmt.Fprintln(stdout, "copy your encryption.key into the target DATA_DIR before starting the gateway")
+	fmt.Fprintln(&out, "not migrated: request/usage logs and debug captures")
+	fmt.Fprintln(&out, "copy your encryption.key into the target DATA_DIR before starting the gateway")
+	if _, err := io.WriteString(stdout, out.String()); err != nil {
+		logrus.WithError(err).Debug("failed to write conversion summary")
+	}
 	return nil
 }

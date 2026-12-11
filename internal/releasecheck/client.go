@@ -168,7 +168,7 @@ func (client *Client) fetchPage(
 	if err != nil {
 		return nil, fmt.Errorf("fetch GitHub releases: %w", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("fetch GitHub releases: status %d", response.StatusCode)
 	}

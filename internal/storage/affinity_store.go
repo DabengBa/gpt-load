@@ -189,8 +189,7 @@ func validateAffinityKey(key affinity.Key) error {
 		return errors.New("invalid affinity key")
 	}
 	for index := range value {
-		character := value[index]
-		if !((character >= '0' && character <= '9') || (character >= 'a' && character <= 'f')) {
+		if !affinity.IsLowerHexByte(value[index]) {
 			return errors.New("invalid affinity key")
 		}
 	}
