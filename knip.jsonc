@@ -1,0 +1,35 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        ".docs/scripts/*.test.js",
+        ".docs/db/scripts/doc-compiler.js",
+        ".docs/scripts/doc-integrity-check.js",
+        "tools/scriptcat/*.user.js"
+      ],
+      "project": [".docs/**/*.js", "tools/**/*.js"]
+    },
+    "web": {
+      "entry": [
+        // Browser scripts referenced from HTML rather than imported from TypeScript.
+        "src/frontends/astryx/main.tsx!",
+        "public/theme-bootstrap.js!",
+        "e2e/fixtures/*.tsx",
+        "scripts/*.test.{ts,mjs}",
+        "scripts/verify-*.mjs",
+        "src/frontends/astryx/theme/gptload.js",
+        // register-typescript.test.mjs imports this fixture via a Node --eval string.
+        "scripts/typescript-fixture.ts",
+        "src/frontends/astryx/theme/gptload.theme.ts"
+      ],
+      "project": ["src/**/*.{js,ts,tsx}", "public/**/*.js", "scripts/**/*.{mjs,ts}", "e2e/**/*.{ts,tsx}"],
+      // Generated declaration paired with gptload.js; theme:check verifies it.
+      "ignoreFiles": ["src/frontends/astryx/theme/gptload.d.ts", "src/frontends/astryx/theme/gptload.js"],
+      "paths": {
+        "@app/*": ["./src/frontends/astryx/*"],
+        "@shared/*": ["./src/shared/*"]
+      }
+    }
+  }
+}
