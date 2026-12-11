@@ -352,7 +352,9 @@ export function GroupSettingsBaseForm({
               />
             </div>
             {hideConnectionFields &&
-              paramFields.filter((field) => field.key === 'base_url').map((field) => renderParam(field, true))}
+              paramFields
+                .filter((field) => field.key === 'base_url')
+                .map((field) => renderParam(field, true))}
             {hideConnectionFields && renderChannelField(true)}
           </div>
         )}
@@ -361,10 +363,15 @@ export function GroupSettingsBaseForm({
         )}
         {siteAccessFields}
 
-        {!hideConnectionFields && paramFields.map((field) => {
-          if (field.key !== 'base_url' || !connectionPanelOpen) return renderParam(field)
-          return <div key={field.key} {...stylex.props(styles.field)}>{renderBaseURLTestControls()}</div>
-        })}
+        {!hideConnectionFields &&
+          paramFields.map((field) => {
+            if (field.key !== 'base_url' || !connectionPanelOpen) return renderParam(field)
+            return (
+              <div key={field.key} {...stylex.props(styles.field)}>
+                {renderBaseURLTestControls()}
+              </div>
+            )
+          })}
         {unified && headerActionsTarget
           ? createPortal(
               <>
@@ -379,7 +386,15 @@ export function GroupSettingsBaseForm({
   )
 }
 
-function TemporaryKeyControls({ temporaryCredential, pending, paramsDisabled, baseURLTestPending, baseURLTestHint, onTemporaryCredentialChange, onTestBaseURLWithTemporaryKey }: {
+function TemporaryKeyControls({
+  temporaryCredential,
+  pending,
+  paramsDisabled,
+  baseURLTestPending,
+  baseURLTestHint,
+  onTemporaryCredentialChange,
+  onTestBaseURLWithTemporaryKey,
+}: {
   temporaryCredential: string
   pending: boolean
   paramsDisabled: boolean
@@ -394,9 +409,7 @@ function TemporaryKeyControls({ temporaryCredential, pending, paramsDisabled, ba
       <h4 {...stylex.props(styles.temporaryKeyTitle)}>
         {t('group.settings.baseURLHint.temporaryKeyTitle')}
       </h4>
-      <p {...stylex.props(styles.hint)}>
-        {t('group.settings.baseURLHint.temporaryKeyHelp')}
-      </p>
+      <p {...stylex.props(styles.hint)}>{t('group.settings.baseURLHint.temporaryKeyHelp')}</p>
       <TextInput
         label={t('group.settings.baseURLHint.credential')}
         isLabelHidden

@@ -110,8 +110,7 @@ export function GroupModelTable({
                   .filter(
                     (value) =>
                       value !== 'none' ||
-                      (scheduleChannelId !== 'gemini' &&
-                        scheduleChannelId !== 'google_vertex') ||
+                      (scheduleChannelId !== 'gemini' && scheduleChannelId !== 'google_vertex') ||
                       item.reasoning_effort === 'none',
                   )
                   .map((value) => ({

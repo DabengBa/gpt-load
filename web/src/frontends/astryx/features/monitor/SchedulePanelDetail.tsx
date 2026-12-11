@@ -1,6 +1,11 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type JSX } from 'react'
 
-import { isReasoningEffort, reasoningEffortValues, type ModelRouteScheduleEntryDto, type ModelRouteScheduleGroupDto } from '@shared/control/resources/model-route-schedule'
+import {
+  isReasoningEffort,
+  reasoningEffortValues,
+  type ModelRouteScheduleEntryDto,
+  type ModelRouteScheduleGroupDto,
+} from '@shared/control/resources/model-route-schedule'
 import type { ReasoningEffortDto } from '@shared/control/types'
 import type { MessageId } from '@shared/i18n/message-ids'
 import type { ScheduleDrafts } from '@shared/routing/monitor-route'
@@ -32,8 +37,15 @@ import { useScheduleWriteController } from './useScheduleWriteController'
 import { SchedulePanelDetailView } from './SchedulePanelDetailView'
 import { useScheduleRowProjection } from './useScheduleRowProjection'
 
-import type { SchedulePanelDetailLabels, SchedulePanelDetailProps } from './schedule-panel-detail-types'
-export type { SchedulePanelDetailLabels, SchedulePanelDetailProps, SchedulePanelDetailHandle } from './schedule-panel-detail-types'
+import type {
+  SchedulePanelDetailLabels,
+  SchedulePanelDetailProps,
+} from './schedule-panel-detail-types'
+export type {
+  SchedulePanelDetailLabels,
+  SchedulePanelDetailProps,
+  SchedulePanelDetailHandle,
+} from './schedule-panel-detail-types'
 
 export function SchedulePanelDetail({
   ref,
@@ -85,7 +97,9 @@ export function SchedulePanelDetail({
     () => buildHydration(scheduleRows(detail), drafts).rawInputs,
   )
   const [invalidInputs, setInvalidInputs] = useState<Record<string, boolean>>({})
-  const [pendingLocalDraftFingerprint, setPendingLocalDraftFingerprint] = useState<string | undefined>(undefined)
+  const [pendingLocalDraftFingerprint, setPendingLocalDraftFingerprint] = useState<
+    string | undefined
+  >(undefined)
   const [probeScopeOpen, setProbeScopeOpen] = useState(false)
   const [menuRow, setMenuRow] = useState<string | null>(null)
   const [pendingProbe, setPendingProbe] = useState<{
@@ -116,11 +130,22 @@ export function SchedulePanelDetail({
   const dirtyRef = useRef(false)
   const write = useScheduleWriteController({ detail, mountedRef, currentDetailRef, dirtyRef, t })
   const {
-    pending, saveError, recovering, writeBlocks, optimisticEnabled,
+    pending,
+    saveError,
+    recovering,
+    writeBlocks,
+    optimisticEnabled,
     saveStatus,
-    preserveDraftRevisions, preserveDraftSnapshots, staleDraftRef,
-    setPreserveDraftRevisions, setPreserveDraftSnapshots, setSaveStatus, setSaveError,
-    toggleEntryEnabled: toggleWrite, save: saveWrite, recover: recoverWrite,
+    preserveDraftRevisions,
+    preserveDraftSnapshots,
+    staleDraftRef,
+    setPreserveDraftRevisions,
+    setPreserveDraftSnapshots,
+    setSaveStatus,
+    setSaveError,
+    toggleEntryEnabled: toggleWrite,
+    save: saveWrite,
+    recover: recoverWrite,
   } = write
 
   const detailKey: DetailKey =
@@ -263,7 +288,13 @@ export function SchedulePanelDetail({
     (draft) => hasOwn(draft, 'weight') || hasOwn(draft, 'priority'),
   )
 
-  const { probeScopes, previewShares } = useScheduleRowProjection(rows, detail, draftMap, optimisticEnabled, hasScheduleDraft)
+  const { probeScopes, previewShares } = useScheduleRowProjection(
+    rows,
+    detail,
+    draftMap,
+    optimisticEnabled,
+    hasScheduleDraft,
+  )
 
   const observed = detail?.observed_at_ms
   const observedLabel =
@@ -272,7 +303,6 @@ export function SchedulePanelDetail({
   function entryEnabled(groupID: number, entry: ModelRouteScheduleEntryDto): boolean {
     return optimisticEnabled.get(rowKey(groupID, entry.entry_id)) ?? entry.enabled
   }
-
 
   function formatCount(value: number): string {
     return countFormatter.format(value)
@@ -450,9 +480,34 @@ export function SchedulePanelDetail({
     return parts.join(' · ')
   }
 
-  const { requestProbe, confirmSingleProbe, handleSingleProbeOpen, probeVisibleRows, confirmProbeAll, confirmProbeEnabled } = createScheduleProbeActions({ pendingProbe, setPendingProbe, probeScopes, setProbeScopeOpen, onProbe, onProbeAll })
+  const {
+    requestProbe,
+    confirmSingleProbe,
+    handleSingleProbeOpen,
+    probeVisibleRows,
+    confirmProbeAll,
+    confirmProbeEnabled,
+  } = createScheduleProbeActions({
+    pendingProbe,
+    setPendingProbe,
+    probeScopes,
+    setProbeScopeOpen,
+    onProbe,
+    onProbeAll,
+  })
 
-  const save = (): Promise<boolean> => saveWrite(detail, draftMap, invalid, dirty, resetDrafts, emitDraftChange, onSaved, onRefresh, (key) => text(key))
+  const save = (): Promise<boolean> =>
+    saveWrite(
+      detail,
+      draftMap,
+      invalid,
+      dirty,
+      resetDrafts,
+      emitDraftChange,
+      onSaved,
+      onRefresh,
+      (key) => text(key),
+    )
   useImperativeHandle(ref, () => ({ save, discard, invalid, pending }))
 
   return (
@@ -488,7 +543,9 @@ export function SchedulePanelDetail({
       onRefresh={onRefresh}
       onRowChange={onRowChange}
       discard={discard}
-      save={() => { void save() }}
+      save={() => {
+        void save()
+      }}
       entryEnabled={entryEnabled}
       shareValue={shareValue}
       formatCount={formatCount}
@@ -499,8 +556,12 @@ export function SchedulePanelDetail({
       reasoningOptionsFor={reasoningOptionsFor}
       setEntryReasoning={setEntryReasoning}
       breakerRecoveryLabel={breakerRecoveryLabel}
-      toggleEntryEnabled={(gid, entry, next) => { void toggleWrite(gid, entry, next, draftMap, (key) => text(key), onSaved, onRefresh) }}
-      recover={(gid, entry) => { void recoverWrite(gid, entry, (key) => text(key), onRecovered) }}
+      toggleEntryEnabled={(gid, entry, next) => {
+        void toggleWrite(gid, entry, next, draftMap, (key) => text(key), onSaved, onRefresh)
+      }}
+      recover={(gid, entry) => {
+        void recoverWrite(gid, entry, (key) => text(key), onRecovered)
+      }}
       requestProbe={requestProbe}
       confirmSingleProbe={confirmSingleProbe}
       handleSingleProbeOpen={handleSingleProbeOpen}

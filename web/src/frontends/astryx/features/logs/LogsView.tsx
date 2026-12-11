@@ -99,7 +99,12 @@ export function LogsView() {
     accessKeyOptionsData: accessKeyOptionsQuery.data,
   })
 
-  const refreshLogs = useLogsViewRefresh({ invalidAffinityKey, isAccessKey, logsQuery, facetsQuery })
+  const refreshLogs = useLogsViewRefresh({
+    invalidAffinityKey,
+    isAccessKey,
+    logsQuery,
+    facetsQuery,
+  })
 
   function updateDraftField(field: keyof LogFilterDraft, value: string): void {
     setDraft((prev) => ({ ...prev, [field]: value }))
@@ -107,8 +112,15 @@ export function LogsView() {
 
   function commitFilters(filters: RequestLogFilters): Promise<void> {
     return commitLogFilters({
-      filters, router, isAccessKey, pendingDetailNavRef, setPreserveDraftFor, setDraft,
-      setFilterErrors, refreshLogs, navigateLogs,
+      filters,
+      router,
+      isAccessKey,
+      pendingDetailNavRef,
+      setPreserveDraftFor,
+      setDraft,
+      setFilterErrors,
+      refreshLogs,
+      navigateLogs,
     })
   }
 
@@ -127,10 +139,27 @@ export function LogsView() {
     setAdvancedOpen,
     setDetailOpen,
   } = bindLogFilters({
-    t, appliedFilters, routeState, draft, filterSignature, paginationBusy, invalidAffinityKey,
-    isAccessKey, currentCursor, selectedRequestID, logsQuery, setDraft, setFilterErrors,
-    setPreserveDraftFor, setPaginationPending, setPageTransitionOrigin, setDetailClosing,
-    detailFocusTimerRef, pendingDetailNavRef, commitFilters, navigateLogs,
+    t,
+    appliedFilters,
+    routeState,
+    draft,
+    filterSignature,
+    paginationBusy,
+    invalidAffinityKey,
+    isAccessKey,
+    currentCursor,
+    selectedRequestID,
+    logsQuery,
+    setDraft,
+    setFilterErrors,
+    setPreserveDraftFor,
+    setPaginationPending,
+    setPageTransitionOrigin,
+    setDetailClosing,
+    detailFocusTimerRef,
+    pendingDetailNavRef,
+    commitFilters,
+    navigateLogs,
   })
   const optionsPartiallyFailed =
     !isAccessKey &&

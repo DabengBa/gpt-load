@@ -6,10 +6,16 @@ test('selection updates subscribers and scrolls using explicit and reduced-motio
   const calls: unknown[] = []
   const oldWindow = globalThis.window
   const oldDocument = globalThis.document
-  t.after(() => { Object.assign(globalThis, { window: oldWindow, document: oldDocument }) })
+  t.after(() => {
+    Object.assign(globalThis, { window: oldWindow, document: oldDocument })
+  })
   Object.assign(globalThis, {
     window: { matchMedia: () => ({ matches: true }) },
-    document: { getElementById: (id: string) => ({ scrollIntoView: (options: unknown) => calls.push([id, options]) }) },
+    document: {
+      getElementById: (id: string) => ({
+        scrollIntoView: (options: unknown) => calls.push([id, options]),
+      }),
+    },
   })
   const controller = createSectionNavigationController({ ids: ['one', 'two'] })
   const seen: string[] = []

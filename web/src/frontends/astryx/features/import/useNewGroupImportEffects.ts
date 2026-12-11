@@ -103,16 +103,18 @@ export function useNewGroupImportEffects(args: ImportEffects) {
   // auto-runs discovery once; closing cancels in-flight work. Deferred to a
   // microtask — route close is external state, so the setState lands in a
   // callback rather than the effect body.
-  const syncDiscoveryDrawer = useEffectEvent((open: boolean, discoverable: boolean, loading: boolean) => {
-    if (!open) {
-      panelRunRef.current = false
-      if (loading) queueMicrotask(cancelDiscovery)
-      return
-    }
-    if (!discoverable || panelRunRef.current) return
-    panelRunRef.current = true
-    queueMicrotask(startDiscovery)
-  })
+  const syncDiscoveryDrawer = useEffectEvent(
+    (open: boolean, discoverable: boolean, loading: boolean) => {
+      if (!open) {
+        panelRunRef.current = false
+        if (loading) queueMicrotask(cancelDiscovery)
+        return
+      }
+      if (!discoverable || panelRunRef.current) return
+      panelRunRef.current = true
+      queueMicrotask(startDiscovery)
+    },
+  )
   useEffect(() => {
     syncDiscoveryDrawer(discoveryDrawerOpen, canDiscover, discoveryLoading)
   }, [discoveryDrawerOpen, canDiscover, discoveryLoading])

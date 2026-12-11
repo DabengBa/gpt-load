@@ -1,12 +1,24 @@
 import { useCallback, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { useBlocker, type ShouldBlockFn } from '@tanstack/react-router'
-import { parseScheduleMonitorState, scheduleMonitorQuery, type ScheduleMonitorState } from '@shared/routing/monitor-route'
+import {
+  parseScheduleMonitorState,
+  scheduleMonitorQuery,
+  type ScheduleMonitorState,
+} from '@shared/routing/monitor-route'
 import type { SharedRouteQuery } from '@shared/routing/route-query'
 import type { SchedulePanelHandle } from '../SchedulePanel'
 import type { ScheduleNavigationPrompt } from '../ScheduleView'
 
-export function useScheduleNavigationGuard({ schedulePath, panelRef, navigationPromptRef, latestStateRef, setSwitchError, setNavigationPrompt, isAdmin }: {
+export function useScheduleNavigationGuard({
+  schedulePath,
+  panelRef,
+  navigationPromptRef,
+  latestStateRef,
+  setSwitchError,
+  setNavigationPrompt,
+  isAdmin,
+}: {
   schedulePath: string
   panelRef: RefObject<SchedulePanelHandle | null>
   navigationPromptRef: RefObject<ScheduleNavigationPrompt | null>
@@ -49,7 +61,14 @@ export function useScheduleNavigationGuard({ schedulePath, panelRef, navigationP
         })
       })
     },
-    [schedulePath, panelRef, navigationPromptRef, latestStateRef, setSwitchError, setNavigationPrompt],
+    [
+      schedulePath,
+      panelRef,
+      navigationPromptRef,
+      latestStateRef,
+      setSwitchError,
+      setNavigationPrompt,
+    ],
   )
 
   const enableBeforeUnload = useCallback(
@@ -60,5 +79,4 @@ export function useScheduleNavigationGuard({ schedulePath, panelRef, navigationP
     [latestStateRef, panelRef],
   )
   useBlocker({ shouldBlockFn: shouldBlock, enableBeforeUnload, disabled: !isAdmin })
-
 }

@@ -23,8 +23,6 @@ import { SettingsSectionFrame } from './section-tools'
 import { SystemDefinitionRows } from './parts/systemDefinitionRows'
 import { styles } from './parts/systemInfoStyles'
 
-
-
 type UpdateCheckState =
   | { kind: 'checking' }
   | { kind: 'latest' }
@@ -94,7 +92,11 @@ export function SystemInfoSection() {
       </span>
 
       {(infoQuery.isPending && info === undefined) || initialLoading ? (
-        <div role="status" aria-label={t('settings.system.loading')} {...stylex.props(styles.skeleton)}>
+        <div
+          role="status"
+          aria-label={t('settings.system.loading')}
+          {...stylex.props(styles.skeleton)}
+        >
           <Skeleton height={320} radius={2} />
         </div>
       ) : infoQuery.isError && info === undefined ? (
@@ -124,7 +126,16 @@ export function SystemInfoSection() {
           )}
           <div {...stylex.props(styles.panel)}>
             <dl {...stylex.props(styles.definition)}>
-              <SystemDefinitionRows info={info} isDevelopmentBuild={isDevelopmentBuild} updateCheck={updateCheck} updateCheckPending={updateCheckPending} updateCheckTone={updateCheckTone} checkForUpdate={() => void checkForUpdate()} sourceLabel={sourceLabel} databaseLabel={databaseLabel} />
+              <SystemDefinitionRows
+                info={info}
+                isDevelopmentBuild={isDevelopmentBuild}
+                updateCheck={updateCheck}
+                updateCheckPending={updateCheckPending}
+                updateCheckTone={updateCheckTone}
+                checkForUpdate={() => void checkForUpdate()}
+                sourceLabel={sourceLabel}
+                databaseLabel={databaseLabel}
+              />
             </dl>
           </div>
           <p {...stylex.props(styles.securityNote)}>{t('settings.system.securityNote')}</p>

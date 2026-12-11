@@ -138,7 +138,10 @@ test('client picker exposes grouped searchable combobox semantics and keyboard s
   await expect(search).toBeVisible()
   await expect(search).toBeFocused()
   await expect(search).toHaveAttribute('aria-expanded', 'true')
-  await expect(search).toHaveAttribute('aria-controls', (await listbox.getAttribute('id')) as string)
+  await expect(search).toHaveAttribute(
+    'aria-controls',
+    (await listbox.getAttribute('id')) as string,
+  )
   await expect(listbox).toBeVisible()
 
   await expect(page.getByRole('group', { name: 'Command line' })).toBeVisible()
@@ -159,9 +162,15 @@ test('client picker exposes grouped searchable combobox semantics and keyboard s
   await expect(first).toHaveAttribute('role', 'option')
   await expect(first).toContainText('Codex')
   await search.press('ArrowDown')
-  await expect(await activeOption(page, search)).not.toHaveAttribute('id', (await first.getAttribute('id')) as string)
+  await expect(await activeOption(page, search)).not.toHaveAttribute(
+    'id',
+    (await first.getAttribute('id')) as string,
+  )
   await search.press('ArrowUp')
-  await expect(await activeOption(page, search)).toHaveAttribute('id', (await first.getAttribute('id')) as string)
+  await expect(await activeOption(page, search)).toHaveAttribute(
+    'id',
+    (await first.getAttribute('id')) as string,
+  )
   await search.press('Enter')
   await expect(search).toHaveCount(0)
   await expect(page).toHaveURL(/[?&]client=codex/)
@@ -186,7 +195,9 @@ test('client picker Escape closes without choosing and returns focus to the trig
     .toBe(true)
 })
 
-test('selecting a protocol-incompatible client explains why it cannot use the key', async ({ page }) => {
+test('selecting a protocol-incompatible client explains why it cannot use the key', async ({
+  page,
+}) => {
   await mockHome(page)
   await page.goto('/', { waitUntil: 'load' })
   await expect(page.locator('[data-testid="astryx-shell"]')).toBeVisible()

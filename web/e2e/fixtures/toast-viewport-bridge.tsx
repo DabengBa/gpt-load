@@ -3,10 +3,7 @@ import { createRoot } from 'react-dom/client'
 
 import { createToastController } from '../../src/shared/controllers/toast'
 import { ToastHost } from '../../src/frontends/astryx/app/ToastHost'
-import {
-  AppServicesProvider,
-  type AppServices,
-} from '../../src/frontends/astryx/app/services'
+import { AppServicesProvider, type AppServices } from '../../src/frontends/astryx/app/services'
 
 function Fixture() {
   const controllerRef = useRef(
@@ -19,7 +16,10 @@ function Fixture() {
   const services = { toast: controller } as unknown as AppServices
   return (
     <AppServicesProvider value={services}>
-      <button type="button" onClick={() => controller.show({ message: 'Saved info toast', duration: 20_000 })}>
+      <button
+        type="button"
+        onClick={() => controller.show({ message: 'Saved info toast', duration: 20_000 })}
+      >
         Show info toast
       </button>
       <button

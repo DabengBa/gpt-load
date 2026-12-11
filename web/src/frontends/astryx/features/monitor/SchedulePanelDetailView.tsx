@@ -3,8 +3,11 @@ import { AlertDialog, Button, Popover, Selector, Switch } from '@astryxdesign/co
 import { Ellipsis, TriangleAlert } from 'lucide-react'
 import { Fragment, type JSX, type ReactNode } from 'react'
 
-import type { ModelRouteScheduleDetailDto, ModelRouteScheduleEntryDto, ModelRouteScheduleGroupDto } from '@shared/control/resources/model-route-schedule'
-
+import type {
+  ModelRouteScheduleDetailDto,
+  ModelRouteScheduleEntryDto,
+  ModelRouteScheduleGroupDto,
+} from '@shared/control/resources/model-route-schedule'
 
 import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
@@ -12,12 +15,17 @@ import { StickySaveBar } from '../../components/StickySaveBar'
 import { ModelProbeScopeDialog } from '../models/ModelProbeScopeDialog'
 import { ScheduleFeedback } from './ScheduleFeedback'
 import { ScheduleNumberInput } from './ScheduleNumberInput'
-import { FIELD_BOUNDS, ROW_NUMBER_FIELDS, fieldKey, groupDetailHref, rowKey } from './schedule-detail-model'
+import {
+  FIELD_BOUNDS,
+  ROW_NUMBER_FIELDS,
+  fieldKey,
+  groupDetailHref,
+  rowKey,
+} from './schedule-detail-model'
 import { contextKey } from './schedule-write-target'
 import { ScheduleTableHeader } from './ScheduleTableHeader'
 import { styles } from './parts/schedulePanelDetailStyles'
 import type { SchedulePanelDetailLabels } from './schedule-panel-detail-types'
-
 
 export interface SchedulePanelDetailViewProps {
   t: ReturnType<typeof useT>
@@ -37,7 +45,10 @@ export interface SchedulePanelDetailViewProps {
   recovering: string
   writeBlocks: ReadonlyMap<string, { kind: 'unknown' | 'refresh'; revision?: number }>
 
-  probeScopes: { all: import('@shared/control/resources/model-probe').ModelProbeTargetDto[]; enabled: import('@shared/control/resources/model-probe').ModelProbeTargetDto[] }
+  probeScopes: {
+    all: import('@shared/control/resources/model-probe').ModelProbeTargetDto[]
+    enabled: import('@shared/control/resources/model-probe').ModelProbeTargetDto[]
+  }
   probeScopeOpen: boolean
   pendingProbe: { groupId: number; modelId: string } | null
   menuRow: string | null
@@ -56,10 +67,22 @@ export interface SchedulePanelDetailViewProps {
   shareValue: (groupID: number, entry: ModelRouteScheduleEntryDto) => number
   formatCount: (value: number) => string
   formatRate: (value: number) => string
-  inputValue: (groupID: number, entry: ModelRouteScheduleEntryDto, field: import('./schedule-detail-model').EditableField) => string
-  setInput: (groupID: number, entry: ModelRouteScheduleEntryDto, field: import('./schedule-detail-model').EditableField, value: string) => void
+  inputValue: (
+    groupID: number,
+    entry: ModelRouteScheduleEntryDto,
+    field: import('./schedule-detail-model').EditableField,
+  ) => string
+  setInput: (
+    groupID: number,
+    entry: ModelRouteScheduleEntryDto,
+    field: import('./schedule-detail-model').EditableField,
+    value: string,
+  ) => void
   entryReasoningValue: (groupID: number, entry: ModelRouteScheduleEntryDto) => string
-  reasoningOptionsFor: (group: ModelRouteScheduleGroupDto, entry: ModelRouteScheduleEntryDto) => { value: string; label: string }[]
+  reasoningOptionsFor: (
+    group: ModelRouteScheduleGroupDto,
+    entry: ModelRouteScheduleEntryDto,
+  ) => { value: string; label: string }[]
   setEntryReasoning: (groupID: number, entry: ModelRouteScheduleEntryDto, value: string) => void
   breakerRecoveryLabel: (entry: ModelRouteScheduleEntryDto) => string
   toggleEntryEnabled: (groupID: number, entry: ModelRouteScheduleEntryDto, next: boolean) => void
@@ -74,16 +97,57 @@ export interface SchedulePanelDetailViewProps {
 }
 
 export function SchedulePanelDetailView({
-  t, text, contextControl, detail, loading, error, stale, labels, selectedRow,
-  draftMap, invalidInputs, saveStatus, saveError, pending, recovering, writeBlocks,
-  probeScopes, probeScopeOpen, pendingProbe, menuRow,
-  observedLabel, rows, scheduleTableRef, dirty, invalid, setProbeScopeOpen, setMenuRow, onRefresh,
-  onRowChange, discard, save, entryEnabled, shareValue, formatCount, formatRate, inputValue,
-  setInput, entryReasoningValue, reasoningOptionsFor, setEntryReasoning, breakerRecoveryLabel,
-  toggleEntryEnabled, recover, requestProbe, confirmSingleProbe, handleSingleProbeOpen,
-  probeVisibleRows, confirmProbeAll, confirmProbeEnabled, onOpenPrice,
+  t,
+  text,
+  contextControl,
+  detail,
+  loading,
+  error,
+  stale,
+  labels,
+  selectedRow,
+  draftMap,
+  invalidInputs,
+  saveStatus,
+  saveError,
+  pending,
+  recovering,
+  writeBlocks,
+  probeScopes,
+  probeScopeOpen,
+  pendingProbe,
+  menuRow,
+  observedLabel,
+  rows,
+  scheduleTableRef,
+  dirty,
+  invalid,
+  setProbeScopeOpen,
+  setMenuRow,
+  onRefresh,
+  onRowChange,
+  discard,
+  save,
+  entryEnabled,
+  shareValue,
+  formatCount,
+  formatRate,
+  inputValue,
+  setInput,
+  entryReasoningValue,
+  reasoningOptionsFor,
+  setEntryReasoning,
+  breakerRecoveryLabel,
+  toggleEntryEnabled,
+  recover,
+  requestProbe,
+  confirmSingleProbe,
+  handleSingleProbeOpen,
+  probeVisibleRows,
+  confirmProbeAll,
+  confirmProbeEnabled,
+  onOpenPrice,
 }: SchedulePanelDetailViewProps): JSX.Element {
-
   return (
     <section {...stylex.props(styles.detail)} aria-labelledby="schedule-detail-title">
       <h2 id="schedule-detail-title" {...stylex.props(styles.srOnly)}>
@@ -400,7 +464,6 @@ export function SchedulePanelDetailView({
                             data-schedule-entry-switch
                           >
                             <Switch
-
                               value={enabled}
                               label={toggleLabel}
                               isLabelHidden

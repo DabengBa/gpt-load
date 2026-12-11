@@ -6,7 +6,6 @@ import type { AccessKeyDto } from '@shared/control/types'
 
 import { useT } from '../../app/i18n'
 
-
 const styles = stylex.create({
   stack: {
     display: 'grid',

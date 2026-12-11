@@ -164,7 +164,16 @@ export function HomeView() {
   const selectedAccessKeyID =
     accessKeys.find(({ id }) => id === routeState.accessKeyID)?.id ?? accessKeys[0]?.id ?? null
 
-  useHomeRouteSynchronization({ pathname, homePath, rawSearch, routeState, searchStr, base, accessKeys, navigate })
+  useHomeRouteSynchronization({
+    pathname,
+    homePath,
+    rawSearch,
+    routeState,
+    searchStr,
+    base,
+    accessKeys,
+    navigate,
+  })
 
   const navigateHome = createHomeNavigator(navigate, homePath, routeState)
 
@@ -274,7 +283,16 @@ export function HomeView() {
   )
 }
 
-function useHomeRouteSynchronization({ pathname, homePath, rawSearch, routeState, searchStr, base, accessKeys, navigate }: {
+function useHomeRouteSynchronization({
+  pathname,
+  homePath,
+  rawSearch,
+  routeState,
+  searchStr,
+  base,
+  accessKeys,
+  navigate,
+}: {
   pathname: string
   homePath: string
   rawSearch: SharedRouteQuery
@@ -315,10 +333,13 @@ function useHomeRouteSynchronization({ pathname, homePath, rawSearch, routeState
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the loaded key list
   }, [base, requestedAccessKeyID])
-
 }
 
-function createHomeNavigator(navigate: ReturnType<typeof useNavigate>, homePath: string, routeState: HomeRouteState) {
+function createHomeNavigator(
+  navigate: ReturnType<typeof useNavigate>,
+  homePath: string,
+  routeState: HomeRouteState,
+) {
   function navigateHome(patch: Partial<HomeRouteState>, replace = false): void {
     const next = { ...routeState, ...patch }
     void navigate({

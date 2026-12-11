@@ -21,15 +21,27 @@ for (const width of [390, 1280]) {
     const last = drawer.getByRole('button', { name: 'Last action' })
     await expect(close).toBeInViewport()
     await expect(drawer.getByText('Drawer subtitle')).toBeInViewport()
-    expect(await drawer.evaluate((node) => Math.round(node.getBoundingClientRect().width))).toBe(width === 390 ? 390 : 640)
-    const gutter = await drawer.getByRole('button', { name: 'Body action' }).evaluate((node) => (
-      Math.round(node.getBoundingClientRect().left - node.closest('dialog')!.getBoundingClientRect().left)
-    ))
+    expect(await drawer.evaluate((node) => Math.round(node.getBoundingClientRect().width))).toBe(
+      width === 390 ? 390 : 640,
+    )
+    const gutter = await drawer
+      .getByRole('button', { name: 'Body action' })
+      .evaluate((node) =>
+        Math.round(
+          node.getBoundingClientRect().left - node.closest('dialog')!.getBoundingClientRect().left,
+        ),
+      )
     expect(gutter).toBe(width === 390 ? 19 : 25)
     const heading = drawer.getByRole('heading')
-    expect(await heading.evaluate((node) => Array.from([node, ...node.querySelectorAll('*')]).some((part) => (
-      getComputedStyle(part).textOverflow === 'ellipsis' && part.scrollWidth > part.clientWidth
-    )))).toBe(true)
+    expect(
+      await heading.evaluate((node) =>
+        Array.from([node, ...node.querySelectorAll('*')]).some(
+          (part) =>
+            getComputedStyle(part).textOverflow === 'ellipsis' &&
+            part.scrollWidth > part.clientWidth,
+        ),
+      ),
+    ).toBe(true)
     await last.focus()
     await page.keyboard.press('Tab')
     await expect(close).toBeFocused()

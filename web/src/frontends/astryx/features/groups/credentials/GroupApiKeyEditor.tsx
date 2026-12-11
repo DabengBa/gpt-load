@@ -4,10 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
 import type { CredentialItemDto } from '@shared/control/types'
-import {
-  cacheCredentialItem,
-  updateCredential,
-} from '@shared/control/resources/credentials'
+import { cacheCredentialItem, updateCredential } from '@shared/control/resources/credentials'
 import { invalidateGroupSettingsDependents } from '@shared/control/resources/groups'
 import { controlQueryKeys } from '@shared/control/query-keys'
 

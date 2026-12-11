@@ -162,12 +162,11 @@ for (const { width, status } of [
     await page.goto('/groups/7?tab=credentials', { waitUntil: 'commit' })
     await page.getByRole('button', { name: 'Connection settings' }).click()
     const connection = page.getByRole('dialog', { name: 'Connection settings' })
-    await expect(
-      connection.getByRole('button', { name: 'Update key', exact: true }),
-    ).toHaveCount(0)
-    await expect(
-      page.getByRole('button', { name: 'Update key', exact: true }),
-    ).toHaveAttribute('data-variant', 'secondary')
+    await expect(connection.getByRole('button', { name: 'Update key', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Update key', exact: true })).toHaveAttribute(
+      'data-variant',
+      'secondary',
+    )
     await connection.getByRole('button', { name: 'Close' }).click()
     const record = page.locator('article').filter({ hasText: '0 success' })
     await record.getByText('Expand credential details', { exact: true }).click()

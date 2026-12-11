@@ -12,11 +12,22 @@ export interface LogDetailLabels {
   operationLabel: (operation: RequestLogAttemptDto['operation']) => string
   upstreamProtocolLabel: (upstreamProtocol: RequestLogAttemptDto['upstream_protocol']) => string
   reasoningLabel: (reasoning: RequestLogReasoningDto | null) => string
-  upstreamReasoningLabel: (reasoning: RequestLogAttemptDto['reasoning'], routeMode: RequestLogRouteMode | null) => string
+  upstreamReasoningLabel: (
+    reasoning: RequestLogAttemptDto['reasoning'],
+    routeMode: RequestLogRouteMode | null,
+  ) => string
   dispatchStateLabel: (attempt: RequestLogAttemptDto) => string
 }
 
-export function useLogDetailLabels({ log, locale, t }: { log: RequestLogDetailDto | undefined; locale: string; t: (id: MessageId, values?: Record<string, string | number>) => string }): LogDetailLabels {
+export function useLogDetailLabels({
+  log,
+  locale,
+  t,
+}: {
+  log: RequestLogDetailDto | undefined
+  locale: string
+  t: (id: MessageId, values?: Record<string, string | number>) => string
+}): LogDetailLabels {
   const logReasoning = log?.reasoning ?? null
   function operationLabel(operation: RequestLogAttemptDto['operation']): string {
     if (operation === null) return t('monitor.logs.protocolConversion.notRecorded')
@@ -47,7 +58,6 @@ export function useLogDetailLabels({ log, locale, t }: { log: RequestLogDetailDt
     if (attempt.dispatch_state === null) return t('monitor.logs.protocolConversion.notRecorded')
     return t(`monitor.logs.dispatchState.${attempt.dispatch_state}` as MessageId)
   }
-
 
   return {
     operationLabel,

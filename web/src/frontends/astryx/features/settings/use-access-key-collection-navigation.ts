@@ -4,10 +4,7 @@ import {
   constrainAccessKeyCollectionSearchQuery,
   type AccessKeyDrawerRoute,
 } from '@shared/routing/access-key-collection-route'
-import type {
-  AccessKeyCollectionFilters,
-  AccessKeyCollectionStatus,
-} from '@shared/control/types'
+import type { AccessKeyCollectionFilters, AccessKeyCollectionStatus } from '@shared/control/types'
 import { serializeSettingsRouteQuery } from '@shared/routing/settings-route'
 
 import type { AccessKeyCollectionHandle } from '../access-keys/AccessKeyCollection'

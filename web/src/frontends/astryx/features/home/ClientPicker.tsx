@@ -1,4 +1,9 @@
-import { Selector, SelectorOption, type SelectorOptionData, type SelectorSection } from '@astryxdesign/core'
+import {
+  Selector,
+  SelectorOption,
+  type SelectorOptionData,
+  type SelectorSection,
+} from '@astryxdesign/core'
 
 import type { AccessProtocol } from '@shared/control/types'
 import type { MessageId } from '@shared/i18n/message-ids'
@@ -6,10 +11,7 @@ import { gatewayClients, type GatewayClientID } from '@shared/domain/home/gatewa
 
 import { useT } from '../../app/i18n'
 import { ChannelIcon } from '../../components/ChannelIcon'
-import {
-  createClientPickerModel,
-  type ClientPickerItem,
-} from './client-picker-state'
+import { createClientPickerModel, type ClientPickerItem } from './client-picker-state'
 
 type Option = SelectorOptionData & { client: ClientPickerItem }
 

@@ -27,7 +27,6 @@ const scheduleReasonCodes = [
   'tier_demoted',
 ] as const
 
-
 export function useScheduleLabels(): SchedulePanelLabels {
   const t = useT()
   return useMemo<SchedulePanelLabels>(
@@ -89,5 +88,4 @@ export function useScheduleLabels(): SchedulePanelLabels {
     }),
     [t],
   )
-
 }

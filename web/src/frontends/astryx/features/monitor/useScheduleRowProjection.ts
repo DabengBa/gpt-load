@@ -3,7 +3,13 @@ import type { ModelProbeTargetDto } from '@shared/control/resources/model-probe'
 import type { ModelRouteScheduleDetailDto } from '@shared/control/resources/model-route-schedule'
 import { draftKey, rowKey, scheduleRows, type Draft } from './schedule-detail-model'
 
-export function useScheduleRowProjection(rows: ReturnType<typeof scheduleRows>, detail: ModelRouteScheduleDetailDto | undefined, draftMap: Record<string, Draft>, optimisticEnabled: ReadonlyMap<string, boolean>, hasScheduleDraft: boolean) {
+export function useScheduleRowProjection(
+  rows: ReturnType<typeof scheduleRows>,
+  detail: ModelRouteScheduleDetailDto | undefined,
+  draftMap: Record<string, Draft>,
+  optimisticEnabled: ReadonlyMap<string, boolean>,
+  hasScheduleDraft: boolean,
+) {
   // Batch scope is exactly what is on screen: the same rows the table renders,
   // deduplicated to (group, model) targets. Disabled groups are split out so
   // the operator decides whether to spend an upstream call on a group that is

@@ -26,15 +26,12 @@ import { useScheduleNavigation } from './parts/useScheduleNavigation'
 import { ScheduleNavigationDialog } from './parts/ScheduleNavigationDialog'
 import { useScheduleNavigationGuard } from './parts/useScheduleNavigationGuard'
 
-
-
 export interface ScheduleNavigationPrompt {
   model: string
   invalid: boolean
   target: { pathname: string; state: ScheduleMonitorState }
   resolve(blocked: boolean): void
 }
-
 
 export function ScheduleView() {
   const t = useT()
@@ -60,7 +57,14 @@ export function ScheduleView() {
   const canonicalQuery = useMemo(() => scheduleMonitorQuery(scheduleState), [scheduleState])
   const isCanonicalQuery = sameMonitorQuery(rawSearch, canonicalQuery)
 
-  useCanonicalScheduleQuery({ pathname, schedulePath, isCanonicalQuery, canonicalQuery, searchStr, navigate })
+  useCanonicalScheduleQuery({
+    pathname,
+    schedulePath,
+    isCanonicalQuery,
+    canonicalQuery,
+    searchStr,
+    navigate,
+  })
 
   // Classic pendingScheduleState: consecutive draft/row replaces must merge
   // onto the in-flight target, not the last committed URL. Kept in a ref —
@@ -82,7 +86,15 @@ export function ScheduleView() {
     latestPathRef.current = pathname
   }, [scheduleState, pathname])
 
-  useScheduleNavigationGuard({ schedulePath, panelRef, navigationPromptRef, latestStateRef, setSwitchError, setNavigationPrompt, isAdmin })
+  useScheduleNavigationGuard({
+    schedulePath,
+    panelRef,
+    navigationPromptRef,
+    latestStateRef,
+    setSwitchError,
+    setNavigationPrompt,
+    isAdmin,
+  })
 
   function finishNavigation(blocked: boolean): void {
     const prompt = navigationPromptRef.current
@@ -140,7 +152,24 @@ export function ScheduleView() {
     }
   }
 
-  const { withDrawerBypass, openPrice, navigateScheduleState, updateScheduleContext, commitScheduleContext } = useScheduleNavigation({ drawerRef, pendingStateRef, pendingGenerationRef, latestStateRef, latestPathRef, suppressDraftNavigationRef, schedulePath, scheduleState, rawSearch, navigate })
+  const {
+    withDrawerBypass,
+    openPrice,
+    navigateScheduleState,
+    updateScheduleContext,
+    commitScheduleContext,
+  } = useScheduleNavigation({
+    drawerRef,
+    pendingStateRef,
+    pendingGenerationRef,
+    latestStateRef,
+    latestPathRef,
+    suppressDraftNavigationRef,
+    schedulePath,
+    scheduleState,
+    rawSearch,
+    navigate,
+  })
 
   const scheduleLabels = useScheduleLabels()
 
@@ -210,7 +239,14 @@ export function ScheduleView() {
   )
 }
 
-function useCanonicalScheduleQuery({ pathname, schedulePath, isCanonicalQuery, canonicalQuery, searchStr, navigate }: {
+function useCanonicalScheduleQuery({
+  pathname,
+  schedulePath,
+  isCanonicalQuery,
+  canonicalQuery,
+  searchStr,
+  navigate,
+}: {
   pathname: string
   schedulePath: string
   isCanonicalQuery: boolean
@@ -233,5 +269,4 @@ function useCanonicalScheduleQuery({ pathname, schedulePath, isCanonicalQuery, c
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the URL string
   }, [searchStr])
-
 }

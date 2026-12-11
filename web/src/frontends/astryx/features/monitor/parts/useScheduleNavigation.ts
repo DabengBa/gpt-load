@@ -1,6 +1,10 @@
 import type { RefObject } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { sameMonitorQuery, scheduleMonitorQuery, type ScheduleMonitorState } from '@shared/routing/monitor-route'
+import {
+  sameMonitorQuery,
+  scheduleMonitorQuery,
+  type ScheduleMonitorState,
+} from '@shared/routing/monitor-route'
 import type { SharedRouteQuery } from '@shared/routing/route-query'
 import type { ModelUpstreamDrawerHandle } from '../../models/ModelUpstreamDrawer'
 
@@ -17,7 +21,18 @@ interface ScheduleNavigationContext {
   navigate: ReturnType<typeof useNavigate>
 }
 
-export function useScheduleNavigation({ drawerRef, pendingStateRef, pendingGenerationRef, latestStateRef, latestPathRef, suppressDraftNavigationRef, schedulePath, scheduleState, rawSearch, navigate }: ScheduleNavigationContext) {
+export function useScheduleNavigation({
+  drawerRef,
+  pendingStateRef,
+  pendingGenerationRef,
+  latestStateRef,
+  latestPathRef,
+  suppressDraftNavigationRef,
+  schedulePath,
+  scheduleState,
+  rawSearch,
+  navigate,
+}: ScheduleNavigationContext) {
   function withDrawerBypass(navigateState: () => Promise<void>): Promise<void> {
     return drawerRef.current?.runWithoutPrompt(navigateState) ?? navigateState()
   }
@@ -90,5 +105,11 @@ export function useScheduleNavigation({ drawerRef, pendingStateRef, pendingGener
     void navigateScheduleState(next, 'push')
   }
 
-  return { withDrawerBypass, openPrice, navigateScheduleState, updateScheduleContext, commitScheduleContext }
+  return {
+    withDrawerBypass,
+    openPrice,
+    navigateScheduleState,
+    updateScheduleContext,
+    commitScheduleContext,
+  }
 }

@@ -30,10 +30,7 @@ export function createAppCatalogs() {
   return {
     catalogs,
     ensureMerged,
-    async ensureRegistered(
-      locale: AppLocale,
-      namespaces: Iterable<MessageNamespace>,
-    ) {
+    async ensureRegistered(locale: AppLocale, namespaces: Iterable<MessageNamespace>) {
       let count: number
       do {
         count = 0
@@ -42,9 +39,7 @@ export function createAppCatalogs() {
           registered.push(namespace)
           count += 1
         }
-        await Promise.all(
-          registered.map((namespace) => ensureMerged(locale, namespace)),
-        )
+        await Promise.all(registered.map((namespace) => ensureMerged(locale, namespace)))
       } while (count !== [...namespaces].length)
     },
   }

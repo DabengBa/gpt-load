@@ -47,8 +47,6 @@ import { useAppServices } from '../../app/services'
 import { CopyChip } from '@app/components/CopyChip'
 import { styles } from './parts/agentCredentialsStyles'
 
-
-
 function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
@@ -524,7 +522,11 @@ function AgentCredentialCreateDialog({
   )
 }
 
-function agentCredentialColumns(t: ReturnType<typeof useT>, intl: ReturnType<typeof useIntl>, setDisableTarget: (value: AgentCredentialDto) => void): TableColumn<AgentCredentialRow>[] {
+function agentCredentialColumns(
+  t: ReturnType<typeof useT>,
+  intl: ReturnType<typeof useIntl>,
+  setDisableTarget: (value: AgentCredentialDto) => void,
+): TableColumn<AgentCredentialRow>[] {
   return [
     {
       key: 'name',

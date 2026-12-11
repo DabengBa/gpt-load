@@ -57,7 +57,6 @@ import { useGroupModelEditorReport } from './use-group-model-editor-report'
 import { useGroupModelRoute } from './use-group-model-route'
 import './group-model-rows.css'
 
-
 /**
  * Classic features/groups/models/GroupModelsTab.vue — model list editor with
  * discovery drawer, probe dialog, sync dialog and unified-mode save reporting.
@@ -240,7 +239,6 @@ export function GroupModelsTab({
   const hydrateModelsRef = useRef(hydrateModels)
   const runDiscoveryRef = useRef<() => Promise<void>>(async () => {})
 
-
   async function runDiscovery(): Promise<void> {
     if (!supportsModelDiscovery || stateRef.current.operationBlocked) return
     controllerRef.current?.abort()
@@ -278,7 +276,6 @@ export function GroupModelsTab({
     stateRef.current = { dirty, operationBlocked, blocked, saved, draft, pending }
     hydrateModelsRef.current = hydrateModels
     runDiscoveryRef.current = runDiscovery
-
   })
 
   useEffect(() => {
@@ -328,7 +325,9 @@ export function GroupModelsTab({
   }, [routeState.discoveryOpen, query.data, supportsModelDiscovery, discoveryReady])
 
   const { setDiscoverySearch, setDiscoveryFilter, setDiscoveryOpen } = useGroupModelRoute(
-    groupId, routeState, stateRef,
+    groupId,
+    routeState,
+    stateRef,
   )
 
   function updateModels(models: ModelDraftItem[]): void {
@@ -602,8 +601,12 @@ export function GroupModelsTab({
   }))
 
   useGroupModelEditorReport(onStateChange, {
-    dirty, pending: operationBlocked, error: saveBarError, saved: savedFeedback,
-    invalid: recovery !== null && recovery !== 'ready', invalidRowCount,
+    dirty,
+    pending: operationBlocked,
+    error: saveBarError,
+    saved: savedFeedback,
+    invalid: recovery !== null && recovery !== 'ready',
+    invalidRowCount,
   })
 
   useEffect(
@@ -613,40 +616,91 @@ export function GroupModelsTab({
     [],
   )
 
-  return <GroupModelsTabView {...{
-    t, groupId, scheduleChannelId, unified, query, initialLoading, queryRefreshing,
-    supportsModelDiscovery, discoveryDrawerLabels, routeState, candidates, discoveryError,
-    discoveryBaseURLSuggestion, pending, operationBlocked, recovery, syncDialogOpen, syncMode,
-    syncDiff, syncConflicts, syncError, syncDisabled, syncDisabledReason, emptyConfirmOpen,
-    draft, conflicts, aliasEditorLabels, modelEditorRef, savedModelIDByKey, scheduleHrefFor,
-    probeDialogs, unsavedChangesDialog, dirty, canSave, savePending, saveBarError, savedFeedback,
-    invalidRowCount, currentModelIDs,
-    probeProps: {
-      nativeProbeProtocols, probeProtocolOptions, probeProtocol, setProbeProtocol,
-      probePending, probeRowTarget, probeRow, supportsModelFingerprint,
-      fingerprintRowTarget, fingerprintRunning, fingerprintRow,
-    },
-    onRequestDiscovery: requestDiscovery, onAddManual: addManual,
-    onRefreshRecovery: () => void refreshAfterUncertainWrite(),
-    onQueryRetry: () => void query.refetch(), onCreateManualRow: createManualRow,
-    onUpdateModels: updateModels, onDiscoveryOpenChange: setDiscoveryOpen,
-    onDiscoverySearchChange: setDiscoverySearch, onDiscoveryFilterChange: setDiscoveryFilter,
-    onConfirmCandidates: confirmCandidates, onRequestSync: requestSync,
-    onSyncDialogOpenChange: setSyncDialogOpenValue, onSyncModeChange: setSyncModeValue,
-    onConfirmSync: confirmSync,
-    onEmptyConfirmOpenChange: (open) => {
-      setEmptyConfirmOpen(open)
-      if (!open) emptyCombinedActionRef.current = null
-    },
-    onEmptyConfirmAction: () => {
-      const combined = emptyCombinedActionRef.current
-      emptyCombinedActionRef.current = null
-      if (combined) {
-        setEmptyConfirmOpen(false)
-        combined()
-      } else void save()
-    },
-    onDiscard: discard, onRequestSave: requestSave,
-    onFocusFirstInvalid: () => void modelEditorRef.current?.focusFirstInvalid(),
-  }} />
+  return (
+    <GroupModelsTabView
+      {...{
+        t,
+        groupId,
+        scheduleChannelId,
+        unified,
+        query,
+        initialLoading,
+        queryRefreshing,
+        supportsModelDiscovery,
+        discoveryDrawerLabels,
+        routeState,
+        candidates,
+        discoveryError,
+        discoveryBaseURLSuggestion,
+        pending,
+        operationBlocked,
+        recovery,
+        syncDialogOpen,
+        syncMode,
+        syncDiff,
+        syncConflicts,
+        syncError,
+        syncDisabled,
+        syncDisabledReason,
+        emptyConfirmOpen,
+        draft,
+        conflicts,
+        aliasEditorLabels,
+        modelEditorRef,
+        savedModelIDByKey,
+        scheduleHrefFor,
+        probeDialogs,
+        unsavedChangesDialog,
+        dirty,
+        canSave,
+        savePending,
+        saveBarError,
+        savedFeedback,
+        invalidRowCount,
+        currentModelIDs,
+        probeProps: {
+          nativeProbeProtocols,
+          probeProtocolOptions,
+          probeProtocol,
+          setProbeProtocol,
+          probePending,
+          probeRowTarget,
+          probeRow,
+          supportsModelFingerprint,
+          fingerprintRowTarget,
+          fingerprintRunning,
+          fingerprintRow,
+        },
+        onRequestDiscovery: requestDiscovery,
+        onAddManual: addManual,
+        onRefreshRecovery: () => void refreshAfterUncertainWrite(),
+        onQueryRetry: () => void query.refetch(),
+        onCreateManualRow: createManualRow,
+        onUpdateModels: updateModels,
+        onDiscoveryOpenChange: setDiscoveryOpen,
+        onDiscoverySearchChange: setDiscoverySearch,
+        onDiscoveryFilterChange: setDiscoveryFilter,
+        onConfirmCandidates: confirmCandidates,
+        onRequestSync: requestSync,
+        onSyncDialogOpenChange: setSyncDialogOpenValue,
+        onSyncModeChange: setSyncModeValue,
+        onConfirmSync: confirmSync,
+        onEmptyConfirmOpenChange: (open) => {
+          setEmptyConfirmOpen(open)
+          if (!open) emptyCombinedActionRef.current = null
+        },
+        onEmptyConfirmAction: () => {
+          const combined = emptyCombinedActionRef.current
+          emptyCombinedActionRef.current = null
+          if (combined) {
+            setEmptyConfirmOpen(false)
+            combined()
+          } else void save()
+        },
+        onDiscard: discard,
+        onRequestSave: requestSave,
+        onFocusFirstInvalid: () => void modelEditorRef.current?.focusFirstInvalid(),
+      }}
+    />
+  )
 }

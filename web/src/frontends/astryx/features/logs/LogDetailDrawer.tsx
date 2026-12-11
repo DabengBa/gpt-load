@@ -27,11 +27,7 @@ import { CopyButton } from '../../components/CopyButton'
 import { DetailPanel } from '../../components/DetailPanel'
 import { LogRouteIdentity } from './LogRouteIdentity'
 import { PricingModeIndicator } from './PricingModeIndicator'
-import {
-  badgeIcons,
-  badgeVariants,
-  styles,
-} from './log-detail-drawer.styles'
+import { badgeIcons, badgeVariants, styles } from './log-detail-drawer.styles'
 import {
   CredentialCopyChip,
   LogInstant,
@@ -340,7 +336,21 @@ export function LogDetailDrawer({
             </span>
           </header>
 
-          <LogDetailSummary {...{ log, selfScoped, keyReasonText, keyReasonLabel, keyReasonCode, requestErrorCode, errorMessageExpanded, setErrorMessageExpanded, accessKeyLabel, operationLabel, reasoningLabel }} />
+          <LogDetailSummary
+            {...{
+              log,
+              selfScoped,
+              keyReasonText,
+              keyReasonLabel,
+              keyReasonCode,
+              requestErrorCode,
+              errorMessageExpanded,
+              setErrorMessageExpanded,
+              accessKeyLabel,
+              operationLabel,
+              reasoningLabel,
+            }}
+          />
           {!selfScoped && (
             <section {...stylex.props(styles.section)} data-testid="log-detail__section">
               <h3 {...stylex.props(styles.sectionTitle)}>
@@ -576,8 +586,7 @@ export function LogDetailDrawer({
                         </span>
                         <>
                           <span>
-                            {t('monitor.logs.receipt.total')} ={' '}
-                            {receiptTotalLabel}
+                            {t('monitor.logs.receipt.total')} = {receiptTotalLabel}
                           </span>
                           <small>{t('monitor.logs.receipt.rounding')}</small>
                         </>

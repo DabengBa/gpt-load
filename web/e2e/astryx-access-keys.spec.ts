@@ -153,23 +153,31 @@ async function mockAccessKeys(
   let items: Record<string, unknown>[] = options.empty
     ? []
     : [
-        accessKey(1, 'prod key', options.quota ? {
-          cost_limit_rules: [total],
-          cost_limit_status: {
-            observed_at_ms: now,
-            allowed: true,
-            recoverable: false,
-            next_available_at_ms: null,
-            rules: [{
-              ...total,
-              used_usd: '2',
-              remaining_usd: '8',
-              status: 'available',
-              window_started_at_ms: null,
-              window_ends_at_ms: null,
-            }],
-          },
-        } : {}),
+        accessKey(
+          1,
+          'prod key',
+          options.quota
+            ? {
+                cost_limit_rules: [total],
+                cost_limit_status: {
+                  observed_at_ms: now,
+                  allowed: true,
+                  recoverable: false,
+                  next_available_at_ms: null,
+                  rules: [
+                    {
+                      ...total,
+                      used_usd: '2',
+                      remaining_usd: '8',
+                      status: 'available',
+                      window_started_at_ms: null,
+                      window_ends_at_ms: null,
+                    },
+                  ],
+                },
+              }
+            : {},
+        ),
         accessKey(2, 'dev key', {
           status: 'disabled',
           rpm_limit: 600,
@@ -642,9 +650,7 @@ test('a labelled custom model input adds with Enter without saving the form', as
   expect(requests.puts).toHaveLength(0)
 })
 
-test('scope options expose descriptions, chips and one-click clear', async ({
-  page,
-}) => {
+test('scope options expose descriptions, chips and one-click clear', async ({ page }) => {
   const requests = await mockAccessKeys(page, {
     groups: [
       {
@@ -746,10 +752,12 @@ test('scope option entire row activates at the right edge on mobile', async ({ p
   const disabled = group.getByRole('checkbox', { name: 'retired' })
   const disabledBox = await disabled.locator('xpath=../../../..').boundingBox()
   if (!disabledBox) throw new Error('Disabled scope row is not visible')
-  await page.mouse.click(disabledBox.x + disabledBox.width - 5, disabledBox.y + disabledBox.height / 2)
+  await page.mouse.click(
+    disabledBox.x + disabledBox.width - 5,
+    disabledBox.y + disabledBox.height / 2,
+  )
   await expect(disabled).not.toBeChecked()
 })
-
 
 test('the total cost limit uses the theme success tokens for remaining quota', async ({ page }) => {
   await mockAccessKeys(page, { quota: true })
@@ -871,7 +879,10 @@ test('resets cost-limit rules from the row action', async ({ page }) => {
   await expect(total).toBeFocused()
   await expect(total).toBeChecked()
   await expect(periodic).toBeChecked()
-  await dialog.getByRole('strong').filter({ hasText: /^Total allowance$/ }).click()
+  await dialog
+    .getByRole('strong')
+    .filter({ hasText: /^Total allowance$/ })
+    .click()
   await expect(total).not.toBeChecked()
   await total.press('Space')
   await expect(total).toBeChecked()

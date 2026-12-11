@@ -32,7 +32,11 @@ for (const width of [1440, 900, 375]) {
     }))
     expect(parseFloat(focus.outline)).toBeGreaterThanOrEqual(2)
     // Reasoning and enable controls can precede Weight in the tab order.
-    for (let step = 0; step < 3 && !(await weight.evaluate((el) => el === document.activeElement)); step++) {
+    for (
+      let step = 0;
+      step < 3 && !(await weight.evaluate((el) => el === document.activeElement));
+      step++
+    ) {
       await page.keyboard.press('Tab')
     }
     await expect(weight).toBeFocused()
@@ -41,10 +45,7 @@ for (const width of [1440, 900, 375]) {
     expect(sizes[0]!.width).toBeLessThanOrEqual(80)
     if (width > 860) {
       const header = table.getByRole('columnheader').nth(1)
-      const [h, a] = await Promise.all([
-        header.boundingBox(),
-        alias.locator('..').boundingBox(),
-      ])
+      const [h, a] = await Promise.all([header.boundingBox(), alias.locator('..').boundingBox()])
       expect(Math.abs(h!.x - a!.x)).toBeLessThan(1)
     }
     if (process.env.MODEL_POLISH_SCREENSHOTS) {
@@ -64,7 +65,9 @@ for (const width of [1440, 900, 375]) {
   })
 }
 
-test('new test alias is a pill and pending save disables row controls', async ({ page }, testInfo) => {
+test('new test alias is a pill and pending save disables row controls', async ({
+  page,
+}, testInfo) => {
   await mockGroupModels(page, { models: [] })
   let release!: () => void
   const waitForRelease = new Promise<void>((resolve) => {
@@ -75,12 +78,8 @@ test('new test alias is a pill and pending save disables row controls', async ({
     await route.fallback()
   })
   await page.goto('/groups/1?tab=models')
-  await expect(
-    page.getByRole('button', { name: 'Add model', exact: true }),
-  ).toHaveCount(1)
-  await expect(
-    page.getByRole('button', { name: 'Add a model', exact: true }),
-  ).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Add model', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Add a model', exact: true })).toHaveCount(0)
   await expect(page.getByText('No models have been added', { exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('empty-cards.png'), fullPage: true })
   await page.getByRole('button', { name: 'Add model', exact: true }).click()

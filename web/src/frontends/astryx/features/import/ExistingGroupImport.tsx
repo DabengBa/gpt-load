@@ -36,9 +36,7 @@ import { ImportOperationNotice } from './ImportOperationNotice'
 import { useImportOperationOwner, useOperationSnapshot } from './import-operation'
 import { styles } from './parts/existingGroupImportStyles'
 
-
 const selectorPlaceholder = '__select_group__'
-
 
 /**
  * Configure an empty group. The stable operation survives mode switches and page

@@ -34,8 +34,6 @@ import { HomeSectionHeading } from './home-chrome'
 import { styles } from './parts/gatewayConnectionStyles'
 import { gatewayFeedbackMessage } from './parts/gatewayFeedbackMessage'
 
-
-
 export function GatewayConnection({
   accessKeys,
   selectedAccessKeyID,

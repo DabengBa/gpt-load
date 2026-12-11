@@ -314,7 +314,9 @@ test('unpriced confirmation exposes write failure and retries preserved draft wh
   await expect(alert).toHaveText('Unable to save model prices; your input is preserved')
   await expect(alert).toBeVisible()
   await expect(page.locator('[role="alert"]')).toHaveCount(1)
-  const warning = confirm.locator('[role="status"]').filter({ hasText: 'Future requests still record tokens' })
+  const warning = confirm
+    .locator('[role="status"]')
+    .filter({ hasText: 'Future requests still record tokens' })
   const alertBox = await alert.boundingBox()
   const warningBox = await warning.boundingBox()
   expect(alertBox).not.toBeNull()

@@ -81,20 +81,20 @@ export function GroupSettingsSiteAccessSection({
     t('siteAccess.refresh'),
   ].join('|')
   const summary = (
-      <span {...stylex.props(styles.syncSummary)} data-slot="site-access-summary">
-        <span
-          {...stylex.props(
-            styles.syncDot,
-            snapshot?.status === 'error' && styles.errorDot,
-            snapshot === undefined && styles.neutralDot,
-          )}
-          aria-hidden="true"
-        />
-        <span>{syncLabel}</span>
-        {syncDate && <span {...stylex.props(styles.syncDate)}>· {syncDate}</span>}
-        <span {...stylex.props(styles.summaryDivider)}>·</span>
-        <span>{t('siteAccess.refresh')}</span>
-      </span>
+    <span {...stylex.props(styles.syncSummary)} data-slot="site-access-summary">
+      <span
+        {...stylex.props(
+          styles.syncDot,
+          snapshot?.status === 'error' && styles.errorDot,
+          snapshot === undefined && styles.neutralDot,
+        )}
+        aria-hidden="true"
+      />
+      <span>{syncLabel}</span>
+      {syncDate && <span {...stylex.props(styles.syncDate)}>· {syncDate}</span>}
+      <span {...stylex.props(styles.summaryDivider)}>·</span>
+      <span>{t('siteAccess.refresh')}</span>
+    </span>
   )
   return (
     <div {...stylex.props(styles.section)}>

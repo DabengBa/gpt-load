@@ -103,9 +103,7 @@ function CredentialDetail({ groupId }: { groupId: number }) {
 
   const item = query.data?.credential
   const restore = (restored: CredentialItemDto) =>
-    void run('restore', () =>
-      actions.restoreCredential(apiClient, groupId, restored.credential_id),
-    )
+    void run('restore', () => actions.restoreCredential(apiClient, groupId, restored.credential_id))
 
   return (
     <section aria-labelledby="group-credentials-heading">
@@ -141,11 +139,7 @@ function CredentialDetail({ groupId }: { groupId: number }) {
           <>
             {error && <InlineNotice tone="danger">{error}</InlineNotice>}
             <GroupCredentialRecord item={item} busy={!!pending} onRestore={restore} />
-            <GroupApiKeyEditor
-              groupId={groupId}
-              credential={item}
-              disabled={!!pending}
-            />
+            <GroupApiKeyEditor groupId={groupId} credential={item} disabled={!!pending} />
           </>
         )}
       </div>

@@ -34,23 +34,23 @@ function recoveredNewImportDraft(
   activeMode: ImportOperationMode,
 ): ImportDraft | null {
   return effectiveRecovered?.mode === 'new'
-      ? effectiveRecovered
-      : recoveredDraft === null &&
-          !clearedRecoveryOnSwitch &&
-          scriptcatPayload &&
-          activeMode === 'new'
-        ? {
-            mode: 'new',
-            channel_id: '',
-            params: { base_url: scriptcatPayload.baseURL },
-            proxy: { mode: 'inherit', url: '' },
-            name: scriptcatPayload.groupName,
-            provider_url: scriptcatPayload.providerUrl,
-            site_user_id: '',
-            credentials: scriptcatPayload.apiKey,
-            models: [],
-          }
-        : null
+    ? effectiveRecovered
+    : recoveredDraft === null &&
+        !clearedRecoveryOnSwitch &&
+        scriptcatPayload &&
+        activeMode === 'new'
+      ? {
+          mode: 'new',
+          channel_id: '',
+          params: { base_url: scriptcatPayload.baseURL },
+          proxy: { mode: 'inherit', url: '' },
+          name: scriptcatPayload.groupName,
+          provider_url: scriptcatPayload.providerUrl,
+          site_user_id: '',
+          credentials: scriptcatPayload.apiKey,
+          models: [],
+        }
+      : null
 }
 
 export function ImportView() {
@@ -180,7 +180,11 @@ export function ImportView() {
 
   const effectiveRecovered = clearedRecoveryOnSwitch ? null : recoveredDraft
   const recoveredNewDraft = recoveredNewImportDraft(
-    effectiveRecovered, recoveredDraft, clearedRecoveryOnSwitch, scriptcatPayload, activeMode,
+    effectiveRecovered,
+    recoveredDraft,
+    clearedRecoveryOnSwitch,
+    scriptcatPayload,
+    activeMode,
   )
   const recoveredExistingDraft: ExistingGroupImportDraft | null =
     effectiveRecovered?.mode === 'existing' ? effectiveRecovered : null

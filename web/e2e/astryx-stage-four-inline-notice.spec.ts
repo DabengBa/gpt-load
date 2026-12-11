@@ -19,7 +19,9 @@ test('compact, ledger and auth appearances remain custom notices', async ({ page
   for (const id of ['hint', 'ledger', 'ledger-hint', 'auth']) {
     const host = page.locator(`#${id}`)
     await expect(host.locator('.astryx-banner-frame')).toHaveCount(0)
-    await expect(host.getByRole(id === 'ledger' || id === 'auth' ? 'alert' : 'status')).toBeVisible()
+    await expect(
+      host.getByRole(id === 'ledger' || id === 'auth' ? 'alert' : 'status'),
+    ).toBeVisible()
   }
   await expect(page.locator('#auth [aria-hidden=true]')).toBeHidden()
 })

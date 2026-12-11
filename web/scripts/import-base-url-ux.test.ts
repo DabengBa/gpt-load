@@ -65,8 +65,14 @@ test('R6: a stale discovery response never stores its suggestion', () => {
     importEditing.indexOf('function startDiscovery'),
     importEditing.indexOf('function confirmCandidates'),
   )
-  assert.match(startDiscovery, /isCurrent: \(currentIdentity, currentController\) =>\s*discoveryRefs\.requestIdentity\.current === currentIdentity &&\s*discoveryRefs\.controller\.current === currentController/)
-  assert.match(startDiscovery, /onSuccess: \(result\) => \{[^}]*setDiscoveryBaseURLSuggestion\(result\.base_url_suggestion/)
+  assert.match(
+    startDiscovery,
+    /isCurrent: \(currentIdentity, currentController\) =>\s*discoveryRefs\.requestIdentity\.current === currentIdentity &&\s*discoveryRefs\.controller\.current === currentController/,
+  )
+  assert.match(
+    startDiscovery,
+    /onSuccess: \(result\) => \{[^}]*setDiscoveryBaseURLSuggestion\(result\.base_url_suggestion/,
+  )
   const guard = importDiscovery.indexOf('if (!isCurrent(identity, controller)) return')
   const store = importDiscovery.indexOf('onSuccess(result)')
   assert.ok(guard >= 0, 'runDiscovery must guard the response identity')

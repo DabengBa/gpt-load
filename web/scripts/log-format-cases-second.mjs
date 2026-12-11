@@ -1,4 +1,22 @@
-import { attempt, item, detail, retryAttempt, terminalAttempt, reason, reasonCase, screenCase, tooltipCase, successfulRequest, successfulFinalAttempt, attemptSequences, errorItem, requestWithoutAttempts, noCandidateDetail, codeOnlyRetries, firstScreenExpectation } from './log-format-fixtures.mjs'
+import {
+  attempt,
+  item,
+  detail,
+  retryAttempt,
+  terminalAttempt,
+  reason,
+  reasonCase,
+  screenCase,
+  tooltipCase,
+  successfulRequest,
+  successfulFinalAttempt,
+  attemptSequences,
+  errorItem,
+  requestWithoutAttempts,
+  noCandidateDetail,
+  codeOnlyRetries,
+  firstScreenExpectation,
+} from './log-format-fixtures.mjs'
 
 export const cases = [
   tooltipCase(
@@ -255,4 +273,5 @@ export const cases = [
       return m.requestLogKeyReason(log)
     },
     expect: null,
-  },]
+  },
+]

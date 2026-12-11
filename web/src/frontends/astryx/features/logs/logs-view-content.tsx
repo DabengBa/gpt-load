@@ -11,7 +11,11 @@ import type {
   RequestLogPageSize,
 } from '@shared/control/resources/request-logs'
 import type { MessageId } from '@shared/i18n/message-ids'
-import { createLogFilterDraft, type LogFilterDraft, type LogFilterErrors } from '@shared/domain/monitor/log-filters'
+import {
+  createLogFilterDraft,
+  type LogFilterDraft,
+  type LogFilterErrors,
+} from '@shared/domain/monitor/log-filters'
 
 import { ContentPanel } from '../../components/ContentPanel'
 import { LogDetailDrawer } from './LogDetailDrawer'
@@ -42,7 +46,11 @@ interface LogsViewContentProps {
   invalidAffinityKey: string | undefined
   logsRefreshing: boolean
   listBlocked: boolean
-  logsQuery: { isPending: boolean; isError: boolean; data?: { items: RequestLogItemDto[]; next_cursor?: string | null } }
+  logsQuery: {
+    isPending: boolean
+    isError: boolean
+    data?: { items: RequestLogItemDto[]; next_cursor?: string | null }
+  }
   loading: { initial: boolean; transition: boolean; rows: number }
   skeletonRows: number
   currentPage: number

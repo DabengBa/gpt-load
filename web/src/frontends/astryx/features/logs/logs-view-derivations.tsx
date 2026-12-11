@@ -9,19 +9,53 @@ import type { AppliedChip } from './LogsFilterForm'
 import { chipLabel } from './logs-view-chip-label'
 
 const allAdvancedFilterKeys: readonly (keyof RequestLogFilters)[] = [
-  'channel_id', 'credential_id', 'upstream_model', 'model_consistency', 'access_key_id',
-  'request_id', 'protocol', 'operation', 'stream', 'final_status_code', 'usage_state',
-  'cost_state', 'pricing_completeness', 'cache_present', 'attempt_status_code',
-  'failure_category', 'error_code', 'retry_state', 'retry_count_min', 'retry_count_max',
-  'first_response_min_ms', 'first_response_max_ms', 'duration_min_ms', 'duration_max_ms',
-  'input_tokens_min', 'input_tokens_max', 'output_tokens_min', 'output_tokens_max',
-  'cost_min_nano_usd', 'cost_max_nano_usd', 'affinity_key',
+  'channel_id',
+  'credential_id',
+  'upstream_model',
+  'model_consistency',
+  'access_key_id',
+  'request_id',
+  'protocol',
+  'operation',
+  'stream',
+  'final_status_code',
+  'usage_state',
+  'cost_state',
+  'pricing_completeness',
+  'cache_present',
+  'attempt_status_code',
+  'failure_category',
+  'error_code',
+  'retry_state',
+  'retry_count_min',
+  'retry_count_max',
+  'first_response_min_ms',
+  'first_response_max_ms',
+  'duration_min_ms',
+  'duration_max_ms',
+  'input_tokens_min',
+  'input_tokens_max',
+  'output_tokens_min',
+  'output_tokens_max',
+  'cost_min_nano_usd',
+  'cost_max_nano_usd',
+  'affinity_key',
 ]
 
 const accessKeyForbiddenFilterKeys: ReadonlySet<keyof RequestLogFilters> = new Set([
-  'group_id', 'channel_id', 'credential_id', 'upstream_model', 'model_consistency',
-  'access_key_id', 'attempt_status_code', 'failure_category', 'error_code', 'retry_state',
-  'retry_count_min', 'retry_count_max', 'affinity_key',
+  'group_id',
+  'channel_id',
+  'credential_id',
+  'upstream_model',
+  'model_consistency',
+  'access_key_id',
+  'attempt_status_code',
+  'failure_category',
+  'error_code',
+  'retry_state',
+  'retry_count_min',
+  'retry_count_max',
+  'affinity_key',
 ])
 
 export function useLogsViewDerivations({
@@ -53,7 +87,10 @@ export function useLogsViewDerivations({
     [groupsData],
   )
   const channelsByID = useMemo<Record<string, ChannelDto>>(
-    () => Object.fromEntries((channelsData?.items ?? []).map((channel) => [channel.channel_id, channel])),
+    () =>
+      Object.fromEntries(
+        (channelsData?.items ?? []).map((channel) => [channel.channel_id, channel]),
+      ),
     [channelsData],
   )
   const advancedFilterKeys = isAccessKey
@@ -68,10 +105,20 @@ export function useLogsViewDerivations({
     for (const key of advancedFilterKeys) {
       const value = appliedFilters[key]
       if (value === undefined) continue
-      values.push({ key, label: chipLabel(key, value, t, accessKeyOptionsData, channelsData?.items) })
+      values.push({
+        key,
+        label: chipLabel(key, value, t, accessKeyOptionsData, channelsData?.items),
+      })
     }
     return values
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chipLabel reads t + option data
   }, [appliedFilters, isAccessKey, groupsData, channelsData, accessKeyOptionsData, t])
-  return { groupNames, groupProviderUrls, channelsByID, advancedCount, hasNonTimeFilters, appliedChips }
+  return {
+    groupNames,
+    groupProviderUrls,
+    channelsByID,
+    advancedCount,
+    hasNonTimeFilters,
+    appliedChips,
+  }
 }

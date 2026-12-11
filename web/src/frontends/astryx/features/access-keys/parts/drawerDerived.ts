@@ -1,4 +1,8 @@
-import { isAccessKeyDrawerCreateOperationActive, isAccessKeyDrawerUnsavedDirty, type AccessKeyDrawerSnapshot } from '@shared/controllers/access-key-drawer'
+import {
+  isAccessKeyDrawerCreateOperationActive,
+  isAccessKeyDrawerUnsavedDirty,
+  type AccessKeyDrawerSnapshot,
+} from '@shared/controllers/access-key-drawer'
 import { isAccessKeyDraftDirty } from '@shared/domain/access-keys/access-key-patch'
 
 export function drawerDerived(snapshot: AccessKeyDrawerSnapshot) {

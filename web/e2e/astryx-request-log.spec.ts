@@ -666,9 +666,9 @@ test('cursor pagination: next pushes log_cursors, previous pops, page size commi
   await next.click()
   await expect(page).toHaveURL(/log_cursors=/u)
   await expect.poll(() => latestLogRequest(routes).searchParams.get('cursor')).toBe('p2')
-  await expect.poll(() => new URL(page.url()).searchParams.getAll('log_cursors')).toEqual([
-    '["p2"]',
-  ])
+  await expect
+    .poll(() => new URL(page.url()).searchParams.getAll('log_cursors'))
+    .toEqual(['["p2"]'])
   await expect(page.getByText('page-two-0').first()).toBeVisible()
   // The page indicator advances past page 1.
   await expect(page.getByRole('navigation', { name: 'Pagination' })).toContainText('2')

@@ -13,7 +13,9 @@ test('cold login does not load business page modules', async ({ page }) => {
   expect(requests.some((url) => business.test(url))).toBe(false)
 })
 
-test('cold Chinese login requests its catalog while the fallback is still loading', async ({ page }) => {
+test('cold Chinese login requests its catalog while the fallback is still loading', async ({
+  page,
+}) => {
   await page.addInitScript(() => localStorage.setItem('gpt-load.locale', 'zh-CN'))
   const fallbackCatalog = '**/i18n/locales/en-US/core.ts*'
   const fallback = page.waitForRequest(fallbackCatalog)

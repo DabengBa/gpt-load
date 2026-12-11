@@ -10,7 +10,11 @@ import {
   requestLogFacetsQueryOptions,
   type RequestLogFilters,
 } from '@shared/control/resources/request-logs'
-import { createLogFilterDraft, type LogFilterDraft, type LogFilterErrors } from '@shared/domain/monitor/log-filters'
+import {
+  createLogFilterDraft,
+  type LogFilterDraft,
+  type LogFilterErrors,
+} from '@shared/domain/monitor/log-filters'
 import { logsMonitorQuery, type LogsMonitorState } from '@shared/routing/logs-route'
 import type { SharedRouteQueryRaw } from '@shared/routing/route-query'
 
@@ -82,7 +86,11 @@ export function useLogsViewData({
 
   const groupsQuery = useQuery(groupOptionsQueryOptions(apiClient, !isAccessKey))
   const facetsQuery = useQuery(
-    requestLogFacetsQueryOptions(apiClient, appliedFilters, !isAccessKey && invalidAffinityKey === undefined),
+    requestLogFacetsQueryOptions(
+      apiClient,
+      appliedFilters,
+      !isAccessKey && invalidAffinityKey === undefined,
+    ),
   )
   const channelsQuery = useQuery({
     queryKey: controlQueryKeys.channels.list(''),

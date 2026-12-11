@@ -34,8 +34,7 @@ async function setup(page: import('@playwright/test').Page) {
     request_timeout: 60,
     stream_idle_timeout: 30,
     blacklist_threshold: 3,
-    header_rules: { set: {}
-, remove: [] },
+    header_rules: { set: {}, remove: [] },
     affinity_enabled: false,
     responses_websocket_enabled: false,
     responses_reasoning_status_filter_enabled: false,
@@ -228,8 +227,8 @@ for (const width of [390, 1440]) {
     expect(base).not.toBeNull()
     if (width === 1440) {
       const nameShare = a!.width / formBox!.width
-      expect(nameShare).toBeGreaterThan(0.40)
-      expect(nameShare).toBeLessThan(0.50)
+      expect(nameShare).toBeGreaterThan(0.4)
+      expect(nameShare).toBeLessThan(0.5)
       expect(base!.x).toBeGreaterThan(a!.x + a!.width)
       expect(c!.x).toBeGreaterThan(base!.x + base!.width)
       expect(Math.abs(base!.y - a!.y)).toBeLessThan(2)
@@ -275,10 +274,14 @@ for (const width of [390, 1440]) {
     await connectionButton.click()
     const connectionDialog = page.getByRole('dialog', { name: 'Connection settings' })
     await expect(connectionDialog).toBeVisible()
-    await expect(connectionDialog.getByRole('combobox', { name: 'Channel', exact: true })).toHaveCount(0)
+    await expect(
+      connectionDialog.getByRole('combobox', { name: 'Channel', exact: true }),
+    ).toHaveCount(0)
     await expect(connectionDialog.getByRole('textbox', { name: 'Upstream URL' })).toHaveCount(0)
     await expect(form.getByRole('textbox', { name: 'Upstream URL' })).toBeVisible()
-    await expect(connectionDialog.getByText('https://api.openai.com/v1/models', { exact: false })).toBeVisible()
+    await expect(
+      connectionDialog.getByText('https://api.openai.com/v1/models', { exact: false }),
+    ).toBeVisible()
     const discoverRequests: unknown[] = []
     await page.route('**/api/models/discover', (route) => {
       discoverRequests.push(route.request().postDataJSON())
@@ -404,14 +407,19 @@ for (const width of [390, 1440]) {
   })
 }
 
-
-test('draft actions appear only when needed and deletion is independent', async ({ page }, testInfo) => {
+test('draft actions appear only when needed and deletion is independent', async ({
+  page,
+}, testInfo) => {
   await setup(page)
   await page.goto('/groups/1')
   const name = page.locator('#settings-general').getByRole('textbox', { name: 'Name', exact: true })
   await expect(name).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Connection settings' }).locator('svg')).toHaveCount(1)
-  const bar = page.locator('footer').filter({ has: page.getByRole('button', { name: 'Save settings' }) })
+  await expect(
+    page.getByRole('button', { name: 'Connection settings' }).locator('svg'),
+  ).toHaveCount(1)
+  const bar = page
+    .locator('footer')
+    .filter({ has: page.getByRole('button', { name: 'Save settings' }) })
   await expect(bar).toHaveCount(0)
   const advanced = page.locator('#group-settings-advanced-target details').filter({
     has: page.getByText('Advanced configuration', { exact: true }),

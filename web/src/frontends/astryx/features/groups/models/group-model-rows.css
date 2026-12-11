@@ -83,7 +83,6 @@
   background-color: var(--color-surface);
 }
 
-
 .group-model-rows [data-alias-input-index] {
   box-sizing: border-box;
   min-width: 0;

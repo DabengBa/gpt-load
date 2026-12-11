@@ -262,9 +262,7 @@ for (const failure of ['lost-response', 'models-get', 'settings-get'] as const) 
       const alert = page.getByRole('alert').filter({ hasText: 'Could not refresh settings' })
       await expect(alert).toBeVisible()
       await expect(page.getByRole('button', { name: 'Save settings', exact: true })).toBeDisabled()
-      await expect(
-        page.getByRole('option', { name: 'none', exact: true }),
-      ).toHaveCount(0)
+      await expect(page.getByRole('option', { name: 'none', exact: true })).toHaveCount(0)
       allowSettingsRecovery = true
       await alert.getByRole('button', { name: 'Retry' }).click()
       await expect(alert).toBeHidden()
@@ -318,8 +316,7 @@ for (const edited of ['reasoning', 'enabled'] as const) {
       })
     })
     await page.goto('/groups/1')
-    if (edited === 'reasoning')
-      await chooseReasoning(page, 'Reasoning policy for model-a', 'high')
+    if (edited === 'reasoning') await chooseReasoning(page, 'Reasoning policy for model-a', 'high')
     else await page.getByLabel('Enable model model-a').uncheck()
     await page.getByRole('button', { name: 'Save settings', exact: true }).click()
     await expect(
