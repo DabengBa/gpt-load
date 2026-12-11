@@ -68,7 +68,6 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
           <span aria-live="polite" {...stylex.props(styles.refreshing)}>
             {settingsRefreshing ? t('settings.loading') : ''}
           </span>
-
           <div {...stylex.props(styles.layout)}>
             <SectionNav
               value={activeSection}
@@ -116,33 +115,11 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
                     </div>
                   )}
 
-                  {invalidKeys.length > 0 && (
-                    <section
-                      {...stylex.props(styles.validation, styles.fullWidth)}
-                      role="alert"
-                      tabIndex={-1}
-                    >
-                      <strong {...stylex.props(styles.validationTitle)}>
-                        {t('settings.validation.title')}
-                      </strong>
-                      <ul {...stylex.props(styles.validationList)}>
-                        {invalidKeys.map((key) => (
-                          <li key={key}>
-                            <a
-                              {...stylex.props(styles.validationLink)}
-                              href={`#${settingTarget(key)}`}
-                              onClick={(event) => {
-                                event.preventDefault()
-                                focusInvalidSetting(key, navigateSection)
-                              }}
-                            >
-                              {settingLabel(key, t)}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
+                  <SettingsValidation
+                    invalidKeys={invalidKeys}
+                    t={t}
+                    navigateSection={navigateSection}
+                  />
 
                   <SettingsEditors
                     base={base}
@@ -174,7 +151,6 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
               </div>
             </div>
           </div>
-
           <SettingsSaveControls
             discardDialogOpen={discardDialogOpen}
             setDiscardDialogOpen={setDiscardDialogOpen}
@@ -196,5 +172,39 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
       </div>
       {unsaved.dialog}
     </div>
+  )
+}
+
+function SettingsValidation({
+  invalidKeys,
+  t,
+  navigateSection,
+}: Pick<ReturnType<typeof useSettingsController>, 'invalidKeys' | 't' | 'navigateSection'>) {
+  return (
+    <>
+      {invalidKeys.length > 0 && (
+        <section {...stylex.props(styles.validation, styles.fullWidth)} role="alert" tabIndex={-1}>
+          <strong {...stylex.props(styles.validationTitle)}>
+            {t('settings.validation.title')}
+          </strong>
+          <ul {...stylex.props(styles.validationList)}>
+            {invalidKeys.map((key) => (
+              <li key={key}>
+                <a
+                  {...stylex.props(styles.validationLink)}
+                  href={`#${settingTarget(key)}`}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    focusInvalidSetting(key, navigateSection)
+                  }}
+                >
+                  {settingLabel(key, t)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   )
 }

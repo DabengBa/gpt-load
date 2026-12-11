@@ -33,9 +33,118 @@ export interface ScheduleNavigationPrompt {
   resolve(blocked: boolean): void
 }
 
-export function ScheduleView() {
+interface ScheduleViewPresentationProps {
+  isAdmin: boolean
+  isCanonicalQuery: boolean
+  scheduleState: ScheduleMonitorState
+
+  panelRef: React.RefObject<SchedulePanelHandle | null>
+  drawerRef: React.RefObject<ModelUpstreamDrawerHandle | null>
+  navigationPrompt: ScheduleNavigationPrompt | null
+  switchError: string
+  switchSaving: boolean
+  suppressDraftNavigationRef: React.RefObject<boolean>
+  updateScheduleContext: ReturnType<typeof useScheduleNavigation>['updateScheduleContext']
+  commitScheduleContext: ReturnType<typeof useScheduleNavigation>['commitScheduleContext']
+  openPrice: ReturnType<typeof useScheduleNavigation>['openPrice']
+  withDrawerBypass: ReturnType<typeof useScheduleNavigation>['withDrawerBypass']
+  navigateScheduleState: ReturnType<typeof useScheduleNavigation>['navigateScheduleState']
+  finishNavigation(blocked: boolean): void
+  discardAndContinue(): void
+  saveAndContinue(): Promise<void>
+}
+
+function ScheduleViewPresentation({
+  isAdmin,
+  isCanonicalQuery,
+  scheduleState,
+
+  panelRef,
+  drawerRef,
+  navigationPrompt,
+  switchError,
+  switchSaving,
+  suppressDraftNavigationRef,
+  updateScheduleContext,
+  commitScheduleContext,
+  openPrice,
+  withDrawerBypass,
+  navigateScheduleState,
+  finishNavigation,
+  discardAndContinue,
+  saveAndContinue,
+}: ScheduleViewPresentationProps) {
   const t = useT()
   const intl = useIntl()
+  const scheduleLabels = useScheduleLabels()
+  return (
+    <section {...stylex.props(styles.page)} aria-labelledby="schedule-title">
+      <div {...stylex.props(styles.sheet)} data-testid="schedule-page">
+        <h1 id="schedule-title" data-shell-page-title {...stylex.props(styles.title)}>
+          {t('shell.schedule')}
+        </h1>
+        {isAdmin && isCanonicalQuery && (
+          <div {...stylex.props(styles.panel)}>
+            <SchedulePanel
+              ref={panelRef}
+              externalModel={scheduleState.externalModel}
+              selectedRow={scheduleState.selectedRow}
+              sourceGroupId={scheduleState.sourceGroupId}
+              drafts={scheduleState.drafts}
+              labels={scheduleLabels}
+              locale={intl.locale}
+              onChangeContext={commitScheduleContext}
+              onDraftChange={(drafts: ScheduleDrafts) => {
+                if (!suppressDraftNavigationRef.current)
+                  updateScheduleContext({ drafts }, 'replace')
+              }}
+              onRowChange={(row) => updateScheduleContext({ selectedRow: row }, 'replace')}
+              onSaved={(_, clearDrafts) => {
+                if (!suppressDraftNavigationRef.current)
+                  updateScheduleContext(clearDrafts ? { drafts: {} } : {}, 'replace')
+              }}
+              onRecovered={() => updateScheduleContext({}, 'replace')}
+
+              onOpenPrice={(priceID) => void openPrice(priceID)}
+            />
+          </div>
+        )}
+        {!isAdmin && isCanonicalQuery && (
+          <ScheduleAccessReadOnly
+            key={scheduleState.externalModel}
+            externalModel={scheduleState.externalModel}
+          />
+        )}
+        {isAdmin && isCanonicalQuery && (
+          <ModelUpstreamDrawer
+            ref={drawerRef}
+            isOpen={scheduleState.selectedPriceID !== undefined}
+            priceId={scheduleState.selectedPriceID ?? null}
+            onClose={() => {
+              drawerRef.current?.discardChanges()
+              void withDrawerBypass(() =>
+                navigateScheduleState({ ...scheduleState, selectedPriceID: undefined }, 'replace'),
+              )
+            }}
+          />
+        )}
+      </div>
+      <ScheduleNavigationDialog
+        open={navigationPrompt !== null}
+        model={navigationPrompt?.model ?? ''}
+        invalid={navigationPrompt?.invalid === true}
+        switchError={switchError}
+        switchSaving={switchSaving}
+        onStay={() => finishNavigation(true)}
+        onDiscard={discardAndContinue}
+        onSave={saveAndContinue}
+      />
+    </section>
+  )
+}
+
+export function ScheduleView() {
+  const t = useT()
   const navigate = useNavigate()
   const { authSession } = useAppServices()
   const sessionState = useSyncExternalStore(authSession.subscribe, authSession.getState)
@@ -171,71 +280,27 @@ export function ScheduleView() {
     navigate,
   })
 
-  const scheduleLabels = useScheduleLabels()
-
   return (
-    <section {...stylex.props(styles.page)} aria-labelledby="schedule-title">
-      <div {...stylex.props(styles.sheet)} data-testid="schedule-page">
-        <h1 id="schedule-title" data-shell-page-title {...stylex.props(styles.title)}>
-          {t('shell.schedule')}
-        </h1>
-        {isAdmin && isCanonicalQuery && (
-          <div {...stylex.props(styles.panel)}>
-            <SchedulePanel
-              ref={panelRef}
-              externalModel={scheduleState.externalModel}
-              selectedRow={scheduleState.selectedRow}
-              sourceGroupId={scheduleState.sourceGroupId}
-              drafts={scheduleState.drafts}
-              labels={scheduleLabels}
-              locale={intl.locale}
-              onChangeContext={commitScheduleContext}
-              onDraftChange={(drafts: ScheduleDrafts) => {
-                if (!suppressDraftNavigationRef.current)
-                  updateScheduleContext({ drafts }, 'replace')
-              }}
-              onRowChange={(row) => updateScheduleContext({ selectedRow: row }, 'replace')}
-              onSaved={(_, clearDrafts) => {
-                if (!suppressDraftNavigationRef.current)
-                  updateScheduleContext(clearDrafts ? { drafts: {} } : {}, 'replace')
-              }}
-              onRecovered={() => updateScheduleContext({}, 'replace')}
+    <ScheduleViewPresentation
+      isAdmin={isAdmin}
+      isCanonicalQuery={isCanonicalQuery}
+      scheduleState={scheduleState}
 
-              onOpenPrice={(priceID) => void openPrice(priceID)}
-            />
-          </div>
-        )}
-        {!isAdmin && isCanonicalQuery && (
-          <ScheduleAccessReadOnly
-            key={scheduleState.externalModel}
-            externalModel={scheduleState.externalModel}
-          />
-        )}
-        {isAdmin && isCanonicalQuery && (
-          <ModelUpstreamDrawer
-            ref={drawerRef}
-            isOpen={scheduleState.selectedPriceID !== undefined}
-            priceId={scheduleState.selectedPriceID ?? null}
-            onClose={() => {
-              drawerRef.current?.discardChanges()
-              void withDrawerBypass(() =>
-                navigateScheduleState({ ...scheduleState, selectedPriceID: undefined }, 'replace'),
-              )
-            }}
-          />
-        )}
-      </div>
-      <ScheduleNavigationDialog
-        open={navigationPrompt !== null}
-        model={navigationPrompt?.model ?? ''}
-        invalid={navigationPrompt?.invalid === true}
-        switchError={switchError}
-        switchSaving={switchSaving}
-        onStay={() => finishNavigation(true)}
-        onDiscard={discardAndContinue}
-        onSave={saveAndContinue}
-      />
-    </section>
+      panelRef={panelRef}
+      drawerRef={drawerRef}
+      navigationPrompt={navigationPrompt}
+      switchError={switchError}
+      switchSaving={switchSaving}
+      suppressDraftNavigationRef={suppressDraftNavigationRef}
+      updateScheduleContext={updateScheduleContext}
+      commitScheduleContext={commitScheduleContext}
+      openPrice={openPrice}
+      withDrawerBypass={withDrawerBypass}
+      navigateScheduleState={navigateScheduleState}
+      finishNavigation={finishNavigation}
+      discardAndContinue={discardAndContinue}
+      saveAndContinue={saveAndContinue}
+    />
   )
 }
 

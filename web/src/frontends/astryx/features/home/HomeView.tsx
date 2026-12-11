@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
@@ -188,16 +189,7 @@ export function HomeView() {
           </span>
 
           {baseQuery.isPending || baseLoading ? (
-            <div
-              {...stylex.props(styles.skeletonBlock)}
-              role="status"
-              aria-label={t('home.ledger.loading')}
-            >
-              <Skeleton height={40} radius={2} />
-              <Skeleton height={16} radius={2} />
-              <Skeleton height={120} radius={2} />
-              <Skeleton height={200} radius={2} />
-            </div>
+            <HomeLoading t={t} />
           ) : baseQuery.isError && !base ? (
             <section {...stylex.props(styles.error)} aria-labelledby="home-title">
               <h1 id="home-title" data-shell-page-title {...stylex.props(styles.title)}>
@@ -248,38 +240,76 @@ export function HomeView() {
                 <CurrentAccessKeyCard accessKey={base.current_access_key} />
               )}
 
-              <div {...stylex.props(styles.workspace)}>
-                <div {...stylex.props(styles.workspaceColumn)}>
-                  <ContentPanel>
-                    <GatewayConnection
-                      accessKeys={base.access_keys}
-                      selectedAccessKeyID={selectedAccessKeyID}
-                      clientID={routeState.client}
-                      credential={isAccessKey ? authSession.getAuthKey() : undefined}
-                      selfScoped={isAccessKey}
-                      onAccessKeyChange={(id) => {
-                        if (isAccessKey) return
-                        navigateHome({ accessKeyID: id })
-                      }}
-                      onClientChange={(id: GatewayClientID) => navigateHome({ client: id })}
-                    />
-                  </ContentPanel>
-                </div>
-
-                <div {...stylex.props(styles.workspaceColumn)}>
-                  <ContentPanel>
-                    <HomeSpend
-                      snapshot={statisticsSnapshot}
-                      loading={statisticsLoading || statisticsInitialLoading}
-                    />
-                  </ContentPanel>
-                </div>
-              </div>
+              <HomeWorkspace
+                accessKeys={base.access_keys}
+                selectedAccessKeyID={selectedAccessKeyID}
+                clientID={routeState.client}
+                credential={isAccessKey ? authSession.getAuthKey() : undefined}
+                selfScoped={isAccessKey}
+                onAccessKeyChange={(id) => {
+                  if (isAccessKey) return
+                  navigateHome({ accessKeyID: id })
+                }}
+                onClientChange={(id: GatewayClientID) => navigateHome({ client: id })}
+                snapshot={statisticsSnapshot}
+                loading={statisticsLoading || statisticsInitialLoading}
+              />
             </>
           ) : null}
         </div>
       </div>
     </section>
+  )
+}
+
+function HomeLoading({ t }: { t: ReturnType<typeof useT> }) {
+  return (
+    <div
+      {...stylex.props(styles.skeletonBlock)}
+      role="status"
+      aria-label={t('home.ledger.loading')}
+    >
+      <Skeleton height={40} radius={2} />
+      <Skeleton height={16} radius={2} />
+      <Skeleton height={120} radius={2} />
+      <Skeleton height={200} radius={2} />
+    </div>
+  )
+}
+
+function HomeWorkspace({
+  accessKeys,
+  selectedAccessKeyID,
+  clientID,
+  credential,
+  selfScoped,
+  onAccessKeyChange,
+  onClientChange,
+  snapshot,
+  loading,
+}: ComponentProps<typeof GatewayConnection> &
+  Pick<ComponentProps<typeof HomeSpend>, 'snapshot' | 'loading'>) {
+  return (
+    <div {...stylex.props(styles.workspace)}>
+      <div {...stylex.props(styles.workspaceColumn)}>
+        <ContentPanel>
+          <GatewayConnection
+            accessKeys={accessKeys}
+            selectedAccessKeyID={selectedAccessKeyID}
+            clientID={clientID}
+            credential={credential}
+            selfScoped={selfScoped}
+            onAccessKeyChange={onAccessKeyChange}
+            onClientChange={onClientChange}
+          />
+        </ContentPanel>
+      </div>
+      <div {...stylex.props(styles.workspaceColumn)}>
+        <ContentPanel>
+          <HomeSpend snapshot={snapshot} loading={loading} />
+        </ContentPanel>
+      </div>
+    </div>
   )
 }
 
