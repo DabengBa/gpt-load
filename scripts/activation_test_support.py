@@ -1,16 +1,13 @@
-#!/usr/bin/env python3
 """Run the remote activation script without Docker or production files."""
 
 import json
 import os
-from pathlib import Path
-
 import shutil
 import socket
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 MOCK = Path(__file__).with_name("activation_mock.py").read_text()
 
@@ -254,6 +251,7 @@ class ActivationSupport(unittest.TestCase):
                 env=environment,
                 cwd=root,
                 timeout=60,
+                check=False,
             )
             events = [json.loads(line) for line in commands.read_text().splitlines()]
             return result, events, compose.read_text(), original, state.read_text()

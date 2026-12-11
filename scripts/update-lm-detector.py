@@ -2,10 +2,10 @@
 """Synchronize the lm-detector SDK and embedded data from one upstream commit."""
 
 import argparse
-from pathlib import Path
 import re
 import subprocess
 import tempfile
+from pathlib import Path
 
 MODULE = "github.com/Ikaleio/dubias/sdk/go"
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,9 +28,7 @@ def replace_once(text, pattern, replacement):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=ROOT)
-    parser.add_argument(
-        "--upstream", default="https://github.com/Ikaleio/dubias.git"
-    )
+    parser.add_argument("--upstream", default="https://github.com/Ikaleio/dubias.git")
     args = parser.parse_args()
     repo = args.repo.resolve()
     source = repo / "internal/control/modeltrace_detector.go"

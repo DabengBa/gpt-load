@@ -2,18 +2,18 @@
 """Offline command-boundary tests; temporary files belong to unittest mocks."""
 
 import contextlib
-from http.server import BaseHTTPRequestHandler, HTTPServer
 import importlib.util
 import io
-import os
-from pathlib import Path
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
@@ -31,25 +31,23 @@ class ChecksTests(unittest.TestCase):
             (root / "auth.key").write_text(key + "\n")
             docker = root / "docker"
             docker.write_text(
-                """#!%s
+                f"""#!{sys.executable}
 import os, subprocess, sys
 from pathlib import Path
 Path(os.environ['DOCKER_ARGS']).write_text(repr(sys.argv))
 script = sys.argv[-1].replace('/app/data/auth.key', os.environ['AUTH_FILE'])
 sys.exit(subprocess.run(['/bin/sh', '-c', script]).returncode)
 """
-                % sys.executable
             )
             curl = root / "curl"
             curl.write_text(
-                """#!%s
+                f"""#!{sys.executable}
 import json, os, sys
 from pathlib import Path
 Path(os.environ['CURL_ARGS']).write_text(repr(sys.argv))
 Path(os.environ['CURL_INPUT']).write_bytes(sys.stdin.buffer.read())
-print(json.dumps({'code': 0, 'data': {}}))
+print(json.dumps({{'code': 0, 'data': {{}}}}))
 """
-                % sys.executable
             )
             for binary in (docker, curl):
                 binary.chmod(0o755)
@@ -161,7 +159,7 @@ print(json.dumps({'code': 0, 'data': {}}))
                     "PATH": str(root) + os.pathsep + os.environ["PATH"],
                 }
 
-                def run_remote(args):
+                def run_remote(args, env=env):
                     return json.loads(
                         subprocess.run(
                             ["/bin/sh", "-c", args[-1]],
@@ -173,9 +171,11 @@ print(json.dumps({'code': 0, 'data': {}}))
                         ).stdout
                     )
 
-                with patch.object(checks, "read_json", side_effect=run_remote):
-                    with self.assertRaises(subprocess.CalledProcessError):
-                        checks.api("/api/settings")
+                with (
+                    patch.object(checks, "read_json", side_effect=run_remote),
+                    self.assertRaises(subprocess.CalledProcessError),
+                ):
+                    checks.api("/api/settings")
 
     def test_group_pagination_uses_created_order_and_checks_all_pages_twice(self):
         pages = []
@@ -218,7 +218,7 @@ print(json.dumps({'code': 0, 'data': {}}))
             with self.subTest(kind=kind):
                 calls = []
 
-                def api(path, method="GET", credential_id=None):
+                def api(path, method="GET", credential_id=None, kind=kind, calls=calls):
                     if path.startswith("/api/groups?"):
                         calls.append(path)
                         page = 1 if "page=1&" in path else 2
@@ -252,9 +252,11 @@ print(json.dumps({'code': 0, 'data': {}}))
                         }
                     return {"code": 0, "data": {}}
 
-                with patch.object(checks, "api", side_effect=api):
-                    with self.assertRaises(ValueError):
-                        checks.check_admin()
+                with (
+                    patch.object(checks, "api", side_effect=api),
+                    self.assertRaises(ValueError),
+                ):
+                    checks.check_admin()
 
     def test_preflight_runs_all_three_concurrently_and_reports_each_failure(self):
         barrier = threading.Barrier(3, timeout=3)
@@ -336,13 +338,15 @@ print(json.dumps({'code': 0, 'data': {}}))
             self.assertFalse(checks.run_checks({"admin": lambda: summary}))
 
     def test_health_requires_exact_version(self):
-        with patch.object(
-            checks,
-            "read_json",
-            return_value={"status": "ok", "version": "dev-abcdef00-old"},
+        with (
+            patch.object(
+                checks,
+                "read_json",
+                return_value={"status": "ok", "version": "dev-abcdef00-old"},
+            ),
+            self.assertRaises(ValueError),
         ):
-            with self.assertRaises(ValueError):
-                checks.check_health(["curl"], "dev-abcdef00")
+            checks.check_health(["curl"], "dev-abcdef00")
 
     def test_backup_path_is_constrained(self):
         with self.assertRaises(ValueError):
@@ -364,28 +368,25 @@ print(json.dumps({'code': 0, 'data': {}}))
         self.assertIn("|| exit 1", command.call_args.args[0][-1])
 
     def test_post_cli_uses_stubbed_boundaries_without_printing_api_data(self):
-        stub = (
-            """#!%s
+        stub = f"""#!{sys.executable}
 import json, sys
 s = ' '.join(sys.argv[1:])
 if '/api/groups?' in s:
-    value = {'code': 0, 'data': {'items': [{'id': 3}], 'pagination': {'page': 1, 'page_size': 100, 'total_pages': 1, 'total_items': 1}}}
+    value = {{'code': 0, 'data': {{'items': [{{'id': 3}}], 'pagination': {{'page': 1, 'page_size': 100, 'total_pages': 1, 'total_items': 1}}}}}}
 elif '/credential/reveal' in s:
-    value = {'code': 0, 'data': {'credential_id': 7, 'credential': {'api_key': 'never-print-this'}}}
+    value = {{'code': 0, 'data': {{'credential_id': 7, 'credential': {{'api_key': 'never-print-this'}}}}}}
 elif '/credential' in s:
-    value = {'code': 0, 'data': {'credential': {'credential_id': 7}}}
+    value = {{'code': 0, 'data': {{'credential': {{'credential_id': 7}}}}}}
 elif '/api/settings' in s:
-    value = {'code': 0, 'data': {'secret': 'never-print-this'}}
+    value = {{'code': 0, 'data': {{'secret': 'never-print-this'}}}}
 elif '/health' in s:
-    value = {'status': 'ok', 'version': 'dev-abcdef00'}
+    value = {{'status': 'ok', 'version': 'dev-abcdef00'}}
 else:
     value = None
 if value is not None: print(json.dumps(value))
 elif 'docker inspect' in s: print('gpt-load:dev-abcdef00 healthy 0')
 elif 'docker logs' in s: print('0')
 """
-            % sys.executable
-        )
         with tempfile.TemporaryDirectory(prefix="deployment-check-test-") as directory:
             root = Path(directory)
             for name in ("ssh", "curl"):
@@ -406,6 +407,7 @@ elif 'docker logs' in s: print('0')
                 capture_output=True,
                 text=True,
                 timeout=10,
+                check=False,
             )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("admin ok groups=1 decrypted=1", result.stdout)

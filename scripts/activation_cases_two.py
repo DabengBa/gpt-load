@@ -66,7 +66,7 @@ class ActivationCasesTwo:
         self.assertEqual(compose, original)
 
     def test_fast_path_accepts_s3_replica_without_local_replica_dir(self):
-        result, events, compose, original, _ = self.run_activation(
+        result, events, _compose, _original, _ = self.run_activation(
             fast_mode=True,
             s3_mode=True,
         )
@@ -130,7 +130,7 @@ class ActivationCasesTwo:
         self.assertEqual(original, "services:\n  gpt-load:\n    image: gpt-load:old\n")
 
     def test_fast_path_requires_target_version_and_sql_readiness(self):
-        result, events, compose, _, _ = self.run_activation(
+        result, _events, compose, _, _ = self.run_activation(
             fast_mode=True, served_version="dev-0000000", api_code="401"
         )
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)

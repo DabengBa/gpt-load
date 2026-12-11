@@ -3,15 +3,17 @@
 
 import importlib.util
 import json
-from pathlib import Path
 import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, call, patch
 
 if __package__:
-    from .release_local_git_test import LocalGitTest as LocalGitTest
+    from .release_local_git_test import LocalGitTest
 else:
-    from release_local_git_test import LocalGitTest as LocalGitTest
+    from release_local_git_test import LocalGitTest
+
+__all__ = ["LocalGitTest"]
 
 spec = importlib.util.spec_from_file_location(
     "release_with_lm_detector", Path(__file__).with_name("release-with-lm-detector.py")
@@ -224,9 +226,9 @@ class BackendTest(unittest.TestCase):
         with (
             patch.object(release.time, "monotonic", side_effect=[0, 1801]),
             patch.object(release.time, "sleep"),
+            self.assertRaisesRegex(RuntimeError, "timed out"),
         ):
-            with self.assertRaisesRegex(RuntimeError, "timed out"):
-                self.backend.wait_checks(42, self.head, self.base)
+            self.backend.wait_checks(42, self.head, self.base)
         self.backend.gh = Mock(side_effect=subprocess.CalledProcessError(1, "gh"))
         with self.assertRaises(subprocess.CalledProcessError):
             self.backend.wait_checks(42, self.head, self.base)
@@ -247,9 +249,9 @@ class BackendTest(unittest.TestCase):
         with (
             patch.object(release.time, "monotonic", side_effect=[0, 1801]),
             patch.object(release.time, "sleep"),
+            self.assertRaisesRegex(RuntimeError, "timed out"),
         ):
-            with self.assertRaisesRegex(RuntimeError, "timed out"):
-                self.backend.wait_checks(42, self.head, self.base)
+            self.backend.wait_checks(42, self.head, self.base)
 
     def test_checks_ref_changes_and_additional_failure_stop(self):
         success = {

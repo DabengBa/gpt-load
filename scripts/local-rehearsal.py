@@ -2,10 +2,9 @@
 """Offline, isolated rehearsal of a Hostinger SQLite online snapshot."""
 
 import argparse
-import hashlib as hashlib
+import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import shlex
 import shutil
@@ -13,20 +12,23 @@ import signal
 import sqlite3
 import subprocess
 import sys
-import tarfile as tarfile
+import tarfile
 import time
 import uuid
-
+from pathlib import Path
 
 try:
+    from local_rehearsal_archive import receive_archive
     from local_rehearsal_remote import REMOTE
-    from local_rehearsal_archive import receive_archive as receive_archive
 
 except ModuleNotFoundError as exc:
     if exc.name not in ["local_rehearsal_remote", "local_rehearsal_archive"]:
         raise
+    from scripts.local_rehearsal_archive import receive_archive
     from scripts.local_rehearsal_remote import REMOTE
-    from scripts.local_rehearsal_archive import receive_archive as receive_archive
+
+
+__all__ = ["hashlib", "receive_archive", "tarfile"]
 
 
 def validate_reveal(response, credential_id):
@@ -426,7 +428,7 @@ def main():
     signal.signal(signal.SIGTERM, interrupted)
     try:
         run(args)
-    except (Exception, KeyboardInterrupt) as exc:
+    except (Exception, KeyboardInterrupt) as exc:  # noqa: BLE001 - CLI boundary
         print(f"rehearsal failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
     return 0

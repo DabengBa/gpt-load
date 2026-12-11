@@ -3,7 +3,6 @@
 import re
 import sys
 
-
 VERSION_PATTERN = re.compile(
     r"^v?(0|[1-9][0-9]*)\."
     r"(0|[1-9][0-9]*)\."

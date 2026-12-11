@@ -2,13 +2,13 @@
 """Optional operator checks; never deploys or prints API responses or command errors."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import json
-from pathlib import Path
 import re
 import shlex
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "vps-kl"]
@@ -19,8 +19,7 @@ def command(args, timeout=30):
     result = subprocess.run(
         args,
         cwd=ROOT,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         timeout=timeout,
         check=True,
     )
@@ -43,7 +42,7 @@ def run_checks(tasks):
                 print(f"{name}: {result}")
                 if result.startswith("UNVERIFIED"):
                     ok = False
-            except Exception:
+            except Exception:  # noqa: BLE001 - keep check failures sanitized
                 print(f"{name}: FAIL (inspect this check safely; details suppressed)")
                 ok = False
     return ok

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from collections import OrderedDict
 import socket
 import ssl
 import time
+from collections import OrderedDict
 from urllib.parse import urlsplit
 
 MAX_HEADER_BYTES = 64 * 1024
@@ -33,7 +33,7 @@ class SocketReader:
             self.sock.settimeout(min(remaining, 1.0))
             try:
                 data = self.sock.recv(65536)
-            except socket.timeout as exc:
+            except TimeoutError as exc:
                 if time.monotonic() >= deadline:
                     raise ProbeError(error_type, "read deadline exceeded") from exc
                 continue
@@ -100,8 +100,7 @@ class SseParser:
                 break
             line = self._buffer[:separator]
             self._buffer = self._buffer[separator + 1 :]
-            if line.endswith("\r"):
-                line = line[:-1]
+            line = line.removesuffix("\r")
             if line == "":
                 event = self._finish_event()
                 if event is not None:

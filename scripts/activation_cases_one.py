@@ -80,29 +80,25 @@ class ActivationCasesOne:
         self.assertEqual(compose, original)
 
     def test_healthy_container_running_the_wrong_version_fails(self):
-        result, events, compose, _, _ = self.run_activation(
-            served_version="dev-0000000"
-        )
+        result, _, compose, _, _ = self.run_activation(served_version="dev-0000000")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("目标版本未就绪", result.stderr)
         self.assertIn("image: gpt-load:new", compose)
 
     def test_slow_startup_beyond_two_minutes_is_still_accepted(self):
-        result, events, compose, _, _ = self.run_activation(
+        result, _, compose, _, _ = self.run_activation(
             health_sequence=",".join(["starting"] * 29 + ["healthy"])
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("image: gpt-load:new", compose)
 
     def test_never_healthy_container_still_fails(self):
-        result, events, compose, _, _ = self.run_activation(
-            served_version="dev-0000000"
-        )
+        result, _, _compose, _, _ = self.run_activation(served_version="dev-0000000")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("目标版本未就绪", result.stderr)
 
     def test_default_path_uses_full_tar_and_short_readiness_polling(self):
-        result, events, compose, _, _ = self.run_activation(
+        result, events, _compose, _, _ = self.run_activation(
             health_sequence=",".join(["starting"] * 5 + ["healthy"])
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

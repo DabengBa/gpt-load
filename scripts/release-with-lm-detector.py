@@ -5,24 +5,33 @@ import argparse
 import fcntl
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
-import time as time
+import time
+from pathlib import Path
 
 try:
-    from release_common import EXPECTED_CHECKS as EXPECTED_CHECKS
-    from release_common import FILES, PREFIX, REPO, SHA, URL, pr_body
+    from release_common import EXPECTED_CHECKS, FILES, PREFIX, REPO, SHA, URL, pr_body
     from release_pull_requests import ReleasePullRequests
 
 except ModuleNotFoundError as exc:
     if exc.name not in ["release_common", "release_pull_requests"]:
         raise
-    from scripts.release_common import EXPECTED_CHECKS as EXPECTED_CHECKS
-    from scripts.release_common import FILES, PREFIX, REPO, SHA, URL, pr_body
+    from scripts.release_common import (
+        EXPECTED_CHECKS,
+        FILES,
+        PREFIX,
+        REPO,
+        SHA,
+        URL,
+        pr_body,
+    )
     from scripts.release_pull_requests import ReleasePullRequests
+
+
+__all__ = ["EXPECTED_CHECKS", "time"]
 
 
 def run_release(backend, mode, expected):
@@ -161,6 +170,7 @@ class Backend(ReleasePullRequests):
             ],
             cwd=self.root,
             stdout=subprocess.DEVNULL,
+            check=False,
         )
         if probe.returncode == 0:
             raise RuntimeError(f"remote branch {branch} exists; resolve it manually")

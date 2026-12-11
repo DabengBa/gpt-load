@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 
 def litestream_output(args):
@@ -224,16 +224,19 @@ def main():
     args = sys.argv[1:]
     with open(os.environ["COMMAND_LOG"], "a") as log:
         log.write(json.dumps([name, *args]) + "\n")
-    if name == "tar" and os.environ["FAIL_BACKUP"] == "1":
-        # Fail creation only: listing an archive is not a backup failure.
-        if any(
+    if (
+        name == "tar"
+        and os.environ["FAIL_BACKUP"] == "1"
+        and any(
             (arg.startswith("-") and "c" in arg)
             or (not arg.startswith("-") and arg.startswith("c"))
             or arg == "--create"
             for arg in args
-        ):
-            print("injected backup creation failure", file=sys.stderr)
-            sys.exit(73)
+        )
+    ):
+        # Fail creation only: listing an archive is not a backup failure.
+        print("injected backup creation failure", file=sys.stderr)
+        sys.exit(73)
     handlers = {
         "docker": handle_docker,
         "litestream": litestream_output,
@@ -247,7 +250,7 @@ def main():
         handlers[name](args)
         return
     real = json.loads(os.environ["REAL_COMMANDS"])[name]
-    sys.exit(subprocess.run([real, *args]).returncode)
+    sys.exit(subprocess.run([real, *args], check=False).returncode)
 
 
 if __name__ == "__main__":

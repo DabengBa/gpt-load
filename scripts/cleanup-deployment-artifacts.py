@@ -13,12 +13,12 @@ or paths opened/cwd'd by running processes (/proc scan).
 import argparse
 import errno
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 REHEARSAL_RE = re.compile(r"^rehearsal-.+$")
 PRE_UPGRADE_RE = re.compile(r"^pre-upgrade\..+$")

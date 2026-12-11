@@ -14,14 +14,17 @@ import sys
 import threading
 import time
 
+LOGGER = logging.getLogger(__name__)
+
 
 try:
     from godoxy_fixture import (
-        FixtureHandler as FixtureHandler,
+        FixtureHandler,
         FixtureServer,
-        FixtureState as FixtureState,
+        FixtureState,
     )
     from godoxy_http import (
+        MAX_HEADER_BYTES,
         ProbeError,
         SocketReader,
         SseParser,
@@ -30,17 +33,17 @@ try:
         parse_header_option,
         parse_target,
         response_headers,
-        MAX_HEADER_BYTES as MAX_HEADER_BYTES,
     )
 except ModuleNotFoundError as exc:
     if exc.name not in ["godoxy_fixture", "godoxy_http"]:
         raise
     from scripts.godoxy_fixture import (
-        FixtureHandler as FixtureHandler,
+        FixtureHandler,
         FixtureServer,
-        FixtureState as FixtureState,
+        FixtureState,
     )
     from scripts.godoxy_http import (
+        MAX_HEADER_BYTES,
         ProbeError,
         SocketReader,
         SseParser,
@@ -49,8 +52,9 @@ except ModuleNotFoundError as exc:
         parse_header_option,
         parse_target,
         response_headers,
-        MAX_HEADER_BYTES as MAX_HEADER_BYTES,
     )
+
+__all__ = ["MAX_HEADER_BYTES", "FixtureHandler", "FixtureState"]
 
 DEFAULT_MAX_BODY_BYTES = 8 * 1024 * 1024
 
@@ -229,7 +233,7 @@ def run_request(args: argparse.Namespace) -> dict:
             sock = socket.create_connection(
                 (hostname, port), timeout=args.connect_timeout
             )
-        except (OSError, socket.timeout) as exc:
+        except OSError as exc:
             raise ProbeError("connect_error", "unable to connect to target") from exc
         if scheme == "https":
             context = make_tls_context(args.ca_file)
@@ -253,16 +257,13 @@ def run_request(args: argparse.Namespace) -> dict:
         sock.settimeout(args.connect_timeout)
         try:
             sock.sendall(request)
-        except (OSError, socket.timeout) as exc:
+        except OSError as exc:
             raise ProbeError("write_error", "unable to send request") from exc
 
         reader = SocketReader(sock)
-        try:
-            header_block = reader.read_until(
-                b"\r\n\r\n", time.monotonic() + args.header_timeout, "header_timeout"
-            )
-        except ProbeError as exc:
-            raise exc
+        header_block = reader.read_until(
+            b"\r\n\r\n", time.monotonic() + args.header_timeout, "header_timeout"
+        )
         header_received_at = time.time()
         status, reason, headers = response_headers(header_block)
         response = {
@@ -294,7 +295,7 @@ def run_request(args: argparse.Namespace) -> dict:
             try:
                 sock.close()
             except OSError as exc:
-                logging.warning("probe: failed to close socket: %s", exc)
+                LOGGER.warning("probe: failed to close socket: %s", exc)
 
 
 def build_parser() -> argparse.ArgumentParser:
