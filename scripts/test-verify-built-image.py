@@ -1,16 +1,16 @@
 """Fast filesystem/SQLite and orchestration proofs; no daemon or SSH required."""
 
-from contextlib import closing
 import importlib.util
 import io
 import json
-from pathlib import Path
 import sqlite3
 import tempfile
-from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
 import zipfile
+from contextlib import closing
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
     "verification", Path(__file__).with_name("verify-built-image.py")
@@ -172,11 +172,13 @@ class VerificationTests(unittest.TestCase):
             verification.rehearsal, "command", return_value=served("dev-abc1234")
         ):
             verification.check_version("target", "dev-abc1234")
-        with patch.object(
-            verification.rehearsal, "command", return_value=served("dev-0000000")
+        with (
+            patch.object(
+                verification.rehearsal, "command", return_value=served("dev-0000000")
+            ),
+            self.assertRaisesRegex(ValueError, "dev-abc1234"),
         ):
-            with self.assertRaisesRegex(ValueError, "dev-abc1234"):
-                verification.check_version("target", "dev-abc1234")
+            verification.check_version("target", "dev-abc1234")
 
     def test_failed_api_stops_and_does_not_continue(self):
         stops = []
@@ -188,9 +190,9 @@ class VerificationTests(unittest.TestCase):
             patch.object(
                 verification, "check_api", side_effect=ValueError("bad endpoint")
             ),
+            self.assertRaisesRegex(ValueError, "bad endpoint"),
         ):
-            with self.assertRaisesRegex(ValueError, "bad endpoint"):
-                verification.scenario("target", "old", Path(directory), "isolated", [])
+            verification.scenario("target", "old", Path(directory), "isolated", [])
         self.assertEqual(stops, ["isolated"])
 
     def test_ledger_must_match_fresh_and_preserve_old_entries_and_data(self):

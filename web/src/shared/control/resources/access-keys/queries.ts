@@ -49,7 +49,7 @@ export async function listAccessKeyCollection(
   return result
 }
 
-export async function listAccessKeyOptions(
+async function listAccessKeyOptions(
   client: ApiClient,
   signal?: AbortSignal,
 ): Promise<AccessKeyOptionDto[]> {

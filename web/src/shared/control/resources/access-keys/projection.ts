@@ -40,17 +40,12 @@ export const metadataFields = [
   'updated_at_ms',
 ] as const
 export const optionFields = ['id', 'name', 'status'] as const
-export const collectionFields = ['summary', 'items', 'pagination'] as const
-export const collectionSummaryFields = ['total', 'active', 'disabled'] as const
-export const collectionPaginationFields = [
-  'page',
-  'page_size',
-  'total_items',
-  'total_pages',
-] as const
+const collectionFields = ['summary', 'items', 'pagination'] as const
+const collectionSummaryFields = ['total', 'active', 'disabled'] as const
+const collectionPaginationFields = ['page', 'page_size', 'total_items', 'total_pages'] as const
 export const collectionItemFields = [...metadataFields, 'expired', 'last_request_at_ms'] as const
-export const costLimitRuleFields = ['id', 'kind', 'limit_usd', 'period_seconds'] as const
-export const costLimitRuleStatusFields = [
+const costLimitRuleFields = ['id', 'kind', 'limit_usd', 'period_seconds'] as const
+const costLimitRuleStatusFields = [
   ...costLimitRuleFields,
   'used_usd',
   'remaining_usd',
@@ -58,7 +53,7 @@ export const costLimitRuleStatusFields = [
   'window_started_at_ms',
   'window_ends_at_ms',
 ] as const
-export const costLimitStatusFields = [
+const costLimitStatusFields = [
   'observed_at_ms',
   'allowed',
   'recoverable',
@@ -70,13 +65,13 @@ export function invalidResponse(): never {
   throw new InvalidResponseError()
 }
 
-export function projectNonBlankTrimmedString(value: unknown): string {
+function projectNonBlankTrimmedString(value: unknown): string {
   const result = projectString(value)
   if (result.trim().length === 0 || result !== result.trim()) invalidResponse()
   return result
 }
 
-export function projectFilters(value: unknown): AccessKeyFiltersDto {
+function projectFilters(value: unknown): AccessKeyFiltersDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, ['groups', 'protocols', 'models', 'allowed_cidrs'])
   const groups = projectArray(record.groups, (id) => projectSafeInteger(id, { minimum: 1 }))
@@ -97,14 +92,14 @@ export function projectFilters(value: unknown): AccessKeyFiltersDto {
   return { groups, protocols, models, allowed_cidrs: allowedCIDRs }
 }
 
-export function projectUSD(value: unknown, positive = false): string {
+function projectUSD(value: unknown, positive = false): string {
   const result = projectString(value)
   if (!/^(0|[1-9]\d*)(\.\d{1,9})?$/.test(result)) invalidResponse()
   if (positive && /^0(?:\.0+)?$/.test(result)) invalidResponse()
   return result
 }
 
-export function projectCostLimitPeriod(value: unknown, kind: AccessKeyCostLimitKind): number {
+function projectCostLimitPeriod(value: unknown, kind: AccessKeyCostLimitKind): number {
   if (kind === 'total') {
     if (value !== undefined && value !== 0) invalidResponse()
     return 0
@@ -112,7 +107,7 @@ export function projectCostLimitPeriod(value: unknown, kind: AccessKeyCostLimitK
   return projectSafeInteger(value, { minimum: 60, maximum: 31_536_000 })
 }
 
-export function projectAccessKeyCostLimitRule(value: unknown): AccessKeyCostLimitRuleDto {
+function projectAccessKeyCostLimitRule(value: unknown): AccessKeyCostLimitRuleDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, costLimitRuleFields)
   const kind = projectEnum(record.kind, ['total', 'periodic'] as const)
@@ -163,7 +158,7 @@ export function projectAccessKeyCostLimitRuleStatus(
   }
 }
 
-export function validCostLimitRuleSet(rules: readonly AccessKeyCostLimitRuleDto[]): boolean {
+function validCostLimitRuleSet(rules: readonly AccessKeyCostLimitRuleDto[]): boolean {
   const ids = new Set<number>()
   const periods = new Set<number>()
   let totalCount = 0
@@ -181,7 +176,7 @@ export function validCostLimitRuleSet(rules: readonly AccessKeyCostLimitRuleDto[
   return totalCount <= 1 && periodicCount <= 10
 }
 
-export function projectAccessKeyCostLimitStatus(value: unknown): AccessKeyCostLimitStatusDto {
+function projectAccessKeyCostLimitStatus(value: unknown): AccessKeyCostLimitStatusDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, costLimitStatusFields)
   const allowed = projectBoolean(record.allowed)
@@ -245,7 +240,7 @@ export function projectAccessKeyMetadata(value: unknown): AccessKeyDto {
   }
 }
 
-export function projectAccessKeyCollectionSummary(value: unknown): AccessKeyCollectionSummaryDto {
+function projectAccessKeyCollectionSummary(value: unknown): AccessKeyCollectionSummaryDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, collectionSummaryFields)
   const result = {
@@ -257,9 +252,7 @@ export function projectAccessKeyCollectionSummary(value: unknown): AccessKeyColl
   return result
 }
 
-export function projectAccessKeyCollectionPagination(
-  value: unknown,
-): AccessKeyCollectionPaginationDto {
+function projectAccessKeyCollectionPagination(value: unknown): AccessKeyCollectionPaginationDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, collectionPaginationFields)
   return {
@@ -270,11 +263,11 @@ export function projectAccessKeyCollectionPagination(
   }
 }
 
-export function expectedCollectionTotalPages(totalItems: number, pageSize: number): number {
+function expectedCollectionTotalPages(totalItems: number, pageSize: number): number {
   return totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize)
 }
 
-export function expectedCollectionPageItems(pagination: AccessKeyCollectionPaginationDto): number {
+function expectedCollectionPageItems(pagination: AccessKeyCollectionPaginationDto): number {
   if (pagination.total_items === 0 || pagination.page > pagination.total_pages) return 0
   if (pagination.page < pagination.total_pages) return pagination.page_size
   const finalPageItems = pagination.total_items % pagination.page_size

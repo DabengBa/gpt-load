@@ -6,7 +6,6 @@ import {
   createAccessKeyDraftFromCreateInput,
   createAccessKeyDraftFromUpdate,
   isAccessKeyDraftDirty,
-  type AccessKeyDraft,
 } from '@shared/domain/access-keys/access-key-patch'
 import {
   cloneAccessKeyCreatePayload,
@@ -15,7 +14,7 @@ import {
 import type { PendingAccessKeyEditOperation } from '@shared/domain/access-keys/access-key-edit-operation'
 import type { AccessKeyDrawerSnapshot } from './access-key-drawer'
 
-export interface AccessKeyDrawerOpenInput {
+interface AccessKeyDrawerOpenInput {
   accessKey: AccessKeyDto | null
   createOperation: PendingAccessKeyCreateOperation | null
   editOperation: PendingAccessKeyEditOperation | null
@@ -152,5 +151,3 @@ export function createAccessKeyDrawerCore(ops: AccessKeyDrawerOps): AccessKeyDra
     },
   }
 }
-
-export type { AccessKeyDraft }

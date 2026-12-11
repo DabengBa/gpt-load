@@ -263,7 +263,14 @@ export function GroupDetailView() {
                       <GroupDeleteDialog
                         groupId={groupId}
                         groupName={summaryQuery.data.name}
-                        disabled={settingsState.dirty || modelsState.dirty || settingsState.pending || modelsState.pending || deletePending || combinedPending}
+                        disabled={
+                          settingsState.dirty ||
+                          modelsState.dirty ||
+                          settingsState.pending ||
+                          modelsState.pending ||
+                          deletePending ||
+                          combinedPending
+                        }
                         onPendingChange={setDeletePending}
                       />
                     }

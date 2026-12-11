@@ -1,0 +1,329 @@
+import * as stylex from '@stylexjs/stylex'
+import { AlertDialog, Button } from '@astryxdesign/core'
+import { TriangleAlert } from 'lucide-react'
+import type { JSX } from 'react'
+import { StickySaveBar } from '../../components/StickySaveBar'
+import { ModelProbeScopeDialog } from '../models/ModelProbeScopeDialog'
+import { ScheduleFeedback } from './ScheduleFeedback'
+import { contextKey } from './schedule-write-target'
+import { ScheduleDetailTable } from './ScheduleDetailTable'
+import { scheduleRowConfig } from './ScheduleDetailRow'
+import { styles } from './parts/schedulePanelDetailStyles'
+
+import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
+export function SchedulePanelDetailSections(props: SchedulePanelDetailViewProps): JSX.Element {
+  const {
+    t,
+    text,
+    contextControl,
+    detail,
+    loading,
+    error,
+    stale,
+    draftMap,
+    invalidInputs,
+    saveStatus,
+    saveError,
+    pending,
+    writeBlocks,
+    probeScopes,
+    probeScopeOpen,
+    pendingProbe,
+    observedLabel,
+    rows,
+    scheduleTableRef,
+    dirty,
+    invalid,
+    setProbeScopeOpen,
+    onRefresh,
+    discard,
+    save,
+    confirmSingleProbe,
+    handleSingleProbeOpen,
+    probeVisibleRows,
+    confirmProbeAll,
+    confirmProbeEnabled,
+  } = props
+  return (
+    <section {...stylex.props(styles.detail)} aria-labelledby="schedule-detail-title">
+      <h2 id="schedule-detail-title" {...stylex.props(styles.srOnly)}>
+        {text('title')}
+      </h2>
+      <ScheduleDetailHeader
+        t={t}
+        text={text}
+        contextControl={contextControl}
+        observedLabel={observedLabel}
+        error={error}
+        pending={pending}
+        loading={loading}
+        onRefresh={onRefresh}
+        rows={rows}
+        probeScopes={probeScopes}
+        probeVisibleRows={probeVisibleRows}
+      />
+
+      {loading ? (
+        <ScheduleFeedback state="loading" message={text('loading')} />
+      ) : error !== '' ? (
+        <ScheduleFeedback
+          state="error"
+          message={error}
+          retryLabel={text('refresh')}
+          onRetry={onRefresh}
+        />
+      ) : detail !== undefined ? (
+        <>
+          <ScheduleDetailFeedback
+            t={t}
+            text={text}
+            detail={detail}
+            stale={stale}
+            saveError={saveError}
+            writeBlocks={writeBlocks}
+            onRefresh={onRefresh}
+          />
+          <ScheduleDetailTable
+            config={scheduleRowConfig(props, detail)}
+            rows={rows}
+            scheduleTableRef={scheduleTableRef}
+          />
+          <ScheduleDetailSaveBar
+            t={t}
+            text={text}
+            detail={detail}
+            draftMap={draftMap}
+            invalidInputs={invalidInputs}
+            saveStatus={saveStatus}
+            saveError={saveError}
+            pending={pending}
+            writeBlocks={writeBlocks}
+            dirty={dirty}
+            invalid={invalid}
+            onRefresh={onRefresh}
+            discard={discard}
+            save={save}
+          />
+        </>
+      ) : null}
+
+      <ModelProbeScopeDialog
+        open={probeScopeOpen}
+        total={probeScopes.all.length}
+        disabledCount={probeScopes.all.length - probeScopes.enabled.length}
+        onOpenChange={setProbeScopeOpen}
+        onProbeAll={confirmProbeAll}
+        onProbeEnabled={confirmProbeEnabled}
+      />
+      <AlertDialog
+        isOpen={pendingProbe !== null}
+        title={t('monitor.modelProbe.disabledConfirm.title')}
+        description={t('monitor.modelProbe.disabledConfirm.description')}
+        cancelLabel={t('monitor.modelProbe.disabledConfirm.cancel')}
+        actionLabel={t('monitor.modelProbe.disabledConfirm.confirm')}
+        actionVariant="primary"
+        onOpenChange={handleSingleProbeOpen}
+        onAction={confirmSingleProbe}
+      />
+    </section>
+  )
+}
+
+function ScheduleDetailFeedback({
+  t,
+  text,
+  detail,
+  stale,
+  saveError,
+  writeBlocks,
+  onRefresh,
+}: Pick<
+  SchedulePanelDetailViewProps,
+  't' | 'text' | 'stale' | 'saveError' | 'writeBlocks' | 'onRefresh'
+> & { detail: NonNullable<SchedulePanelDetailViewProps['detail']> }): JSX.Element {
+  return (
+    <>
+      {stale && (
+        <ScheduleFeedback
+          state="stale"
+          message={text('stale')}
+          retryLabel={text('refresh')}
+          onRetry={onRefresh}
+        />
+      )}
+      {(detail.external_model === null || !detail.routable) && (
+        <ScheduleFeedback
+          state="stale"
+          message={text('routeUnavailable')}
+          retryLabel={text('refresh')}
+          onRetry={onRefresh}
+        />
+      )}
+      {(saveError !== '' || writeBlocks.get(contextKey(detail))?.kind === 'unknown') && (
+        <div
+          {...stylex.props(styles.inlineDanger)}
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+        >
+          <span {...stylex.props(styles.inlineGlyph)} aria-hidden="true">
+            <TriangleAlert size={16} aria-hidden />
+          </span>
+          <span {...stylex.props(styles.inlineMessage)}>
+            {writeBlocks.get(contextKey(detail))?.kind === 'unknown'
+              ? t('monitor.schedule.detail.writeResultUnknown')
+              : saveError}
+          </span>
+          {writeBlocks.get(contextKey(detail))?.kind !== 'unknown' && (
+            <span {...stylex.props(styles.inlineAction)}>
+              <button type="button" {...stylex.props(styles.linkButton)} onClick={onRefresh}>
+                {text('refreshToResolve')}
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+function ScheduleDetailSaveBar({
+  t,
+  text,
+  detail,
+  draftMap,
+  invalidInputs,
+  saveStatus,
+  saveError,
+  pending,
+  writeBlocks,
+  dirty,
+  invalid,
+  onRefresh,
+  discard,
+  save,
+}: Pick<
+  SchedulePanelDetailViewProps,
+  | 't'
+  | 'text'
+  | 'draftMap'
+  | 'invalidInputs'
+  | 'saveStatus'
+  | 'saveError'
+  | 'pending'
+  | 'writeBlocks'
+  | 'dirty'
+  | 'invalid'
+  | 'onRefresh'
+  | 'discard'
+  | 'save'
+> & { detail: NonNullable<SchedulePanelDetailViewProps['detail']> }): JSX.Element {
+  return (
+    <StickySaveBar
+      appearance="ledger"
+      dirty={dirty}
+      pending={pending}
+      status={saveStatus}
+      error={saveStatus === 'error' ? saveError : ''}
+      errorActionLabel={
+        saveStatus === 'error' && writeBlocks.get(contextKey(detail))?.kind !== 'unknown'
+          ? text('refreshToResolve')
+          : ''
+      }
+      onErrorAction={onRefresh}
+      statusContent={
+        saveStatus === 'saved' ? (
+          <span>{text('saved')}</span>
+        ) : dirty ? (
+          <span>
+            {Object.keys(draftMap).length > 0 &&
+              t('monitor.schedule.detail.dirtySummary', {
+                entries: Object.keys(draftMap).length,
+                fields: Object.values(draftMap).reduce(
+                  (total, draft) => total + Object.keys(draft).length,
+                  0,
+                ),
+              })}
+            {invalid &&
+              `${Object.keys(draftMap).length > 0 ? ' · ' : ''}${t('monitor.schedule.detail.invalidInputs', { count: Math.max(1, Object.values(invalidInputs).filter(Boolean).length) })}`}
+          </span>
+        ) : null
+      }
+      actions={
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            isDisabled={pending}
+            label={text('discard')}
+            onClick={discard}
+          />
+          <Button
+            variant="primary"
+            size="sm"
+            isDisabled={pending || invalid}
+            label={text('save')}
+            onClick={() => void save()}
+          />
+        </>
+      }
+    />
+  )
+}
+
+function ScheduleDetailHeader({
+  t,
+  text,
+  contextControl,
+  observedLabel,
+  error,
+  pending,
+  loading,
+  onRefresh,
+  rows,
+  probeScopes,
+  probeVisibleRows,
+}: Pick<
+  SchedulePanelDetailViewProps,
+  | 't'
+  | 'text'
+  | 'contextControl'
+  | 'observedLabel'
+  | 'error'
+  | 'pending'
+  | 'loading'
+  | 'onRefresh'
+  | 'rows'
+  | 'probeScopes'
+  | 'probeVisibleRows'
+>): JSX.Element {
+  return (
+    <header {...stylex.props(styles.header)}>
+      {contextControl}
+      <div {...stylex.props(styles.headerActions)}>
+        {observedLabel !== '' && <span {...stylex.props(styles.observed)}>{observedLabel}</span>}
+        {error === '' && (
+          <Button
+            label={text('refresh')}
+            variant="secondary"
+            size="sm"
+            xstyle={styles.rowAction}
+            isDisabled={pending || loading}
+            onClick={onRefresh}
+          />
+        )}
+        {rows.length > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            xstyle={styles.rowAction}
+            isDisabled={pending}
+            tooltip={t('monitor.modelProbe.description')}
+            label={t('monitor.modelProbe.batch', { count: probeScopes.all.length })}
+            onClick={probeVisibleRows}
+          />
+        )}
+      </div>
+    </header>
+  )
+}

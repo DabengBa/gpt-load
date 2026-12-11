@@ -17,7 +17,7 @@ import {
 import type { ApiClient } from '@shared/http/client'
 import { RequestCancelledError } from '@shared/http/errors'
 
-export interface SettingsDraftChange {
+interface SettingsDraftChange {
   key: RuntimeSettingKey
   draft: SettingsDraft
 }

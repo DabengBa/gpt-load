@@ -26,8 +26,6 @@ import { useScheduleNavigation } from './parts/useScheduleNavigation'
 import { ScheduleNavigationDialog } from './parts/ScheduleNavigationDialog'
 import { useScheduleNavigationGuard } from './parts/useScheduleNavigationGuard'
 
-
-
 export interface ScheduleNavigationPrompt {
   model: string
   invalid: boolean
@@ -35,115 +33,50 @@ export interface ScheduleNavigationPrompt {
   resolve(blocked: boolean): void
 }
 
+interface ScheduleViewPresentationProps {
+  isAdmin: boolean
+  isCanonicalQuery: boolean
+  scheduleState: ScheduleMonitorState
 
-export function ScheduleView() {
+  panelRef: React.RefObject<SchedulePanelHandle | null>
+  drawerRef: React.RefObject<ModelUpstreamDrawerHandle | null>
+  navigationPrompt: ScheduleNavigationPrompt | null
+  switchError: string
+  switchSaving: boolean
+  suppressDraftNavigationRef: React.RefObject<boolean>
+  updateScheduleContext: ReturnType<typeof useScheduleNavigation>['updateScheduleContext']
+  commitScheduleContext: ReturnType<typeof useScheduleNavigation>['commitScheduleContext']
+  openPrice: ReturnType<typeof useScheduleNavigation>['openPrice']
+  withDrawerBypass: ReturnType<typeof useScheduleNavigation>['withDrawerBypass']
+  navigateScheduleState: ReturnType<typeof useScheduleNavigation>['navigateScheduleState']
+  finishNavigation(blocked: boolean): void
+  discardAndContinue(): void
+  saveAndContinue(): Promise<void>
+}
+
+function ScheduleViewPresentation({
+  isAdmin,
+  isCanonicalQuery,
+  scheduleState,
+
+  panelRef,
+  drawerRef,
+  navigationPrompt,
+  switchError,
+  switchSaving,
+  suppressDraftNavigationRef,
+  updateScheduleContext,
+  commitScheduleContext,
+  openPrice,
+  withDrawerBypass,
+  navigateScheduleState,
+  finishNavigation,
+  discardAndContinue,
+  saveAndContinue,
+}: ScheduleViewPresentationProps) {
   const t = useT()
   const intl = useIntl()
-  const navigate = useNavigate()
-  const { authSession } = useAppServices()
-  const sessionState = useSyncExternalStore(authSession.subscribe, authSession.getState)
-  const isAdmin = sessionState.principalType === 'admin'
-
-  const { rawSearch, searchStr, pathname } = useRouterState({
-    select: (state) => ({
-      rawSearch: state.location.search as SharedRouteQuery,
-      searchStr: state.location.searchStr,
-      pathname: state.location.pathname,
-    }),
-  })
-  const schedulePath = pagePath('schedule')
-
-  const scheduleState = useMemo(() => {
-    const state = parseScheduleMonitorState(rawSearch)
-    return isAdmin ? state : scopeAccessKeyScheduleMonitorState(state)
-  }, [rawSearch, isAdmin])
-  const canonicalQuery = useMemo(() => scheduleMonitorQuery(scheduleState), [scheduleState])
-  const isCanonicalQuery = sameMonitorQuery(rawSearch, canonicalQuery)
-
-  useCanonicalScheduleQuery({ pathname, schedulePath, isCanonicalQuery, canonicalQuery, searchStr, navigate })
-
-  // Classic pendingScheduleState: consecutive draft/row replaces must merge
-  // onto the in-flight target, not the last committed URL. Kept in a ref —
-  // rendering always follows the committed location.
-  const pendingStateRef = useRef<ScheduleMonitorState | null>(null)
-  const pendingGenerationRef = useRef(0)
-  const drawerRef = useRef<ModelUpstreamDrawerHandle>(null)
-  const panelRef = useRef<SchedulePanelHandle>(null)
-  const navigationPromptRef = useRef<ScheduleNavigationPrompt | null>(null)
-  const [navigationPrompt, setNavigationPrompt] = useState<ScheduleNavigationPrompt | null>(null)
-  const [switchSaving, setSwitchSaving] = useState(false)
-  const [switchError, setSwitchError] = useState('')
-  const suppressDraftNavigationRef = useRef(false)
-  const clearHistoryDraftRef = useRef(false)
-  const latestStateRef = useRef(scheduleState)
-  const latestPathRef = useRef(pathname)
-  useEffect(() => {
-    latestStateRef.current = scheduleState
-    latestPathRef.current = pathname
-  }, [scheduleState, pathname])
-
-  useScheduleNavigationGuard({ schedulePath, panelRef, navigationPromptRef, latestStateRef, setSwitchError, setNavigationPrompt, isAdmin })
-
-  function finishNavigation(blocked: boolean): void {
-    const prompt = navigationPromptRef.current
-    if (prompt && blocked) {
-      pendingGenerationRef.current += 1
-      pendingStateRef.current = null
-    }
-    if (
-      prompt &&
-      !blocked &&
-      prompt.target.pathname === schedulePath &&
-      prompt.model === prompt.target.state.externalModel &&
-      Object.keys(prompt.target.state.drafts).length > 0
-    ) {
-      clearHistoryDraftRef.current = true
-    }
-    navigationPromptRef.current = null
-    setNavigationPrompt(null)
-    prompt?.resolve(blocked)
-  }
-
-  useEffect(() => {
-    if (!clearHistoryDraftRef.current || navigationPromptRef.current !== null) return
-    clearHistoryDraftRef.current = false
-    if (pathname !== schedulePath || Object.keys(scheduleState.drafts).length === 0) return
-    void navigate({
-      to: schedulePath,
-      search: scheduleMonitorQuery({ ...scheduleState, drafts: {} }),
-      replace: true,
-      resetScroll: false,
-    })
-  }, [pathname, schedulePath, scheduleState, navigate])
-
-  function discardAndContinue(): void {
-    suppressDraftNavigationRef.current = true
-    panelRef.current?.discard()
-    suppressDraftNavigationRef.current = false
-    finishNavigation(false)
-  }
-
-  async function saveAndContinue(): Promise<void> {
-    if (switchSaving) return
-    setSwitchSaving(true)
-    setSwitchError('')
-    // Replacing the current draft URL would cancel the blocked navigation.
-    // The destination already omits the old model's draft, so save locally
-    // and let that original navigation commit only after the PATCH succeeds.
-    suppressDraftNavigationRef.current = true
-    try {
-      if (await panelRef.current?.save()) finishNavigation(false)
-      else setSwitchError(t('monitor.schedule.detail.saveSwitchFailed'))
-    } finally {
-      suppressDraftNavigationRef.current = false
-      setSwitchSaving(false)
-    }
-  }
-
-  const { withDrawerBypass, openPrice, navigateScheduleState, updateScheduleContext, commitScheduleContext } = useScheduleNavigation({ drawerRef, pendingStateRef, pendingGenerationRef, latestStateRef, latestPathRef, suppressDraftNavigationRef, schedulePath, scheduleState, rawSearch, navigate })
-
   const scheduleLabels = useScheduleLabels()
-
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="schedule-title">
       <div {...stylex.props(styles.sheet)} data-testid="schedule-page">
@@ -210,7 +143,175 @@ export function ScheduleView() {
   )
 }
 
-function useCanonicalScheduleQuery({ pathname, schedulePath, isCanonicalQuery, canonicalQuery, searchStr, navigate }: {
+export function ScheduleView() {
+  const t = useT()
+  const navigate = useNavigate()
+  const { authSession } = useAppServices()
+  const sessionState = useSyncExternalStore(authSession.subscribe, authSession.getState)
+  const isAdmin = sessionState.principalType === 'admin'
+
+  const { rawSearch, searchStr, pathname } = useRouterState({
+    select: (state) => ({
+      rawSearch: state.location.search as SharedRouteQuery,
+      searchStr: state.location.searchStr,
+      pathname: state.location.pathname,
+    }),
+  })
+  const schedulePath = pagePath('schedule')
+
+  const scheduleState = useMemo(() => {
+    const state = parseScheduleMonitorState(rawSearch)
+    return isAdmin ? state : scopeAccessKeyScheduleMonitorState(state)
+  }, [rawSearch, isAdmin])
+  const canonicalQuery = useMemo(() => scheduleMonitorQuery(scheduleState), [scheduleState])
+  const isCanonicalQuery = sameMonitorQuery(rawSearch, canonicalQuery)
+
+  useCanonicalScheduleQuery({
+    pathname,
+    schedulePath,
+    isCanonicalQuery,
+    canonicalQuery,
+    searchStr,
+    navigate,
+  })
+
+  // Classic pendingScheduleState: consecutive draft/row replaces must merge
+  // onto the in-flight target, not the last committed URL. Kept in a ref —
+  // rendering always follows the committed location.
+  const pendingStateRef = useRef<ScheduleMonitorState | null>(null)
+  const pendingGenerationRef = useRef(0)
+  const drawerRef = useRef<ModelUpstreamDrawerHandle>(null)
+  const panelRef = useRef<SchedulePanelHandle>(null)
+  const navigationPromptRef = useRef<ScheduleNavigationPrompt | null>(null)
+  const [navigationPrompt, setNavigationPrompt] = useState<ScheduleNavigationPrompt | null>(null)
+  const [switchSaving, setSwitchSaving] = useState(false)
+  const [switchError, setSwitchError] = useState('')
+  const suppressDraftNavigationRef = useRef(false)
+  const clearHistoryDraftRef = useRef(false)
+  const latestStateRef = useRef(scheduleState)
+  const latestPathRef = useRef(pathname)
+  useEffect(() => {
+    latestStateRef.current = scheduleState
+    latestPathRef.current = pathname
+  }, [scheduleState, pathname])
+
+  useScheduleNavigationGuard({
+    schedulePath,
+    panelRef,
+    navigationPromptRef,
+    latestStateRef,
+    setSwitchError,
+    setNavigationPrompt,
+    isAdmin,
+  })
+
+  function finishNavigation(blocked: boolean): void {
+    const prompt = navigationPromptRef.current
+    if (prompt && blocked) {
+      pendingGenerationRef.current += 1
+      pendingStateRef.current = null
+    }
+    if (
+      prompt &&
+      !blocked &&
+      prompt.target.pathname === schedulePath &&
+      prompt.model === prompt.target.state.externalModel &&
+      Object.keys(prompt.target.state.drafts).length > 0
+    ) {
+      clearHistoryDraftRef.current = true
+    }
+    navigationPromptRef.current = null
+    setNavigationPrompt(null)
+    prompt?.resolve(blocked)
+  }
+
+  useEffect(() => {
+    if (!clearHistoryDraftRef.current || navigationPromptRef.current !== null) return
+    clearHistoryDraftRef.current = false
+    if (pathname !== schedulePath || Object.keys(scheduleState.drafts).length === 0) return
+    void navigate({
+      to: schedulePath,
+      search: scheduleMonitorQuery({ ...scheduleState, drafts: {} }),
+      replace: true,
+      resetScroll: false,
+    })
+  }, [pathname, schedulePath, scheduleState, navigate])
+
+  function discardAndContinue(): void {
+    suppressDraftNavigationRef.current = true
+    panelRef.current?.discard()
+    suppressDraftNavigationRef.current = false
+    finishNavigation(false)
+  }
+
+  async function saveAndContinue(): Promise<void> {
+    if (switchSaving) return
+    setSwitchSaving(true)
+    setSwitchError('')
+    // Replacing the current draft URL would cancel the blocked navigation.
+    // The destination already omits the old model's draft, so save locally
+    // and let that original navigation commit only after the PATCH succeeds.
+    suppressDraftNavigationRef.current = true
+    try {
+      if (await panelRef.current?.save()) finishNavigation(false)
+      else setSwitchError(t('monitor.schedule.detail.saveSwitchFailed'))
+    } finally {
+      suppressDraftNavigationRef.current = false
+      setSwitchSaving(false)
+    }
+  }
+
+  const {
+    withDrawerBypass,
+    openPrice,
+    navigateScheduleState,
+    updateScheduleContext,
+    commitScheduleContext,
+  } = useScheduleNavigation({
+    drawerRef,
+    pendingStateRef,
+    pendingGenerationRef,
+    latestStateRef,
+    latestPathRef,
+    suppressDraftNavigationRef,
+    schedulePath,
+    scheduleState,
+    rawSearch,
+    navigate,
+  })
+
+  return (
+    <ScheduleViewPresentation
+      isAdmin={isAdmin}
+      isCanonicalQuery={isCanonicalQuery}
+      scheduleState={scheduleState}
+
+      panelRef={panelRef}
+      drawerRef={drawerRef}
+      navigationPrompt={navigationPrompt}
+      switchError={switchError}
+      switchSaving={switchSaving}
+      suppressDraftNavigationRef={suppressDraftNavigationRef}
+      updateScheduleContext={updateScheduleContext}
+      commitScheduleContext={commitScheduleContext}
+      openPrice={openPrice}
+      withDrawerBypass={withDrawerBypass}
+      navigateScheduleState={navigateScheduleState}
+      finishNavigation={finishNavigation}
+      discardAndContinue={discardAndContinue}
+      saveAndContinue={saveAndContinue}
+    />
+  )
+}
+
+function useCanonicalScheduleQuery({
+  pathname,
+  schedulePath,
+  isCanonicalQuery,
+  canonicalQuery,
+  searchStr,
+  navigate,
+}: {
   pathname: string
   schedulePath: string
   isCanonicalQuery: boolean
@@ -233,5 +334,4 @@ function useCanonicalScheduleQuery({ pathname, schedulePath, isCanonicalQuery, c
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the URL string
   }, [searchStr])
-
 }

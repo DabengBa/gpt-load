@@ -67,9 +67,7 @@ for (const width of [1440, 900, 375]) {
         'Scheduling / pricing',
       ])
       await expect(headers.nth(6)).not.toHaveAttribute('aria-label', 'Remove')
-      await expect(table.getByRole('columnheader', { name: 'Remove', exact: true })).toHaveCount(
-        0,
-      )
+      await expect(table.getByRole('columnheader', { name: 'Remove', exact: true })).toHaveCount(0)
       const headerStyles = await headers.evaluateAll((items) =>
         items.map((item) => getComputedStyle(item).whiteSpace),
       )
@@ -96,15 +94,22 @@ for (const width of [1440, 900, 375]) {
         row.evaluate((element) => getComputedStyle(element).borderTopWidth),
       ])
       expect(borders).toEqual(['1px', '0px'])
-      const [headerRect, rowRect] = await Promise.all([
-        headerRow.boundingBox(),
-        row.boundingBox(),
-      ])
+      const [headerRect, rowRect] = await Promise.all([headerRow.boundingBox(), row.boundingBox()])
       expect(Math.abs(headerRect!.y + headerRect!.height - rowRect!.y)).toBeLessThan(1)
     } else {
       await expect(cells.nth(2)).toContainText('Test alias')
-      await expect(cells.nth(4).locator(':scope > span').filter({ hasText: /^Weight$/ })).toBeVisible()
-      await expect(cells.nth(5).locator(':scope > span').filter({ hasText: /^Priority$/ })).toBeVisible()
+      await expect(
+        cells
+          .nth(4)
+          .locator(':scope > span')
+          .filter({ hasText: /^Weight$/ }),
+      ).toBeVisible()
+      await expect(
+        cells
+          .nth(5)
+          .locator(':scope > span')
+          .filter({ hasText: /^Priority$/ }),
+      ).toBeVisible()
       const labelBox = await cells.nth(2).getByText('Test alias', { exact: true }).boundingBox()
       const valueBox = await cells.nth(2).getByTestId('group-models__test-alias').boundingBox()
       expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(valueBox!.y)
@@ -141,7 +146,9 @@ for (const width of [1440, 900, 375]) {
       const actionCell = row.getByRole('cell').last()
       await expect(actionCell.getByRole('link', { name: 'Schedule' })).toBeVisible()
       await expect(actionCell.getByRole('button', { name: 'Probe', exact: true })).toBeVisible()
-      await expect(actionCell.getByRole('button', { name: 'Fingerprint', exact: true })).toBeVisible()
+      await expect(
+        actionCell.getByRole('button', { name: 'Fingerprint', exact: true }),
+      ).toBeVisible()
       await expect(actionCell.getByText('Configured', { exact: true })).toHaveCount(0)
     }
     const chrome = await Promise.all(

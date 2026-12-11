@@ -27,7 +27,10 @@ export interface WriteQueue {
   observed?: ModelRouteScheduleDetailDto
 }
 
-export function createWriteQueue(body: ModelRouteSchedulePatchRequest, context: string): WriteQueue {
+export function createWriteQueue(
+  body: ModelRouteSchedulePatchRequest,
+  context: string,
+): WriteQueue {
   return {
     tail: Promise.resolve(true),
     revision: body.snapshot_revision,

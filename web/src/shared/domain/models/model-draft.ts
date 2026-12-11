@@ -186,16 +186,16 @@ export function findModelNameConflicts(
     .map(([pair, indexes]) => ({ client_model: names.get(pair) ?? '', indexes }))
 }
 
-export function indexesWithConflicts(conflicts: readonly ModelNameConflict[]): Set<number> {
+function indexesWithConflicts(conflicts: readonly ModelNameConflict[]): Set<number> {
   return new Set(conflicts.flatMap((conflict) => conflict.indexes))
 }
 
-export function indexesWithEmptyIDs(models: readonly GroupModelUpdateDto[]): Set<number> {
+function indexesWithEmptyIDs(models: readonly GroupModelUpdateDto[]): Set<number> {
   return new Set(models.flatMap((model, index) => (!model.id.trim() ? [index] : [])))
 }
 
 /** 条目权重上限与后端 state.MaxWeight 对齐。 */
-export const MODEL_ROUTE_MAX_WEIGHT = 100
+const MODEL_ROUTE_MAX_WEIGHT = 100
 
 function isInvalidRouteCount(value: number | null | undefined, minimum: number): boolean {
   return value !== null && value !== undefined && (!Number.isSafeInteger(value) || value < minimum)
@@ -217,7 +217,7 @@ export function indexesWithInvalidPriorities(models: readonly GroupModelUpdateDt
   )
 }
 
-export function effectiveEntryWeight(model: GroupModelUpdateDto): number {
+function effectiveEntryWeight(model: GroupModelUpdateDto): number {
   return model.weight ?? 1
 }
 

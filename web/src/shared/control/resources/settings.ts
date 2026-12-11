@@ -177,7 +177,7 @@ function projectCORSConfig(value: unknown): CORSConfigDto {
   }
 }
 
-export function projectSettings(value: unknown): SettingsDto {
+function projectSettings(value: unknown): SettingsDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, settingsFields)
   const values = projectRecord(record.values)
@@ -233,14 +233,11 @@ export function projectSettings(value: unknown): SettingsDto {
   }
 }
 
-export function settingsQueryIdentity(locale: string) {
+function settingsQueryIdentity(locale: string) {
   return controlQueryKeys.settings(locale)
 }
 
-export async function getSettings(
-  client: ApiClient,
-  signal?: AbortSignal,
-): Promise<SettingsResource> {
+async function getSettings(client: ApiClient, signal?: AbortSignal): Promise<SettingsResource> {
   return { settings: projectSettings(await client.request<unknown>('/api/settings', { signal })) }
 }
 

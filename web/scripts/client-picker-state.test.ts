@@ -52,10 +52,13 @@ test('client-picker model filters visible labels and canonical aliases', () => {
   assert.equal(newAPI.label, 'New API')
   assert.match(newAPI.searchLabel, /new api/i)
   assert.match(newAPI.searchLabel, /new-api/i)
-  const localized = createClientPickerModel({ protocols, labels: {
-    ...labels,
-    clients: { ...clients, 'new-api': '新接口' },
-  } })
+  const localized = createClientPickerModel({
+    protocols,
+    labels: {
+      ...labels,
+      clients: { ...clients, 'new-api': '新接口' },
+    },
+  })
   assert.match(localized.items.find((item) => item.id === 'new-api')!.searchLabel, /新接口/)
   assert.match(newAPI.searchLabel, /oneapi/i)
 })

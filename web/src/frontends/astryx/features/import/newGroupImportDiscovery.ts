@@ -12,7 +12,6 @@ import { mergeCandidateMetadata, appendSelectedCandidates } from '@shared/domain
 import { createDiscoveredModelDraft } from '@shared/domain/import/model-draft'
 import type { ImportDraft, ModelDraftItem } from '@shared/domain/import/model-draft'
 
-
 export interface DiscoveryRefs {
   controller: MutableRefObject<AbortController | undefined>
   requestIdentity: MutableRefObject<number>
@@ -95,7 +94,6 @@ export function appendDiscoveredModels(
     ),
   }
 }
-
 
 export function updateModelRows(current: ImportDraft, models: ModelDraftItem[]): ImportDraft {
   const previousByKey = new Map(current.models.map((item) => [item.key, item] as const))

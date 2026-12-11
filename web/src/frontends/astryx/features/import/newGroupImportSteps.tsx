@@ -114,7 +114,7 @@ function StepSection({
   )
 }
 
-export function ModelDraftActions({
+function ModelDraftActions({
   showDiscovery,
   discoveryLoading,
   canDiscover,

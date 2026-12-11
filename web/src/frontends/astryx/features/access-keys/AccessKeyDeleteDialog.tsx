@@ -18,7 +18,6 @@ import { RequestCancelledError } from '@shared/http/errors'
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
 
-
 const styles = stylex.create({
   body: {
     display: 'grid',

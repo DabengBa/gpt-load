@@ -43,7 +43,7 @@ function pageRouteShape(path: string): string {
     .join('/')
 }
 
-export function parsePageRouteManifest(value: unknown): readonly PageRouteEntry[] {
+function parsePageRouteManifest(value: unknown): readonly PageRouteEntry[] {
   if (!isRecord(value)) {
     throw new Error('Invalid page route manifest: must be an object')
   }

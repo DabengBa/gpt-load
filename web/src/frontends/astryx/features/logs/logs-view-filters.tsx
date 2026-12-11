@@ -200,7 +200,3 @@ export function bindLogFilters({
     setDetailOpen,
   }
 }
-
-export function useLogFilters(input: LogsViewFiltersInput) {
-  return bindLogFilters(input)
-}

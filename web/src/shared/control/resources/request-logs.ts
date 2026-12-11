@@ -21,32 +21,19 @@ import type {
 export type * from './request-logs/contracts'
 
 export type {
-  RequestLogAffinitySource,
-  RequestLogAffinityState,
   RequestLogStatus,
   RequestLogModelConsistency,
-  RequestLogAction,
-  RequestLogFailureOrigin,
-  RequestLogFailureScope,
-  RequestLogRetryDirective,
-  RequestLogEffect,
   RequestLogUsageState,
   RequestLogCostState,
   RequestLogFeedbackStatus,
-  RequestLogFeedbackReason,
   RequestLogPricingCompleteness,
   RequestLogRetryState,
-  RequestLogReceiptLineState,
   RequestLogPageSize,
   RequestLogOperation,
   RequestLogRouteMode,
-  RequestLogDispatchState,
   RequestLogUpstreamProtocol,
-  RequestLogFailureCategory,
   RequestLogFilters,
   RequestLogPricingLineDto,
-  RequestLogPricingReceiptDto,
-  RequestLogFeedbackDto,
   RequestLogAttemptDto,
   RequestLogReasoningDto,
   RequestLogItemDto,
@@ -79,9 +66,7 @@ export const requestLogOperationValues = [
   'modeltrace',
 ] as const
 
-export type { FailureCategory } from '@shared/control/types'
-
-export function projectRequestLogItem(value: unknown): RequestLogItemDto {
+function projectRequestLogItem(value: unknown): RequestLogItemDto {
   return projectRequestLogItemRecord(value)
 }
 
@@ -92,7 +77,7 @@ export function projectRequestLogDetail(value: unknown): RequestLogDetailDto {
   }
 }
 
-export function projectRequestLogPage(value: unknown): RequestLogPageDto {
+function projectRequestLogPage(value: unknown): RequestLogPageDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, ['items', 'next_cursor'])
   return {
@@ -101,9 +86,7 @@ export function projectRequestLogPage(value: unknown): RequestLogPageDto {
   }
 }
 
-export { normalizeRequestLogFilters } from './request-log-filters'
-
-export function projectRequestLogFacets(value: unknown): RequestLogFacetsDto {
+function projectRequestLogFacets(value: unknown): RequestLogFacetsDto {
   return projectRequestLogFacetsRecord(value)
 }
 
@@ -129,11 +112,11 @@ export function requestLogFacetsQueryOptions(
   }
 }
 
-export function requestLogQueryIdentity(filters: RequestLogFilters) {
+function requestLogQueryIdentity(filters: RequestLogFilters) {
   return controlQueryKeys.logs.list(normalizeRequestLogFilters(filters))
 }
 
-export async function listRequestLogs(
+async function listRequestLogs(
   client: ApiClient,
   filters: RequestLogFilters,
   cursor?: string,
@@ -150,7 +133,7 @@ export async function listRequestLogs(
   return projectRequestLogPage(await client.request(path, { method: 'GET', signal }))
 }
 
-export async function getRequestLog(
+async function getRequestLog(
   client: ApiClient,
   requestID: string,
   signal?: AbortSignal,

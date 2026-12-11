@@ -10,6 +10,7 @@ import type { ModelDiscoveryBaseURLSuggestion } from '@shared/control/resources/
 
 import { useT } from '../../../app/i18n'
 import { BaseURLSuggestionNotice } from '../../import/BaseURLSuggestionNotice'
+import { groupSettingsBaseFormStyles as styles } from './group-settings-base-form.styles'
 
 export function GroupSettingsBaseForm({
   section,
@@ -52,7 +53,8 @@ export function GroupSettingsBaseForm({
   hideConnectionFields = false,
   headerActionsTarget,
   siteAccessFields,
-  siteAccessSummary,
+  siteAccessHeader,
+  providerField,
 
   onParamChange,
   onChannelSelect,
@@ -101,7 +103,8 @@ export function GroupSettingsBaseForm({
   hideConnectionFields?: boolean
   headerActionsTarget?: HTMLElement | null
   siteAccessFields: ReactNode
-  siteAccessSummary?: ReactNode
+  siteAccessHeader?: ReactNode
+  providerField?: ReactNode
 
   onParamChange(key: string, value: string | null): void
   onChannelSelect(channel: ChannelDto): void
@@ -232,12 +235,33 @@ export function GroupSettingsBaseForm({
     const label = field.key === 'base_url' ? t('group.settings.base.upstreamUrl') : field.label
     return (
       <div key={field.key} {...stylex.props(styles.field)}>
-        <span {...stylex.props(styles.fieldLabel)}>{label}</span>
+        <div {...stylex.props(compact ? styles.compactLabelRow : styles.fieldLabel)}>
+          <span {...stylex.props(styles.fieldLabel)}>{label}</span>
+          {compact && !field.required && selectedChannel?.default_base_url && (
+            <Button
+              size="sm"
+              variant="ghost"
+              label={t('group.settings.base.fillDefaultUrl')}
+              isDisabled={pending || paramsDisabled}
+              xstyle={styles.retryAction}
+              onClick={() => updateParam(field, selectedChannel.default_base_url)}
+            />
+          )}
+        </div>
         <TextInput
           label={label}
           isLabelHidden
           type="text"
           value={params[field.key] ?? ''}
+          placeholder={
+            compact && selectedChannel?.default_base_url
+              ? field.required
+                ? selectedChannel.default_base_url
+                : t('group.settings.base.defaultUrlPlaceholder', {
+                    url: selectedChannel.default_base_url,
+                  })
+              : undefined
+          }
           isDisabled={pending || paramsDisabled}
           isRequired={field.required}
           status={error ? { type: 'error', message: error } : undefined}
@@ -247,7 +271,7 @@ export function GroupSettingsBaseForm({
               : undefined
           }
           onChange={(value) => updateParam(field, value)}
-          controlXstyle={styles.mono}
+          controlXstyle={[styles.mono, compact && styles.compactControl]}
         />
         {!compact && field.key === 'base_url' && renderBaseURLTestControls()}
       </div>
@@ -263,10 +287,14 @@ export function GroupSettingsBaseForm({
       })),
     ]
     return (
-      <div {...stylex.props(styles.field, compact && styles.channelField)}>
+      <div {...stylex.props(styles.field)}>
+        {compact && (
+          <span {...stylex.props(styles.compactLabelRow)}>{t('group.settings.base.channel')}</span>
+        )}
         <Selector
           id="settings-channel"
           label={t('group.settings.base.channel')}
+          isLabelHidden={compact}
           options={channelOptions}
           value={channelId}
           isDisabled={pending || (channels.length === 0 && (channelsLoading || channelsError))}
@@ -274,7 +302,7 @@ export function GroupSettingsBaseForm({
           size="sm"
           variant="input"
           width="100%"
-          controlXstyle={styles.channelControl}
+          controlXstyle={[styles.channelControl, compact && styles.compactControl]}
           onChange={(value) => {
             const channel = channels.find((item) => item.channel_id === value)
             if (channel) onChannelSelect(channel)
@@ -325,46 +353,68 @@ export function GroupSettingsBaseForm({
       id={connectionPanelOpen ? 'settings-connection-panel' : 'settings-general'}
       {...stylex.props(styles.section, unified && styles.panelSection)}
     >
-      {(showTitle || showDescription) && (
-        <header>
-          {showTitle && (
-            <h3 {...stylex.props(styles.sectionHeading)}>{t('group.settings.sections.general')}</h3>
-          )}
-          {showDescription && (
-            <p {...stylex.props(styles.sectionDescription)}>
-              {t('group.settings.base.description')}
-            </p>
-          )}
+      {unified ? (
+        <header {...stylex.props(styles.cardHeader)}>
+          <div {...stylex.props(styles.headerGroup)}>
+            <h3 {...stylex.props(styles.sectionHeading)}>{t('group.settings.base.cardTitle')}</h3>
+            {(selectedChannel || channelId) && (
+              <span {...stylex.props(styles.channelBadge)}>
+                {selectedChannel?.name || channelId}
+              </span>
+            )}
+          </div>
+          <div {...stylex.props(styles.headerGroup)}>{siteAccessHeader}</div>
         </header>
+      ) : (
+        (showTitle || showDescription) && (
+          <header>
+            {showTitle && (
+              <h3 {...stylex.props(styles.sectionHeading)}>
+                {t('group.settings.sections.general')}
+              </h3>
+            )}
+            {showDescription && (
+              <p {...stylex.props(styles.sectionDescription)}>
+                {t('group.settings.base.description')}
+              </p>
+            )}
+          </header>
+        )
       )}
-      <div {...stylex.props(styles.grid)}>
+      <div {...stylex.props(styles.grid, unified && styles.cardGrid)}>
         {!connectionPanelOpen && (
-          <div {...stylex.props(styles.nameRow, unified && styles.unifiedNameRow)}>
-            <div {...stylex.props(styles.field)}>
-              <span {...stylex.props(styles.fieldLabel)}>{t('group.settings.base.name')}</span>
-              <TextInput
-                label={t('group.settings.base.name')}
-                isLabelHidden
-                value={name}
-                isDisabled={pending}
-                status={nameError !== '' ? { type: 'error', message: nameError } : undefined}
-                onChange={onNameChange}
-              />
-            </div>
-            {hideConnectionFields &&
-              paramFields.filter((field) => field.key === 'base_url').map((field) => renderParam(field, true))}
-            {hideConnectionFields && renderChannelField(true)}
+          <div {...stylex.props(styles.field)}>
+            <span {...stylex.props(unified ? styles.compactLabelRow : styles.fieldLabel)}>
+              {t('group.settings.base.name')}
+            </span>
+            <TextInput
+              label={t('group.settings.base.name')}
+              isLabelHidden
+              value={name}
+              isDisabled={pending}
+              status={nameError !== '' ? { type: 'error', message: nameError } : undefined}
+              onChange={onNameChange}
+              controlXstyle={unified ? styles.compactControl : undefined}
+            />
           </div>
         )}
-        {unified && siteAccessSummary && (
-          <span {...stylex.props(styles.nameRowSummary)}>{siteAccessSummary}</span>
-        )}
+        {hideConnectionFields && renderChannelField(true)}
+        {hideConnectionFields &&
+          paramFields
+            .filter((field) => field.key === 'base_url')
+            .map((field) => renderParam(field, true))}
+        {providerField && <div {...stylex.props(styles.cardProvider)}>{providerField}</div>}
         {siteAccessFields}
 
-        {!hideConnectionFields && paramFields.map((field) => {
-          if (field.key !== 'base_url' || !connectionPanelOpen) return renderParam(field)
-          return <div key={field.key} {...stylex.props(styles.field)}>{renderBaseURLTestControls()}</div>
-        })}
+        {!hideConnectionFields &&
+          paramFields.map((field) => {
+            if (field.key !== 'base_url' || !connectionPanelOpen) return renderParam(field)
+            return (
+              <div key={field.key} {...stylex.props(styles.field)}>
+                {renderBaseURLTestControls()}
+              </div>
+            )
+          })}
         {unified && headerActionsTarget
           ? createPortal(
               <>
@@ -379,7 +429,15 @@ export function GroupSettingsBaseForm({
   )
 }
 
-function TemporaryKeyControls({ temporaryCredential, pending, paramsDisabled, baseURLTestPending, baseURLTestHint, onTemporaryCredentialChange, onTestBaseURLWithTemporaryKey }: {
+function TemporaryKeyControls({
+  temporaryCredential,
+  pending,
+  paramsDisabled,
+  baseURLTestPending,
+  baseURLTestHint,
+  onTemporaryCredentialChange,
+  onTestBaseURLWithTemporaryKey,
+}: {
   temporaryCredential: string
   pending: boolean
   paramsDisabled: boolean
@@ -394,9 +452,7 @@ function TemporaryKeyControls({ temporaryCredential, pending, paramsDisabled, ba
       <h4 {...stylex.props(styles.temporaryKeyTitle)}>
         {t('group.settings.baseURLHint.temporaryKeyTitle')}
       </h4>
-      <p {...stylex.props(styles.hint)}>
-        {t('group.settings.baseURLHint.temporaryKeyHelp')}
-      </p>
+      <p {...stylex.props(styles.hint)}>{t('group.settings.baseURLHint.temporaryKeyHelp')}</p>
       <TextInput
         label={t('group.settings.baseURLHint.credential')}
         isLabelHidden
@@ -430,180 +486,3 @@ function TemporaryKeyControls({ temporaryCredential, pending, paramsDisabled, ba
     </div>
   )
 }
-
-const styles = stylex.create({
-  section: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-    scrollMarginTop: '76px',
-  },
-  sectionHeading: {
-    margin: 0,
-    fontSize: 'var(--text-body)',
-    fontWeight: 650,
-  },
-  panelSection: {
-    borderTopWidth: 0,
-    paddingTop: 0,
-  },
-  nameRowSummary: {
-    gridColumn: '1 / -1',
-    justifySelf: { default: 'end', '@media (max-width: 800px)': 'start' },
-    minWidth: 0,
-  },
-  sectionDescription: {
-    maxWidth: '580px',
-    marginTop: '3px',
-    marginBottom: 0,
-    marginLeft: 0,
-    marginRight: 0,
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'minmax(0, 45fr) minmax(0, 55fr)',
-      '@media (max-width: 1100px)': 'repeat(2, minmax(0, 1fr))',
-      '@media (max-width: 800px)': '1fr',
-    },
-    gap: 'var(--space-2) var(--space-3)',
-  },
-  nameRow: {
-    minWidth: 0,
-  },
-  unifiedNameRow: {
-    gridColumn: '1 / -1',
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'minmax(0, 44fr) minmax(0, 31fr) minmax(0, 25fr)',
-      '@media (max-width: 800px)': 'minmax(0, 1fr)',
-    },
-    columnGap: 'var(--space-3)',
-    rowGap: 'var(--space-2)',
-    alignItems: 'start',
-  },
-  channelField: {
-    gridColumn: { default: '3', '@media (max-width: 800px)': '1' },
-  },
-
-  field: {
-    display: 'grid',
-    alignContent: 'start',
-    gap: 'var(--space-1)',
-  },
-  fieldLabel: {
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-    fontWeight: 560,
-  },
-  fieldHint: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-    lineHeight: 'var(--line-normal)',
-  },
-  hint: {
-    margin: 0,
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-meta)',
-    minWidth: 0,
-    overflowWrap: 'anywhere',
-  },
-  warning: {
-    margin: 0,
-    color: 'var(--color-warning)',
-    fontSize: 'var(--text-meta)',
-    lineHeight: 'var(--line-normal)',
-  },
-  error: {
-    margin: 0,
-    color: 'var(--color-danger)',
-    fontSize: 'var(--text-meta)',
-    lineHeight: 'var(--line-normal)',
-  },
-  retryAction: {
-    display: 'inline',
-    minHeight: 0,
-    padding: 0,
-    color: 'var(--color-action)',
-    font: 'inherit',
-    textDecoration: 'underline',
-    verticalAlign: 'baseline',
-  },
-  testRow: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    minWidth: 0,
-    alignItems: 'center',
-    gap: 'var(--space-1)',
-  },
-  temporaryKeyPanel: {
-    display: 'grid',
-    gap: 'var(--space-1)',
-    padding: 'var(--space-2)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-  },
-  temporaryKeyTitle: {
-    margin: 0,
-    color: 'var(--color-text)',
-    fontSize: 'var(--text-sm)',
-    fontWeight: 600,
-  },
-  suggestion: {
-    marginTop: 'var(--space-1)',
-  },
-  channelControl: {
-    width: '100%',
-    minWidth: 0,
-    minHeight: { default: 'var(--control-sm)', '@media (max-width: 680px)': 'var(--touch-target)' },
-  },
-  mono: {
-    fontFamily: 'var(--font-mono)',
-  },
-  providerRow: {
-    display: 'flex',
-    minWidth: 0,
-    alignItems: 'flex-start',
-    gap: 'var(--space-1)',
-  },
-  providerInput: {
-    flex: '1 1 0',
-    minWidth: 0,
-  },
-  providerLink: {
-    display: 'inline-flex',
-    flexShrink: 0,
-    width: 'var(--touch-target)',
-    height: 'var(--touch-target)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 'var(--radius-tag)',
-    color: { default: 'var(--color-text-muted)', ':hover': 'var(--color-action)' },
-    backgroundColor: { default: 'transparent', ':hover': 'var(--color-surface-sunken)' },
-  },
-  switchRow: {
-    display: 'flex',
-    minHeight: 'var(--control-sm)',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-2)',
-    paddingTop: 0,
-    paddingBottom: 0,
-    paddingLeft: '2px',
-    paddingRight: '2px',
-  },
-  switchCopy: {
-    display: 'grid',
-  },
-  switchTitle: {
-    fontSize: '12.5px',
-  },
-  switchHint: {
-    color: 'var(--color-text-faint)',
-    fontSize: '11px',
-  },
-})

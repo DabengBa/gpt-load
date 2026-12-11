@@ -17,7 +17,7 @@ import {
 } from './contracts'
 import { distributionAggregateFields, invalidResponse, projectUsageAggregate } from './aggregates'
 
-export function projectUsageDistributionAggregate(value: unknown): UsageDistributionAggregateDto {
+function projectUsageDistributionAggregate(value: unknown): UsageDistributionAggregateDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, distributionAggregateFields)
   return {
@@ -43,7 +43,7 @@ export function projectCollectionHealth(value: unknown): UsageReportDto['collect
   }
 }
 
-export function projectDistribution(
+function projectDistribution(
   value: unknown,
   expectedDimension: UsageDistributionDimension,
   expectedMetric: UsageDistributionMetric,

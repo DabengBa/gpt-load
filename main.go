@@ -22,6 +22,25 @@ func main() {
 	}
 }
 
+// writeCLIOutput writes text to output, logging (not failing) write errors:
+// CLI help/diagnostics are best-effort and must not change exit codes.
+func writeCLIOutput(output io.Writer, text string) {
+	if _, err := io.WriteString(output, text); err != nil {
+		logrus.WithError(err).Debug("failed to write CLI output")
+	}
+}
+
+const cliHelpText = "GPT-Load - self-hosted AI API key gateway\n" +
+	"\n" +
+	"Usage:\n" +
+	"  gpt-load                    Start the gateway\n" +
+	"  gpt-load help               Display this help message\n" +
+	"  gpt-load convert-legacy-db --source <path> --target <path>\n" +
+	"                              Convert a legacy SQLite database into a fresh one\n" +
+	"\n" +
+	"Deferred Commands:\n" +
+	"  migrate-keys      Key rotation support will be available in a later release\n"
+
 func dispatchCommand(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		printHelp(stdout)
@@ -34,31 +53,21 @@ func dispatchCommand(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "convert-legacy-db":
 		if err := convertLegacyDatabase(args[1:], stdout, stderr); err != nil {
-			fmt.Fprintf(stderr, "convert-legacy-db: %v\n", err)
+			writeCLIOutput(stderr, fmt.Sprintf("convert-legacy-db: %v\n", err))
 			return 1
 		}
 		return 0
 	case "migrate-keys":
-		fmt.Fprintln(stderr, "migrate-keys will be available in a later release")
+		writeCLIOutput(stderr, "migrate-keys will be available in a later release\n")
 		return 1
 	default:
-		fmt.Fprintf(stderr, "Unknown command: %s\n", args[0])
-		fmt.Fprintln(stderr, "Run 'gpt-load help' for usage.")
+		writeCLIOutput(stderr, fmt.Sprintf("Unknown command: %s\nRun 'gpt-load help' for usage.\n", args[0]))
 		return 1
 	}
 }
 
 func printHelp(output io.Writer) {
-	fmt.Fprintln(output, "GPT-Load - self-hosted AI API key gateway")
-	fmt.Fprintln(output)
-	fmt.Fprintln(output, "Usage:")
-	fmt.Fprintln(output, "  gpt-load                    Start the gateway")
-	fmt.Fprintln(output, "  gpt-load help               Display this help message")
-	fmt.Fprintln(output, "  gpt-load convert-legacy-db --source <path> --target <path>")
-	fmt.Fprintln(output, "                              Convert a legacy SQLite database into a fresh one")
-	fmt.Fprintln(output)
-	fmt.Fprintln(output, "Deferred Commands:")
-	fmt.Fprintln(output, "  migrate-keys      Key rotation support will be available in a later release")
+	writeCLIOutput(output, cliHelpText)
 }
 
 func runServer() error {

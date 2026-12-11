@@ -40,23 +40,14 @@ type ImportEffects = Pick<
   Pick<ReturnType<typeof useNewGroupImportOperationStatus>, 'payloadLocked'> &
   Pick<ReturnType<typeof newGroupConnectionMapping>, 'applyConnectionMapping'>
 
-export function useNewGroupImportEffects(args: ImportEffects) {
+function useDiscoveryInvalidationWatch(args: ImportEffects) {
   const {
     draft,
     invalidateDiscovery,
-    discoveryRefs: {
-      controller: controllerRef,
-      requestIdentity: requestIdentityRef,
-      panelRun: panelRunRef,
-      rediscoverBaseURL: rediscoverBaseURLRef,
-    },
+    discoveryRefs: { rediscoverBaseURL: rediscoverBaseURLRef },
     discoveryDrawerOpen,
     startDiscovery,
     setPanel,
-    setErrorKey,
-    discoveryLoading,
-    cancelDiscovery,
-    canDiscover,
   } = args
   // Classic watch([channel_id, params, credentials, proxy])
   // → invalidateDiscovery. Effect keyed on the composite signature; the
@@ -87,9 +78,10 @@ export function useNewGroupImportEffects(args: ImportEffects) {
     setPanel,
     draft.params.base_url,
   ])
+}
 
-  useNewGroupImportRenderSync(args)
-
+function useDraftErrorClearWatch(args: ImportEffects) {
+  const { draft, setErrorKey } = args
   // Classic watch(draft JSON) → clear errorKey on any draft mutation.
   const draftJson = JSON.stringify(draft)
   const lastDraftJsonRef = useRef(draftJson)
@@ -98,25 +90,50 @@ export function useNewGroupImportEffects(args: ImportEffects) {
     lastDraftJsonRef.current = draftJson
     setErrorKey('')
   }, [draftJson, setErrorKey])
+}
 
+function useDiscoveryDrawerSyncWatch(args: ImportEffects) {
+  const {
+    discoveryRefs: { panelRun: panelRunRef },
+    discoveryDrawerOpen,
+    canDiscover,
+    discoveryLoading,
+    cancelDiscovery,
+    startDiscovery,
+  } = args
   // Classic watch([discoveryDrawerOpen, canDiscover]): opening the drawer
   // auto-runs discovery once; closing cancels in-flight work. Deferred to a
   // microtask — route close is external state, so the setState lands in a
   // callback rather than the effect body.
-  const syncDiscoveryDrawer = useEffectEvent((open: boolean, discoverable: boolean, loading: boolean) => {
-    if (!open) {
-      panelRunRef.current = false
-      if (loading) queueMicrotask(cancelDiscovery)
-      return
-    }
-    if (!discoverable || panelRunRef.current) return
-    panelRunRef.current = true
-    queueMicrotask(startDiscovery)
-  })
+  const syncDiscoveryDrawer = useEffectEvent(
+    (open: boolean, discoverable: boolean, loading: boolean) => {
+      if (!open) {
+        panelRunRef.current = false
+        if (loading) queueMicrotask(cancelDiscovery)
+        return
+      }
+      if (!discoverable || panelRunRef.current) return
+      panelRunRef.current = true
+      queueMicrotask(startDiscovery)
+    },
+  )
   useEffect(() => {
     syncDiscoveryDrawer(discoveryDrawerOpen, canDiscover, discoveryLoading)
   }, [discoveryDrawerOpen, canDiscover, discoveryLoading])
+}
 
+export function useNewGroupImportEffects(args: ImportEffects) {
+  useDiscoveryInvalidationWatch(args)
+
+  useNewGroupImportRenderSync(args)
+
+  useDraftErrorClearWatch(args)
+
+  useDiscoveryDrawerSyncWatch(args)
+
+  const {
+    discoveryRefs: { controller: controllerRef, requestIdentity: requestIdentityRef },
+  } = args
   // Unmount cleanup: abort the in-flight request; state cleanup is moot once
   // the component is gone.
   useEffect(

@@ -60,7 +60,7 @@ export function projectGroupSiteInfo(value: unknown): GroupCollectionSiteInfoDto
   }
 }
 
-export function projectGroupSiteInfoSnapshot(value: unknown): GroupSiteInfoSnapshotDto {
+function projectGroupSiteInfoSnapshot(value: unknown): GroupSiteInfoSnapshotDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, groupSiteInfoSnapshotFields)
   return {
@@ -71,7 +71,7 @@ export function projectGroupSiteInfoSnapshot(value: unknown): GroupSiteInfoSnaps
   }
 }
 
-export function projectGroupSiteAccess(value: unknown): GroupSiteAccessDto {
+function projectGroupSiteAccess(value: unknown): GroupSiteAccessDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, groupSiteAccessFields)
   const tokenConfigured = projectBoolean(record.token_configured)
@@ -143,11 +143,11 @@ export function projectGroupSettings(value: unknown): GroupSettingsDto {
   }
 }
 
-export function projectNullableSafeInteger(value: unknown): number | null {
+function projectNullableSafeInteger(value: unknown): number | null {
   return value === null || value === undefined ? null : projectSafeInteger(value)
 }
 
-export function projectGroupModelCircuitBreaker(value: unknown): EntryCircuitBreakerDto | null {
+function projectGroupModelCircuitBreaker(value: unknown): EntryCircuitBreakerDto | null {
   if (value === null) return null
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, ['blacklist_threshold', 'cooldown_seconds'])
@@ -167,7 +167,7 @@ export function projectGroupModelCircuitBreaker(value: unknown): EntryCircuitBre
   return result
 }
 
-export function projectGroupModelItem(value: unknown): GroupModelItemDto {
+function projectGroupModelItem(value: unknown): GroupModelItemDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, groupModelItemFields)
   const alias = projectString(record.alias, { allowEmpty: true })

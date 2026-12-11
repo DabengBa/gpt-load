@@ -75,7 +75,7 @@ function projectReleaseUpdate(value: unknown): ReleaseUpdateDto | null {
   }
 }
 
-export function projectSystemUpdate(value: unknown): SystemUpdateDto {
+function projectSystemUpdate(value: unknown): SystemUpdateDto {
   const record = projectRecord(value)
   assertExactFields(record, systemUpdateFields)
   return { update: projectReleaseUpdate(record.update) }

@@ -9,28 +9,28 @@ import type { GatewayClientID } from '@shared/domain/home/gateway-clients'
 
 export type GatewayActionTarget = 'key' | 'configuration' | 'quick-import' | 'baseUrl' | 'apiKey'
 
-export type GatewayActionKind = 'success' | 'failure' | 'popup-blocked'
+type GatewayActionKind = 'success' | 'failure' | 'popup-blocked'
 
-export type GatewayCopyOutcome = 'success' | 'fallback' | 'cancelled'
+type GatewayCopyOutcome = 'success' | 'fallback' | 'cancelled'
 
-export interface GatewayActionIdentity {
+interface GatewayActionIdentity {
   operationID: number
   accessKeyID: number
   clientID: GatewayClientID
 }
 
-export interface GatewayActionFeedback extends GatewayActionIdentity {
+interface GatewayActionFeedback extends GatewayActionIdentity {
   target: GatewayActionTarget
   kind: GatewayActionKind
 }
 
-export interface GatewayActionsSnapshot {
+interface GatewayActionsSnapshot {
   busy: boolean
   confirmOpen: boolean
   feedback: GatewayActionFeedback | null
 }
 
-export interface GatewayActionsInput {
+interface GatewayActionsInput {
   selectedAccessKeyID: number | null
   /** 选中项仍存在于已加载列表 —— 等价 classic 的 `selectedKey !== null`。 */
   selectedAccessKeyPresent: boolean
@@ -39,7 +39,7 @@ export interface GatewayActionsInput {
   credential?: string
 }
 
-export interface GatewayActionsOps {
+interface GatewayActionsOps {
   /** `/api/access-keys/:id/reveal` —— 管理员路径；AccessKey 会话直接用 credential。 */
   reveal(accessKeyID: number, signal: AbortSignal): Promise<string | undefined>
   /** 宿主把剪贴板对话框等瞬时状态一并清掉。 */

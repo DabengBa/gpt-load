@@ -17,7 +17,7 @@ for (const width of [390, 1440]) {
     await page.goto('/groups/1?tab=models', { waitUntil: 'load' })
     const settings = page.locator('#settings-general')
     const models = page.locator('#group-models-heading')
-    const credentials = page.getByText('No keys yet', { exact: true })
+    const credentials = page.getByRole('region', { name: 'API keys', exact: true })
     const advanced = page.locator('#group-settings-advanced-target')
     await expect(models).toBeVisible({ timeout: 60_000 })
     await expect(settings).toBeVisible()

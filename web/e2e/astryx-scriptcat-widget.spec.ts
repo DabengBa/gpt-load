@@ -107,7 +107,10 @@ async function mockImportAPI(page: Page): Promise<void> {
   })
 }
 
-for (const viewport of [{ width: 1280, height: 720 }, { width: 320, height: 640 }]) {
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 320, height: 640 },
+]) {
   test(`launcher is compact and operable at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await installGMBridge(page)

@@ -3,10 +3,10 @@
 
 import importlib.util
 import json
-from pathlib import Path
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 spec = importlib.util.spec_from_file_location(
@@ -139,9 +139,9 @@ class LitestreamSmokeTests(unittest.TestCase):
                     side_effect=RuntimeError("checkpoint failed"),
                 ),
                 patch.object(smoke.subprocess, "Popen", side_effect=popen),
+                self.assertRaisesRegex(RuntimeError, "checkpoint failed"),
             ):
-                with self.assertRaisesRegex(RuntimeError, "checkpoint failed"):
-                    smoke.main()
+                smoke.main()
             self.assertEqual(stop.call_count, 2)
             process.terminate.assert_called_once()
             process.wait.assert_called_once_with(timeout=5)

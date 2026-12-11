@@ -17,7 +17,7 @@ export {
   isAccessKeyDrawerUnsavedDirty,
 } from './access-key-drawer-core'
 
-export type AccessKeyDrawerMutationState = 'idle' | 'indeterminate' | 'reconciling'
+type AccessKeyDrawerMutationState = 'idle' | 'indeterminate' | 'reconciling'
 
 export interface AccessKeyDrawerSnapshot {
   revision: number

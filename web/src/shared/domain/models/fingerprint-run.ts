@@ -10,7 +10,7 @@ import type {
  * because the operation is an explicit per-model diagnostic, not a batch: a
  * second click while running must not queue another paid upstream execution.
  */
-export type FingerprintRunStatus =
+type FingerprintRunStatus =
   'idle' | 'running' | 'failed' | 'succeeded' | 'retrying' | 'retry_failed'
 
 export interface FingerprintRunState {
@@ -54,13 +54,13 @@ export function failFingerprintRun(
 // A challenge retry is a second, independent request against an existing
 // successful run. The prior result stays visible until the replacement lands
 // so one bad challenge never erases the rest of the attribution.
-export function startChallengeRetry(state: FingerprintRunState): FingerprintRunState {
+function startChallengeRetry(state: FingerprintRunState): FingerprintRunState {
   if (state.result === null || state.result.run_id === null) return state
   if (state.status !== 'succeeded' && state.status !== 'retry_failed') return state
   return { ...state, status: 'retrying', failure: null }
 }
 
-export function completeChallengeRetry(
+function completeChallengeRetry(
   state: FingerprintRunState,
   result: ModelFingerprintResultDto,
 ): FingerprintRunState {
@@ -68,7 +68,7 @@ export function completeChallengeRetry(
   return { ...state, status: 'succeeded', result, failure: null }
 }
 
-export function failChallengeRetry(
+function failChallengeRetry(
   state: FingerprintRunState,
   failure: FingerprintRunFailure,
 ): FingerprintRunState {

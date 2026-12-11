@@ -1,4 +1,5 @@
-import { Button, Icon, Switch, TextInput, Tooltip } from '@astryxdesign/core'
+import { Button, Icon, Switch, TextInput, Tooltip, useCollapsible } from '@astryxdesign/core'
+import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import * as stylex from '@stylexjs/stylex'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
@@ -21,7 +22,8 @@ export function GroupSettingsSiteAccessSection({
   saved,
   draft,
   providerUrlInvalid,
-  renderSummary,
+  renderCard,
+  providerPlaceholder,
   showCredentials = true,
   showConfirmation = true,
   showProvider = true,
@@ -36,7 +38,8 @@ export function GroupSettingsSiteAccessSection({
   saved: GroupSettingsDto
   draft: GroupSettingsDraft
   providerUrlInvalid: boolean
-  renderSummary: (summary: ReactNode, key: string) => ReactNode
+  renderCard?: (header: ReactNode, provider: ReactNode, details: ReactNode) => ReactNode
+  providerPlaceholder?: string
   showCredentials?: boolean
   showConfirmation?: boolean
   showProvider?: boolean
@@ -53,6 +56,7 @@ export function GroupSettingsSiteAccessSection({
   const queryClient = useQueryClient()
   const providerLabelId = useId()
   const tokenLabelId = useId()
+  const disclosure = useCollapsible({ isCollapsible: { defaultIsOpen: false } })
   const retry = useMutation({
     mutationFn: () => retryGroupSiteInfo(apiClient, groupId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: controlQueryKeys.groups.all }),
@@ -73,225 +77,285 @@ export function GroupSettingsSiteAccessSection({
     snapshot?.status === 'ok' && snapshot.fetched_at_ms !== null
       ? intl.formatDate(snapshot.fetched_at_ms, { dateStyle: 'short', timeStyle: 'short' })
       : null
-  const summaryKey = [
-    snapshot?.status ?? 'idle',
-    snapshot?.fetched_at_ms ?? '',
-    syncLabel,
-    syncDate ?? '',
-    t('siteAccess.refresh'),
-  ].join('|')
   const summary = (
-      <span {...stylex.props(styles.syncSummary)} data-slot="site-access-summary">
-        <span
-          {...stylex.props(
-            styles.syncDot,
-            snapshot?.status === 'error' && styles.errorDot,
-            snapshot === undefined && styles.neutralDot,
-          )}
-          aria-hidden="true"
-        />
-        <span>{syncLabel}</span>
-        {syncDate && <span {...stylex.props(styles.syncDate)}>· {syncDate}</span>}
-        <span {...stylex.props(styles.summaryDivider)}>·</span>
-        <span>{t('siteAccess.refresh')}</span>
-      </span>
+    <span {...stylex.props(styles.syncSummary)} data-slot="site-access-summary">
+      <span
+        {...stylex.props(
+          styles.syncDot,
+          snapshot?.status === 'error' && styles.errorDot,
+          snapshot?.status !== 'ok' && snapshot?.status !== 'error' && styles.neutralDot,
+        )}
+        aria-hidden="true"
+      />
+      <span>{syncLabel}</span>
+      {syncDate && <span {...stylex.props(styles.syncDate)}>· {syncDate}</span>}
+      <span {...stylex.props(styles.summaryDivider)}>·</span>
+      <span>{t('siteAccess.refresh')}</span>
+    </span>
   )
-  return (
-    <div {...stylex.props(styles.section)}>
-      {renderSummary(summary, summaryKey)}
-      <div {...stylex.props(styles.grid)}>
-        {showProvider && (
-          <div {...stylex.props(styles.siteField)}>
-            <span {...stylex.props(styles.labelRow)}>
-              <span {...stylex.props(styles.fieldLabel)} id={`${providerLabelId}-label`}>
-                {t('group.settings.base.providerUrl')}
+  const provider = showProvider && (
+    <div {...stylex.props(styles.siteField, renderCard && styles.cardField)}>
+      <span {...stylex.props(styles.labelRow, renderCard && styles.providerLabelRow)}>
+        <span {...stylex.props(styles.fieldLabel)} id={`${providerLabelId}-label`}>
+          {t('group.settings.base.providerUrl')}
+        </span>
+        {renderCard && (
+          <span {...stylex.props(styles.optional)}>
+            {t('group.settings.base.providerOptional')}
+          </span>
+        )}
+        {!!saved.provider_url && (
+          <Tooltip content={t('group.openProviderUrl', { url: saved.provider_url })}>
+            <a
+              href={saved.provider_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t('group.openProviderUrl', { url: saved.provider_url })}
+              title={t('group.openProviderUrl', { url: saved.provider_url })}
+              {...stylex.props(styles.providerLink)}
+            >
+              <Icon icon="externalLink" size="sm" />
+            </a>
+          </Tooltip>
+        )}
+        {renderCard && (
+          <Button
+            size="sm"
+            variant="ghost"
+            label={t(
+              disclosure.isOpen ? 'siteAccess.collapseCredentials' : 'siteAccess.expandCredentials',
+            )}
+            icon={
+              disclosure.isOpen ? (
+                <ChevronUp size={14} aria-hidden />
+              ) : (
+                <ChevronDown size={14} aria-hidden />
+              )
+            }
+            xstyle={styles.disclosure}
+            {...disclosure.triggerProps}
+          />
+        )}
+      </span>
+      <TextInput
+        aria-labelledby={`${providerLabelId}-label`}
+        label={t('group.settings.base.providerUrl')}
+        isLabelHidden
+        type="text"
+        value={draft.provider_url ?? ''}
+        placeholder={providerPlaceholder}
+        controlXstyle={renderCard ? styles.providerControl : undefined}
+        isDisabled={disabled}
+        status={
+          providerUrlInvalid
+            ? { type: 'error', message: t('group.settings.base.providerUrlError') }
+            : undefined
+        }
+        onChange={(value) => onChange({ provider_url: value, confirmSiteRootChange: false })}
+      />
+      {hasDistinctRoot && (
+        <span {...stylex.props(styles.rootText)}>
+          {t('siteAccess.root')} {root}
+        </span>
+      )}
+    </div>
+  )
+  const credentials = showCredentials && (
+    <>
+      <div {...stylex.props(styles.siteField)}>
+        <span {...stylex.props(styles.labelRow)}>
+          <span {...stylex.props(styles.fieldLabel)}>{t('siteAccess.userId')}</span>
+        </span>
+        <TextInput
+          aria-labelledby={undefined}
+          label={t('siteAccess.userId')}
+          isLabelHidden
+          placeholder="New-Api-User"
+          value={draft.siteUserId}
+          isDisabled={disabled}
+          onChange={(value) => onChange({ siteUserId: value })}
+        />
+      </div>
+      <div {...stylex.props(styles.tokenField)}>
+        <span {...stylex.props(styles.labelRow)}>
+          <span {...stylex.props(styles.fieldLabel)} id={`${tokenLabelId}-label`}>
+            {t('siteAccess.token')}
+          </span>
+          {access.token_configured && (
+            <>
+              <span>
+                <span
+                  {...stylex.props(
+                    styles.savedIndicator,
+                    draft.clearSiteAccessToken && styles.clearingIndicator,
+                  )}
+                >
+                  <span
+                    {...stylex.props(
+                      styles.savedDot,
+                      draft.clearSiteAccessToken && styles.clearingDot,
+                    )}
+                    aria-hidden="true"
+                  />
+                  {t(draft.clearSiteAccessToken ? 'siteAccess.clearing' : 'siteAccess.saved')}
+                </span>
               </span>
-              {!!saved.provider_url && (
-                <Tooltip content={t('group.openProviderUrl', { url: saved.provider_url })}>
-                  <a
-                    href={saved.provider_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={t('group.openProviderUrl', { url: saved.provider_url })}
-                    title={t('group.openProviderUrl', { url: saved.provider_url })}
-                    {...stylex.props(styles.providerLink)}
-                  >
-                    <Icon icon="externalLink" size="sm" />
-                  </a>
-                </Tooltip>
-              )}
-            </span>
-            <TextInput
-              aria-labelledby={`${providerLabelId}-label`}
-              label={t('group.settings.base.providerUrl')}
-              isLabelHidden
-              type="text"
-              value={draft.provider_url ?? ''}
+            </>
+          )}
+          {access.token_configured && (
+            <Button
+              size="sm"
+              variant="ghost"
+              label={t(draft.clearSiteAccessToken ? 'siteAccess.undo' : 'siteAccess.clear')}
               isDisabled={disabled}
-              status={
-                providerUrlInvalid
-                  ? { type: 'error', message: t('group.settings.base.providerUrlError') }
-                  : undefined
+              xstyle={styles.tokenButton}
+              onClick={() =>
+                onChange({
+                  clearSiteAccessToken: !draft.clearSiteAccessToken,
+                  siteAccessToken: '',
+                })
               }
-              onChange={(value) => onChange({ provider_url: value, confirmSiteRootChange: false })}
             />
-            {hasDistinctRoot && (
-              <span {...stylex.props(styles.rootText)}>
-                {t('siteAccess.root')} {root}
+          )}
+        </span>
+        <TextInput
+          aria-labelledby={`${tokenLabelId}-label`}
+          label={t('siteAccess.token')}
+          isLabelHidden
+          type="password"
+          value={draft.siteAccessToken}
+          isDisabled={disabled || draft.clearSiteAccessToken}
+          placeholder={t('siteAccess.placeholder')}
+          autoComplete="new-password"
+          onChange={(value) => onChange({ siteAccessToken: value })}
+        />
+      </div>
+    </>
+  )
+  const rootConfirmation = showConfirmation && confirmation && (
+    <div {...stylex.props(styles.confirm)}>
+      <span>
+        {saved.site_access.site_root_url} → {root || '—'}
+      </span>
+      <Switch
+        label={t('siteAccess.confirm')}
+        value={draft.confirmSiteRootChange}
+        isDisabled={disabled}
+        onChange={(value) => onChange({ confirmSiteRootChange: value })}
+      />
+    </div>
+  )
+  const status = showStatus && snapshot && (
+    <section aria-label={t('siteAccess.title')} {...stylex.props(styles.statusPanel)}>
+      <div data-slot="site-access-ledger" {...stylex.props(styles.ledger)}>
+        <div {...stylex.props(styles.statusItem)}>
+          <span {...stylex.props(styles.statusLabel)}>{t('siteAccess.balance')}</span>
+          <span {...stylex.props(styles.balanceValue)}>
+            {snapshot.remaining_amount === null
+              ? '—'
+              : `${snapshot.currency_symbol}${snapshot.remaining_amount.toFixed(2)}`}
+          </span>
+        </div>
+        <div {...stylex.props(styles.groupItem)}>
+          <span {...stylex.props(styles.statusLabel)}>{t('siteAccess.apiKeyGroup')}</span>
+          <div {...stylex.props(styles.groupRow)}>
+            <Tooltip content={snapshot.effective_group ?? ''}>
+              <span
+                {...stylex.props(styles.effectiveGroup)}
+                tabIndex={snapshot.effective_group ? 0 : undefined}
+              >
+                {snapshot.effective_group || '—'}
+              </span>
+            </Tooltip>
+            {snapshot.group_ratio !== null && (
+              <span
+                {...stylex.props(styles.ratioChip)}
+                aria-label={`${t('siteAccess.ratioLabel')} ${formatGroupRatio(snapshot.group_ratio)}`}
+              >
+                {formatGroupRatio(snapshot.group_ratio)}×
               </span>
             )}
           </div>
-        )}
-        {showCredentials && (
-          <>
-            <div {...stylex.props(styles.siteField)}>
-              <span {...stylex.props(styles.labelRow)}>
-                <span {...stylex.props(styles.fieldLabel)}>{t('siteAccess.userId')}</span>
-              </span>
-              <TextInput
-                aria-labelledby={undefined}
-                label={t('siteAccess.userId')}
-                isLabelHidden
-                placeholder="New-Api-User"
-                value={draft.siteUserId}
-                isDisabled={disabled}
-                onChange={(value) => onChange({ siteUserId: value })}
-              />
-            </div>
-            <div {...stylex.props(styles.tokenField)}>
-              <span {...stylex.props(styles.labelRow)}>
-                <span {...stylex.props(styles.fieldLabel)} id={`${tokenLabelId}-label`}>
-                  {t('siteAccess.token')}
-                </span>
-                {access.token_configured && (
-                  <>
-                    <span>
-                      <span
-                        {...stylex.props(
-                          styles.savedIndicator,
-                          draft.clearSiteAccessToken && styles.clearingIndicator,
-                        )}
-                      >
-                        <span
-                          {...stylex.props(
-                            styles.savedDot,
-                            draft.clearSiteAccessToken && styles.clearingDot,
-                          )}
-                          aria-hidden="true"
-                        />
-                        {t(draft.clearSiteAccessToken ? 'siteAccess.clearing' : 'siteAccess.saved')}
-                      </span>
-                    </span>
-                  </>
-                )}
-                {access.token_configured && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    label={t(draft.clearSiteAccessToken ? 'siteAccess.undo' : 'siteAccess.clear')}
-                    isDisabled={disabled}
-                    xstyle={styles.tokenButton}
-                    onClick={() =>
-                      onChange({
-                        clearSiteAccessToken: !draft.clearSiteAccessToken,
-                        siteAccessToken: '',
-                      })
-                    }
-                  />
-                )}
-              </span>
-              <TextInput
-                aria-labelledby={`${tokenLabelId}-label`}
-                label={t('siteAccess.token')}
-                isLabelHidden
-                type="password"
-                value={draft.siteAccessToken}
-                isDisabled={disabled || draft.clearSiteAccessToken}
-                placeholder={t('siteAccess.placeholder')}
-                autoComplete="new-password"
-                onChange={(value) => onChange({ siteAccessToken: value })}
-              />
-            </div>
-          </>
-        )}
+        </div>
+        <div {...stylex.props(styles.statusItem)}>
+          <span {...stylex.props(styles.statusLabel)}>{t('siteAccess.announcements')}</span>
+          {snapshot.announcement_count > 0 ? (
+            <RouteLink
+              to={`/announcements?site=${encodeURIComponent(snapshot.site_root_url)}`}
+              {...stylex.props(styles.announcementLink)}
+              aria-label={`${t('siteAccess.announcements')}: ${snapshot.announcement_count}`}
+            >
+              {snapshot.announcement_count}
+              <Icon icon="chevronRight" size="sm" />
+            </RouteLink>
+          ) : (
+            <span {...stylex.props(styles.zeroValue)}>0</span>
+          )}
+        </div>
       </div>
-      {showConfirmation && confirmation && (
-        <div {...stylex.props(styles.confirm)}>
-          <span>
-            {saved.site_access.site_root_url} → {root || '—'}
+      {snapshot.status === 'error' && (
+        <div {...stylex.props(styles.errorRow)}>
+          <span {...stylex.props(styles.failureHelp)}>
+            {snapshot.last_error || t('siteAccess.failureHelp')}
           </span>
-          <Switch
-            label={t('siteAccess.confirm')}
-            value={draft.confirmSiteRootChange}
-            isDisabled={disabled}
-            onChange={(value) => onChange({ confirmSiteRootChange: value })}
-          />
+          {!renderCard && (
+            <Button
+              size="sm"
+              variant="secondary"
+              label={t('siteAccess.retry')}
+              isLoading={retry.isPending}
+              onClick={() => retry.mutate()}
+            />
+          )}
         </div>
       )}
-      {showStatus && snapshot && (
-        <section aria-label={t('siteAccess.title')} {...stylex.props(styles.statusPanel)}>
-          <div data-slot="site-access-ledger" {...stylex.props(styles.ledger)}>
-            <div {...stylex.props(styles.statusItem)}>
-              <span {...stylex.props(styles.statusLabel)}>{t('siteAccess.balance')}</span>
-              <span {...stylex.props(styles.balanceValue)}>
-                {snapshot.remaining_amount === null
-                  ? '—'
-                  : `${snapshot.currency_symbol}${snapshot.remaining_amount.toFixed(2)}`}
-              </span>
-            </div>
-            <div {...stylex.props(styles.groupItem)}>
-              <span {...stylex.props(styles.statusLabel)}>{t('siteAccess.apiKeyGroup')}</span>
-              <div {...stylex.props(styles.groupRow)}>
-                <Tooltip content={snapshot.effective_group ?? ''}>
-                  <span
-                    {...stylex.props(styles.effectiveGroup)}
-                    tabIndex={snapshot.effective_group ? 0 : undefined}
-                  >
-                    {snapshot.effective_group || '—'}
-                  </span>
-                </Tooltip>
-                {snapshot.group_ratio !== null && (
-                  <span
-                    {...stylex.props(styles.ratioChip)}
-                    aria-label={`${t('siteAccess.ratioLabel')} ${formatGroupRatio(snapshot.group_ratio)}`}
-                  >
-                    {formatGroupRatio(snapshot.group_ratio)}×
-                  </span>
-                )}
-              </div>
-            </div>
-            <div {...stylex.props(styles.statusItem)}>
-              <span {...stylex.props(styles.statusLabel)}>{t('siteAccess.announcements')}</span>
-              {snapshot.announcement_count > 0 ? (
-                <RouteLink
-                  to={`/announcements?site=${encodeURIComponent(snapshot.site_root_url)}`}
-                  {...stylex.props(styles.announcementLink)}
-                  aria-label={`${t('siteAccess.announcements')}: ${snapshot.announcement_count}`}
-                >
-                  {snapshot.announcement_count}
-                  <Icon icon="chevronRight" size="sm" />
-                </RouteLink>
-              ) : (
-                <span {...stylex.props(styles.zeroValue)}>0</span>
-              )}
-            </div>
+    </section>
+  )
+  if (renderCard) {
+    return renderCard(
+      <>
+        {summary}
+        <Button
+          size="sm"
+          variant="secondary"
+          label={t('siteAccess.sync')}
+          icon={<RefreshCw size={15} aria-hidden />}
+          isLoading={retry.isPending}
+          isDisabled={
+            disabled ||
+            !access.token_configured ||
+            !access.user_id ||
+            !access.site_root_url ||
+            snapshot?.status === 'pending'
+          }
+          onClick={() => retry.mutate()}
+        />
+        {retry.isError && <span role="alert">{t('siteAccess.status.error')}</span>}
+      </>,
+      provider,
+      <div
+        {...disclosure.regionProps}
+        hidden={!disclosure.isOpen}
+        {...stylex.props(styles.disclosureRegion)}
+      >
+        {disclosure.isOpen && (
+          <div {...stylex.props(styles.section)}>
+            <div {...stylex.props(styles.credentialsGrid)}>{credentials}</div>
+            {rootConfirmation}
+            {status}
           </div>
-          {snapshot.status === 'error' && (
-            <div {...stylex.props(styles.errorRow)}>
-              <span {...stylex.props(styles.failureHelp)}>
-                {snapshot.last_error || t('siteAccess.failureHelp')}
-              </span>
-              <Button
-                size="sm"
-                variant="secondary"
-                label={t('siteAccess.retry')}
-                isLoading={retry.isPending}
-                onClick={() => retry.mutate()}
-              />
-            </div>
-          )}
-        </section>
-      )}
+        )}
+      </div>,
+    )
+  }
+  return (
+    <div {...stylex.props(styles.section)}>
+      <div {...stylex.props(styles.grid)}>
+        {provider}
+        {credentials}
+      </div>
+      {rootConfirmation}
+      {status}
     </div>
   )
 }
@@ -328,6 +392,9 @@ const styles = stylex.create({
     gap: 0,
     minWidth: 0,
   },
+  cardField: {
+    gap: 'var(--space-1)',
+  },
   labelRow: {
     display: 'flex',
     flexDirection: 'row',
@@ -347,6 +414,12 @@ const styles = stylex.create({
     fontWeight: 560,
     lineHeight: 1.2,
     whiteSpace: 'nowrap',
+  },
+  providerLabelRow: {
+    flexWrap: 'wrap',
+  },
+  optional: {
+    color: 'var(--color-text-faint)',
   },
   providerLink: {
     display: 'inline-flex',
@@ -372,6 +445,13 @@ const styles = stylex.create({
     display: 'inline-flex',
     alignItems: 'center',
     gap: 'var(--space-1)',
+    flexWrap: 'wrap',
+    padding: 'var(--space-1) var(--space-2)',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--color-border-subtle)',
+    borderRadius: '999px',
+    backgroundColor: 'var(--color-surface-raised)',
     color: 'var(--color-text-muted)',
     fontSize: 'var(--text-sm)',
     whiteSpace: 'nowrap',
@@ -395,6 +475,26 @@ const styles = stylex.create({
   },
   summaryDivider: {
     color: 'var(--color-text-faint)',
+  },
+  disclosure: {
+    marginInlineStart: 'auto',
+  },
+  disclosureRegion: {
+    gridColumn: '1 / -1',
+    minWidth: 0,
+  },
+  credentialsGrid: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'repeat(2, minmax(0, 1fr))',
+      '@media (max-width: 800px)': 'minmax(0, 1fr)',
+    },
+    gap: 'var(--space-3)',
+  },
+  providerControl: {
+    fontFamily: 'var(--font-mono)',
+    minHeight: 'var(--touch-target)',
+    backgroundColor: 'var(--color-surface-sunken)',
   },
   savedIndicator: {
     display: 'inline-flex',

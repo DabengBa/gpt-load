@@ -229,7 +229,7 @@ export async function invalidateGroupSettingsDependents(
   ])
 }
 
-export async function invalidateGroupDependents(
+async function invalidateGroupDependents(
   queryClient: QueryClient,
   queries: readonly Parameters<QueryClient['invalidateQueries']>[0][],
 ): Promise<void> {

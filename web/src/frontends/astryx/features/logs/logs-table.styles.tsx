@@ -56,4 +56,5 @@ export const styles = stylex.create({
     borderBottomWidth: 1,
     borderBottomStyle: 'solid',
     borderBottomColor: 'var(--color-border)',
-  },})
+  },
+})

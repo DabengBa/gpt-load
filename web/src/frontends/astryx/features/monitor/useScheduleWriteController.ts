@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from 'react'
 
 import { applyInvalidationPlan, mutationInvalidationPlans } from '@shared/control/invalidation'
 import {
@@ -13,10 +20,25 @@ import type { ScheduleDrafts } from '@shared/routing/monitor-route'
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
 import type { MessageId } from '@shared/i18n/message-ids'
-import { buildPatchUpdates, cloneDrafts, rowKey, waitNextTick, withMapValue, withSetValue, withoutMapValue, withoutSetValue, type Draft } from './schedule-detail-model'
+import {
+  buildPatchUpdates,
+  cloneDrafts,
+  rowKey,
+  waitNextTick,
+  withMapValue,
+  withSetValue,
+  withoutMapValue,
+  withoutSetValue,
+  type Draft,
+} from './schedule-detail-model'
 import { contextKey, sameToggleTarget } from './schedule-write-target'
-import { createWriteQueue, observeCommittedWrite, sendCoordinatedWrite, type WriteBlock, type WriteQueue } from './schedule-write-queue'
-
+import {
+  createWriteQueue,
+  observeCommittedWrite,
+  sendCoordinatedWrite,
+  type WriteBlock,
+  type WriteQueue,
+} from './schedule-write-queue'
 
 export interface ScheduleWriteController {
   pending: boolean
@@ -58,7 +80,12 @@ export interface ScheduleWriteController {
     onRefresh: () => void,
     text: (key: 'conflict') => string,
   ): Promise<boolean>
-  recover(groupID: number, entry: ModelRouteScheduleEntryDto, text: (key: 'recoverFailed') => string, onRecovered: (groupID: number, entryID: string) => void): Promise<void>
+  recover(
+    groupID: number,
+    entry: ModelRouteScheduleEntryDto,
+    text: (key: 'recoverFailed') => string,
+    onRecovered: (groupID: number, entryID: string) => void,
+  ): Promise<void>
 }
 
 export function useScheduleWriteController({
@@ -81,13 +108,19 @@ export function useScheduleWriteController({
   const [recovering, setRecovering] = useState('')
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle')
 
-  const [optimisticEnabled, setOptimisticEnabled] = useState<ReadonlyMap<string, boolean>>(new Map())
+  const [optimisticEnabled, setOptimisticEnabled] = useState<ReadonlyMap<string, boolean>>(
+    new Map(),
+  )
   const toggleCountsRef = useRef(new Map<string, number>())
   const writeBlocksRef = useRef(new Map<string, WriteBlock>())
   const [writeBlocks, setWriteBlocks] = useState(new Map<string, WriteBlock>())
   const staleDraftRef = useRef(false)
-  const [preserveDraftRevisions, setPreserveDraftRevisions] = useState<ReadonlySet<number>>(new Set())
-  const [preserveDraftSnapshots, setPreserveDraftSnapshots] = useState<ReadonlyMap<number, ScheduleDrafts>>(new Map())
+  const [preserveDraftRevisions, setPreserveDraftRevisions] = useState<ReadonlySet<number>>(
+    new Set(),
+  )
+  const [preserveDraftSnapshots, setPreserveDraftSnapshots] = useState<
+    ReadonlyMap<number, ScheduleDrafts>
+  >(new Map())
   const writesRef = useRef<WriteQueue | null>(null)
 
   function blockWrite(context: string, kind: WriteBlock['kind'], revision?: number): void {
@@ -132,7 +165,24 @@ export function useScheduleWriteController({
     const previous = active.tail
     active.count++
     async function observe(committedRevision: number, revision: number): Promise<boolean> {
-      return observeCommittedWrite({ apiClient, queryClient, toast, mountedRef, currentDetailRef, dirtyRef, blockWrite, staleDraftRef, setSaveStatus, setSaveError, t, current, context, active, committedRevision, revision })
+      return observeCommittedWrite({
+        apiClient,
+        queryClient,
+        toast,
+        mountedRef,
+        currentDetailRef,
+        dirtyRef,
+        blockWrite,
+        staleDraftRef,
+        setSaveStatus,
+        setSaveError,
+        t,
+        current,
+        context,
+        active,
+        committedRevision,
+        revision,
+      })
     }
     const task = (async () => {
       if (
@@ -162,8 +212,17 @@ export function useScheduleWriteController({
       )
         throw new Error('schedule-write-conflict')
       const { revision, response } = await sendCoordinatedWrite({
-        apiClient, mountedRef, currentDetailRef, dirtyRef, blockWrite, staleDraftRef,
-        body, current, context, active, toggle,
+        apiClient,
+        mountedRef,
+        currentDetailRef,
+        dirtyRef,
+        blockWrite,
+        staleDraftRef,
+        body,
+        current,
+        context,
+        active,
+        toggle,
       })
       if (toggle !== undefined) {
         active.ownEnabled.set(rowKey(toggle.groupID, toggle.entryID), toggle.enabled)
@@ -192,7 +251,12 @@ export function useScheduleWriteController({
   ): Promise<void> {
     const current = detail
     const key = rowKey(groupID, entry.entry_id)
-    if (current === undefined || writeBlocksRef.current.has(contextKey(current)) || entry.entry_id.startsWith('derived:')) return
+    if (
+      current === undefined ||
+      writeBlocksRef.current.has(contextKey(current)) ||
+      entry.entry_id.startsWith('derived:')
+    )
+      return
     const revision = current.snapshot_revision
     toggleCountsRef.current.set(key, (toggleCountsRef.current.get(key) ?? 0) + 1)
     setOptimisticEnabled((previous) => withMapValue(previous, key, next))
@@ -209,20 +273,35 @@ export function useScheduleWriteController({
         },
         current,
         (nextRevision) => {
-          if (mountedRef.current && currentDetailRef.current !== undefined && contextKey(currentDetailRef.current) === contextKey(current)) {
+          if (
+            mountedRef.current &&
+            currentDetailRef.current !== undefined &&
+            contextKey(currentDetailRef.current) === contextKey(current)
+          ) {
             onSaved(nextRevision, false)
           }
         },
         { groupID, entryID: entry.entry_id, enabled: next },
       )
     } catch (toggleFailure: unknown) {
-      if (!mountedRef.current || currentDetailRef.current === undefined || contextKey(currentDetailRef.current) !== contextKey(current)) return
-      const conflict = isModelRouteScheduleRevisionConflict(toggleFailure) || (toggleFailure instanceof Error && toggleFailure.message === 'schedule-write-conflict')
+      if (
+        !mountedRef.current ||
+        currentDetailRef.current === undefined ||
+        contextKey(currentDetailRef.current) !== contextKey(current)
+      )
+        return
+      const conflict =
+        isModelRouteScheduleRevisionConflict(toggleFailure) ||
+        (toggleFailure instanceof Error && toggleFailure.message === 'schedule-write-conflict')
       setSaveStatus('error')
-      setSaveError(conflict ? text('conflict') : t('monitor.schedule.detail.writeResultUnknown' as MessageId))
+      setSaveError(
+        conflict ? text('conflict') : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
+      )
       if (isModelRouteScheduleRevisionConflict(toggleFailure)) onRefresh()
       toast.show({
-        message: conflict ? text('conflict') : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
+        message: conflict
+          ? text('conflict')
+          : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
         tone: 'danger',
       })
     } finally {
@@ -276,10 +355,16 @@ export function useScheduleWriteController({
     try {
       let didCommit = false
       let resolveCommitted: ((value: boolean) => void) | undefined
-      const committed = new Promise<boolean>((resolve) => { resolveCommitted = resolve })
+      const committed = new Promise<boolean>((resolve) => {
+        resolveCommitted = resolve
+      })
       const writing = coordinatedWrite(body, detail, (revision) => {
         didCommit = true
-        if (mountedRef.current && currentDetailRef.current !== undefined && contextKey(currentDetailRef.current) === contextKey(detail)) {
+        if (
+          mountedRef.current &&
+          currentDetailRef.current !== undefined &&
+          contextKey(currentDetailRef.current) === contextKey(detail)
+        ) {
           resetDrafts()
           emitDraftChange({})
           setSaveStatus('saved')
@@ -289,11 +374,17 @@ export function useScheduleWriteController({
       })
       return await Promise.race([committed, writing.then(() => didCommit)])
     } catch (saveFailure: unknown) {
-      if (!mountedRef.current || currentDetailRef.current === undefined || contextKey(currentDetailRef.current) !== contextKey(detail)) return false
+      if (
+        !mountedRef.current ||
+        currentDetailRef.current === undefined ||
+        contextKey(currentDetailRef.current) !== contextKey(detail)
+      )
+        return false
       if (isModelRouteScheduleRevisionConflict(saveFailure)) onRefresh()
       setSaveStatus('error')
       setSaveError(
-        isModelRouteScheduleRevisionConflict(saveFailure) || (saveFailure instanceof Error && saveFailure.message === 'schedule-write-conflict')
+        isModelRouteScheduleRevisionConflict(saveFailure) ||
+          (saveFailure instanceof Error && saveFailure.message === 'schedule-write-conflict')
           ? text('conflict')
           : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
       )
@@ -303,7 +394,12 @@ export function useScheduleWriteController({
     }
   }
 
-  async function recover(groupID: number, entry: ModelRouteScheduleEntryDto, text: (key: 'recoverFailed') => string, onRecovered: (groupID: number, entryID: string) => void): Promise<void> {
+  async function recover(
+    groupID: number,
+    entry: ModelRouteScheduleEntryDto,
+    text: (key: 'recoverFailed') => string,
+    onRecovered: (groupID: number, entryID: string) => void,
+  ): Promise<void> {
     const key = rowKey(groupID, entry.entry_id)
     setRecovering(key)
     setSaveError('')

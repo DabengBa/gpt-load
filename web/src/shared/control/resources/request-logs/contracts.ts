@@ -2,33 +2,32 @@ import type { ProtocolValue } from '@shared/control/protocols'
 import type { AccessProtocol, FailureCategory } from '@shared/control/types'
 import type { requestLogOperationValues } from '../request-logs'
 
-export type RequestLogAffinitySource = 'none' | 'prompt_cache_key' | 'prompt_prefix'
-export type RequestLogAffinityState =
+type RequestLogAffinitySource = 'none' | 'prompt_cache_key' | 'prompt_prefix'
+type RequestLogAffinityState =
   'no_signal' | 'cache_miss' | 'hit' | 'group_disabled' | 'target_unavailable' | 'cache_unavailable'
 export type RequestLogStatus = 'success' | 'error' | 'incomplete' | 'canceled'
 export type RequestLogModelConsistency = 'not_applicable' | 'match' | 'unknown' | 'mismatch'
-export type RequestLogAction =
+type RequestLogAction =
   'terminate' | 'retry' | 'cooldown_credential' | 'fail_credential' | 'skip_group'
-export type RequestLogFailureOrigin = 'client' | 'upstream' | 'downstream' | 'internal'
-export type RequestLogFailureScope = 'request' | 'model' | 'credential' | 'group'
-export type RequestLogRetryDirective = 'none' | 'next_candidate'
-export type RequestLogEffect =
-  'none' | 'cooldown_credential' | 'record_credential_failure' | 'skip_group'
+type RequestLogFailureOrigin = 'client' | 'upstream' | 'downstream' | 'internal'
+type RequestLogFailureScope = 'request' | 'model' | 'credential' | 'group'
+type RequestLogRetryDirective = 'none' | 'next_candidate'
+type RequestLogEffect = 'none' | 'cooldown_credential' | 'record_credential_failure' | 'skip_group'
 export type RequestLogUsageState = 'complete' | 'partial' | 'missing' | 'not_applicable'
 export type RequestLogCostState = 'priced' | 'unpriced' | 'not_applicable'
 export type RequestLogFeedbackStatus = 'normal' | 'slow' | 'faulty'
-export type RequestLogFeedbackReason =
+type RequestLogFeedbackReason =
   'upstream_failure' | 'first_response_slow' | 'output_rate_faulty' | 'output_rate_slow'
 export type RequestLogPricingCompleteness =
   'complete' | 'partial' | 'unavailable' | 'not_applicable'
 export type RequestLogRetryState = 'retried' | 'not_retried'
-export type RequestLogReceiptLineState = 'priced' | 'unpriced'
+type RequestLogReceiptLineState = 'priced' | 'unpriced'
 export type RequestLogPageSize = 20 | 50 | 100
 export type RequestLogOperation = (typeof requestLogOperationValues)[number]
 export type RequestLogRouteMode = 'native' | 'converted'
-export type RequestLogDispatchState = 'not_sent' | 'maybe_sent'
+type RequestLogDispatchState = 'not_sent' | 'maybe_sent'
 export type RequestLogUpstreamProtocol = ProtocolValue
-export type RequestLogFailureCategory = FailureCategory | 'conversion_unsupported'
+type RequestLogFailureCategory = FailureCategory | 'conversion_unsupported'
 
 export interface RequestLogFilters {
   from_ms?: number

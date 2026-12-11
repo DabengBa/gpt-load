@@ -1,12 +1,11 @@
 """Command-boundary deployment tests; no Docker daemon or SSH server required."""
 
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-
+from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("deploy.sh").resolve()
 REPO = SCRIPT.parent.parent
@@ -169,6 +168,7 @@ class DeployTest(unittest.TestCase):
                     capture_output=True,
                     text=True,
                     timeout=60,
+                    check=False,
                 )
             finally:
                 if internal:
@@ -229,7 +229,7 @@ class DeployTest(unittest.TestCase):
         self.assertNotIn("git ", remote)
         self.assertIn("--no-build --pull never", remote)
         syntax = subprocess.run(
-            ["bash", "-n"], input=remote, text=True, capture_output=True
+            ["bash", "-n"], input=remote, text=True, capture_output=True, check=False
         )
         self.assertEqual(syntax.returncode, 0, syntax.stderr)
 

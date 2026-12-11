@@ -47,7 +47,6 @@ import {
 } from './validation'
 
 // Re-export protocol constants for compatibility with callers of this projection module.
-export { enabledDataProtocols, requestLogOperationValues }
 
 function projectPricingMode(value: unknown): string {
   const result = projectNonBlankString(value)

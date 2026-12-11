@@ -10,7 +10,11 @@ function Fixture() {
   const [open, setOpen] = useState(false)
   return (
     <Theme theme={gptloadTheme} mode="light">
-      <Table aria-label="Unscoped table" data={[{ name: 'Row' }]} columns={[{ key: 'name', header: 'Name' }]} />
+      <Table
+        aria-label="Unscoped table"
+        data={[{ name: 'Row' }]}
+        columns={[{ key: 'name', header: 'Name' }]}
+      />
       <Button label="Open drawer" onClick={() => setOpen(true)} />
       <DetailPanel
         isOpen={open}

@@ -123,7 +123,7 @@ export function projectUsageAggregate(value: unknown): UsageAggregateDto {
   return result
 }
 
-export function validateUsageAggregate(result: UsageAggregateDto): void {
+function validateUsageAggregate(result: UsageAggregateDto): void {
   if (
     result.duration_sample_count > result.request_count ||
     result.first_response_sample_count > result.request_count ||

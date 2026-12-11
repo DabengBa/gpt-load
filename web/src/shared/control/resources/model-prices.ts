@@ -1,8 +1,5 @@
-import { keepPreviousData, type QueryFunctionContext } from '@tanstack/query-core'
-
 import type { ApiClient } from '@shared/http/client'
 import { ApiError, InvalidResponseError } from '@shared/http/errors'
-import { controlQueryKeys } from '@shared/control/query-keys'
 import { projectChannelID } from '@shared/control/resources/channels'
 
 import {
@@ -17,11 +14,11 @@ import {
   projectString,
 } from './projector'
 
-export type ModelPriceStatus = 'pending' | 'configured'
-export type ModelPriceStatusFilter = ModelPriceStatus | 'all'
-export type ModelPriceUsageFilter = 'in_use' | 'unreferenced' | 'all'
-export type ModelPriceMethod = 'auto_sync' | 'user_set' | 'user_marked_unpriced'
-export type ModelPriceMatchSource = 'channel_catalog_provider' | 'provider_priority_fallback'
+type ModelPriceStatus = 'pending' | 'configured'
+type ModelPriceStatusFilter = ModelPriceStatus | 'all'
+type ModelPriceUsageFilter = 'in_use' | 'unreferenced' | 'all'
+type ModelPriceMethod = 'auto_sync' | 'user_set' | 'user_marked_unpriced'
+type ModelPriceMatchSource = 'channel_catalog_provider' | 'provider_priority_fallback'
 
 export interface ModelPriceFilters {
   usage: ModelPriceUsageFilter
@@ -31,14 +28,14 @@ export interface ModelPriceFilters {
   page_size: 20 | 50 | 100
 }
 
-export interface ModelPriceSlotsDto {
+interface ModelPriceSlotsDto {
   input: string | null
   output: string | null
   cache_read: string | null
   cache_write: string | null
 }
 
-export interface ModelPriceContextTierDto {
+interface ModelPriceContextTierDto {
   threshold_tokens: number
   prices: ModelPriceSlotsDto
 }
@@ -68,18 +65,6 @@ export interface ModelPriceDto {
   updated_at_ms: number
   can_reset: boolean
   can_delete: boolean
-}
-
-export interface ModelPricePaginationDto {
-  page: number
-  page_size: 20 | 50 | 100
-  total_items: number
-  total_pages: number
-}
-
-export interface ModelPriceCollectionDto {
-  items: ModelPriceDto[]
-  pagination: ModelPricePaginationDto
 }
 
 export interface ModelPriceContextTierUpdateRequest {
@@ -115,8 +100,9 @@ export type ModelPriceMutationIssue =
     }
   | { code: 'MODEL_PRICE_AUTOMATIC_DELETE_FORBIDDEN'; id: number }
 
-const collectionFields = ['items', 'pagination'] as const
-const paginationFields = ['page', 'page_size', 'total_items', 'total_pages'] as const
+const priceFields = ['input', 'output', 'cache_read', 'cache_write'] as const
+const contextTierFields = ['threshold_tokens', 'prices'] as const
+const modeScheduleFields = ['prices', 'context_tiers'] as const
 const itemFields = [
   'id',
   'channel_id',
@@ -138,9 +124,6 @@ const itemFields = [
   'can_reset',
   'can_delete',
 ] as const
-const priceFields = ['input', 'output', 'cache_read', 'cache_write'] as const
-const contextTierFields = ['threshold_tokens', 'prices'] as const
-const modeScheduleFields = ['prices', 'context_tiers'] as const
 const updateFields = [
   ...priceFields,
   'context_tiers',
@@ -270,90 +253,6 @@ export function projectModelPrice(value: unknown): ModelPriceDto {
     invalidResponse()
   }
   return result
-}
-
-function projectPagination(value: unknown): ModelPricePaginationDto {
-  const record = projectRecord(value)
-  assertNoSecretLikeFields(record, paginationFields)
-  const pageSize = projectSafeInteger(record.page_size, { minimum: 1, maximum: 100 })
-  if (pageSize !== 20 && pageSize !== 50 && pageSize !== 100) invalidResponse()
-  return {
-    page: projectSafeInteger(record.page, { minimum: 1 }),
-    page_size: pageSize,
-    total_items: projectSafeInteger(record.total_items, { minimum: 0 }),
-    total_pages: projectSafeInteger(record.total_pages, { minimum: 0 }),
-  }
-}
-
-function expectedPageItems(pagination: ModelPricePaginationDto): number {
-  if (pagination.total_items === 0 || pagination.page > pagination.total_pages) return 0
-  if (pagination.page < pagination.total_pages) return pagination.page_size
-  const remainder = pagination.total_items % pagination.page_size
-  return remainder === 0 ? pagination.page_size : remainder
-}
-
-export function projectModelPriceCollection(value: unknown): ModelPriceCollectionDto {
-  const record = projectRecord(value)
-  assertNoSecretLikeFields(record, collectionFields)
-  const items = projectArray(record.items, projectModelPrice)
-  const pagination = projectPagination(record.pagination)
-  const expectedTotalPages =
-    pagination.total_items === 0 ? 0 : Math.ceil(pagination.total_items / pagination.page_size)
-  if (
-    pagination.total_pages !== expectedTotalPages ||
-    items.length !== expectedPageItems(pagination) ||
-    new Set(items.map(({ id }) => id)).size !== items.length
-  ) {
-    invalidResponse()
-  }
-  return { items, pagination }
-}
-
-export function normalizeModelPriceFilters(filters: ModelPriceFilters): ModelPriceFilters {
-  const normalized: ModelPriceFilters = {
-    usage: filters.usage,
-    status: filters.status,
-    page: filters.page,
-    page_size: filters.page_size,
-  }
-  const search = filters.search?.trim()
-  if (search) normalized.search = [...search].slice(0, 200).join('')
-  return normalized
-}
-
-export async function listModelPrices(
-  client: ApiClient,
-  filters: ModelPriceFilters,
-  signal?: AbortSignal,
-): Promise<ModelPriceCollectionDto> {
-  const normalized = normalizeModelPriceFilters(filters)
-  const params = new URLSearchParams({
-    usage: normalized.usage,
-    status: normalized.status,
-    page: String(normalized.page),
-    page_size: String(normalized.page_size),
-  })
-  if (normalized.search) params.set('search', normalized.search)
-  const result = projectModelPriceCollection(
-    await client.request(`/api/model-prices?${params.toString()}`, { method: 'GET', signal }),
-  )
-  if (
-    result.pagination.page !== normalized.page ||
-    result.pagination.page_size !== normalized.page_size
-  ) {
-    invalidResponse()
-  }
-  return result
-}
-
-export function modelPriceCollectionQueryOptions(client: ApiClient, filters: ModelPriceFilters) {
-  const key = controlQueryKeys.modelPriceCollection(normalizeModelPriceFilters(filters))
-  return {
-    queryKey: key,
-    queryFn: ({ queryKey, signal }: QueryFunctionContext<typeof key>) =>
-      listModelPrices(client, queryKey[3], signal),
-    placeholderData: keepPreviousData,
-  }
 }
 
 export async function updateModelPrice(

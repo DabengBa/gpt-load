@@ -58,8 +58,14 @@ export function useLogDetailCost({ log, channels, locale, t }: LogDetailCostInpu
   const formula = useMemo(() => {
     const lines = receipt?.line_items ?? []
     const formatLine = (line: RequestLogPricingLineDto) => formatReceiptFormulaLine(line, locale)
-    const input = lines.filter((line) => line.code !== 'output').map(formatLine).join(' + ')
-    const output = lines.filter((line) => line.code === 'output').map(formatLine).join(' + ')
+    const input = lines
+      .filter((line) => line.code !== 'output')
+      .map(formatLine)
+      .join(' + ')
+    const output = lines
+      .filter((line) => line.code === 'output')
+      .map(formatLine)
+      .join(' + ')
     return { input: input || '—', output: output || '—' }
   }, [receipt, locale])
 
@@ -81,9 +87,7 @@ export function useLogDetailCost({ log, channels, locale, t }: LogDetailCostInpu
     return t('monitor.logs.cost.not_applicable')
   })()
 
-  const receiptTotalLabel = receipt
-    ? formatExactNanoUSD(receipt.total_nano_usd, locale)
-    : ''
+  const receiptTotalLabel = receipt ? formatExactNanoUSD(receipt.total_nano_usd, locale) : ''
 
   return {
     channelDefinition,

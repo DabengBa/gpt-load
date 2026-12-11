@@ -19,7 +19,7 @@ export interface AccessKeyPresentation {
   lastRequestAt: number | null
 }
 
-export interface AccessKeyPresenterLabels {
+interface AccessKeyPresenterLabels {
   groups: string
   protocols: string
   models: string

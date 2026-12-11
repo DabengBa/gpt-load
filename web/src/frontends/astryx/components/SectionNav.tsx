@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { useId, useRef, useState } from 'react'
 
-export interface SectionNavItem {
+interface SectionNavItem {
   id: string
   label: string
   disabled?: boolean

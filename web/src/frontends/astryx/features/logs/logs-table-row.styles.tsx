@@ -3,7 +3,6 @@ import * as stylex from '@stylexjs/stylex'
 const CARD = '@media (max-width: 860px)'
 
 export const styles = stylex.create({
-
   record: {
     position: 'relative',
     display: 'grid',

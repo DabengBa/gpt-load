@@ -8,7 +8,9 @@ import { ChannelPresetPicker } from '../../src/frontends/astryx/components/Chann
 import { gptloadTheme } from '../../src/frontends/astryx/theme/gptload'
 import '../../src/frontends/astryx/entry.css'
 
-function fixtureChannel(channel: Partial<ChannelDto> & Pick<ChannelDto, 'channel_id' | 'name'>): ChannelDto {
+function fixtureChannel(
+  channel: Partial<ChannelDto> & Pick<ChannelDto, 'channel_id' | 'name'>,
+): ChannelDto {
   return {
     mark: 'C',
     icon: '',

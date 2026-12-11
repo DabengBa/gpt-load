@@ -214,7 +214,7 @@ export interface GroupModelsDto {
 }
 
 export type CredentialStatus = 'available' | 'cooldown' | 'blacklisted' | 'disabled'
-export type CredentialRecoveryMode = 'none' | 'cooldown' | 'scheduled_release' | 'manual'
+type CredentialRecoveryMode = 'none' | 'cooldown' | 'scheduled_release' | 'manual'
 export interface CredentialRecoveryDto {
   mode: CredentialRecoveryMode
   automatic: boolean
@@ -246,9 +246,9 @@ export interface CredentialRevealDto {
   revealed_at_ms: number
 }
 
-export type CredentialTestOutcome = 'passed' | 'failed' | 'inconclusive'
+type CredentialTestOutcome = 'passed' | 'failed' | 'inconclusive'
 
-export type CredentialTestReason =
+type CredentialTestReason =
   | 'invalid_credential'
   | 'insufficient_balance'
   | 'model_unavailable'

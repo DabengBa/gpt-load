@@ -44,9 +44,7 @@ func DisplayKey(key Key) string {
 		return ""
 	}
 	for index := range value {
-		character := value[index]
-		if !((character >= '0' && character <= '9') ||
-			(character >= 'a' && character <= 'f')) {
+		if !IsLowerHexByte(value[index]) {
 			return ""
 		}
 	}
@@ -64,9 +62,7 @@ func ValidDisplayKey(value string) bool {
 		if index >= displayKeyVisiblePartSize && index < displayKeyVisiblePartSize+len(displayKeyMask) {
 			continue
 		}
-		character := value[index]
-		if !((character >= '0' && character <= '9') ||
-			(character >= 'a' && character <= 'f')) {
+		if !IsLowerHexByte(value[index]) {
 			return false
 		}
 	}
@@ -110,4 +106,9 @@ func writeKeyField(target *bytes.Buffer, value []byte) {
 	binary.BigEndian.PutUint64(size[:], uint64(len(value)))
 	target.Write(size[:])
 	target.Write(value)
+}
+
+// IsLowerHexByte reports whether c is a lowercase hexadecimal digit.
+func IsLowerHexByte(c byte) bool {
+	return ('0' <= c && c <= '9') || ('a' <= c && c <= 'f')
 }

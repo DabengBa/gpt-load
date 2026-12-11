@@ -6,14 +6,13 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
-
 
 ROOT = Path(__file__).resolve().parents[1]
 PROBE = ROOT / "scripts" / "godoxy-ingress-probe.py"
@@ -56,9 +55,11 @@ class ProbeCleanupTests(unittest.TestCase):
         probe = load_probe()
         args = probe.build_parser().parse_args(["request", "http://127.0.0.1:9/health"])
         fake = ClosingSocket(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}")
-        with mock.patch.object(probe.socket, "create_connection", return_value=fake):
-            with self.assertLogs(level="WARNING") as captured:
-                result = probe.run_request(args)
+        with (
+            mock.patch.object(probe.socket, "create_connection", return_value=fake),
+            self.assertLogs(level="WARNING") as captured,
+        ):
+            result = probe.run_request(args)
         self.assertEqual(result["status"], 200)
         warning = "\n".join(captured.output)
         self.assertIn("close", warning)
@@ -68,10 +69,12 @@ class ProbeCleanupTests(unittest.TestCase):
         probe = load_probe()
         args = probe.build_parser().parse_args(["request", "http://127.0.0.1:9/health"])
         fake = FailingSendSocket(b"")
-        with mock.patch.object(probe.socket, "create_connection", return_value=fake):
-            with self.assertLogs(level="WARNING") as captured:
-                with self.assertRaises(probe.ProbeError) as caught:
-                    probe.run_request(args)
+        with (
+            mock.patch.object(probe.socket, "create_connection", return_value=fake),
+            self.assertLogs(level="WARNING") as captured,
+            self.assertRaises(probe.ProbeError) as caught,
+        ):
+            probe.run_request(args)
         self.assertEqual(caught.exception.error_type, "write_error")
         warning = "\n".join(captured.output)
         self.assertIn("close", warning)
@@ -134,6 +137,7 @@ class GoDoxyIngressProbeIntegrationTests(unittest.TestCase):
             capture_output=True,
             text=True,
             timeout=timeout,
+            check=False,
         )
         try:
             payload = json.loads(result.stdout)

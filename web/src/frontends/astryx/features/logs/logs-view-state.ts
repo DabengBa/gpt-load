@@ -22,9 +22,7 @@ export function useLogsViewState({
   const detailClosingState = useState(false)
   const paginationPendingState = useState(false)
   const pageTransitionOriginState = useState<LogsMonitorState | null>(null)
-  const [draft, setDraft] = useState<LogFilterDraft>(() =>
-    createLogFilterDraft(appliedFilters),
-  )
+  const [draft, setDraft] = useState<LogFilterDraft>(() => createLogFilterDraft(appliedFilters))
   const preserveDraftForState = useState<string | null>(null)
   const [filterErrors, setFilterErrors] = useState<LogFilterErrors>(() =>
     invalidAffinityKey !== undefined ? { affinity_key: 'monitor.logs.errors.affinityKey' } : {},

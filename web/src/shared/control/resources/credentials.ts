@@ -27,11 +27,7 @@ import {
 export type {
   CredentialDetailDto,
   CredentialItemDto,
-  CredentialRecoveryDto,
   CredentialRevealDto,
-  CredentialStatus,
-  CredentialTestOutcome,
-  CredentialTestReason,
   CredentialTestResultDto,
 } from '@shared/control/types'
 
@@ -122,7 +118,7 @@ function projectRecovery(value: unknown): CredentialRecoveryDto {
   return result
 }
 
-export function projectCredentialItem(value: unknown, expectedId?: number): CredentialItemDto {
+function projectCredentialItem(value: unknown, expectedId?: number): CredentialItemDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, credentialItemFields)
   const credentialId = projectSafeInteger(record.credential_id, { minimum: 1 })
@@ -191,7 +187,7 @@ export async function getCredentialDetail(
   return result
 }
 
-export const manualGroupQueryOptions = {
+const manualGroupQueryOptions = {
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
 } as const
@@ -293,7 +289,7 @@ export async function restoreCredential(
   )
 }
 
-export function projectCredentialTestResult(value: unknown): CredentialTestResultDto {
+function projectCredentialTestResult(value: unknown): CredentialTestResultDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, credentialTestResultFields)
   const outcome = projectEnum(record.outcome, credentialTestOutcomes)

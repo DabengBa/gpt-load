@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 import { createUUID } from '@shared/lib/uuid'
-import {
-  createAccessKeyDrawerController,
-  type AccessKeyDrawerSnapshot,
-} from '@shared/controllers/access-key-drawer'
+import { createAccessKeyDrawerController } from '@shared/controllers/access-key-drawer'
 import type { PendingAccessKeyCreateOperation } from '@shared/domain/access-keys/access-key-create-operation'
 import type { PendingAccessKeyEditOperation } from '@shared/domain/access-keys/access-key-edit-operation'
 
@@ -57,5 +54,3 @@ export function useAccessKeyDrawerController(options: AccessKeyDrawerControllerO
 
   return { controller, snapshot }
 }
-
-export type { AccessKeyDrawerSnapshot }

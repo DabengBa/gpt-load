@@ -115,9 +115,7 @@ export function GroupHeader({ group }: { group: GroupSummaryDto }) {
             </h1>
             <Badge
               variant={serviceBadgeVariant(group.service_status)}
-              {...(group.service_status === 'available'
-                ? { xstyle: styles.availableBadge }
-                : {})}
+              {...(group.service_status === 'available' ? { xstyle: styles.availableBadge } : {})}
               icon={
                 group.service_status === 'available' ? (
                   <Icon icon="success" size="sm" aria-hidden="true" />

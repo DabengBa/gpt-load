@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
@@ -164,7 +165,16 @@ export function HomeView() {
   const selectedAccessKeyID =
     accessKeys.find(({ id }) => id === routeState.accessKeyID)?.id ?? accessKeys[0]?.id ?? null
 
-  useHomeRouteSynchronization({ pathname, homePath, rawSearch, routeState, searchStr, base, accessKeys, navigate })
+  useHomeRouteSynchronization({
+    pathname,
+    homePath,
+    rawSearch,
+    routeState,
+    searchStr,
+    base,
+    accessKeys,
+    navigate,
+  })
 
   const navigateHome = createHomeNavigator(navigate, homePath, routeState)
 
@@ -179,16 +189,7 @@ export function HomeView() {
           </span>
 
           {baseQuery.isPending || baseLoading ? (
-            <div
-              {...stylex.props(styles.skeletonBlock)}
-              role="status"
-              aria-label={t('home.ledger.loading')}
-            >
-              <Skeleton height={40} radius={2} />
-              <Skeleton height={16} radius={2} />
-              <Skeleton height={120} radius={2} />
-              <Skeleton height={200} radius={2} />
-            </div>
+            <HomeLoading t={t} />
           ) : baseQuery.isError && !base ? (
             <section {...stylex.props(styles.error)} aria-labelledby="home-title">
               <h1 id="home-title" data-shell-page-title {...stylex.props(styles.title)}>
@@ -239,33 +240,20 @@ export function HomeView() {
                 <CurrentAccessKeyCard accessKey={base.current_access_key} />
               )}
 
-              <div {...stylex.props(styles.workspace)}>
-                <div {...stylex.props(styles.workspaceColumn)}>
-                  <ContentPanel>
-                    <GatewayConnection
-                      accessKeys={base.access_keys}
-                      selectedAccessKeyID={selectedAccessKeyID}
-                      clientID={routeState.client}
-                      credential={isAccessKey ? authSession.getAuthKey() : undefined}
-                      selfScoped={isAccessKey}
-                      onAccessKeyChange={(id) => {
-                        if (isAccessKey) return
-                        navigateHome({ accessKeyID: id })
-                      }}
-                      onClientChange={(id: GatewayClientID) => navigateHome({ client: id })}
-                    />
-                  </ContentPanel>
-                </div>
-
-                <div {...stylex.props(styles.workspaceColumn)}>
-                  <ContentPanel>
-                    <HomeSpend
-                      snapshot={statisticsSnapshot}
-                      loading={statisticsLoading || statisticsInitialLoading}
-                    />
-                  </ContentPanel>
-                </div>
-              </div>
+              <HomeWorkspace
+                accessKeys={base.access_keys}
+                selectedAccessKeyID={selectedAccessKeyID}
+                clientID={routeState.client}
+                credential={isAccessKey ? authSession.getAuthKey() : undefined}
+                selfScoped={isAccessKey}
+                onAccessKeyChange={(id) => {
+                  if (isAccessKey) return
+                  navigateHome({ accessKeyID: id })
+                }}
+                onClientChange={(id: GatewayClientID) => navigateHome({ client: id })}
+                snapshot={statisticsSnapshot}
+                loading={statisticsLoading || statisticsInitialLoading}
+              />
             </>
           ) : null}
         </div>
@@ -274,7 +262,67 @@ export function HomeView() {
   )
 }
 
-function useHomeRouteSynchronization({ pathname, homePath, rawSearch, routeState, searchStr, base, accessKeys, navigate }: {
+function HomeLoading({ t }: { t: ReturnType<typeof useT> }) {
+  return (
+    <div
+      {...stylex.props(styles.skeletonBlock)}
+      role="status"
+      aria-label={t('home.ledger.loading')}
+    >
+      <Skeleton height={40} radius={2} />
+      <Skeleton height={16} radius={2} />
+      <Skeleton height={120} radius={2} />
+      <Skeleton height={200} radius={2} />
+    </div>
+  )
+}
+
+function HomeWorkspace({
+  accessKeys,
+  selectedAccessKeyID,
+  clientID,
+  credential,
+  selfScoped,
+  onAccessKeyChange,
+  onClientChange,
+  snapshot,
+  loading,
+}: ComponentProps<typeof GatewayConnection> &
+  Pick<ComponentProps<typeof HomeSpend>, 'snapshot' | 'loading'>) {
+  return (
+    <div {...stylex.props(styles.workspace)}>
+      <div {...stylex.props(styles.workspaceColumn)}>
+        <ContentPanel>
+          <GatewayConnection
+            accessKeys={accessKeys}
+            selectedAccessKeyID={selectedAccessKeyID}
+            clientID={clientID}
+            credential={credential}
+            selfScoped={selfScoped}
+            onAccessKeyChange={onAccessKeyChange}
+            onClientChange={onClientChange}
+          />
+        </ContentPanel>
+      </div>
+      <div {...stylex.props(styles.workspaceColumn)}>
+        <ContentPanel>
+          <HomeSpend snapshot={snapshot} loading={loading} />
+        </ContentPanel>
+      </div>
+    </div>
+  )
+}
+
+function useHomeRouteSynchronization({
+  pathname,
+  homePath,
+  rawSearch,
+  routeState,
+  searchStr,
+  base,
+  accessKeys,
+  navigate,
+}: {
   pathname: string
   homePath: string
   rawSearch: SharedRouteQuery
@@ -315,10 +363,13 @@ function useHomeRouteSynchronization({ pathname, homePath, rawSearch, routeState
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the loaded key list
   }, [base, requestedAccessKeyID])
-
 }
 
-function createHomeNavigator(navigate: ReturnType<typeof useNavigate>, homePath: string, routeState: HomeRouteState) {
+function createHomeNavigator(
+  navigate: ReturnType<typeof useNavigate>,
+  homePath: string,
+  routeState: HomeRouteState,
+) {
   function navigateHome(patch: Partial<HomeRouteState>, replace = false): void {
     const next = { ...routeState, ...patch }
     void navigate({

@@ -26,7 +26,7 @@ import {
 // (MODELTRACE_DISABLED / MODELTRACE_MISCONFIGURED / MODELTRACE_UNAVAILABLE /
 // MODELTRACE_ANALYSIS_REJECTED / NO_ACTIVE_CREDENTIAL / BAD_REQUEST).
 
-export const modelFingerprintPath = '/api/modeltrace-probe' as const
+const modelFingerprintPath = '/api/modeltrace-probe' as const
 
 export interface ModelFingerprintTargetDto {
   group_id: number
@@ -38,9 +38,9 @@ export interface ModelFingerprintChallengeRetryDto extends ModelFingerprintTarge
   challenge_id: string
 }
 
-export type ModelFingerprintChallengeOutcome = 'succeeded' | 'failed'
+type ModelFingerprintChallengeOutcome = 'succeeded' | 'failed'
 
-export interface ModelFingerprintChallengeDto {
+interface ModelFingerprintChallengeDto {
   id: string
   expected_count: number
   outcome: ModelFingerprintChallengeOutcome
@@ -51,7 +51,7 @@ export interface ModelFingerprintChallengeDto {
   retryable: boolean
 }
 
-export interface ModelFingerprintCandidateDto {
+interface ModelFingerprintCandidateDto {
   model: string
   display_name: string
   family: string
@@ -60,7 +60,7 @@ export interface ModelFingerprintCandidateDto {
   probability: number | null
 }
 
-export interface ModelFingerprintDiagnosticDto {
+interface ModelFingerprintDiagnosticDto {
   index: number
   accepted: boolean
   parsed_numbers: number
@@ -68,7 +68,7 @@ export interface ModelFingerprintDiagnosticDto {
   raw_out_of_range_count: number
 }
 
-export interface ModelFingerprintAnalysisDto {
+interface ModelFingerprintAnalysisDto {
   decision: 'scored' | 'partial' | 'unscorable' | 'not_model'
   prediction: string
   prediction_name: string
@@ -94,13 +94,13 @@ export interface ModelFingerprintAnalysisDto {
   }
 }
 
-export const fingerprintFailureKinds = [
+const fingerprintFailureKinds = [
   'no_usable_outputs',
   'analysis_rejected',
   'analysis_unavailable',
 ] as const
 
-export type FingerprintFailureKind = (typeof fingerprintFailureKinds)[number]
+type FingerprintFailureKind = (typeof fingerprintFailureKinds)[number]
 
 export interface ModelFingerprintResultDto {
   group_id: number
@@ -117,7 +117,7 @@ export interface ModelFingerprintResultDto {
 
 // Exact key sets: an unknown key fails projection at runtime, and `satisfies`
 // fails the build if a DTO field stops being projected.
-export const modelFingerprintResultFields = [
+const modelFingerprintResultFields = [
   'group_id',
   'group_name',
   'model',
@@ -176,11 +176,11 @@ const diagnosticFields = [
 ] as const satisfies readonly (keyof ModelFingerprintDiagnosticDto)[]
 const challengeOutcomes = ['succeeded', 'failed'] as const
 
-export const contextCheckStatuses = ['no_anomaly', 'suspected_injection', 'unavailable'] as const
+const contextCheckStatuses = ['no_anomaly', 'suspected_injection', 'unavailable'] as const
 
-export type ContextCheckStatus = (typeof contextCheckStatuses)[number]
+type ContextCheckStatus = (typeof contextCheckStatuses)[number]
 
-export interface ModelContextCheckDto {
+interface ModelContextCheckDto {
   status: ContextCheckStatus
   expected_input_tokens: number | null
   reported_input_tokens: number | null
@@ -400,17 +400,14 @@ export async function retryModelFingerprintChallenge(
 
 // One stable UI failure per control error code; anything unexpected collapses
 // into the generic failure instead of inventing an explanation.
-export const fingerprintRunFailures = [
-  'disabled',
-  'misconfigured',
-  'unavailable',
-  'analysis_rejected',
-  'no_active_credential',
-  'unsupported_target',
-  'failed',
-] as const
-
-export type FingerprintRunFailure = (typeof fingerprintRunFailures)[number]
+export type FingerprintRunFailure =
+  | 'disabled'
+  | 'misconfigured'
+  | 'unavailable'
+  | 'analysis_rejected'
+  | 'no_active_credential'
+  | 'unsupported_target'
+  | 'failed'
 
 export function fingerprintRunFailure(cause: unknown): FingerprintRunFailure {
   if (!(cause instanceof ApiError)) return 'failed'

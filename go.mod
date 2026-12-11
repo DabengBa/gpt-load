@@ -1,6 +1,6 @@
 module gpt-load
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/Ikaleio/dubias/sdk/go v0.2.3-0.20261209050616-691311484314
@@ -19,10 +19,10 @@ require (
 	github.com/tiktoken-go/tokenizer v0.10.0
 	github.com/valyala/fasthttp v1.77.0
 	go.uber.org/dig v1.19.0
-	golang.org/x/crypto v0.58.1-0.20261009181718-2f1f834330b2
-	golang.org/x/net v0.62.0
-	golang.org/x/sys v0.49.0
-	golang.org/x/text v0.43.0
+	golang.org/x/crypto v0.60.0
+	golang.org/x/net v0.64.0
+	golang.org/x/sys v0.50.0
+	golang.org/x/text v0.44.0
 	gorm.io/gorm v1.31.2
 )
 

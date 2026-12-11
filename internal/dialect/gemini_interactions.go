@@ -178,106 +178,117 @@ type geminiInteractionsFields struct {
 
 func inspectGeminiInteractionsFields(body []byte) (geminiInteractionsFields, error) {
 	state := geminiInteractionsFields{storeValid: true}
-	err := inspectJSONFieldsWithHandler(body, func(decoder *json.Decoder, field string) error {
-		switch {
-		case strings.EqualFold(field, "model"):
-			if field != "model" {
-				return fmt.Errorf("model field must be unique lowercase model")
-			}
-			if state.modelSeen {
-				return fmt.Errorf("model must be unique")
-			}
-			state.modelSeen = true
-			value, err := decodeNonEmptyString(decoder, "model")
-			if err != nil {
-				return err
-			}
-			state.model = &value
-		case strings.EqualFold(field, "agent"):
-			if field != "agent" {
-				return fmt.Errorf("agent field must be unique lowercase agent")
-			}
-			if state.agentSeen {
-				return fmt.Errorf("agent must be unique")
-			}
-			state.agentSeen = true
-			value, err := decodeNonEmptyString(decoder, "agent")
-			if err != nil {
-				return err
-			}
-			state.agent = &value
-		case strings.EqualFold(field, "stream"):
-			if field != "stream" {
-				return fmt.Errorf("stream field must be unique lowercase stream")
-			}
-			value, err := decodeBool(decoder, "stream")
-			if err != nil {
-				return err
-			}
-			state.stream = value
-		case strings.EqualFold(field, "store"):
-			if field != "store" {
-				return fmt.Errorf("store field must be unique lowercase store")
-			}
-			if state.storeSeen {
-				return fmt.Errorf("store must be unique")
-			}
-			state.storeSeen = true
-			value, err := decoder.Token()
-			if err != nil {
-				return fmt.Errorf("decode store: %w", err)
-			}
-			if value == nil {
-				state.storeValid = false
-				return nil
-			}
-			boolValue, valid := value.(bool)
-			if !valid {
-				return fmt.Errorf("store must be a boolean")
-			}
-			state.store = boolValue
-		case field == "previous_interaction_id":
-			if state.previousIDSeen {
-				return fmt.Errorf("previous_interaction_id must be unique")
-			}
-			state.previousIDSeen = true
-			var raw json.RawMessage
-			if err := decoder.Decode(&raw); err != nil {
-				return fmt.Errorf("decode previous_interaction_id: %w", err)
-			}
-			if err := json.Unmarshal(raw, &state.previousInteractionID); err != nil {
-				return fmt.Errorf("previous_interaction_id must be a string or null")
-			}
-		case field == "continuation_token":
-			if state.continuationTokenSeen {
-				return fmt.Errorf("continuation_token must be unique")
-			}
-			state.continuationTokenSeen = true
-			var ignored json.RawMessage
-			if err := decoder.Decode(&ignored); err != nil {
-				return fmt.Errorf("decode continuation_token: %w", err)
-			}
-		case strings.EqualFold(field, "background"):
-			if field != "background" {
-				return fmt.Errorf("background field must be unique lowercase background")
-			}
-			value, err := decodeBool(decoder, "background")
-			if err != nil {
-				return err
-			}
-			state.background = value
-		default:
-			if normalizeInteractionsFieldName(field) == "overrides" {
-				return fmt.Errorf("parameter overrides are not allowed for %s", protocol.GeminiInteractions)
-			}
-			var ignored json.RawMessage
-			if err := decoder.Decode(&ignored); err != nil {
-				return fmt.Errorf("decode request field %q: %w", field, err)
-			}
+	err := inspectJSONFieldsWithHandler(body, state.applyField)
+	return state, err
+}
+
+func (state *geminiInteractionsFields) applyField(decoder *json.Decoder, field string) error {
+	switch {
+	case strings.EqualFold(field, "model"):
+		return state.decodeUniqueLowerString(decoder, field, "model", &state.modelSeen, &state.model)
+	case strings.EqualFold(field, "agent"):
+		return state.decodeUniqueLowerString(decoder, field, "agent", &state.agentSeen, &state.agent)
+	case strings.EqualFold(field, "stream"):
+		if field != "stream" {
+			return fmt.Errorf("stream field must be unique lowercase stream")
+		}
+		value, err := decodeBool(decoder, "stream")
+		if err != nil {
+			return err
+		}
+		state.stream = value
+		return nil
+	case strings.EqualFold(field, "store"):
+		return state.decodeStoreField(decoder, field)
+	case field == "previous_interaction_id":
+		return state.decodePreviousInteractionID(decoder)
+	case field == "continuation_token":
+		if state.continuationTokenSeen {
+			return fmt.Errorf("continuation_token must be unique")
+		}
+		state.continuationTokenSeen = true
+		var ignored json.RawMessage
+		if err := decoder.Decode(&ignored); err != nil {
+			return fmt.Errorf("decode continuation_token: %w", err)
 		}
 		return nil
-	})
-	return state, err
+	case strings.EqualFold(field, "background"):
+		if field != "background" {
+			return fmt.Errorf("background field must be unique lowercase background")
+		}
+		value, err := decodeBool(decoder, "background")
+		if err != nil {
+			return err
+		}
+		state.background = value
+		return nil
+	default:
+		if normalizeInteractionsFieldName(field) == "overrides" {
+			return fmt.Errorf("parameter overrides are not allowed for %s", protocol.GeminiInteractions)
+		}
+		var ignored json.RawMessage
+		if err := decoder.Decode(&ignored); err != nil {
+			return fmt.Errorf("decode request field %q: %w", field, err)
+		}
+		return nil
+	}
+}
+
+func (state *geminiInteractionsFields) decodeUniqueLowerString(
+	decoder *json.Decoder, field, targetName string, seen *bool, target **string,
+) error {
+	if field != targetName {
+		return fmt.Errorf("%s field must be unique lowercase %s", targetName, targetName)
+	}
+	if *seen {
+		return fmt.Errorf("%s must be unique", targetName)
+	}
+	*seen = true
+	value, err := decodeNonEmptyString(decoder, targetName)
+	if err != nil {
+		return err
+	}
+	*target = &value
+	return nil
+}
+
+func (state *geminiInteractionsFields) decodeStoreField(decoder *json.Decoder, field string) error {
+	if field != "store" {
+		return fmt.Errorf("store field must be unique lowercase store")
+	}
+	if state.storeSeen {
+		return fmt.Errorf("store must be unique")
+	}
+	state.storeSeen = true
+	value, err := decoder.Token()
+	if err != nil {
+		return fmt.Errorf("decode store: %w", err)
+	}
+	if value == nil {
+		state.storeValid = false
+		return nil
+	}
+	boolValue, valid := value.(bool)
+	if !valid {
+		return fmt.Errorf("store must be a boolean")
+	}
+	state.store = boolValue
+	return nil
+}
+
+func (state *geminiInteractionsFields) decodePreviousInteractionID(decoder *json.Decoder) error {
+	if state.previousIDSeen {
+		return fmt.Errorf("previous_interaction_id must be unique")
+	}
+	state.previousIDSeen = true
+	var raw json.RawMessage
+	if err := decoder.Decode(&raw); err != nil {
+		return fmt.Errorf("decode previous_interaction_id: %w", err)
+	}
+	if err := json.Unmarshal(raw, &state.previousInteractionID); err != nil {
+		return fmt.Errorf("previous_interaction_id must be a string or null")
+	}
+	return nil
 }
 
 func normalizeInteractionsFieldName(field string) string {

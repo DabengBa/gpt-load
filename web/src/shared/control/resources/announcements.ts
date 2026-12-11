@@ -97,7 +97,7 @@ function source(value: unknown): AnnouncementSourceDto {
     notice: sourceState(r.notice),
   }
 }
-export async function getAnnouncements(
+async function getAnnouncements(
   client: ApiClient,
   filters: { site?: string; q?: string } = {},
   signal?: AbortSignal,

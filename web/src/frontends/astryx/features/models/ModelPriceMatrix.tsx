@@ -24,7 +24,6 @@ import { formatInteger } from '@shared/lib/format'
 
 import { useT } from '../../app/i18n'
 
-
 const MATRIX_NARROW = '@media (max-width: 560px)'
 
 const styles = stylex.create({

@@ -6,11 +6,11 @@ import { projectHomeStatistics } from './statistics'
 import { controlQueryKeys } from '@shared/control/query-keys'
 import { projectEnum } from '../projector'
 
-export async function getHomeBase(client: ApiClient, signal?: AbortSignal): Promise<HomeBaseDto> {
+async function getHomeBase(client: ApiClient, signal?: AbortSignal): Promise<HomeBaseDto> {
   return projectHomeBase(await client.request('/api/home', { method: 'GET', signal }))
 }
 
-export async function getHomeStatistics(
+async function getHomeStatistics(
   client: ApiClient,
   range: HomeRange,
   signal?: AbortSignal,

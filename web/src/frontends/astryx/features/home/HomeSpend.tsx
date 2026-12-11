@@ -157,7 +157,11 @@ export function HomeSpend({
       )}
 
       <div {...stylex.props(styles.tableWrap)}>
-        <table data-app-table {...stylex.props(styles.table)} aria-busy={loading ? 'true' : undefined}>
+        <table
+          data-app-table
+          {...stylex.props(styles.table)}
+          aria-busy={loading ? 'true' : undefined}
+        >
           <caption {...stylex.props(styles.caption)}>{t('home.ledger.spend.caption')}</caption>
           <thead>
             <tr>

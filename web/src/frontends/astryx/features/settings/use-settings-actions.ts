@@ -23,9 +23,10 @@ export function useSettingsActions(options: {
     setDiscardDialogOpen(false)
   }
   const handleSaveAll = async (): Promise<void> => {
-    const extra: SettingsPatch = options.proxyState.dirty && options.proxyState.value !== undefined
-      ? { proxy_config: options.proxyState.value }
-      : {}
+    const extra: SettingsPatch =
+      options.proxyState.dirty && options.proxyState.value !== undefined
+        ? { proxy_config: options.proxyState.value }
+        : {}
     await options.controller.saveAll(extra)
   }
   return { discardDialogOpen, setDiscardDialogOpen, requestDiscard, confirmDiscard, handleSaveAll }

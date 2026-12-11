@@ -42,7 +42,7 @@ function unique<T>(values: T[]): T[] {
   return [...new Set(values)]
 }
 
-export function normalizeAccessKeyFilters(filters: AccessKeyFiltersDto): AccessKeyFiltersDto {
+function normalizeAccessKeyFilters(filters: AccessKeyFiltersDto): AccessKeyFiltersDto {
   return {
     groups: unique(filters.groups),
     protocols: unique(filters.protocols),

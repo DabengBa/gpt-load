@@ -4,10 +4,9 @@ import { mockGroupModels } from './fixtures/group-models-mock'
 
 test('channel loading failure preserves current value and can be retried', async ({ page }) => {
   await setup(page)
-  let calls = 0
+  let unavailable = true
   await page.route('**/api/channels**', (route) => {
-    calls += 1
-    if (calls === 1) return route.fulfill({ status: 500, json: { code: 500, message: 'failed' } })
+    if (unavailable) return route.fulfill({ status: 500, json: { code: 500, message: 'failed' } })
     return route.fallback()
   })
   await page.goto('/groups/1')
@@ -16,6 +15,7 @@ test('channel loading failure preserves current value and can be retried', async
   await expect(form.getByRole('alert')).toContainText('Unable to load channels')
   await expect(channel).toContainText('openai')
   await expect(channel).toHaveAttribute('aria-disabled', 'true')
+  unavailable = false
   await form.getByRole('button', { name: 'Retry' }).click()
   await expect(channel).not.toHaveAttribute('aria-disabled', 'true')
   await expect(channel).toContainText('OpenAI')
@@ -34,8 +34,7 @@ async function setup(page: import('@playwright/test').Page) {
     request_timeout: 60,
     stream_idle_timeout: 30,
     blacklist_threshold: 3,
-    header_rules: { set: {}
-, remove: [] },
+    header_rules: { set: {}, remove: [] },
     affinity_enabled: false,
     responses_websocket_enabled: false,
     responses_reasoning_status_filter_enabled: false,
@@ -114,7 +113,7 @@ async function setup(page: import('@playwright/test').Page) {
                   key: 'base_url',
                   label: 'URL',
                   input_kind: 'url',
-                  required: true,
+                  required: false,
                   sensitive: false,
                   default_value: null,
                 },
@@ -172,6 +171,7 @@ async function setup(page: import('@playwright/test').Page) {
 for (const width of [390, 1440]) {
   test(`basic fields, provider link and switch at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 })
+    await page.addInitScript(() => localStorage.setItem('gpt-load.theme', 'dark'))
     const api = await setup(page)
     await page.goto('/groups/1')
     const form = page.locator('#settings-general')
@@ -183,6 +183,21 @@ for (const width of [390, 1440]) {
     await expect(form.getByRole('heading', { name: 'Site access details' })).toHaveCount(0)
     const provider = form.getByRole('textbox', { name: /Provider website/ })
     await expect(provider).toBeVisible({ timeout: 60_000 })
+    const cardHeader = form.locator('header')
+    await expect(
+      cardHeader.getByRole('heading', { name: 'Basic & upstream configuration' }),
+    ).toBeVisible()
+    await expect(cardHeader.locator('[data-slot="site-access-summary"]')).toContainText(
+      'Auto-refresh: 60m',
+    )
+    await expect(cardHeader.getByRole('button', { name: 'Sync', exact: true })).toBeDisabled()
+    const disclosure = form.getByRole('button', { name: 'Expand site credentials' })
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
+    await disclosure.click()
+    await expect(form.getByRole('textbox', { name: 'User ID' })).toBeVisible()
+    await expect(form.getByLabel('Access token')).toHaveAttribute('type', 'password')
+    await form.getByRole('button', { name: 'Collapse site credentials' }).click()
+    await expect(form.getByRole('textbox', { name: 'User ID' })).toBeHidden()
     await page.getByRole('button', { name: 'Connection settings' }).click()
     const dialog = page.getByRole('dialog', { name: 'Connection settings' })
     await expect(dialog.getByRole('textbox', { name: 'Upstream URL' })).toHaveCount(0)
@@ -194,6 +209,12 @@ for (const width of [390, 1440]) {
     await expect(dialog.getByLabel('Access token')).toHaveAttribute('type', 'password')
     await dialog.getByRole('button', { name: 'Close' }).click()
     await chooseChannel(page, 'Alternative')
+    await expect(upstream).toHaveAttribute(
+      'placeholder',
+      'Default if empty: https://alternative.example',
+    )
+    await form.getByRole('button', { name: 'Fill default URL' }).click()
+    await expect(upstream).toHaveValue('https://alternative.example')
     await page.getByRole('button', { name: 'Connection settings' }).click()
     await expect(dialog.getByRole('textbox', { name: 'Tenant' })).toBeVisible()
     await dialog.getByRole('button', { name: 'Close' }).click()
@@ -217,27 +238,27 @@ for (const width of [390, 1440]) {
         .filter({ has: page.locator('#group-detail-title') })
         .getByRole('link', { name: /Open provider website/ }),
     ).toHaveCount(0)
-    const [formBox, a, base, d, c] = await Promise.all([
-      form.boundingBox(),
+    const [a, base, d, c, p] = await Promise.all([
       name.boundingBox(),
       upstream.boundingBox(),
       link.boundingBox(),
       channel.boundingBox(),
+      provider.boundingBox(),
     ])
     expect(a).not.toBeNull()
     expect(base).not.toBeNull()
     if (width === 1440) {
-      const nameShare = a!.width / formBox!.width
-      expect(nameShare).toBeGreaterThan(0.40)
-      expect(nameShare).toBeLessThan(0.50)
-      expect(base!.x).toBeGreaterThan(a!.x + a!.width)
-      expect(c!.x).toBeGreaterThan(base!.x + base!.width)
-      expect(Math.abs(base!.y - a!.y)).toBeLessThan(2)
-      expect(Math.abs(c!.y - a!.y)).toBeLessThanOrEqual(10)
-    } else {
+      expect(c!.x).toBeGreaterThan(a!.x + a!.width)
+      expect(Math.abs(c!.y - a!.y)).toBeLessThan(2)
       expect(base!.y).toBeGreaterThan(a!.y + a!.height)
       expect(Math.abs(base!.x - a!.x)).toBeLessThan(2)
-      expect(c!.y).toBeGreaterThan(base!.y + base!.height)
+      expect(Math.abs(p!.x - c!.x)).toBeLessThanOrEqual(4)
+      expect(Math.abs(p!.y - base!.y)).toBeLessThan(2)
+    } else {
+      expect(c!.y).toBeGreaterThan(a!.y + a!.height)
+      expect(base!.y).toBeGreaterThan(c!.y + c!.height)
+      expect(p!.y).toBeGreaterThan(base!.y + base!.height)
+      expect(Math.abs(base!.x - a!.x)).toBeLessThan(2)
       expect(Math.abs(c!.x - a!.x)).toBeLessThanOrEqual(12)
     }
     // Provider action icon is inline in the label row (at/above the input).
@@ -246,6 +267,7 @@ for (const width of [390, 1440]) {
       width,
     )
     await page.screenshot({ path: testInfo.outputPath(`basic-clean-${width}.png`), fullPage: true })
+    await form.screenshot({ path: `../.tmp/group-basic-style/card-dark-${width}.png` })
 
     await provider.fill('javascript:alert(1)')
     await expect(link).toHaveAttribute('href', 'https://provider.example')
@@ -275,10 +297,14 @@ for (const width of [390, 1440]) {
     await connectionButton.click()
     const connectionDialog = page.getByRole('dialog', { name: 'Connection settings' })
     await expect(connectionDialog).toBeVisible()
-    await expect(connectionDialog.getByRole('combobox', { name: 'Channel', exact: true })).toHaveCount(0)
+    await expect(
+      connectionDialog.getByRole('combobox', { name: 'Channel', exact: true }),
+    ).toHaveCount(0)
     await expect(connectionDialog.getByRole('textbox', { name: 'Upstream URL' })).toHaveCount(0)
     await expect(form.getByRole('textbox', { name: 'Upstream URL' })).toBeVisible()
-    await expect(connectionDialog.getByText('https://api.openai.com/v1/models', { exact: false })).toBeVisible()
+    await expect(
+      connectionDialog.getByText('https://api.openai.com/v1/models', { exact: false }),
+    ).toBeVisible()
     const discoverRequests: unknown[] = []
     await page.route('**/api/models/discover', (route) => {
       discoverRequests.push(route.request().postDataJSON())
@@ -404,14 +430,19 @@ for (const width of [390, 1440]) {
   })
 }
 
-
-test('draft actions appear only when needed and deletion is independent', async ({ page }, testInfo) => {
+test('draft actions appear only when needed and deletion is independent', async ({
+  page,
+}, testInfo) => {
   await setup(page)
   await page.goto('/groups/1')
   const name = page.locator('#settings-general').getByRole('textbox', { name: 'Name', exact: true })
   await expect(name).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Connection settings' }).locator('svg')).toHaveCount(1)
-  const bar = page.locator('footer').filter({ has: page.getByRole('button', { name: 'Save settings' }) })
+  await expect(
+    page.getByRole('button', { name: 'Connection settings' }).locator('svg'),
+  ).toHaveCount(1)
+  const bar = page
+    .locator('footer')
+    .filter({ has: page.getByRole('button', { name: 'Save settings' }) })
   await expect(bar).toHaveCount(0)
   const advanced = page.locator('#group-settings-advanced-target details').filter({
     has: page.getByText('Advanced configuration', { exact: true }),

@@ -5,6 +5,7 @@ import ssl
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import ClassVar
 from urllib.parse import parse_qs, urlsplit
 
 
@@ -75,7 +76,7 @@ class FixtureState:
 
 class FixtureHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    routes = {
+    routes: ClassVar[dict[str, str]] = {
         "/delay-headers": "_delay_headers",
         "/sse": "_sse",
         "/status": "_status",
@@ -90,7 +91,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
     def log_message(self, _format: str, *_args: object) -> None:
         return
 
-    def do_GET(self) -> None:  # noqa: N802 - required by BaseHTTPRequestHandler
+    def do_GET(self) -> None:
         parsed = urlsplit(self.path)
         query = parse_qs(parsed.query, keep_blank_values=True)
         route = self.routes.get(parsed.path)
@@ -159,7 +160,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     time.sleep(interval)
                 payload = (
                     f'id: {index}\nevent: fixture\ndata: {{"event": {index}}}\n\n'
-                ).encode("utf-8")
+                ).encode()
                 self.wfile.write(payload)
                 self.wfile.flush()
                 self.state.event_sent(case, index)

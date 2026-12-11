@@ -101,16 +101,6 @@ export function GroupSettingsTab({
 
   const headerActionsTarget = usePortalTarget('group-header-actions')
   const advancedTarget = usePortalTarget('group-settings-advanced-target')
-  const [siteAccessSummary, setSiteAccessSummary] = useState<ReactNode>(null)
-
-  const renderedSummaryKeyRef = useRef('')
-  const renderSiteAccessSummary = (summary: ReactNode, key: string): ReactNode => {
-    if (key !== renderedSummaryKeyRef.current) {
-      renderedSummaryKeyRef.current = key
-      if (unified) queueMicrotask(() => setSiteAccessSummary(summary))
-    }
-    return null
-  }
 
   const selectedChannel = channelsQuery.data?.items.find(
     ({ channel_id }) => channel_id === draft?.channel_id,
@@ -604,13 +594,13 @@ export function GroupSettingsTab({
               form: baseFormProps(saved, draft),
               enabledPending,
               headerActionsTarget,
-              siteAccessSummary,
+
               advanced:
                 unified && advancedTarget ? createPortal(advanced, advancedTarget) : advanced,
               siteAccess: {
                 groupId,
                 providerUrlInvalid,
-                renderSummary: renderSiteAccessSummary,
+
                 saved,
                 draft,
                 access: query.data?.site_access ?? saved.site_access,

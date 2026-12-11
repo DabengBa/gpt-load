@@ -17,9 +17,12 @@ export function useAccessKeyCollection() {
   const navigation = useAccessKeyCollectionNavigation({ route, collectionRef })
   const queries = useAccessKeyCollectionQueries({ apiClient, filters: route.filters })
 
-  useEffect(() => () => {
-    queryClient.removeQueries({ queryKey: accessKeyResources.collection.queryKey })
-  }, [queryClient])
+  useEffect(
+    () => () => {
+      queryClient.removeQueries({ queryKey: accessKeyResources.collection.queryKey })
+    },
+    [queryClient],
+  )
 
   // Classic `watch(filters, () => collection.conceal())` — any change to the
   // route-derived filters conceals keys and aborts in-flight reveals, even

@@ -20,15 +20,15 @@ export interface ModelRouteScheduleIndexDto {
   items: ModelRouteScheduleIndexItemDto[]
 }
 
-export type ModelRouteScheduleRuntimeState = 'available' | 'blacklisted' | 'cooldown'
-export type ModelRouteScheduleBreakerSource = 'default' | 'entry'
+type ModelRouteScheduleRuntimeState = 'available' | 'blacklisted' | 'cooldown'
+type ModelRouteScheduleBreakerSource = 'default' | 'entry'
 
 export interface ModelRouteScheduleBreakerParametersDto {
   blacklist_threshold: number | null
   cooldown_seconds: number | null
 }
 
-export interface ModelRouteScheduleBreakerSourcesDto {
+interface ModelRouteScheduleBreakerSourcesDto {
   blacklist_threshold: ModelRouteScheduleBreakerSource
   cooldown_seconds: ModelRouteScheduleBreakerSource
 }
@@ -47,7 +47,7 @@ export interface ModelRouteScheduleRuntimeDto {
   failure_version: number
 }
 
-export type ModelRouteScheduleReasoningSource = 'entry' | 'client' | 'provider_default'
+type ModelRouteScheduleReasoningSource = 'entry' | 'client' | 'provider_default'
 
 export interface ModelRouteScheduleReasoningDto {
   configured: ReasoningEffortDto | null
@@ -102,7 +102,7 @@ export interface ModelRouteScheduleDetailDto {
   groups: ModelRouteScheduleGroupDto[]
 }
 
-export interface ModelRouteScheduleBreakerPatch {
+interface ModelRouteScheduleBreakerPatch {
   blacklist_threshold?: number | null
   cooldown_seconds?: number | null
 }

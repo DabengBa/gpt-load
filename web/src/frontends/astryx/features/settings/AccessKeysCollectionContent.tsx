@@ -71,8 +71,15 @@ function CollectionBanners({ state }: AccessKeysCollectionContentProps) {
 function CollectionToolbar({ state }: AccessKeysCollectionContentProps) {
   const t = useT()
   const intl = useIntl()
-  const { data, filters, hasFilterCriteria, searchDraft, setStatusFilter, onSearchChange, resetConditions } =
-    state
+  const {
+    data,
+    filters,
+    hasFilterCriteria,
+    searchDraft,
+    setStatusFilter,
+    onSearchChange,
+    resetConditions,
+  } = state
   const statusSummaryItems =
     data?.summary === undefined
       ? []

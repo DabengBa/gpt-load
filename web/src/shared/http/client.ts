@@ -7,7 +7,7 @@ import {
 } from './errors'
 import type { AppLocale, ErrorEnvelope, SuccessEnvelope } from './types'
 
-export type ApiPath = `/api/${string}`
+type ApiPath = `/api/${string}`
 
 export interface ApiClientDependencies {
   fetch: typeof fetch
@@ -16,7 +16,7 @@ export interface ApiClientDependencies {
   onUnauthorized(): void
 }
 
-export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'> {
+interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'> {
   authKey?: string
   headers?: HeadersInit
   json?: unknown
@@ -24,7 +24,7 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'>
   handleUnauthorized?: boolean
 }
 
-export interface ApiResponse<T> {
+interface ApiResponse<T> {
   data: T
   status: number
   headers: Headers

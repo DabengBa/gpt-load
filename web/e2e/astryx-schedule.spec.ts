@@ -1781,9 +1781,11 @@ test('successful switch with failed refresh reports stale state without retrying
   await expect.poll(() => requests.length).toBe(1)
   releaseFirst()
   await expect(
-    page.getByTestId('astryx-shell').getByText(
-      'The change was saved, but refreshing failed. Refresh before making further changes.',
-    ),
+    page
+      .getByTestId('astryx-shell')
+      .getByText(
+        'The change was saved, but refreshing failed. Refresh before making further changes.',
+      ),
   ).toBeVisible()
   expect(requests).toHaveLength(1)
   expect(state.groups[0]!.entries[0]!.enabled).toBe(false)
@@ -1871,16 +1873,15 @@ test('disabled schedule rows remain visually distinct without changing their swi
   await expect(rowSelection(disabledGroup)).toHaveAttribute('aria-pressed', 'true')
   await expect(disabledGroup.getByRole('switch')).toBeChecked()
   await expect(disabledGroup.getByRole('cell').nth(1)).toContainText('disabled')
-  const selectedColors =
-    await disabledGroup.evaluate((element) => {
-      const probe = document.createElement('i')
-      probe.style.backgroundColor = 'var(--color-action-soft)'
-      element.append(probe)
-      const actual = getComputedStyle(element).backgroundColor
-      const expected = getComputedStyle(probe).backgroundColor
-      probe.remove()
-      return { actual, expected }
-    })
+  const selectedColors = await disabledGroup.evaluate((element) => {
+    const probe = document.createElement('i')
+    probe.style.backgroundColor = 'var(--color-action-soft)'
+    element.append(probe)
+    const actual = getComputedStyle(element).backgroundColor
+    const expected = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return { actual, expected }
+  })
   expect(selectedColors.actual).toBe(selectedColors.expected)
   await page.screenshot({ path: testInfo.outputPath('disabled-selected-draft-light.png') })
   await page.evaluate(() => localStorage.setItem('gpt-load.theme', 'dark'))
@@ -3020,7 +3021,10 @@ test('schedule rows support keyboard selection without hijacking input keys', as
   const first = rows(page).first()
   const second = rows(page).nth(1)
   const firstSelect = first.getByRole('button', { name: 'model-a · primary group', exact: true })
-  const secondSelect = second.getByRole('button', { name: 'model-b · secondary group', exact: true })
+  const secondSelect = second.getByRole('button', {
+    name: 'model-b · secondary group',
+    exact: true,
+  })
   await expect(first).not.toHaveAttribute('aria-selected')
   await expect(first).not.toHaveAttribute('tabindex')
   await firstSelect.press('Enter')
@@ -3084,7 +3088,9 @@ test('schedule numbers keep incomplete raw drafts editable and unsubmitted', asy
   await page.goto('/', { waitUntil: 'commit' })
   await openSchedule(page, '?schedule_model=worker')
   await waitForScheduleDetailReady(page)
-  await expect(rows(page).first().getByRole('spinbutton', { name: 'Priority model-a' })).toHaveValue('1')
+  await expect(
+    rows(page).first().getByRole('spinbutton', { name: 'Priority model-a' }),
+  ).toHaveValue('1')
   expect(patches).toHaveLength(0)
 })
 
@@ -3094,7 +3100,10 @@ test('derived schedule entries disable compact and concurrency inputs', async ({
   await waitForScheduleDetailReady(page)
   await expect(page.locator('#priority-0')).toBeDisabled()
   await expect(page.locator('#weight-0')).toBeDisabled()
-  await rows(page).first().getByRole('button', { name: /More model-a-b/ }).click()
+  await rows(page)
+    .first()
+    .getByRole('button', { name: /More model-a-b/ })
+    .click()
   await expect(page.locator('#concurrency-0')).toBeDisabled()
 })
 

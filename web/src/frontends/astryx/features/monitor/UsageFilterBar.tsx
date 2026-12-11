@@ -10,7 +10,6 @@ import type { MessageId } from '@shared/i18n/message-ids'
 
 import { useT } from '../../app/i18n'
 
-
 // LogsFilterForm-style inline bar: sunken card shell, single control row that
 // wraps and drops to a full-width grid at 560px. The usage surface has three
 // filters — range, group (admin principals), request and upstream models.

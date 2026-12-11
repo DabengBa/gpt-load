@@ -323,16 +323,12 @@ test('missing provider website is named inside the connection dialog while other
   await expect(provider).toBeEmpty()
   await page.getByRole('button', { name: 'Close' }).click()
   await expect(dialogValidation).toHaveCount(0)
-  await expect(
-    page.getByRole('alert').filter({ hasText: 'Set a provider website' }),
-  ).toHaveCount(1)
+  await expect(page.getByRole('alert').filter({ hasText: 'Set a provider website' })).toHaveCount(1)
   await expect(save).toBeDisabled()
 
   await provider.fill('https://site.example')
   await expect(provider).toHaveValue('https://site.example')
-  await expect(
-    page.getByRole('alert').filter({ hasText: 'Set a provider website' }),
-  ).toHaveCount(0)
+  await expect(page.getByRole('alert').filter({ hasText: 'Set a provider website' })).toHaveCount(0)
 
   await name.fill('Recovered group')
   await expect(name).toHaveValue('Recovered group')
@@ -342,9 +338,7 @@ test('missing provider website is named inside the connection dialog while other
       .getByRole('alert')
       .filter({ hasText: 'User ID and a valid provider website are required' }),
   ).toHaveCount(0)
-  await expect(
-    page.getByRole('alert').filter({ hasText: 'Set a provider website' }),
-  ).toHaveCount(1)
+  await expect(page.getByRole('alert').filter({ hasText: 'Set a provider website' })).toHaveCount(1)
   await expect(save).toBeDisabled()
   await provider.fill('https://site.example')
   await expect(save).toBeEnabled()
@@ -480,22 +474,30 @@ for (const [locale, status] of [
         name: locale === 'zh-CN' ? '站点访问详情' : 'Site access details',
       }),
     ).toHaveCount(0)
-    await expect(
-      page.getByLabel(locale === 'zh-CN' ? '访问令牌' : 'Access token'),
-    ).toHaveCount(0)
-    await page.getByRole('button', { name: locale === 'zh-CN' ? '连接设置' : 'Connection settings' }).click()
+    await expect(page.getByLabel(locale === 'zh-CN' ? '访问令牌' : 'Access token')).toHaveCount(0)
+    await page
+      .getByRole('button', { name: locale === 'zh-CN' ? '连接设置' : 'Connection settings' })
+      .click()
     await expect(
       page
         .getByRole('dialog', { name: locale === 'zh-CN' ? '连接设置' : 'Connection settings' })
         .getByLabel(locale === 'zh-CN' ? '访问令牌' : 'Access token'),
     ).toBeVisible()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: locale === 'zh-CN' ? '关闭' : 'Close' })
+      .click()
     const section = page.locator('#settings-general section[aria-label]')
     const summary = page.locator('#settings-general [data-slot="site-access-summary"]')
     await expect(summary).toHaveCount(1)
     await expect(summary).toContainText(status)
-    await expect(summary).toContainText(
-      locale === 'zh-CN' ? '自动刷新：60m' : 'Auto-refresh: 60m',
-    )
+    await expect(summary).toContainText(locale === 'zh-CN' ? '自动刷新：60m' : 'Auto-refresh: 60m')
+    await expect(section).toBeHidden()
+    await page
+      .getByRole('button', {
+        name: locale === 'zh-CN' ? '展开站点凭据' : 'Expand site credentials',
+      })
+      .click()
     await expect(section).toContainText(locale === 'zh-CN' ? '账户余额' : 'Balance')
     await expect(section).toContainText(locale === 'zh-CN' ? 'API Key 分组' : 'API Key group')
 
@@ -509,6 +511,17 @@ for (const [locale, status] of [
     )
 
     await expect(summary).toContainText(browserDate)
+    let syncRequests = 0
+    await page.route('**/api/groups/1/site-info/retry', (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      syncRequests += 1
+      return route.fulfill({ json: { code: 0, message: 'ok', data: null } })
+    })
+    await page
+      .locator('#settings-general header')
+      .getByRole('button', { name: locale === 'zh-CN' ? '同步' : 'Sync', exact: true })
+      .click()
+    await expect.poll(() => syncRequests).toBe(1)
     for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey']) {
       expect(
         await section.locator('a').evaluate((el, modifier) => {
@@ -551,11 +564,10 @@ for (const width of [390, 1440]) {
     }
     await page.goto('/groups/1')
     await expect(page.getByRole('heading', { name: 'Site access', exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Expand site credentials' }).click()
     await expect(page.getByRole('region', { name: 'Site access' })).toBeVisible()
     await expect(page.getByText(/123\.45/)).toBeVisible()
-    await expect(
-      page.getByText(/long-group-name-without-spaces/).first(),
-    ).toBeVisible()
+    await expect(page.getByText(/long-group-name-without-spaces/).first()).toBeVisible()
     await expect(page.getByRole('link', { name: /Announcements: 3|公告: 3/ })).toBeVisible()
     const siteForm = page.locator('#settings-general')
     const provider = siteForm.getByRole('textbox', { name: /Provider website/ })
@@ -570,9 +582,7 @@ for (const width of [390, 1440]) {
     ])
     const nameBox = await page.getByRole('textbox', { name: 'Name', exact: true }).boundingBox()
     expect(nameBox).not.toBeNull()
-    const upstreamCount = await siteForm
-      .getByRole('textbox', { name: /Upstream URL/ })
-      .count()
+    const upstreamCount = await siteForm.getByRole('textbox', { name: /Upstream URL/ }).count()
     expect(upstreamCount).toBe(0)
     expect(linkBox!.y + linkBox!.height).toBeLessThanOrEqual(providerBox!.y + providerBox!.height)
     await expect(providerLink).toHaveText('')
@@ -641,17 +651,12 @@ test('title availability badge is subtle, clear/undo controls stay grouped, and 
   const [savedBox, clearBox] = await Promise.all([saved.boundingBox(), clear.boundingBox()])
   expect(clearBox!.x).toBeGreaterThan(savedBox!.x)
   expect(
-    Math.abs(
-      savedBox!.y + savedBox!.height / 2 -
-        (clearBox!.y + clearBox!.height / 2),
-    ),
+    Math.abs(savedBox!.y + savedBox!.height / 2 - (clearBox!.y + clearBox!.height / 2)),
   ).toBeLessThan(8)
   expect(await clear.evaluate((button) => button.getAttribute('data-variant'))).toBe('ghost')
   await clear.hover()
   await page.waitForTimeout(250)
-  expect(
-    await clear.evaluate((button) => getComputedStyle(button).color),
-  ).toBe('rgb(208, 59, 59)')
+  expect(await clear.evaluate((button) => getComputedStyle(button).color)).toBe('rgb(208, 59, 59)')
 
   await clear.click()
   await expect(connection.getByRole('button', { name: /Undo/ })).toBeVisible()
@@ -660,6 +665,7 @@ test('title availability badge is subtle, clear/undo controls stay grouped, and 
 
   await page.getByRole('button', { name: 'Close' }).click()
   const siteForm = page.locator('#settings-general')
+  await siteForm.getByRole('button', { name: 'Expand site credentials' }).click()
   const announcements = siteForm.getByRole('link', { name: /Announcements: 3/ })
   const arrow = announcements.locator('svg path')
   expect(await arrow.getAttribute('d')).toBe('m9 18 6-6-6-6')

@@ -10,7 +10,7 @@ import { controlQueryKeys } from '@shared/control/query-keys'
 // consumers can subscribe through `useSyncExternalStore` and never call
 // controller getters during render.
 
-export type HomeStatisticsState =
+type HomeStatisticsState =
   | { kind: 'initial'; requestedRange: HomeRange }
   | { kind: 'ready'; selectedRange: HomeRange; snapshot: HomeStatisticsDto }
   | {
@@ -38,7 +38,7 @@ export interface HomeStatisticsSnapshot {
 // keeps the controller free of per-render getter closures. `isFetching` is
 // read straight from the query state (fetchStatus), so only `refetch` needs
 // an observer-bound op.
-export interface HomeStatisticsQueryOps {
+interface HomeStatisticsQueryOps {
   refetch(): Promise<unknown>
 }
 
@@ -63,7 +63,7 @@ export interface HomeStatisticsController {
   dispose(): void
 }
 
-export function beginHomeStatisticsRange(
+function beginHomeStatisticsRange(
   current: HomeStatisticsState,
   targetRange: HomeRange,
 ): HomeStatisticsState {
@@ -95,7 +95,7 @@ export function beginHomeStatisticsRange(
   }
 }
 
-export function commitHomeStatisticsSnapshot(
+function commitHomeStatisticsSnapshot(
   current: HomeStatisticsState,
   snapshot: HomeStatisticsDto,
 ): HomeStatisticsState {
@@ -113,7 +113,7 @@ export function commitHomeStatisticsSnapshot(
   }
 }
 
-export function rejectHomeStatisticsSnapshot(
+function rejectHomeStatisticsSnapshot(
   current: HomeStatisticsState,
   error: unknown,
   observedAtMS: number = Date.now(),

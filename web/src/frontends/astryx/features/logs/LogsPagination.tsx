@@ -1,10 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import {
-  InternationalizationProvider,
-  Pagination,
-  Selector,
-  useLocale,
-} from '@astryxdesign/core'
+import { InternationalizationProvider, Pagination, Selector, useLocale } from '@astryxdesign/core'
 import { useMemo } from 'react'
 
 import type { RequestLogPageSize } from '@shared/control/resources/request-logs'

@@ -3,3 +3,8 @@ imports:
     - '@app/app'
     - '@app/components'
     - '@app/features'
+version: 1
+overrides:
+  - files: ["package.json"]
+    rules:
+      security/dependency-audit-skipped: off

@@ -5,7 +5,10 @@ import type { SharedRouteQueryRaw } from '@shared/routing/route-query'
 
 import { stringifySharedRouteSearch } from '../../app/search-codec'
 
-export function useLogsViewNavigation(): (query: SharedRouteQueryRaw, replace?: boolean) => Promise<unknown> {
+export function useLogsViewNavigation(): (
+  query: SharedRouteQueryRaw,
+  replace?: boolean,
+) => Promise<unknown> {
   const navigate = useNavigate()
   return function navigateLogs(query: SharedRouteQueryRaw, replace = false): Promise<unknown> {
     return navigate({

@@ -41,7 +41,7 @@ function expectedUsagePageItems(pagination: UsageBreakdownDto['pagination']): nu
   return remainder === 0 ? pagination.page_size : remainder
 }
 
-export function projectUsagePagination(value: unknown): UsageBreakdownDto['pagination'] {
+function projectUsagePagination(value: unknown): UsageBreakdownDto['pagination'] {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, ['page', 'page_size', 'total_items', 'total_pages'])
   const page = projectSafeInteger(record.page, { minimum: 1 })
@@ -143,7 +143,7 @@ export function projectUsageBreakdown(value: unknown): UsageBreakdownDto {
   return { scope, rows, total, attempt_total: attemptTotal, pagination }
 }
 
-export function projectUsageAttemptAggregate(value: unknown): UsageAttemptAggregateDto {
+function projectUsageAttemptAggregate(value: unknown): UsageAttemptAggregateDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, attemptAggregateFields)
   const attemptCount = projectSafeInteger(record.attempt_count, { minimum: 0 })

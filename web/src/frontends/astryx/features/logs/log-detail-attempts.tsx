@@ -44,7 +44,7 @@ export function AttemptChain(props: AttemptChainProps) {
     t,
     attempts,
     stream,
-        providerUrls,
+    providerUrls,
     groupDeleted,
     groupResolved,
     channelDefinition,
@@ -62,48 +62,48 @@ export function AttemptChain(props: AttemptChainProps) {
 
   return (
     <section
-    {...stylex.props(styles.section, styles.attemptSection)}
-    data-testid="log-detail__section"
-            >
-    {attempts.length > 0 ? (
-                <details open data-details-chevron-scope="" {...stylex.props(styles.attemptChain)}>
-                  <summary {...stylex.props(styles.chainSummary)}>
-                    <ChevronRight
-                      size={15}
-                      aria-hidden="true"
-                      data-details-chevron=""
-                      {...stylex.props(styles.chevron)}
-                    />
-                    <span>{t('monitor.logs.drawer.attempts')}</span>
-                    <span {...stylex.props(styles.chainCount)}>{attempts.length}</span>
-                  </summary>
-    {attempts.map((attempt, index) => (
-      <AttemptItem
-        key={attempt.sequence}
-        t={t}
-        attempt={attempt}
-        index={index}
-        stream={stream}
-        providerUrls={providerUrls}
-        groupDeleted={groupDeleted}
-        groupResolved={groupResolved}
-        channelDefinition={channelDefinition}
-        reasonText={reasonText}
-        reasonLabel={reasonLabel}
-        errorCodeNeedsDetails={errorCodeNeedsDetails}
-        expanded={expandedErrorMessages.has(attempt.sequence)}
-        toggleErrorMessage={toggleErrorMessage}
-        operationLabel={operationLabel}
-        upstreamProtocolLabel={upstreamProtocolLabel}
-        isFinalAttempt={isFinalAttempt}
-        showAttemptOperation={showAttemptOperation}
-        dispatchStateLabel={dispatchStateLabel}
-      />
-    ))}
-                </details>
-              ) : (
-                <p {...stylex.props(styles.empty)}>{t('monitor.logs.drawer.noAttempts')}</p>
-              )}
+      {...stylex.props(styles.section, styles.attemptSection)}
+      data-testid="log-detail__section"
+    >
+      {attempts.length > 0 ? (
+        <details open data-details-chevron-scope="" {...stylex.props(styles.attemptChain)}>
+          <summary {...stylex.props(styles.chainSummary)}>
+            <ChevronRight
+              size={15}
+              aria-hidden="true"
+              data-details-chevron=""
+              {...stylex.props(styles.chevron)}
+            />
+            <span>{t('monitor.logs.drawer.attempts')}</span>
+            <span {...stylex.props(styles.chainCount)}>{attempts.length}</span>
+          </summary>
+          {attempts.map((attempt, index) => (
+            <AttemptItem
+              key={attempt.sequence}
+              t={t}
+              attempt={attempt}
+              index={index}
+              stream={stream}
+              providerUrls={providerUrls}
+              groupDeleted={groupDeleted}
+              groupResolved={groupResolved}
+              channelDefinition={channelDefinition}
+              reasonText={reasonText}
+              reasonLabel={reasonLabel}
+              errorCodeNeedsDetails={errorCodeNeedsDetails}
+              expanded={expandedErrorMessages.has(attempt.sequence)}
+              toggleErrorMessage={toggleErrorMessage}
+              operationLabel={operationLabel}
+              upstreamProtocolLabel={upstreamProtocolLabel}
+              isFinalAttempt={isFinalAttempt}
+              showAttemptOperation={showAttemptOperation}
+              dispatchStateLabel={dispatchStateLabel}
+            />
+          ))}
+        </details>
+      ) : (
+        <p {...stylex.props(styles.empty)}>{t('monitor.logs.drawer.noAttempts')}</p>
+      )}
     </section>
   )
 }

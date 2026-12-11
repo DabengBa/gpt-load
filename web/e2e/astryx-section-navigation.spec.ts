@@ -16,13 +16,19 @@ test('mobile keyboard selection collapses and retains useful focus', async ({ pa
   const selected = nav.getByRole('button', { name: 'Two', exact: true })
   await expect(selected).toHaveAttribute('aria-expanded', 'false')
   await expect(option).toHaveCount(1) // only the renamed trigger remains
-  await expect.poll(() => page.evaluate(() => {
-    const active = document.activeElement
-    return active?.getAttribute('aria-expanded') === 'false' || active?.id === 'two'
-  })).toBe(true)
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const active = document.activeElement
+        return active?.getAttribute('aria-expanded') === 'false' || active?.id === 'two'
+      }),
+    )
+    .toBe(true)
 })
 
-test('mobile keyboard selection of the current section restores trigger focus', async ({ page }) => {
+test('mobile keyboard selection of the current section restores trigger focus', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/e2e/fixtures/section-navigation.html')
   const nav = page.getByRole('navigation', { name: 'Sections' })

@@ -1,15 +1,14 @@
-#!/usr/bin/env python3
 """Release orchestration tests; no GitHub, deployment, or network access."""
 
 import importlib.util
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 spec = importlib.util.spec_from_file_location(
@@ -227,6 +226,7 @@ elif name == "ssh":
             text=True,
             capture_output=True,
             timeout=30,
+            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = events.read_text()

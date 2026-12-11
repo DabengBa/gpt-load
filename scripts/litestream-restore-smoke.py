@@ -9,16 +9,12 @@ import argparse
 import importlib.util
 import json
 import os
-from pathlib import Path
 import shlex
-
 import sqlite3
 import subprocess
-
-
 import time
 import uuid
-
+from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("rehearsal", HERE / "local-rehearsal.py")
@@ -117,8 +113,7 @@ def seed_group(name, channel="openai", credential="u002-smoke-credential"):
         ["docker", "exec", name, "sh", "-c", script],
         timeout=20,
         check=False,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
     )
     if result.returncode != 0:
         raise RuntimeError(

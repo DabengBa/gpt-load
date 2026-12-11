@@ -1,11 +1,5 @@
 import { InvalidResponseError } from '@shared/http/errors'
-import {
-  assertNoSecretLikeFields,
-  projectEnum,
-  projectFiniteNumber,
-  projectSafeInteger,
-  projectString,
-} from '../projector'
+import { projectEnum, projectFiniteNumber, projectSafeInteger, projectString } from '../projector'
 import type { RequestLogFeedbackDto } from './contracts'
 import { feedbackReasons, feedbackStatuses, requestIDPattern } from './validation'
 
@@ -43,5 +37,3 @@ export function projectRequestLogFeedback(record: Record<string, unknown>): Requ
         : projectFiniteNumber(record.provider_tokens_per_second, { minimum: 0 }),
   }
 }
-
-export { assertNoSecretLikeFields }

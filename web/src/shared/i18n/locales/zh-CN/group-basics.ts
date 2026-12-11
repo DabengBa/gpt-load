@@ -1,5 +1,8 @@
 export default {
   siteAccess: {
+    expandCredentials: '展开站点凭据',
+    collapseCredentials: '收起站点凭据',
+    sync: '同步',
     required: '必须填写用户 ID 和有效的供应商官网',
     title: '站点访问',
     root: '站点根地址',

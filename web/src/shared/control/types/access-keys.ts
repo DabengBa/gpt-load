@@ -8,7 +8,7 @@ export interface AccessKeyFiltersDto {
 }
 
 export type AccessKeyCostLimitKind = 'total' | 'periodic'
-export type AccessKeyCostLimitRuleState = 'available' | 'inactive' | 'exhausted'
+type AccessKeyCostLimitRuleState = 'available' | 'inactive' | 'exhausted'
 
 export interface AccessKeyCostLimitRuleDto {
   id: number

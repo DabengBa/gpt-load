@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Offline regression tests; no Docker daemon or SSH connection is used."""
 
+import hashlib
 import importlib.util
 import io
-import hashlib
 import json
 import os
 import pathlib
 import tarfile
 import tempfile
 import unittest
-from unittest.mock import patch, Mock
+from unittest.mock import Mock, patch
 
 spec = importlib.util.spec_from_file_location(
     "local_rehearsal", pathlib.Path(__file__).with_name("local-rehearsal.py")
@@ -179,9 +179,11 @@ class LifecycleTest(unittest.TestCase):
         self.assertNotIn("-p", args)
 
     def test_remote_docker_daemon_is_rejected(self):
-        with patch.dict(os.environ, {"DOCKER_HOST": "ssh://production"}):
-            with self.assertRaises(ValueError):
-                rehearsal.check_docker_local()
+        with (
+            patch.dict(os.environ, {"DOCKER_HOST": "ssh://production"}),
+            self.assertRaises(ValueError),
+        ):
+            rehearsal.check_docker_local()
 
     def test_explicit_keys_are_used_without_exposing_them_in_arguments(self):
         work = self.root / "work"
@@ -264,9 +266,9 @@ class LifecycleTest(unittest.TestCase):
             patch.object(rehearsal, "command", side_effect=command),
             patch.object(rehearsal, "ssh", side_effect=ssh),
             patch.object(rehearsal, "stop_container", side_effect=stop),
+            self.assertRaises(TimeoutError),
         ):
-            with self.assertRaises(TimeoutError):
-                rehearsal.run(args)
+            rehearsal.run(args)
         self.assertEqual(events, ["stop"])
         self.assertFalse(list(self.root.glob("rehearsal-*/transfer.tar")))
         self.assertFalse(list(self.root.glob("rehearsal-*/work")))

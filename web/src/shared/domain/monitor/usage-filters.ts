@@ -25,7 +25,7 @@ const emptyDraft = (): UsageFilterDraft => ({
   client_model: '',
 })
 
-export function normalizeUsageRange(raw: unknown): UsageFilters['range'] {
+function normalizeUsageRange(raw: unknown): UsageFilters['range'] {
   return isTimeRange(raw) ? raw : defaultTimeRange
 }
 

@@ -225,9 +225,9 @@ class FailClosed(Base):
                 ),
             ),
             patch.object(cda.os, "readlink", return_value="/"),
+            self.assertRaises(cda.ProtectionError),
         ):
-            with self.assertRaises(cda.ProtectionError):
-                cda.proc_protected(self.root)
+            cda.proc_protected(self.root)
 
     def test_proc_permission_denied_aborts_before_deletion(self):
         touch(f"{self.root}/rehearsal-a/gpt-load.db", age_days=5)
@@ -241,9 +241,9 @@ class FailClosed(Base):
                 side_effect=lambda path: ["123"] if path == "/proc" else [],
             ),
             patch.object(cda.os, "readlink", side_effect=PermissionError(13, "denied")),
+            self.assertRaises(cda.ProtectionError),
         ):
-            with self.assertRaises(cda.ProtectionError):
-                cda.main()
+            cda.main()
         self.assertTrue(os.path.exists(f"{self.root}/rehearsal-a"))
 
     def test_vanished_process_is_ignored(self):

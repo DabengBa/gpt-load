@@ -2,12 +2,10 @@
 """Verify fresh install and real old-image upgrade locally, without production data."""
 
 import argparse
-from contextlib import closing
 import importlib.util
 import io
 import json
 import os
-from pathlib import Path
 import shlex
 import sqlite3
 import subprocess
@@ -15,6 +13,8 @@ import tempfile
 import time
 import uuid
 import zipfile
+from contextlib import closing
+from pathlib import Path
 
 spec = importlib.util.spec_from_file_location(
     "rehearsal", Path(__file__).with_name("local-rehearsal.py")
@@ -32,14 +32,18 @@ CAPTURE_PARTS = (
     (
         "headers",
         "request",
-        b"POST /v1/chat/completions HTTP/1.1\r\nHost: captured.invalid\r\n"
-        b"Content-Type: application/json\r\n\r\n",
+        (
+            b"POST /v1/chat/completions HTTP/1.1\r\nHost: captured.invalid\r\n"
+            b"Content-Type: application/json\r\n\r\n"
+        ),
     ),
     (
         "body",
         "request",
-        b'{"model":"capture-upgrade-proof","stream":false,"messages":[{"role":"user",'
-        b'"content":"raw captured bytes must survive the debug capture chunk encoding migration"}]}',
+        (
+            b'{"model":"capture-upgrade-proof","stream":false,"messages":[{"role":"user",'
+            b'"content":"raw captured bytes must survive the debug capture chunk encoding migration"}]}'
+        ),
     ),
     (
         "headers",
@@ -49,8 +53,10 @@ CAPTURE_PARTS = (
     (
         "body",
         "response",
-        b'{"id":"capture-upgrade-proof","choices":[{"message":{"role":"assistant",'
-        b'"content":"preserved through the upgrade"}}]}',
+        (
+            b'{"id":"capture-upgrade-proof","choices":[{"message":{"role":"assistant",'
+            b'"content":"preserved through the upgrade"}}]}'
+        ),
     ),
 )
 CAPTURE_CHUNK_SIZE = 48

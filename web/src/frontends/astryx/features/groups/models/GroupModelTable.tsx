@@ -96,10 +96,11 @@ export function GroupModelTable({
         }}
         splitRoutingColumns
         renderReasoningColumn={(item) => (
-          <div {...stylex.props(styles.pricingCell)}>
+          <div {...stylex.props(styles.reasoningCell)}>
             <Selector
               size="sm"
               variant="input"
+              width="100%"
               label={t('group.modelEditor.reasoningFor', {
                 id: item.alias.trim() ? `${item.id} (${item.alias})` : item.id,
               })}
@@ -110,8 +111,7 @@ export function GroupModelTable({
                   .filter(
                     (value) =>
                       value !== 'none' ||
-                      (scheduleChannelId !== 'gemini' &&
-                        scheduleChannelId !== 'google_vertex') ||
+                      (scheduleChannelId !== 'gemini' && scheduleChannelId !== 'google_vertex') ||
                       item.reasoning_effort === 'none',
                   )
                   .map((value) => ({

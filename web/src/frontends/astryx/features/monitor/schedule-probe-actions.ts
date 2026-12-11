@@ -1,9 +1,20 @@
 import type { ModelProbeTargetDto } from '@shared/control/resources/model-probe'
 
 type ProbeTarget = { groupId: number; modelId: string }
-type ProbeScopes = { all: ModelProbeTargetDto[]; enabled: ModelProbeTargetDto[]; disabledGroupIds: number[] }
+type ProbeScopes = {
+  all: ModelProbeTargetDto[]
+  enabled: ModelProbeTargetDto[]
+  disabledGroupIds: number[]
+}
 
-export function createScheduleProbeActions({ pendingProbe, setPendingProbe, probeScopes, setProbeScopeOpen, onProbe, onProbeAll }: {
+export function createScheduleProbeActions({
+  pendingProbe,
+  setPendingProbe,
+  probeScopes,
+  setProbeScopeOpen,
+  onProbe,
+  onProbeAll,
+}: {
   pendingProbe: ProbeTarget | null
   setPendingProbe: (target: ProbeTarget | null) => void
   probeScopes: ProbeScopes
@@ -52,5 +63,12 @@ export function createScheduleProbeActions({ pendingProbe, setPendingProbe, prob
     onProbeAll(enabled, [])
   }
 
-  return { requestProbe, confirmSingleProbe, handleSingleProbeOpen, probeVisibleRows, confirmProbeAll, confirmProbeEnabled }
+  return {
+    requestProbe,
+    confirmSingleProbe,
+    handleSingleProbeOpen,
+    probeVisibleRows,
+    confirmProbeAll,
+    confirmProbeEnabled,
+  }
 }

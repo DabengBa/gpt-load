@@ -3,7 +3,7 @@ import { Button } from '@astryxdesign/core'
 import { TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-export type SaveBarStatus = 'idle' | 'saved' | 'error' | 'indeterminate'
+type SaveBarStatus = 'idle' | 'saved' | 'error' | 'indeterminate'
 
 export interface StickySaveBarProps {
   dirty: boolean

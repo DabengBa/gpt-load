@@ -83,6 +83,40 @@ func (cache *preparedRequestCache) get(selection scheduler.Selection) preparedRe
 	prepared := preparedRequest{
 		request: cache.parsed, observations: cache.metadata, observationsAvailable: true,
 	}
+	body, configured, overridden, applied, err := cache.prepareCandidateBody(selection)
+	if err != nil {
+		prepared.err = err
+		cache.cached = &prepared
+		return prepared
+	}
+	prepared.configuredParameters = configured
+	prepared.reasoningEffortOverridden = overridden
+	if !applied {
+		cache.cached = &prepared
+		return prepared
+	}
+	if err := cache.validatePreparedBody(selection, body); err != nil {
+		prepared.err = err
+		cache.cached = &prepared
+		return prepared
+	}
+	request := &dialect.ParsedRequest{
+		Method: cache.parsed.Method, Path: cache.parsed.Path, RawQuery: cache.parsed.RawQuery,
+		Header: cache.parsed.Header.Clone(), Body: body,
+	}
+	prepared.observations, prepared.observationsAvailable = cache.refreshPreparedObservations(request)
+	prepared.request = request
+	cache.cached = &prepared
+	return prepared
+}
+
+// prepareCandidateBody applies group overrides (plus request-local recovery
+// sanitization) for one candidate. Rebuild each candidate from its own
+// overrides, never from a previous group's prepared body. Recovery is
+// request-local and invalidates the cache.
+func (cache *preparedRequestCache) prepareCandidateBody(
+	selection scheduler.Selection,
+) (body []byte, configured []string, overridden, applied bool, err error) {
 	entryEffort := ""
 	for _, model := range selection.Group.Models {
 		if selection.EntryID != "" && model.EntryID == selection.EntryID {
@@ -90,7 +124,7 @@ func (cache *preparedRequestCache) get(selection scheduler.Selection) preparedRe
 			break
 		}
 	}
-	body, configured, overridden, applied, err := prepare.Request(prepare.RequestOptions{
+	body, configured, overridden, applied, err = prepare.Request(prepare.RequestOptions{
 		Rules:        selection.Group.ParameterOverrides,
 		Client:       cache.dialect.Protocol(),
 		Operation:    cache.metadata.Operation,
@@ -100,23 +134,20 @@ func (cache *preparedRequestCache) get(selection scheduler.Selection) preparedRe
 		ClientEffort: cache.metadata.Reasoning.Effort,
 	})
 	if err != nil {
-		prepared.err = err
-		cache.cached = &prepared
-		return prepared
+		return nil, nil, false, false, err
 	}
-	prepared.configuredParameters = configured
-	prepared.reasoningEffortOverridden = overridden
-	// Rebuild each candidate from its own overrides, never from a previous
-	// group's prepared body. Recovery is request-local and invalidates the cache.
 	if cache.recoverHistory {
 		if cleaned, _, changed := codexrecovery.Sanitize(body); changed {
 			body, applied = cleaned, true
 		}
 	}
-	if !applied {
-		cache.cached = &prepared
-		return prepared
-	}
+	return body, configured, overridden, applied, nil
+}
+
+// validatePreparedBody checks the rewritten body without changing dispatch:
+// continuation identity, continuation-token rejection, and size bound, in the
+// original order.
+func (cache *preparedRequestCache) validatePreparedBody(selection scheduler.Selection, body []byte) error {
 	if selection.ChannelID == channel.GeminiInteractions {
 		switch cache.metadata.Operation {
 		case execution.OperationInteractionsCreate, execution.OperationResponsesCreate:
@@ -130,46 +161,39 @@ func (cache *preparedRequestCache) get(selection scheduler.Selection) preparedRe
 				parent = ids.Interaction
 			}
 			if err != nil || parent != cache.metadata.PreviousResponseID {
-				prepared.err = fmt.Errorf("parameter overrides cannot change the admitted continuation ID")
-				cache.cached = &prepared
-				return prepared
+				return fmt.Errorf("parameter overrides cannot change the admitted continuation ID")
 			}
 		}
 	}
 	if cache.dialect.Protocol() == protocol.GeminiInteractions &&
 		cache.metadata.Operation == execution.OperationInteractionsCreate {
 		if err := dialect.RejectGeminiInteractionsContinuationToken(body); err != nil {
-			prepared.err = err
-			cache.cached = &prepared
-			return prepared
+			return err
 		}
 	}
 	if int64(len(body)) > maxRequestBodyBytes {
-		prepared.err = errRequestTooLarge
-		cache.cached = &prepared
-		return prepared
+		return errRequestTooLarge
 	}
-	request := &dialect.ParsedRequest{
-		Method: cache.parsed.Method, Path: cache.parsed.Path, RawQuery: cache.parsed.RawQuery,
-		Header: cache.parsed.Header.Clone(), Body: body,
+	return nil
+}
+
+// refreshPreparedObservations refreshes only attempt-local observations from
+// the rewritten body. Routing metadata stays frozen from the original client
+// request; an unavailable observation stays unknown and never blocks dispatch.
+func (cache *preparedRequestCache) refreshPreparedObservations(
+	request *dialect.ParsedRequest,
+) (dialect.RequestMetadata, bool) {
+	fallback := dialect.RequestMetadata{ObserveUsage: cache.metadata.ObserveUsage}
+	metadata, inspectErr := cache.dialect.InspectRequest(request)
+	if inspectErr != nil {
+		return fallback, false
 	}
-	// Routing metadata is frozen from the original client request. Refresh only
-	// attempt-local observations, and never block dispatch when observation fails.
-	// An unavailable observation stays unknown instead of reusing client values.
-	prepared.observations = dialect.RequestMetadata{ObserveUsage: cache.metadata.ObserveUsage}
-	prepared.observationsAvailable = false
-	if metadata, inspectErr := cache.dialect.InspectRequest(request); inspectErr == nil {
-		prepared.observations = dialect.RequestMetadata{
-			ObserveUsage:     cache.metadata.ObserveUsage,
-			PricingMode:      metadata.PricingMode,
-			UsageDiagnostics: metadata.UsageDiagnostics,
-			Reasoning:        metadata.Reasoning,
-		}
-		prepared.observationsAvailable = true
-	}
-	prepared.request = request
-	cache.cached = &prepared
-	return prepared
+	return dialect.RequestMetadata{
+		ObserveUsage:     cache.metadata.ObserveUsage,
+		PricingMode:      metadata.PricingMode,
+		UsageDiagnostics: metadata.UsageDiagnostics,
+		Reasoning:        metadata.Reasoning,
+	}, true
 }
 
 func isSuccessfulUpstreamResponse(result UpstreamResult) bool {

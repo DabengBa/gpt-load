@@ -9,12 +9,30 @@ test('group probe submits its saved target and exposes its result log', async ({
     target = route.request().postDataJSON()
     await route.fulfill({
       contentType: 'application/json',
-      body: JSON.stringify({ code: 0, message: 'ok', data: { results: [{
-        group_id: 1, group_name: 'Discovery Group', model: 'model-a', outcome: 'passed',
-        reason: null, protocol: 'openai-completions', route_mode: 'native', status_code: 200,
-        latency_ms: 12, credential_id: 3, credential_label: 'masked', recovered: false,
-        log_id: requestId, tested_at_ms: 1700000000000,
-      }] } }),
+      body: JSON.stringify({
+        code: 0,
+        message: 'ok',
+        data: {
+          results: [
+            {
+              group_id: 1,
+              group_name: 'Discovery Group',
+              model: 'model-a',
+              outcome: 'passed',
+              reason: null,
+              protocol: 'openai-completions',
+              route_mode: 'native',
+              status_code: 200,
+              latency_ms: 12,
+              credential_id: 3,
+              credential_label: 'masked',
+              recovered: false,
+              log_id: requestId,
+              tested_at_ms: 1700000000000,
+            },
+          ],
+        },
+      }),
     })
   })
   await page.goto('/groups/1?tab=models')

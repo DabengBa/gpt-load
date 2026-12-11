@@ -1,4 +1,8 @@
-import { clientModel, type ModelDraftKey, type ModelDraftValue } from '@shared/domain/models/model-draft'
+import {
+  clientModel,
+  type ModelDraftKey,
+  type ModelDraftValue,
+} from '@shared/domain/models/model-draft'
 
 interface VisibleRow<T extends ModelDraftValue> {
   item: T
@@ -14,7 +18,10 @@ type RenderItem<T extends ModelDraftValue> =
   | { kind: 'header'; key: string; group: VisibleGroup<T> }
   | { kind: 'row'; key: ModelDraftKey; item: T; index: number; nested: boolean }
 
-export function groupVisibleRows<T extends ModelDraftValue>(value: T[], searchValue: string): VisibleGroup<T>[] {
+export function groupVisibleRows<T extends ModelDraftValue>(
+  value: T[],
+  searchValue: string,
+): VisibleGroup<T>[] {
   const query = searchValue.trim().toLocaleLowerCase()
   const rows = value.flatMap<VisibleRow<T>>((item, index) =>
     !query || `${item.id} ${item.name} ${item.alias}`.toLocaleLowerCase().includes(query)
@@ -36,7 +43,10 @@ export function groupVisibleRows<T extends ModelDraftValue>(value: T[], searchVa
   return visibleGroups
 }
 
-export function buildRenderList<T extends ModelDraftValue>(visibleGroups: VisibleGroup<T>[], collapsedGroups: ReadonlySet<string>): RenderItem<T>[] {
+export function buildRenderList<T extends ModelDraftValue>(
+  visibleGroups: VisibleGroup<T>[],
+  collapsedGroups: ReadonlySet<string>,
+): RenderItem<T>[] {
   const renderList: RenderItem<T>[] = []
   for (const group of visibleGroups) {
     const collapsed = collapsedGroups.has(group.clientModel)

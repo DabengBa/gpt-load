@@ -12,7 +12,7 @@ import { controlQueryKeys } from '@shared/control/query-keys'
 export const authSessionQueryKey = ['auth', 'session'] as const
 const authStorageKey = 'gpt-load.auth-key'
 
-export type AuthPhase =
+type AuthPhase =
   | 'anonymous'
   | 'unvalidated'
   | 'validating'
@@ -21,7 +21,7 @@ export type AuthPhase =
   | 'network-error'
   | 'invalid-response'
 
-export interface AuthState {
+interface AuthState {
   phase: AuthPhase
   retryAfterSeconds: number
   principalType: AuthPrincipalType | null

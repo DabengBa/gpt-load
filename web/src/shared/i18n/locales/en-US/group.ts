@@ -119,6 +119,9 @@ export default {
       dangerDescription: 'Keep irreversible actions clearly separated from routine settings.',
       saveFailed: 'Unable to update the Group settings.',
       base: {
+        cardTitle: 'Basic & upstream configuration',
+        fillDefaultUrl: 'Fill default URL',
+        defaultUrlPlaceholder: 'Default if empty: {url}',
         description: 'Name, channel parameters, and enabled status affect the entire Group.',
         channel: 'Channel',
         channelHelp: 'The channel can be changed when the target accepts the existing settings.',
@@ -140,6 +143,7 @@ export default {
         customUrl: 'Custom upstream URL',
         customUrlHelp: 'Uses the channel preset or SDK official address by default.',
         providerUrl: 'Provider website',
+        providerOptional: '(optional)',
         providerUrlError:
           'Enter a valid HTTP or HTTPS provider website URL without credentials or a fragment.',
         providerUrlHelp:

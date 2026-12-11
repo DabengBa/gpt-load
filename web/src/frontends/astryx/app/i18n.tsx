@@ -9,7 +9,7 @@ import type { MessageId } from '@shared/i18n/message-ids'
 import type { MessageNamespace } from '@shared/i18n/namespaces'
 import { getBrowserLocale, localeStorageKey, type AppLocale } from '@shared/preferences/locale'
 
-export interface I18nSnapshot {
+interface I18nSnapshot {
   readonly locale: AppLocale
   // Flattened dict for react-intl: en-US merged first, active locale overlaid
   // per namespace — same net fallback as classic's fallbackLocale='en-US'.

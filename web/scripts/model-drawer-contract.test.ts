@@ -41,7 +41,9 @@ for (const caller of [
 }
 
 test('NewGroupImport wires the built labels into the discovery drawer', async () => {
-  const presentation = await read('../src/frontends/astryx/features/import/newGroupImportPresentation.ts')
+  const presentation = await read(
+    '../src/frontends/astryx/features/import/newGroupImportPresentation.ts',
+  )
   const drawer = await read('../src/frontends/astryx/features/import/NewGroupImportDiscovery.tsx')
 
   assert.match(presentation, /discoveryDrawerLabels = buildDiscoveryDrawerLabels\(t\)/)

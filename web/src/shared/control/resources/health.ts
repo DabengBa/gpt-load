@@ -27,15 +27,7 @@ import {
   projectString,
 } from './projector'
 
-export type {
-  HealthGroupDto,
-  HealthProblemCredentialDto,
-  HealthRecoveryDto,
-  HealthCredentialCountsDto,
-  RequestLogHealthDto,
-  RuntimeDebugCaptureHealthDto,
-  RuntimeHealthDto,
-} from '@shared/control/types'
+export type { HealthProblemCredentialDto, RuntimeHealthDto } from '@shared/control/types'
 
 const countFields = ['credentials', 'available', 'cooldown', 'blacklisted'] as const
 const debugCaptureFields = [
@@ -144,7 +136,7 @@ function projectNonBlankString(value: unknown): string {
   return result
 }
 
-export function projectHealthCounts(value: unknown): HealthCredentialCountsDto {
+function projectHealthCounts(value: unknown): HealthCredentialCountsDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, countFields)
   const result = {
@@ -312,7 +304,7 @@ export function projectRuntimeHealth(value: unknown): RuntimeHealthDto {
   }
 }
 
-export async function getRuntimeHealth(
+async function getRuntimeHealth(
   client: ApiClient,
   signal?: AbortSignal,
 ): Promise<RuntimeHealthDto> {

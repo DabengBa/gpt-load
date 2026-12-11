@@ -1,13 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
 import type { LucideIcon } from 'lucide-react'
-import {
-  CircleAlert,
-  CircleCheck,
-  CircleHelp,
-  CircleOff,
-} from 'lucide-react'
+import { CircleAlert, CircleCheck, CircleHelp, CircleOff } from 'lucide-react'
 
-export const NARROW = '@media (max-width: 520px)'
+const NARROW = '@media (max-width: 520px)'
 const TOUCH = '@media (max-width: 860px)'
 
 export type StatusTone = 'neutral' | 'success' | 'warning' | 'danger'

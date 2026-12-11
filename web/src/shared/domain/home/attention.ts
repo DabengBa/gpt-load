@@ -1,6 +1,6 @@
 import type { HealthProblemCredentialDto } from '@shared/control/resources/health'
 
-export type AttentionKind = 'billing' | 'blacklisted'
+type AttentionKind = 'billing' | 'blacklisted'
 
 export interface AttentionItem {
   kind: AttentionKind

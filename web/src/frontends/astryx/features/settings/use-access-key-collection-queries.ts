@@ -1,8 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import {
-  accessKeyCollectionQueryOptions,
-} from '@shared/control/resources/access-keys'
+import { accessKeyCollectionQueryOptions } from '@shared/control/resources/access-keys'
 import { channelsQueryOptions } from '@shared/control/resources/channels'
 import { groupOptionsQueryOptions } from '@shared/control/resources/groups'
 import type { AccessKeyCollectionFilters } from '@shared/control/types'
@@ -15,7 +13,10 @@ interface AccessKeyCollectionQueriesInputs {
   filters: AccessKeyCollectionFilters
 }
 
-export function useAccessKeyCollectionQueries({ apiClient, filters }: AccessKeyCollectionQueriesInputs) {
+export function useAccessKeyCollectionQueries({
+  apiClient,
+  filters,
+}: AccessKeyCollectionQueriesInputs) {
   const accessKeysQuery = useQuery(accessKeyCollectionQueryOptions(apiClient, filters))
   const groupsQuery = useQuery(groupOptionsQueryOptions(apiClient))
   const channelsQuery = useQuery(channelsQueryOptions(apiClient, ''))

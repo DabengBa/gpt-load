@@ -354,7 +354,10 @@ export const LogRow = memo(function LogRow({
           )}
           {log.upstream_model !== null && log.upstream_model !== log.client_model && (
             <Tooltip content={log.upstream_model}>
-              <span {...stylex.props(rowStyles.modelMapping)} data-testid="logs-list__model-mapping">
+              <span
+                {...stylex.props(rowStyles.modelMapping)}
+                data-testid="logs-list__model-mapping"
+              >
                 -&gt;{log.upstream_model}
               </span>
             </Tooltip>
@@ -382,7 +385,11 @@ export const LogRow = memo(function LogRow({
         </span>
         <span {...stylex.props(rowStyles.protocolLine)}>
           <Tooltip content={log.protocol}>
-            <span {...stylex.props(rowStyles.protocol)} data-testid="logs-list__protocol" tabIndex={0}>
+            <span
+              {...stylex.props(rowStyles.protocol)}
+              data-testid="logs-list__protocol"
+              tabIndex={0}
+            >
               {requestLogProtocolLabel(log.protocol)}
             </span>
           </Tooltip>
@@ -432,7 +439,10 @@ export const LogRow = memo(function LogRow({
           </span>
           {responseMeta !== '' && (
             <Tooltip content={responseTip}>
-              <small {...stylex.props(rowStyles.responseMeta)} data-testid="logs-list__response-meta">
+              <small
+                {...stylex.props(rowStyles.responseMeta)}
+                data-testid="logs-list__response-meta"
+              >
                 {responseMeta}
               </small>
             </Tooltip>
@@ -446,7 +456,10 @@ export const LogRow = memo(function LogRow({
           <Tooltip content={costLabel}>
             <span
               data-tone={costState !== 'complete' ? 'warning' : undefined}
-              {...stylex.props(rowStyles.ellipsis, costState !== 'complete' && rowStyles.stateWarning)}
+              {...stylex.props(
+                rowStyles.ellipsis,
+                costState !== 'complete' && rowStyles.stateWarning,
+              )}
             >
               {costLabel}
             </span>

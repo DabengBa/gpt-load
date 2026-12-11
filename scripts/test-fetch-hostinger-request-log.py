@@ -7,13 +7,12 @@ or dependencies are needed; TemporaryDirectory owns cleanup for each test.
 
 import copy
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
-
+from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("fetch-hostinger-request-log.sh")
 ANALYZER = (
@@ -102,6 +101,7 @@ class CaptureEvidenceTests(unittest.TestCase):
                 text=True,
                 capture_output=True,
                 timeout=5,
+                check=False,
             )
             self.assertTrue(report_path.exists(), result.stderr)
             return result.returncode, result.stdout, report_path.read_text()

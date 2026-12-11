@@ -9,7 +9,6 @@ import {
 
 import { useT } from '../../app/i18n'
 
-
 const styles = stylex.create({
   slots: {
     display: 'grid',

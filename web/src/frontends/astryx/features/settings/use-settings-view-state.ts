@@ -44,7 +44,8 @@ export function useSettingsEditorState(draft: SettingsDraft | null) {
     if (!headerRulesOverridden) setHeaderRulesInvalidEdits(false)
   }
   const responseRulesOverridden = draft?.overrides.has('response_header_rules')
-  const [prevResponseRulesOverridden, setPrevResponseRulesOverridden] = useState(responseRulesOverridden)
+  const [prevResponseRulesOverridden, setPrevResponseRulesOverridden] =
+    useState(responseRulesOverridden)
   if (prevResponseRulesOverridden !== responseRulesOverridden) {
     setPrevResponseRulesOverridden(responseRulesOverridden)
     if (!responseRulesOverridden) setResponseRulesInvalidEdits(false)
@@ -55,10 +56,19 @@ export function useSettingsEditorState(draft: SettingsDraft | null) {
     setBrowserAccessEditorRevision((revision) => revision + 1)
   }
   return {
-    browserAccessValid, headerRulesValid, corsValid, responseHeaderRulesValid,
-    setBrowserAccessValid, setHeaderRulesValid, setCorsValid, setResponseHeaderRulesValid,
-    headerRulesInvalidEdits, responseRulesInvalidEdits,
-    setHeaderRulesInvalidEdits, setResponseRulesInvalidEdits,
-    browserAccessEditorRevision, resetEditors,
+    browserAccessValid,
+    headerRulesValid,
+    corsValid,
+    responseHeaderRulesValid,
+    setBrowserAccessValid,
+    setHeaderRulesValid,
+    setCorsValid,
+    setResponseHeaderRulesValid,
+    headerRulesInvalidEdits,
+    responseRulesInvalidEdits,
+    setHeaderRulesInvalidEdits,
+    setResponseRulesInvalidEdits,
+    browserAccessEditorRevision,
+    resetEditors,
   }
 }
