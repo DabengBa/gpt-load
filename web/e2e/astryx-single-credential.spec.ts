@@ -160,30 +160,48 @@ for (const { width, status } of [
       await route.fulfill({ json: { code: 0, message: 'ok', data } })
     })
     await page.goto('/groups/7?tab=credentials', { waitUntil: 'commit' })
+    const apiKeys = page.getByRole('region', { name: 'API keys', exact: true })
+    await expect(apiKeys).toBeVisible({ timeout: 30_000 })
+    await expect(apiKeys.getByText('fixture-mask', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Connection settings' }).click()
     const connection = page.getByRole('dialog', { name: 'Connection settings' })
     await expect(connection.getByRole('button', { name: 'Update key', exact: true })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Update key', exact: true })).toHaveAttribute(
+    await expect(apiKeys.getByRole('button', { name: 'Update key', exact: true })).toHaveAttribute(
       'data-variant',
       'secondary',
     )
     await connection.getByRole('button', { name: 'Close' }).click()
-    const record = page.locator('article').filter({ hasText: '0 success' })
-    await record.getByText('Expand credential details', { exact: true }).click()
-    const metrics = record.locator('dl')
-    await expect(metrics.getByText('Consecutive failures', { exact: true })).toBeVisible()
+
+    const detailsToggle = apiKeys.getByRole('button', { name: 'Details', exact: true })
+    const collapseToggle = apiKeys.getByRole('button', { name: 'Collapse', exact: true })
+    const diagnostics = apiKeys.locator('dl')
+    await expect(detailsToggle).toBeVisible()
+    await expect(collapseToggle).toHaveCount(0)
+    await expect(diagnostics).toBeHidden()
+    await expect(apiKeys.getByText('Success', { exact: true })).toBeVisible()
+    await expect(apiKeys.getByText('0', { exact: true }).first()).toBeVisible()
+    await detailsToggle.click()
+    await expect(diagnostics).toBeVisible()
+    await expect(collapseToggle).toBeVisible()
+    await expect(detailsToggle).toHaveCount(0)
+    await expect(diagnostics.getByText('Consecutive failures', { exact: true })).toBeVisible()
     if (status === 'blacklisted')
-      await expect(metrics.getByText('Returns after the local blacklist delay')).toBeVisible()
+      await expect(diagnostics.getByText('Returns after the local blacklist delay')).toBeVisible()
     if (status === 'disabled')
-      await expect(metrics.getByText('Enable the group to check credential status')).toBeVisible()
-    await expect(metrics).toHaveCSS('font-variant-numeric', 'tabular-nums')
-    // Each label and value reads inline; the group can wrap at narrow widths.
-    const pairs = metrics.locator(':scope > div')
+      await expect(
+        diagnostics.getByText('Enable the group to check credential status'),
+      ).toBeVisible()
+    await expect(diagnostics).toHaveCSS('font-variant-numeric', 'tabular-nums')
+    // Each diagnostic column stacks its label above its value.
+    const pairs = diagnostics.locator(':scope > div')
     await expect(pairs).toHaveCount(3)
     for (const pair of await pairs.all()) {
       const term = await pair.locator('dt').boundingBox()
       const value = await pair.locator('dd').boundingBox()
-      expect(term && value && Math.abs(term.y - value.y)).toBeLessThanOrEqual(3)
+      expect(term && value).toBeTruthy()
+      if (!term || !value) continue
+      expect(term.y + term.height).toBeLessThanOrEqual(value.y + 2)
+      expect(Math.abs(term.x - value.x)).toBeLessThanOrEqual(4)
     }
     if (width === 1280) {
       const first = await pairs.first().boundingBox()
@@ -191,27 +209,37 @@ for (const { width, status } of [
       expect(first && last && Math.abs(first.y - last.y)).toBeLessThanOrEqual(3)
     }
 
-    expect(await record.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+    expect(await apiKeys.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    )
     await expect(
-      record.getByRole('button', { name: /credential details|More actions/i }),
+      apiKeys.getByRole('button', { name: /credential details|More actions/i }),
     ).toHaveCount(0)
-    await expect(record.getByRole('button', { name: 'Test connection' })).toHaveCount(0)
-    await expect(record.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0)
+    await expect(apiKeys.getByRole('button', { name: 'Test connection' })).toHaveCount(0)
+    await expect(apiKeys.getByRole('button', { name: 'Delete', exact: true })).toHaveCount(0)
     if (width === 1280) {
-      await expect(page.getByText('Invalid channel credential', { exact: true })).toHaveCount(1)
+      await expect(apiKeys.getByText('Invalid channel credential', { exact: true })).toHaveCount(1)
       await expect(
-        page.getByText('Invalid channel credential · Invalid channel credential'),
+        apiKeys.getByText('Invalid channel credential · Invalid channel credential'),
       ).toHaveCount(0)
     } else {
-      await expect(page.getByText('Upstream returned HTTP 401')).toBeVisible()
+      await expect(apiKeys.getByText('Upstream returned HTTP 401')).toBeVisible()
+      await expect(diagnostics.getByRole('button', { name: 'Copy', exact: true })).toBeVisible()
       if (width === 320) {
-        await expect(metrics.getByText(/very-long-unbroken-diagnostic-token/)).toBeVisible()
-        expect(await metrics.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
+        await expect(diagnostics.getByText(/very-long-unbroken-diagnostic-token/)).toBeVisible()
+        expect(await diagnostics.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(
+          true,
+        )
       }
     }
+    await apiKeys.screenshot({ path: test.info().outputPath(`details-${width}.png`) })
+    await collapseToggle.click()
+    await expect(diagnostics).toBeHidden()
+    await expect(detailsToggle).toBeVisible()
     await page.screenshot({ path: test.info().outputPath(`problem-${width}.png`), fullPage: true })
     await expect(page.locator('#settings-general input[type=checkbox]')).toHaveCount(0)
-    const restore = record.getByRole('button', { name: 'Restore now', exact: true })
+    const restore = apiKeys.getByRole('button', { name: 'Restore now', exact: true })
     if (status === 'blacklisted' || status === 'cooldown') {
       await expect(restore).toBeVisible()
       await restore.focus()
@@ -224,22 +252,26 @@ for (const { width, status } of [
       }
     }
     await expect(restore).toHaveCount(0)
-    await expect(record.locator('span').filter({ hasText: '0 success · 1 failure' })).toBeVisible()
-    await page.getByRole('button', { name: 'Update key', exact: true }).click()
-    const credentialInput = page.getByLabel('New API key')
+    await expect(apiKeys.getByText('Success', { exact: true })).toBeVisible()
+    await expect(apiKeys.getByText('0', { exact: true }).first()).toBeVisible()
+    await apiKeys.getByRole('button', { name: 'Update key', exact: true }).click()
+    const credentialInput = apiKeys.getByLabel('New API key')
     await expect(credentialInput).toBeVisible()
     await expect(credentialInput).toHaveAttribute('type', 'password')
     await expect(credentialInput).toHaveAttribute('autocomplete', 'new-password')
     await expect(credentialInput).toHaveAttribute('spellcheck', 'false')
+    await expect(apiKeys.getByRole('button', { name: 'Save key', exact: true })).toBeVisible()
+    await expect(apiKeys.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
     await expect(page.locator('.astryx-text-input input[type=password]')).toBeVisible()
     await credentialInput.fill('fixture-new-value')
     if (status === 'available') {
       // TextInput must keep the native form Enter submission path.
       await credentialInput.press('Enter')
     } else {
-      await page.getByRole('button', { name: 'Save key', exact: true }).click()
+      await apiKeys.getByRole('button', { name: 'Save key', exact: true }).click()
     }
-    await expect(page.locator('article').getByText('42 success', { exact: true })).toBeVisible()
+    await expect(apiKeys.getByText('42', { exact: true }).first()).toBeVisible()
+    await expect(detailsToggle).toHaveCount(0)
     await page.screenshot({
       path: test.info().outputPath(`credential-${width}.png`),
       fullPage: true,

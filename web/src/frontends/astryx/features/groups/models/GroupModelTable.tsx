@@ -96,10 +96,11 @@ export function GroupModelTable({
         }}
         splitRoutingColumns
         renderReasoningColumn={(item) => (
-          <div {...stylex.props(styles.pricingCell)}>
+          <div {...stylex.props(styles.reasoningCell)}>
             <Selector
               size="sm"
               variant="input"
+              width="100%"
               label={t('group.modelEditor.reasoningFor', {
                 id: item.alias.trim() ? `${item.id} (${item.alias})` : item.id,
               })}

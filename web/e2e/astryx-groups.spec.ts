@@ -535,7 +535,7 @@ for (const failure of ['server', 'reference'] as const) {
 test('populated collection exposes global import and credential deep links', async ({ page }) => {
   await mockCollection(page, makeGroups(5))
   await page.goto('/groups', { waitUntil: 'load' })
-  await expect(collectionTable(page)).toBeVisible()
+  await expect(collectionTable(page)).toBeVisible({ timeout: 30_000 })
   await page.screenshot({ path: test.info().outputPath('groups-desktop.png'), fullPage: true })
 
   await expect(page.getByRole('link', { name: 'Import credentials', exact: true })).toHaveAttribute(
@@ -556,13 +556,58 @@ test('populated collection exposes global import and credential deep links', asy
   await expect(credentialAction).toBeVisible()
   await credentialAction.click()
   await expect(page).toHaveURL('/groups/2?tab=credentials')
-  await expect(page.getByRole('heading', { name: 'Group 0002', level: 1 })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Update key', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Group 0002', level: 1 })).toBeVisible({
+    timeout: 30_000,
+  })
+  const apiKeys = page.getByRole('region', { name: 'API keys', exact: true })
+  await expect(apiKeys).toBeVisible()
+  await expect(apiKeys.getByRole('button', { name: 'Update key', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Copy key' })).toHaveCount(0)
 })
 
 test('credential deep link keeps the empty credential state honest', async ({ page }) => {
   await mockCollection(page, makeGroups(5))
+  const operationKeys: string[] = []
+  let configured = false
+  await page.route('**/api/groups/5/credential', async (route) => {
+    const request = route.request()
+    if (request.method() === 'POST') {
+      expect(request.postDataJSON()).toEqual({ credential: 'fixture-new-key' })
+      const operationKey = request.headers()['idempotency-key']
+      expect(operationKey).toBeTruthy()
+      operationKeys.push(operationKey)
+      if (operationKeys.length === 1) {
+        return route.fulfill({ status: 500, json: { code: 'ERROR', message: 'Try again' } })
+      }
+      configured = true
+      return route.fulfill({
+        json: { code: 0, message: 'ok', data: { group_id: 5, credential_id: 12 } },
+      })
+    }
+    return route.fulfill({
+      json: {
+        code: 0,
+        message: 'ok',
+        data: {
+          credential: configured
+            ? {
+                credential_id: 12,
+                secret_version: 1,
+                mask: 'configured-mask',
+                effective_status: 'available',
+                recent_success_count: 0,
+                recent_failure_count: 0,
+                consecutive_failure_count: 0,
+                last_failure_category: 'ok',
+                last_status_code: null,
+                cooldown_until_ms: null,
+                recovery: { mode: 'none', automatic: false, at_ms: null },
+              }
+            : null,
+        },
+      },
+    })
+  })
   await page.goto('/groups', { waitUntil: 'load' })
   const credentialAction = collectionTable(page)
     .getByRole('row')
@@ -572,8 +617,40 @@ test('credential deep link keeps the empty credential state honest', async ({ pa
     })
   await credentialAction.click()
   await expect(page).toHaveURL('/groups/5?tab=credentials')
-  await expect(page.getByRole('heading', { name: 'No keys yet', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Add key', exact: true })).toBeVisible()
+  const apiKeys = page.getByRole('region', { name: 'API keys', exact: true })
+  await expect(apiKeys).toBeVisible()
+  await expect(apiKeys.getByText('Not configured', { exact: true })).toBeVisible()
+  await apiKeys.screenshot({ path: test.info().outputPath('credential-empty.png') })
+  const configureKey = apiKeys.getByRole('button', { name: 'Configure key', exact: true })
+  await expect(configureKey).toBeVisible()
+  await configureKey.click()
+  const credentialInput = apiKeys.getByLabel('New API key')
+  await expect(credentialInput).toBeVisible()
+  await expect(credentialInput).toHaveAttribute('type', 'password')
+  await expect(credentialInput).toHaveAttribute('autocomplete', 'new-password')
+  await expect(credentialInput).toHaveAttribute('spellcheck', 'false')
+  await expect(apiKeys.getByRole('button', { name: 'Save key', exact: true })).toBeVisible()
+  const cancel = apiKeys.getByRole('button', { name: 'Cancel', exact: true })
+  await expect(cancel).toBeVisible()
+  await cancel.click()
+  await expect(credentialInput).toHaveCount(0)
+  await expect(configureKey).toBeVisible()
+  await expect(apiKeys.getByText('Not configured', { exact: true })).toBeVisible()
+  expect(operationKeys).toEqual([])
+  await configureKey.click()
+  await credentialInput.fill('fixture-new-key')
+  const save = apiKeys.getByRole('button', { name: 'Save key', exact: true })
+  await save.click()
+  await expect(apiKeys.getByText('Unable to configure the API key.')).toBeVisible()
+  await save.click()
+  await expect(configureKey).toHaveCount(0)
+  await expect(apiKeys.getByRole('button', { name: 'Update key', exact: true })).toBeVisible()
+  await expect(apiKeys.getByText('configured-mask', { exact: true })).toBeVisible()
+  await expect(apiKeys.getByRole('button', { name: 'Details', exact: true })).toHaveCount(0)
+  await expect(credentialInput).toHaveCount(0)
+  await expect(page).toHaveURL('/groups/5?tab=credentials')
+  expect(operationKeys).toHaveLength(2)
+  expect(operationKeys[1]).toBe(operationKeys[0])
 })
 
 test('narrow layout keeps filters visible without page overflow', async ({ page }) => {

@@ -17,6 +17,29 @@ function reasoningControl(page: Page, name: string) {
   return page.getByRole('combobox', { name })
 }
 
+test('reasoning selectors and model switches align across rows', async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 900 })
+  await mockGroupModels(page, {
+    models: [{ id: 'model-a' }, { id: 'model-b' }, { id: 'model-c' }],
+  })
+  await page.goto('/groups/1?tab=models')
+  const selectors = page.getByRole('combobox', { name: /^Reasoning policy for model-/ })
+  const switches = page.getByLabel(/^Enable model model-/)
+  await expect(selectors).toHaveCount(3, { timeout: 30_000 })
+  await expect(switches).toHaveCount(3)
+  await chooseReasoning(page, 'Reasoning policy for model-a', 'low')
+  await chooseReasoning(page, 'Reasoning policy for model-b', 'medium')
+  await chooseReasoning(page, 'Reasoning policy for model-c', 'xhigh')
+  const widths = await selectors.evaluateAll((elements) =>
+    elements.map((element) => element.getBoundingClientRect().width),
+  )
+  const positions = await switches.evaluateAll((elements) =>
+    elements.map((element) => element.getBoundingClientRect().left),
+  )
+  expect(Math.max(...positions) - Math.min(...positions)).toBeLessThanOrEqual(1)
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1)
+})
+
 test('group row edits scheduling and discard restores the saved values', async ({ page }) => {
   const { puts } = await mockGroupModels(page, { models: [{ id: 'model-a' }] })
   await page.goto('/groups/1?tab=models')

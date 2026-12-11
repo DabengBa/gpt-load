@@ -177,7 +177,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
         rowCount={visibleRowCount + groupHeaderCount + 1}
         grid={
           splitRoutingColumns
-            ? 'minmax(140px, 20fr) minmax(140px, 18fr) minmax(105px, 13fr) minmax(100px, 12fr) 64px 64px minmax(126px, 16fr) minmax(180px, 28fr)'
+            ? 'minmax(140px, 20fr) minmax(140px, 18fr) minmax(105px, 13fr) minmax(152px, 12fr) 64px 64px minmax(126px, 16fr) minmax(180px, 28fr)'
             : extraColumn
               ? 'minmax(140px, 20fr) minmax(140px, 18fr) minmax(105px, 13fr) minmax(110px, 14fr) minmax(280px, 35fr) 40px'
               : 'minmax(160px, 22fr) minmax(180px, 26fr) minmax(110px, 14fr) minmax(280px, 38fr) 40px'

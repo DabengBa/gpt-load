@@ -48,6 +48,14 @@ export const styles = stylex.create({
     alignItems: 'center',
     gap: '4px 8px',
   },
+  reasoningCell: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) auto',
+    minWidth: 0,
+    maxWidth: '180px',
+    alignItems: 'center',
+    gap: '8px',
+  },
   scheduleControl: {
     display: 'inline-flex',
     alignItems: 'center',

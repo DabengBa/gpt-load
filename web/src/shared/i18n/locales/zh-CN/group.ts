@@ -112,6 +112,9 @@ export default {
       dangerDescription: '不可逆操作与常规设置保持明确距离。',
       saveFailed: '无法更新分组设置。',
       base: {
+        cardTitle: '基础与上游配置',
+        fillDefaultUrl: '填入默认地址',
+        defaultUrlPlaceholder: '留空则使用默认：{url}',
         description: '名称、渠道参数与启用状态影响整个分组。',
         channel: '渠道',
         channelHelp: '只要目标渠道支持现有设置，就可以切换渠道。',
@@ -132,6 +135,7 @@ export default {
         customUrl: '自定义上游地址',
         customUrlHelp: '默认使用渠道预设或 SDK 官方地址。',
         providerUrl: '供应商官网',
+        providerOptional: '（选填）',
         providerUrlError: '请输入有效的 HTTP 或 HTTPS 供应商官网地址，不得包含凭据或片段（#）。',
         providerUrlHelp: '可选。保存后可在此打开官网，不影响请求发送地址。',
         paramRequired: '请输入{field}。',

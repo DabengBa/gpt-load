@@ -4,6 +4,14 @@ export default {
     title: 'Keys',
     description: 'Review status, scheduling weight, and recent results',
     add: 'Add key',
+    configure: 'Configure key',
+    configureFailed: 'Unable to configure the API key.',
+    notConfigured: 'Not configured',
+    encrypted: 'Stored encrypted',
+    failurePreview: 'Latest failure: {category}',
+    successCount: 'Success',
+    showDetails: 'Details',
+    hideDetails: 'Collapse',
     summary: { region: 'Credential status overview', current: 'Current credentials' },
     filters: {
       region: 'Filter credentials',
@@ -30,7 +38,7 @@ export default {
     reconcileFailed:
       'The operation succeeded but local data synchronization failed, refresh manually',
     emptyTitle: 'No keys yet',
-    emptyDescription: 'Add a key to this group to begin routing requests.',
+    emptyDescription: 'Configure an API key to route requests through this group.',
     emptyFilterTitle: 'No credentials match these filters',
     emptyFilterDescription: 'Adjust the search or status filter and try again',
     caption: 'Keys in this group',

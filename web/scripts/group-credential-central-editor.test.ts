@@ -12,14 +12,14 @@ function readSource(relativePath: string): string {
 
 const editor = readSource('features/groups/credentials/GroupApiKeyEditor.tsx')
 const card = readSource('features/groups/credentials/GroupCredentialsTab.tsx')
+const record = readSource('features/groups/credentials/GroupCredentialRecord.tsx')
 const settings =
   readSource('features/groups/settings/GroupSettingsTab.tsx') +
   readSource('features/groups/settings/use-group-connection-test.ts')
 
 test('credential replacement lives only in the central API keys card', () => {
   assert.match(card, /import\s*\{[^}]*GroupApiKeyEditor/s)
-  assert.match(card, /<GroupApiKeyEditor\s+groupId=\{groupId\}\s+credential=\{item\}/s)
-  assert.doesNotMatch(card, /GroupCredentialRecord[^<]*<[^/]*GroupCredentialRecord/s)
+  assert.match(card, /<GroupApiKeyEditor\b/)
   assert.doesNotMatch(settings, /GroupApiKeyEditor/)
   assert.doesNotMatch(settings, /connectionPanelCredential/)
   assert.doesNotMatch(settings, /credentialQueryOptions/)
@@ -29,11 +29,8 @@ test('credential replacement lives only in the central API keys card', () => {
 })
 
 test('the credential editor has no Copy key or reveal flow', () => {
-  assert.doesNotMatch(editor, /CopyChip/)
-  assert.doesNotMatch(editor, /revealCredential/)
-  assert.doesNotMatch(editor, /copyControllersRef/)
-  assert.doesNotMatch(editor, /resolveCopyValue/)
-  assert.doesNotMatch(editor, /t\('group\.credentials\.copy'\)/)
-  assert.match(editor, /t\('group\.credentials\.update\.action'\)/)
+  const credentialSurface = editor + card + record
+  assert.doesNotMatch(credentialSurface, /revealCredential|group\.credentials\.copy['"]/)
+  assert.match(record, /<CopyButton\s+value=\{detail\}/)
   assert.match(editor, /updateCredential\(/)
 })

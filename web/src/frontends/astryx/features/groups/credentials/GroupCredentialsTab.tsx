@@ -1,50 +1,26 @@
 import { EmptyState, Skeleton, Button } from '@astryxdesign/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+
 import * as stylex from '@stylexjs/stylex'
 import * as actions from '@shared/control/resources/credentials'
 
 import { applyInvalidationPlan, mutationInvalidationPlans } from '@shared/control/invalidation'
 import type { MessageId } from '@shared/i18n/message-ids'
 import type { CredentialItemDto } from '@shared/control/types'
-import { pagePath } from '@shared/routing/page-routes'
+
 import { useT } from '../../../app/i18n'
 import { useAppServices } from '../../../app/services'
 import { InlineNotice } from '../../../components/InlineNotice'
-import { GroupCredentialRecord } from './GroupCredentialRecord'
+
 import { GroupApiKeyEditor } from './GroupApiKeyEditor'
 
 const styles = stylex.create({
-  cardHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 'var(--space-2)',
-    paddingBlock: 'var(--space-2)',
-  },
   heading: {
     margin: 0,
     fontSize: 'var(--text-body)',
     fontWeight: 650,
   },
-  content: {
-    paddingBottom: 'var(--space-2)',
-  },
-  empty: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 'var(--space-1)',
-    paddingTop: 'var(--space-3)',
-    paddingBottom: 'var(--space-3)',
-  },
-  emptyCopy: { minWidth: 0 },
-  emptyTitle: { margin: 0, fontSize: 'var(--text-body)', fontWeight: 650 },
-  emptyDescription: { margin: 0, color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' },
 })
 
 export function GroupCredentialsTab({ groupId }: { groupId: number }) {
@@ -55,7 +31,7 @@ function CredentialDetail({ groupId }: { groupId: number }) {
   const t = useT()
   const { apiClient } = useAppServices()
   const client = useQueryClient()
-  const navigate = useNavigate()
+
   const query = useQuery(actions.credentialQueryOptions(apiClient, groupId))
   const [pending, setPending] = useState('')
   const [error, setError] = useState('')
@@ -94,55 +70,39 @@ function CredentialDetail({ groupId }: { groupId: number }) {
       if (mountedRef.current) setPending('')
     }
   }
-  function configure() {
-    void navigate({
-      to: pagePath('import'),
-      search: { mode: 'existing', group_id: String(groupId) },
-    })
-  }
 
   const item = query.data?.credential
   const restore = (restored: CredentialItemDto) =>
     void run('restore', () => actions.restoreCredential(apiClient, groupId, restored.credential_id))
 
-  return (
-    <section aria-labelledby="group-credentials-heading">
-      <header {...stylex.props(styles.cardHeader)}>
+  if (query.isPending || query.isError) {
+    return (
+      <section aria-labelledby="group-credentials-heading">
         <h2 id="group-credentials-heading" {...stylex.props(styles.heading)}>
           {t('group.credentials.apiKeysTitle')}
         </h2>
-        <Button
-          size="sm"
-          label={t('group.credentials.add')}
-          icon={<Plus size={16} />}
-          onClick={configure}
-        />
-      </header>
-      <div {...stylex.props(styles.content)}>
+
         {query.isPending ? (
           <Skeleton />
-        ) : query.isError ? (
+        ) : (
           <EmptyState
             title={t('group.credentials.loadFailed')}
             actions={<Button label={t('common.retry')} onClick={() => void query.refetch()} />}
           />
-        ) : !item ? (
-          <section {...stylex.props(styles.empty)}>
-            <div {...stylex.props(styles.emptyCopy)}>
-              <h3 {...stylex.props(styles.emptyTitle)}>{t('group.credentials.emptyTitle')}</h3>
-              <p {...stylex.props(styles.emptyDescription)}>
-                {t('group.credentials.emptyDescription')}
-              </p>
-            </div>
-          </section>
-        ) : (
-          <>
-            {error && <InlineNotice tone="danger">{error}</InlineNotice>}
-            <GroupCredentialRecord item={item} busy={!!pending} onRestore={restore} />
-            <GroupApiKeyEditor groupId={groupId} credential={item} disabled={!!pending} />
-          </>
         )}
-      </div>
-    </section>
+      </section>
+    )
+  }
+
+  return (
+    <>
+      <GroupApiKeyEditor
+        groupId={groupId}
+        credential={item ?? null}
+        disabled={!!pending}
+        onRestore={restore}
+      />
+      {error && <InlineNotice tone="danger">{error}</InlineNotice>}
+    </>
   )
 }

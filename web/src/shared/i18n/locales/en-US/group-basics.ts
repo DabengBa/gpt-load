@@ -1,5 +1,8 @@
 export default {
   siteAccess: {
+    expandCredentials: 'Expand site credentials',
+    collapseCredentials: 'Collapse site credentials',
+    sync: 'Sync',
     required: 'User ID and a valid provider website are required',
     title: 'Site access',
     root: 'Site root',

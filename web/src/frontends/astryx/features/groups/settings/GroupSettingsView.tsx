@@ -102,7 +102,7 @@ function GroupSettingsEditor({
   siteAccess,
   enabledPending,
   headerActionsTarget,
-  siteAccessSummary,
+
   advanced,
   saveBar,
 }: {
@@ -118,7 +118,7 @@ function GroupSettingsEditor({
   siteAccess: ComponentProps<typeof GroupSettingsSiteAccessSection>
   enabledPending: boolean
   headerActionsTarget: HTMLElement | null
-  siteAccessSummary: ReactNode
+
   advanced: ReactNode
   saveBar: ComponentProps<typeof GroupSettingsSaveBar>
 }) {
@@ -149,34 +149,46 @@ function GroupSettingsEditor({
       )}
       <div {...stylex.props(styles.layout)}>
         <div {...stylex.props(styles.content)}>
-          <GroupSettingsBaseForm
-            section="general"
-            showTitle={!unified}
-            showDescription={!unified}
-            unified={unified}
-            hideConnectionFields={unified}
-            {...form}
-            groupConnectionSettings={
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<Settings size={15} aria-hidden />}
-                label={t('group.settings.baseURLHint.connectionSettings')}
-                isDisabled={form.pending}
-                onClick={() => onConnectionPanelChange(true)}
-              />
-            }
-            enabledPending={enabledPending}
-            headerActionsTarget={unified ? headerActionsTarget : null}
-            siteAccessSummary={unified ? siteAccessSummary : null}
-            siteAccessFields={
-              <GroupSettingsSiteAccessSection
-                {...siteAccess}
-                showCredentials={!unified}
-                showConfirmation={!unified}
-              />
-            }
-          />
+          {unified ? (
+            <GroupSettingsSiteAccessSection
+              {...siteAccess}
+              providerPlaceholder={
+                form.channelId === 'siliconflow'
+                  ? 'https://cloud.siliconflow.cn'
+                  : 'https://example.com'
+              }
+              renderCard={(header, provider, details) => (
+                <GroupSettingsBaseForm
+                  section="general"
+                  unified
+                  hideConnectionFields
+                  {...form}
+                  groupConnectionSettings={
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon={<Settings size={15} aria-hidden />}
+                      label={t('group.settings.baseURLHint.connectionSettings')}
+                      isDisabled={form.pending}
+                      onClick={() => onConnectionPanelChange(true)}
+                    />
+                  }
+                  enabledPending={enabledPending}
+                  headerActionsTarget={headerActionsTarget}
+                  siteAccessHeader={header}
+                  providerField={provider}
+                  siteAccessFields={details}
+                />
+              )}
+            />
+          ) : (
+            <GroupSettingsBaseForm
+              section="general"
+              {...form}
+              enabledPending={enabledPending}
+              siteAccessFields={<GroupSettingsSiteAccessSection {...siteAccess} />}
+            />
+          )}
 
           {advanced}
         </div>
@@ -210,7 +222,6 @@ function GroupSettingsEditor({
               siteAccessFields={
                 <GroupSettingsSiteAccessSection
                   {...siteAccess}
-                  renderSummary={() => null}
                   showProvider={false}
                   showStatus={false}
                 />
