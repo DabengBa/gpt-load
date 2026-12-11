@@ -41,7 +41,7 @@ async function runProbeWorkers(
   await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, () => worker()))
 }
 
-export interface ModelProbeSummary {
+interface ModelProbeSummary {
   passed: number
   failed: number
   inconclusive: number

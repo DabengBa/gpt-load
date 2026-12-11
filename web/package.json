@@ -33,14 +33,14 @@
     "theme:check": "node scripts/verify-theme-build.mjs",
     "type-check": "tsc --noEmit -p tsconfig.astryx.json && tsc --noEmit -p tsconfig.node.json",
     "verify:astryx-i18n": "node scripts/verify-astryx-i18n.mjs",
-    "verify:group-collection": "node scripts/verify-group-collection.mjs",
-    "verify:fingerprint-contract": "node scripts/verify-fingerprint-contract.mjs",
-    "verify:health-projection": "node scripts/verify-health-projection.mjs",
+    "verify:group-collection": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs scripts/verify-group-collection.mjs",
+    "verify:fingerprint-contract": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs scripts/verify-fingerprint-contract.mjs",
+    "verify:health-projection": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs scripts/verify-health-projection.mjs",
     "verify:i18n-icu": "node scripts/verify-i18n-icu.mjs",
-    "verify:log-format": "node scripts/verify-log-format.mjs",
-    "verify:model-test-alias": "node scripts/verify-model-test-alias.mjs",
-    "verify:reasoning-contract": "node scripts/verify-reasoning-contract.mjs",
-    "verify:request-log-affinity": "node scripts/verify-request-log-affinity.mjs"
+    "verify:log-format": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs scripts/verify-log-format.mjs",
+    "verify:model-test-alias": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs scripts/verify-model-test-alias.mjs",
+    "verify:reasoning-contract": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs scripts/verify-reasoning-contract.mjs",
+    "verify:request-log-affinity": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs scripts/verify-request-log-affinity.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.22",

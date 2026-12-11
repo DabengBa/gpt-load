@@ -1,4 +1,4 @@
-export function canWriteToClipboardNatively(): boolean {
+function canWriteToClipboardNatively(): boolean {
   return Boolean(
     globalThis.isSecureContext && typeof globalThis.navigator?.clipboard?.writeText === 'function',
   )

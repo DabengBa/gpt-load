@@ -35,7 +35,7 @@ import {
 } from '@shared/control/resources/route-inspection'
 import { enabledDataProtocols } from '@shared/control/protocols'
 
-export const indexFields = [
+const indexFields = [
   'external_model',
   'protocol',
   'operation',
@@ -44,7 +44,7 @@ export const indexFields = [
   'cooled_candidates',
   'blacklisted_candidates',
 ] as const
-export const detailFields = [
+const detailFields = [
   'observed_at_ms',
   'snapshot_revision',
   'external_model',
@@ -56,7 +56,7 @@ export const detailFields = [
   'reason_code',
   'groups',
 ] as const
-export const groupFields = [
+const groupFields = [
   'group_id',
   'group_name',
   'channel_id',
@@ -65,7 +65,7 @@ export const groupFields = [
   'success_rate',
   'entries',
 ] as const
-export const entryFields = [
+const entryFields = [
   'entry_id',
   'concurrency_limit',
   'model_id',
@@ -83,24 +83,19 @@ export const entryFields = [
   'effective_share',
   'credentials',
 ] as const
-export const credentialFields = [
-  'credential_id',
-  'available',
-  'reason_code',
-  'cooldown_until_ms',
-] as const
-export const breakerFields = ['configured', 'effective', 'sources'] as const
-export const breakerParameterFields = ['blacklist_threshold', 'cooldown_seconds'] as const
-export const breakerSourceFields = ['blacklist_threshold', 'cooldown_seconds'] as const
-export const runtimeFields = [
+const credentialFields = ['credential_id', 'available', 'reason_code', 'cooldown_until_ms'] as const
+const breakerFields = ['configured', 'effective', 'sources'] as const
+const breakerParameterFields = ['blacklist_threshold', 'cooldown_seconds'] as const
+const breakerSourceFields = ['blacklist_threshold', 'cooldown_seconds'] as const
+const runtimeFields = [
   'state',
   'cooldown_until_ms',
   'blacklist_release_at_ms',
   'failure_count',
   'failure_version',
 ] as const
-export const runtimeStates = ['available', 'blacklisted', 'cooldown'] as const
-export const breakerSources = ['default', 'entry'] as const
+const runtimeStates = ['available', 'blacklisted', 'cooldown'] as const
+const breakerSources = ['default', 'entry'] as const
 export const reasoningEffortValues = [
   'none',
   'minimal',
@@ -110,28 +105,28 @@ export const reasoningEffortValues = [
   'xhigh',
   'max',
 ] as const
-export const reasoningSources = ['entry', 'client', 'provider_default'] as const
-export const reasoningFields = ['configured', 'effective', 'source'] as const
+const reasoningSources = ['entry', 'client', 'provider_default'] as const
+const reasoningFields = ['configured', 'effective', 'source'] as const
 
-export function invalidResponse(): never {
+function invalidResponse(): never {
   throw new InvalidResponseError()
 }
 
-export function projectNonBlankString(value: unknown): string {
+function projectNonBlankString(value: unknown): string {
   const result = projectString(value)
   if (result !== result.trim()) invalidResponse()
   return result
 }
 
-export function projectNullableNonBlankString(value: unknown): string | null {
+function projectNullableNonBlankString(value: unknown): string | null {
   return value === null ? null : projectNonBlankString(value)
 }
 
-export function projectReason(value: unknown): RouteInspectReasonCode | null {
+function projectReason(value: unknown): RouteInspectReasonCode | null {
   return value === null ? null : projectEnum(value, routeInspectReasonCodes)
 }
 
-export function projectCredential(value: unknown): RouteInspectCredentialDto {
+function projectCredential(value: unknown): RouteInspectCredentialDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, credentialFields)
   return {
@@ -142,7 +137,7 @@ export function projectCredential(value: unknown): RouteInspectCredentialDto {
   }
 }
 
-export function projectBreakerParameters(value: unknown): ModelRouteScheduleBreakerParametersDto {
+function projectBreakerParameters(value: unknown): ModelRouteScheduleBreakerParametersDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, breakerParameterFields)
   return {
@@ -157,7 +152,7 @@ export function projectBreakerParameters(value: unknown): ModelRouteScheduleBrea
   }
 }
 
-export function projectBreaker(value: unknown): ModelRouteScheduleBreakerDto {
+function projectBreaker(value: unknown): ModelRouteScheduleBreakerDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, breakerFields)
   const configured = projectBreakerParameters(record.configured)
@@ -181,10 +176,7 @@ export function projectBreaker(value: unknown): ModelRouteScheduleBreakerDto {
   return { configured, effective, sources }
 }
 
-export function projectRuntime(
-  value: unknown,
-  observedAtMS?: number,
-): ModelRouteScheduleRuntimeDto {
+function projectRuntime(value: unknown, observedAtMS?: number): ModelRouteScheduleRuntimeDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, runtimeFields)
   const cooldownUntilMS = projectNullableEpochMilliseconds(record.cooldown_until_ms)
@@ -201,7 +193,7 @@ export function projectRuntime(
   }
 }
 
-export function projectNullableReasoningEffort(value: unknown): ReasoningEffortDto | null {
+function projectNullableReasoningEffort(value: unknown): ReasoningEffortDto | null {
   return value === null ? null : projectEnum(value, reasoningEffortValues)
 }
 
@@ -209,7 +201,7 @@ export function isReasoningEffort(value: string): value is ReasoningEffortDto {
   return reasoningEffortValues.some((effort) => effort === value)
 }
 
-export function projectReasoning(value: unknown): ModelRouteScheduleReasoningDto {
+function projectReasoning(value: unknown): ModelRouteScheduleReasoningDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, reasoningFields)
 
@@ -225,7 +217,7 @@ export function projectReasoning(value: unknown): ModelRouteScheduleReasoningDto
   return { configured, effective, source }
 }
 
-export function projectEntry(value: unknown, observedAtMS: number): ModelRouteScheduleEntryDto {
+function projectEntry(value: unknown, observedAtMS: number): ModelRouteScheduleEntryDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, entryFields)
   const priority = projectSafeInteger(record.priority, { minimum: 1 })
@@ -252,7 +244,7 @@ export function projectEntry(value: unknown, observedAtMS: number): ModelRouteSc
   }
 }
 
-export function projectGroup(value: unknown, observedAtMS: number): ModelRouteScheduleGroupDto {
+function projectGroup(value: unknown, observedAtMS: number): ModelRouteScheduleGroupDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, groupFields)
   const requestCount = projectSafeInteger(record.request_count, { minimum: 0 })

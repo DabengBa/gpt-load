@@ -19,7 +19,7 @@ import { controlQueryKeys } from '@shared/control/query-keys'
 import { ApiError, InvalidResponseError } from '@shared/http/errors'
 import { modelRouteScheduleRevisionConflictCode } from './types'
 
-export function detailPath(request: ModelRouteScheduleDetailRequest): `/api/${string}` {
+function detailPath(request: ModelRouteScheduleDetailRequest): `/api/${string}` {
   const params = new URLSearchParams({
     protocol: request.protocol,
     external_model: request.external_model,
@@ -28,7 +28,7 @@ export function detailPath(request: ModelRouteScheduleDetailRequest): `/api/${st
   return `/api/model-route/schedule/detail?${params.toString()}`
 }
 
-export async function getModelRouteScheduleIndex(
+async function getModelRouteScheduleIndex(
   client: ApiClient,
   signal?: AbortSignal,
 ): Promise<ModelRouteScheduleIndexDto> {

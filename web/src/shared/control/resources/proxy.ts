@@ -105,7 +105,7 @@ export function proxyDraftState(
   return { dirty: true, invalid: value === undefined, value }
 }
 
-export function isValidProxyURL(value: string): boolean {
+function isValidProxyURL(value: string): boolean {
   if (value === '' || value !== value.trim() || value.includes('?') || value.includes('#')) {
     return false
   }

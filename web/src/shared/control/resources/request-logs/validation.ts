@@ -1,6 +1,3 @@
-import { enabledDataProtocols } from '@shared/control/protocols'
-import { requestLogOperationValues } from '../request-logs'
-
 export const requestIDPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 export const statuses = ['success', 'error', 'incomplete', 'canceled'] as const
@@ -153,5 +150,3 @@ export const attemptFields = [
   'provider_first_response_ms',
   'provider_tokens_per_second',
 ] as const
-
-export { enabledDataProtocols, requestLogOperationValues }

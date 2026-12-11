@@ -111,7 +111,7 @@ const localeOptions: readonly SegmentOption<AppLocale>[] = [
   { value: 'en-US', labelKey: 'shell.localeEnShort' },
 ]
 
-export function PreferencesPanel({
+function PreferencesPanel({
   showSignOut = false,
   mobileNav,
   onSignOut,

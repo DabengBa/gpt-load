@@ -122,7 +122,7 @@ export interface UsageReportDto {
   breakdown: UsageBreakdownDto
 }
 
-export type UsageBreakdownScope = 'admin' | 'access_key'
+type UsageBreakdownScope = 'admin' | 'access_key'
 
 export interface UsageAttemptAggregateDto {
   attempt_count: number

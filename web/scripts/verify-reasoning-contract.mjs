@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
-import { fileURLToPath } from 'node:url'
-import { createServer } from 'vite'
-
-const WEB_ROOT = fileURLToPath(new URL('..', import.meta.url))
+import * as groups from '../src/shared/control/resources/groups.ts'
+import * as patching from '../src/shared/domain/groups/settings/group-settings-patch.ts'
+import * as schedule from '../src/shared/control/resources/model-route-schedule.ts'
 
 const baseSettings = {
   name: 'Reasoning group',
@@ -89,92 +88,65 @@ const baseSchedule = {
   ],
 }
 
-async function main() {
-  const server = await createServer({
-    root: WEB_ROOT,
-    server: { middlewareMode: true },
-    appType: 'custom',
-    logLevel: 'error',
-  })
-
-  try {
-    const groups = await server.ssrLoadModule('/src/shared/control/resources/groups.ts')
-    const patching = await server.ssrLoadModule(
-      '/src/shared/domain/groups/settings/group-settings-patch.ts',
-    )
-    const schedule = await server.ssrLoadModule(
-      '/src/shared/control/resources/model-route-schedule.ts',
-    )
-
-    const projected = groups.projectGroupSettings(baseSettings)
-    const changed = patching.createGroupSettingsDraft(projected)
-    changed.channel_id = 'anthropic'
-    assert.deepEqual(patching.buildGroupSettingsPatch(projected, changed), {
-      channel_id: 'anthropic',
-    })
-    assert.throws(() =>
-      groups.projectGroupSettings({
-        ...baseSettings,
-        overrides: { reasoning_effort_overrides: { 'upstream-a': 'high' } },
-      }),
-    )
-
-    const detail = schedule.projectModelRouteScheduleDetail(baseSchedule)
-    assert.equal('reasoning_effort_default' in detail.groups[0], false)
-    assert.equal('reasoning_entries' in detail.groups[0], false)
-    assert.deepEqual(
-      detail.groups[0].entries[0].reasoning,
-      baseSchedule.groups[0].entries[0].reasoning,
-    )
-    assert.throws(() =>
-      schedule.projectModelRouteScheduleDetail({
-        ...baseSchedule,
-        groups: [
-          {
-            ...baseSchedule.groups[0],
-            entries: [
-              {
-                ...baseSchedule.groups[0].entries[0],
-                reasoning: {
-                  ...baseSchedule.groups[0].entries[0].reasoning,
-                  source: 'normalized',
-                },
-              },
-            ],
-          },
-        ],
-      }),
-    )
-    for (const effort of schedule.reasoningEffortValues) {
-      const candidate = structuredClone(baseSchedule)
-      candidate.groups[0].entries[0].reasoning = {
-        configured: effort,
-        effective: effort,
-        source: 'entry',
-      }
-      const projected = schedule.projectModelRouteScheduleDetail(candidate)
-      assert.equal(projected.groups[0].entries[0].reasoning.effective, effort)
-    }
-    const legacy = structuredClone(baseSchedule)
-    legacy.groups[0].entries[0].reasoning.obsolete = true
-    assert.throws(() => schedule.projectModelRouteScheduleDetail(legacy))
-    const invalidEffort = structuredClone(baseSchedule)
-    invalidEffort.groups[0].entries[0].reasoning.configured = 'unknown'
-    assert.throws(() => schedule.projectModelRouteScheduleDetail(invalidEffort))
-
-    console.log('PASS  retired group effort and dispatch reasoning projection contracts')
-  } finally {
-    await server.close()
-  }
-}
-
 try {
-  await main()
+  const projected = groups.projectGroupSettings(baseSettings)
+  const changed = patching.createGroupSettingsDraft(projected)
+  changed.channel_id = 'anthropic'
+  assert.deepEqual(patching.buildGroupSettingsPatch(projected, changed), {
+    channel_id: 'anthropic',
+  })
+  assert.throws(() =>
+    groups.projectGroupSettings({
+      ...baseSettings,
+      overrides: { reasoning_effort_overrides: { 'upstream-a': 'high' } },
+    }),
+  )
+
+  const detail = schedule.projectModelRouteScheduleDetail(baseSchedule)
+  assert.equal('reasoning_effort_default' in detail.groups[0], false)
+  assert.equal('reasoning_entries' in detail.groups[0], false)
+  assert.deepEqual(
+    detail.groups[0].entries[0].reasoning,
+    baseSchedule.groups[0].entries[0].reasoning,
+  )
+  assert.throws(() =>
+    schedule.projectModelRouteScheduleDetail({
+      ...baseSchedule,
+      groups: [
+        {
+          ...baseSchedule.groups[0],
+          entries: [
+            {
+              ...baseSchedule.groups[0].entries[0],
+              reasoning: {
+                ...baseSchedule.groups[0].entries[0].reasoning,
+                source: 'normalized',
+              },
+            },
+          ],
+        },
+      ],
+    }),
+  )
+  for (const effort of schedule.reasoningEffortValues) {
+    const candidate = structuredClone(baseSchedule)
+    candidate.groups[0].entries[0].reasoning = {
+      configured: effort,
+      effective: effort,
+      source: 'entry',
+    }
+    const projected = schedule.projectModelRouteScheduleDetail(candidate)
+    assert.equal(projected.groups[0].entries[0].reasoning.effective, effort)
+  }
+  const legacy = structuredClone(baseSchedule)
+  legacy.groups[0].entries[0].reasoning.obsolete = true
+  assert.throws(() => schedule.projectModelRouteScheduleDetail(legacy))
+  const invalidEffort = structuredClone(baseSchedule)
+  invalidEffort.groups[0].entries[0].reasoning.configured = 'unknown'
+  assert.throws(() => schedule.projectModelRouteScheduleDetail(invalidEffort))
+
+  console.log('PASS  retired group effort and dispatch reasoning projection contracts')
 } catch (error) {
   console.error(error)
   process.exitCode = 1
 }
-
-// The stylex unplugin keeps worker handles alive after server.close();
-// exit explicitly so the contract verdict does not hang the gate.
-process.exit(process.exitCode ?? 0)

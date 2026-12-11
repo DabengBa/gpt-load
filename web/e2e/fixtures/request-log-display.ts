@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 
-export const ADMIN_KEY = 'e2e-admin-key'
+const ADMIN_KEY = 'e2e-admin-key'
 export const PROVIDER_URL = 'https://provider-alpha.example.com'
 
 export const requestIDs = {
@@ -376,7 +376,7 @@ export async function installRequestLogTableRoutes(
 // B12 variant: rows are timestamped relative to install time and the /api/logs
 // mock honors from_ms/to_ms like the real server, so time-range e2e proves the
 // query params drive the rendered result set.
-export const rangeRowIDs = {
+const rangeRowIDs = {
   recent: requestIDs.mapped,
   twoDays: requestIDs.plain,
   old: 'cccccccc-3333-4333-8333-333333333333',

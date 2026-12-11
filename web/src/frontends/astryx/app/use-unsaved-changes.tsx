@@ -7,7 +7,7 @@ import type { UnsavedChangesController } from '@shared/controllers/unsaved-chang
 import { useT } from './i18n'
 import { useAppServices } from './services'
 
-export interface BlockerRouteLocation {
+interface BlockerRouteLocation {
   routeId: string
   fullPath: string
   pathname: string

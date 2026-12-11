@@ -2,8 +2,8 @@ import * as stylex from '@stylexjs/stylex'
 import { Banner } from '@astryxdesign/core'
 import type { ReactNode } from 'react'
 
-export type InlineNoticeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
-export type InlineNoticeAppearance = 'default' | 'hint' | 'ledger' | 'ledger-hint' | 'auth'
+type InlineNoticeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
+type InlineNoticeAppearance = 'default' | 'hint' | 'ledger' | 'ledger-hint' | 'auth'
 
 export interface InlineNoticeProps {
   tone?: InlineNoticeTone

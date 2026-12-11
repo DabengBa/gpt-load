@@ -22,4 +22,3 @@ export {
 export { validateLogFilterDraft } from './log-filter-validation'
 
 export type { LogFilterDraft, LogFilterErrors } from './log-filter-values'
-export type { AppliedLogFilterState } from './log-filter-query'

@@ -64,7 +64,7 @@ function projectNonBlankTrimmedString(value: unknown): string {
   return result
 }
 
-export function projectAgentCredentialMetadata(value: unknown): AgentCredentialDto {
+function projectAgentCredentialMetadata(value: unknown): AgentCredentialDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, metadataFields)
   const scopes = projectArray(record.scopes, (scope) => projectEnum(scope, agentCredentialScopes))
@@ -81,7 +81,7 @@ export function projectAgentCredentialMetadata(value: unknown): AgentCredentialD
   }
 }
 
-export function projectAgentCredentialList(value: unknown): AgentCredentialListDto {
+function projectAgentCredentialList(value: unknown): AgentCredentialListDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, listFields)
   const items = projectArray(record.items, projectAgentCredentialMetadata)
@@ -89,7 +89,7 @@ export function projectAgentCredentialList(value: unknown): AgentCredentialListD
   return { items }
 }
 
-export async function listAgentCredentials(
+async function listAgentCredentials(
   client: ApiClient,
   signal?: AbortSignal,
 ): Promise<AgentCredentialListDto> {

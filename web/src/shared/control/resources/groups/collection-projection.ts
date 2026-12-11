@@ -43,7 +43,7 @@ import {
 import { projectChannelID } from '@shared/control/resources/channels'
 import { projectModelCandidate } from '@shared/control/resources/providers'
 
-export function projectGroupCollectionSummary(value: unknown): GroupCollectionSummaryDto {
+function projectGroupCollectionSummary(value: unknown): GroupCollectionSummaryDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, groupCollectionSummaryFields)
   const result = {
@@ -58,7 +58,7 @@ export function projectGroupCollectionSummary(value: unknown): GroupCollectionSu
   return result
 }
 
-export function projectGroupCollectionItem(value: unknown): GroupCollectionItemDto {
+function projectGroupCollectionItem(value: unknown): GroupCollectionItemDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, groupCollectionItemFields)
   const status = projectEnum(record.status, groupCollectionStatuses) as GroupCollectionStatus
@@ -92,7 +92,7 @@ export function projectGroupCollectionItem(value: unknown): GroupCollectionItemD
   }
 }
 
-export function projectGroupCollectionPagination(value: unknown): GroupCollectionPaginationDto {
+function projectGroupCollectionPagination(value: unknown): GroupCollectionPaginationDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, groupCollectionPaginationFields)
   return {
@@ -103,13 +103,13 @@ export function projectGroupCollectionPagination(value: unknown): GroupCollectio
   }
 }
 
-export function expectedGroupCollectionTotalPages(totalItems: number, pageSize: number): number {
+function expectedGroupCollectionTotalPages(totalItems: number, pageSize: number): number {
   if (totalItems === 0) return 0
   const completePages = Math.floor(totalItems / pageSize)
   return completePages + (totalItems % pageSize === 0 ? 0 : 1)
 }
 
-export function expectedGroupCollectionPageItems(pagination: GroupCollectionPaginationDto): number {
+function expectedGroupCollectionPageItems(pagination: GroupCollectionPaginationDto): number {
   if (pagination.total_items === 0 || pagination.page > pagination.total_pages) return 0
   if (pagination.page < pagination.total_pages) return pagination.page_size
   const finalPageItems = pagination.total_items % pagination.page_size
@@ -139,7 +139,7 @@ export function projectGroupCollection(value: unknown): GroupCollectionResponseD
   }
 }
 
-export function projectGroupOption(value: unknown): GroupOptionDto {
+function projectGroupOption(value: unknown): GroupOptionDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, groupOptionFields)
   const models = projectArray(record.models, projectNonBlankString)
@@ -173,9 +173,7 @@ export function projectDiscoveryResult(value: unknown): ModelDiscoveryResult {
   return { models, base_url_suggestion: projectModelDiscoveryBaseURLSuggestion(suggestion) }
 }
 
-export function projectModelDiscoveryBaseURLSuggestion(
-  value: unknown,
-): ModelDiscoveryBaseURLSuggestion {
+function projectModelDiscoveryBaseURLSuggestion(value: unknown): ModelDiscoveryBaseURLSuggestion {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, ['base_url', 'status_code'])
   return {
@@ -216,7 +214,7 @@ export function projectCredentialImportResult(value: unknown): CredentialImportR
   }
 }
 
-export function projectIDName(value: unknown): { id: number; name: string } {
+function projectIDName(value: unknown): { id: number; name: string } {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, ['id', 'name'])
   return {

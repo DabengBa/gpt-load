@@ -24,7 +24,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 const narrow = '@media (max-width: 860px)'
 const smallest = '@media (max-width: 560px)'
 
-export const ledgerListStyles = stylex.create({
+const ledgerListStyles = stylex.create({
   list: {
     display: 'grid',
     gridTemplateColumns: {

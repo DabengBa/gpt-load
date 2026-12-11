@@ -30,7 +30,7 @@ export type GatewayClientGroup = 'commandLine' | 'desktop' | 'web'
  * fields：客户端只有图形设置界面，用户是在表单里逐项填写；把这些值渲染成
  *   代码块会让人去找一个并不存在的配置文件。
  */
-export type ClientConfigKind = 'snippet' | 'fields'
+type ClientConfigKind = 'snippet' | 'fields'
 
 export interface ClientField {
   id: 'baseUrl' | 'apiKey'

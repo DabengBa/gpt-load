@@ -15,7 +15,7 @@ import {
 export type SecretSource = 'environment' | 'key_file'
 export type DatabaseDriver = 'sqlite'
 
-export interface SecretSourceInfo {
+interface SecretSourceInfo {
   source: SecretSource
   path: string | null
 }
@@ -65,7 +65,7 @@ function projectSecretSource(value: unknown, includeEnabled: boolean): SecretSou
   return { source, path }
 }
 
-export function projectSystemInfo(value: unknown): SystemInfoDto {
+function projectSystemInfo(value: unknown): SystemInfoDto {
   const record = projectRecord(value)
   assertExactFields(record, ['version', 'deployment', 'data_dir', 'auth_key', 'encryption'])
   const deployment = projectRecord(record.deployment)
@@ -91,10 +91,7 @@ export function projectSystemInfo(value: unknown): SystemInfoDto {
   }
 }
 
-export async function getSystemInfo(
-  client: ApiClient,
-  signal?: AbortSignal,
-): Promise<SystemInfoDto> {
+async function getSystemInfo(client: ApiClient, signal?: AbortSignal): Promise<SystemInfoDto> {
   return projectSystemInfo(await client.request('/api/system/info', { signal }))
 }
 

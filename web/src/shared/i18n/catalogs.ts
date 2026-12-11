@@ -6,12 +6,12 @@ import type { MessageNamespace } from './namespaces'
 export type MessageTree = { [key: string]: string | MessageTree }
 export type MessageLoader = () => Promise<{ default: MessageTree }>
 
-export const coreLoaders: Record<AppLocale, MessageLoader> = {
+const coreLoaders: Record<AppLocale, MessageLoader> = {
   'zh-CN': () => import('./locales/zh-CN/core'),
   'en-US': () => import('./locales/en-US/core'),
 }
 
-export const namespaceLoaders: Record<MessageNamespace, Record<AppLocale, MessageLoader>> = {
+const namespaceLoaders: Record<MessageNamespace, Record<AppLocale, MessageLoader>> = {
   import: {
     'zh-CN': () => import('./locales/zh-CN/import'),
     'en-US': () => import('./locales/en-US/import'),

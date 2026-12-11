@@ -5,8 +5,8 @@ import {
   type SharedRouteQueryRaw,
 } from './route-query'
 
-export type GroupTab = 'credentials' | 'models' | 'settings'
-export type GroupModelDiscoveryFilter = 'unadded' | 'all'
+type GroupTab = 'credentials' | 'models' | 'settings'
+type GroupModelDiscoveryFilter = 'unadded' | 'all'
 
 export interface GroupModelsRouteState {
   discoveryOpen: boolean
@@ -20,7 +20,7 @@ export function parsePositiveId(raw: unknown): number | undefined {
   return Number.isSafeInteger(value) && value > 0 ? value : undefined
 }
 
-export function normalizeGroupTab(raw: unknown): GroupTab {
+function normalizeGroupTab(raw: unknown): GroupTab {
   return raw === 'models' || raw === 'settings' || raw === 'credentials' ? raw : 'credentials'
 }
 

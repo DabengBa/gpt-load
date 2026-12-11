@@ -1,4 +1,8 @@
-import { runtimeSettingKeys, type RuntimeSettingKey, type SettingsPatch } from '@shared/control/resources/settings'
+import {
+  runtimeSettingKeys,
+  type RuntimeSettingKey,
+  type SettingsPatch,
+} from '@shared/control/resources/settings'
 import {
   isValidAffinityCapacity,
   isValidNonNegativeInteger,
@@ -18,7 +22,7 @@ const timeoutKeys = [
   'affinity_ttl',
 ] as const
 
-export const browserAccessKeys: ReadonlySet<RuntimeSettingKey> = new Set([
+const browserAccessKeys: ReadonlySet<RuntimeSettingKey> = new Set([
   'header_rules',
   'cors',
   'response_header_rules',
@@ -83,7 +87,7 @@ export function settingTarget(key: RuntimeSettingKey): string {
   return browserAccessKeys.has(key) ? 'settings-browser-access' : `settings-value-${key}`
 }
 
-export function sectionForKey(key: RuntimeSettingKey): SettingsRouteSection {
+function sectionForKey(key: RuntimeSettingKey): SettingsRouteSection {
   if (browserAccessKeys.has(key)) return 'browser-access'
   if (
     key === 'route_strategy' ||

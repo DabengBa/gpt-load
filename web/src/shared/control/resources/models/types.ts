@@ -1,9 +1,9 @@
 import type { ChannelParamsDto, GroupProtocol } from '@shared/control/types'
 import type { ModelPriceDto } from '@shared/control/resources/model-prices'
 
-export type ModelCollectionGroupStatus = 'enabled' | 'all'
-export type ModelCollectionPricingStatus = 'pending' | 'configured' | 'all'
-export type ModelCollectionPageSize = 10
+type ModelCollectionGroupStatus = 'enabled' | 'all'
+type ModelCollectionPricingStatus = 'pending' | 'configured' | 'all'
+type ModelCollectionPageSize = 10
 
 export interface ModelCollectionFilters {
   group_status: ModelCollectionGroupStatus
@@ -13,7 +13,7 @@ export interface ModelCollectionFilters {
   page_size: ModelCollectionPageSize
 }
 
-export interface ModelCatalogCapabilitiesDto {
+interface ModelCatalogCapabilitiesDto {
   attachment: boolean | null
   reasoning: boolean | null
   tool_call: boolean | null
@@ -21,12 +21,12 @@ export interface ModelCatalogCapabilitiesDto {
   temperature: boolean | null
 }
 
-export interface ModelCatalogModalitiesDto {
+interface ModelCatalogModalitiesDto {
   input: string[]
   output: string[]
 }
 
-export interface ModelCatalogLimitsDto {
+interface ModelCatalogLimitsDto {
   context: number | null
   input: number | null
   output: number | null
@@ -56,7 +56,7 @@ export interface ModelRouteGroupDto {
   client_protocols: GroupProtocol[]
 }
 
-export type ModelCatalogReferenceSource = 'actual_provider' | 'reference_provider'
+type ModelCatalogReferenceSource = 'actual_provider' | 'reference_provider'
 
 export interface ModelCatalogReferenceDto {
   source: ModelCatalogReferenceSource

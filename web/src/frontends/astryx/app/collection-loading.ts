@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 
 import { loadingTimings } from '@shared/lib/loading-timings'
 
-export { loadingTimings }
-
 export function useStableLoading(
   active: boolean,
   options: { delayMs?: number; minimumVisibleMs?: number } = {},

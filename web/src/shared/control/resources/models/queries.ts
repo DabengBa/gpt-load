@@ -5,9 +5,7 @@ import { invalidResponse, projectModelCollection, projectUpstreamModelDetail } f
 import { controlQueryKeys } from '@shared/control/query-keys'
 import { keepPreviousData } from '@tanstack/query-core'
 
-export function normalizeModelCollectionFilters(
-  filters: ModelCollectionFilters,
-): ModelCollectionFilters {
+function normalizeModelCollectionFilters(filters: ModelCollectionFilters): ModelCollectionFilters {
   const normalized: ModelCollectionFilters = {
     group_status: filters.group_status,
     pricing_status: filters.pricing_status,

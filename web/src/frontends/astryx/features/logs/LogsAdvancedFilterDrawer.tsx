@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Selector, TextInput } from '@astryxdesign/core'
+import { Button, Selector, TextInput, type TextInputProps } from '@astryxdesign/core'
 import type { FormEvent, JSX } from 'react'
 
 import { enabledDataProtocols } from '@shared/control/protocols'
@@ -21,6 +21,28 @@ import type { MessageId } from '@shared/i18n/message-ids'
 import { useT } from '../../app/i18n'
 import { DetailPanel } from '../../components/DetailPanel'
 import { monoInputStyle } from '../../components/mono-input-style'
+
+type FilterTextFieldProps = TextInputProps & { inputMode?: 'numeric' | 'decimal' }
+
+function FilterTextField({
+  inputMode,
+  autoComplete = 'off',
+  hasAutoCorrect = false,
+  hasSpellCheck = false,
+  size = 'sm',
+  ...props
+}: FilterTextFieldProps) {
+  return (
+    <TextInput
+      size={size}
+      autoComplete={autoComplete}
+      hasAutoCorrect={hasAutoCorrect}
+      hasSpellCheck={hasSpellCheck}
+      inputMode={inputMode}
+      {...props}
+    />
+  )
+}
 
 // Classic breakpoints: the two-column field grid collapses to one column at
 // <=520px, and the footer action pair switches to a 2-up grid there.
@@ -296,25 +318,14 @@ export function LogsAdvancedFilterDrawer({
 
       footer={
         <div {...stylex.props(styles.footer)}>
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t('monitor.logs.filters.reset')}
-            onClick={onReset}
-          />
+          <Button variant="secondary" label={t('monitor.logs.filters.reset')} onClick={onReset} />
           <span {...stylex.props(styles.footerActions)}>
             <Button
               variant="secondary"
-              size="sm"
               label={t('common.cancel')}
               onClick={() => onOpenChange(false)}
             />
-            <Button
-              variant="primary"
-              size="sm"
-              label={t('monitor.logs.filters.apply')}
-              onClick={onApply}
-            />
+            <Button variant="primary" label={t('monitor.logs.filters.apply')} onClick={onApply} />
           </span>
         </div>
       }
@@ -329,7 +340,6 @@ export function LogsAdvancedFilterDrawer({
               <Selector
                 id="logs-access-key"
                 label={t('monitor.logs.filters.accessKey')}
-                size="sm"
                 options={accessKeyOptions()}
                 value={draft.access_key_id}
                 onChange={(value) => onUpdateField('access_key_id', value)}
@@ -338,23 +348,18 @@ export function LogsAdvancedFilterDrawer({
               />
             )}
             {selfScoped !== true && (
-              <TextInput
+              <FilterTextField
                 id="logs-affinity-key"
                 label={t('monitor.logs.filters.affinityKey')}
-                size="sm"
                 controlStyle={monoInputStyle}
                 value={draft.affinity_key}
                 onChange={(value) => onUpdateField('affinity_key', value)}
                 status={error('affinity_key')}
-                autoComplete="off"
-                hasAutoCorrect={false}
-                hasSpellCheck={false}
               />
             )}
             <Selector
               id="logs-protocol"
               label={t('monitor.logs.filters.protocol')}
-              size="sm"
               options={protocolOptions()}
               value={draft.protocol}
               onChange={(value) => onUpdateField('protocol', value)}
@@ -362,27 +367,21 @@ export function LogsAdvancedFilterDrawer({
             <Selector
               id="logs-operation"
               label={t('monitor.logs.filters.operation')}
-              size="sm"
               options={operationOptions()}
               value={draft.operation}
               onChange={(value) => onUpdateField('operation', value)}
             />
-            <TextInput
+            <FilterTextField
               id="logs-request-id"
               label={t('monitor.logs.filters.requestId')}
-              size="sm"
               controlStyle={monoInputStyle}
               value={draft.request_id}
               onChange={(value) => onUpdateField('request_id', value)}
               status={error('request_id')}
-              autoComplete="off"
-              hasAutoCorrect={false}
-              hasSpellCheck={false}
             />
             <Selector
               id="logs-stream"
               label={t('monitor.logs.filters.stream')}
-              size="sm"
               options={booleanOptions()}
               value={draft.stream}
               onChange={(value) => onUpdateField('stream', value)}
@@ -398,55 +397,40 @@ export function LogsAdvancedFilterDrawer({
             </summary>
             <div {...stylex.props(styles.grid)}>
               {channelsFailed ? (
-                <TextInput
+                <FilterTextField
                   id="logs-channel"
                   label={channelLabel}
-                  size="sm"
                   value={draft.channel_id}
                   onChange={(value) => onUpdateField('channel_id', value)}
                   status={error('channel_id')}
-                  autoComplete="off"
-                  hasAutoCorrect={false}
-                  hasSpellCheck={false}
                 />
               ) : (
                 <Selector
                   id="logs-channel"
                   label={channelLabel}
-                  size="sm"
                   options={channelOptions()}
                   value={draft.channel_id}
                   onChange={(value) => onUpdateField('channel_id', value)}
                   status={error('channel_id')}
                 />
               )}
-              <TextInput
+              <FilterTextField
                 id="logs-credential"
                 label={t('monitor.logs.filters.credential')}
-                size="sm"
                 value={draft.credential_id}
                 onChange={(value) => onUpdateField('credential_id', value)}
                 status={error('credential_id')}
-                autoComplete="off"
-                inputMode="numeric"
-                hasAutoCorrect={false}
-                hasSpellCheck={false}
               />
-              <TextInput
+              <FilterTextField
                 id="logs-upstream-model"
                 label={t('monitor.logs.filters.upstreamModel')}
-                size="sm"
                 value={draft.upstream_model}
                 onChange={(value) => onUpdateField('upstream_model', value)}
                 status={error('upstream_model')}
-                autoComplete="off"
-                hasAutoCorrect={false}
-                hasSpellCheck={false}
               />
               <Selector
                 id="logs-model-consistency"
                 label={t('monitor.logs.filters.modelConsistencyLabel')}
-                size="sm"
                 options={modelConsistencyOptions()}
                 value={draft.model_consistency}
                 onChange={(value) => onUpdateField('model_consistency', value)}
@@ -454,65 +438,44 @@ export function LogsAdvancedFilterDrawer({
               <Selector
                 id="logs-retry-state"
                 label={t('monitor.logs.filters.retryStateLabel')}
-                size="sm"
                 options={retryOptions()}
                 value={draft.retry_state}
                 onChange={(value) => onUpdateField('retry_state', value)}
               />
-              <TextInput
+              <FilterTextField
                 id="logs-retry-min"
                 label={t('monitor.logs.filters.retryMin')}
-                size="sm"
                 value={draft.retry_count_min}
                 onChange={(value) => onUpdateField('retry_count_min', value)}
                 status={error('retry_count_min')}
-                autoComplete="off"
-                inputMode="numeric"
-                hasAutoCorrect={false}
-                hasSpellCheck={false}
               />
-              <TextInput
+              <FilterTextField
                 id="logs-retry-max"
                 label={t('monitor.logs.filters.retryMax')}
-                size="sm"
                 value={draft.retry_count_max}
                 onChange={(value) => onUpdateField('retry_count_max', value)}
                 status={error('retry_count_max')}
-                autoComplete="off"
-                inputMode="numeric"
-                hasAutoCorrect={false}
-                hasSpellCheck={false}
               />
-              <TextInput
+              <FilterTextField
                 id="logs-attempt-code"
                 label={t('monitor.logs.filters.attemptStatusCode')}
-                size="sm"
                 value={draft.attempt_status_code}
                 onChange={(value) => onUpdateField('attempt_status_code', value)}
                 status={error('attempt_status_code')}
-                autoComplete="off"
-                inputMode="numeric"
-                hasAutoCorrect={false}
-                hasSpellCheck={false}
               />
               <Selector
                 id="logs-failure"
                 label={t('monitor.logs.filters.failureCategory')}
-                size="sm"
                 options={failureOptions()}
                 value={draft.failure_category}
                 onChange={(value) => onUpdateField('failure_category', value)}
               />
-              <TextInput
+              <FilterTextField
                 id="logs-error-code"
                 label={t('monitor.logs.filters.errorCode')}
-                size="sm"
                 value={draft.error_code}
                 onChange={(value) => onUpdateField('error_code', value)}
                 status={error('error_code')}
-                autoComplete="off"
-                hasAutoCorrect={false}
-                hasSpellCheck={false}
               />
             </div>
           </details>
@@ -524,22 +487,16 @@ export function LogsAdvancedFilterDrawer({
             {activeResultFilterCount > 0 ? ` · ${activeResultFilterCount}` : ''}
           </summary>
           <div {...stylex.props(styles.grid)}>
-            <TextInput
+            <FilterTextField
               id="logs-final-code"
               label={t('monitor.logs.filters.finalStatusCode')}
-              size="sm"
               value={draft.final_status_code}
               onChange={(value) => onUpdateField('final_status_code', value)}
               status={error('final_status_code')}
-              autoComplete="off"
-              inputMode="numeric"
-              hasAutoCorrect={false}
-              hasSpellCheck={false}
             />
             <Selector
               id="logs-usage-state"
               label={t('monitor.logs.filters.usageStateLabel')}
-              size="sm"
               options={usageOptions()}
               value={draft.usage_state}
               onChange={(value) => onUpdateField('usage_state', value)}
@@ -547,7 +504,6 @@ export function LogsAdvancedFilterDrawer({
             <Selector
               id="logs-cost-state"
               label={t('monitor.logs.filters.costStateLabel')}
-              size="sm"
               options={costOptions()}
               value={draft.cost_state}
               onChange={(value) => onUpdateField('cost_state', value)}
@@ -555,7 +511,6 @@ export function LogsAdvancedFilterDrawer({
             <Selector
               id="logs-completeness"
               label={t('monitor.logs.filters.completenessLabel')}
-              size="sm"
               options={completenessOptions()}
               value={draft.pricing_completeness}
               onChange={(value) => onUpdateField('pricing_completeness', value)}
@@ -563,7 +518,6 @@ export function LogsAdvancedFilterDrawer({
             <Selector
               id="logs-cache"
               label={t('monitor.logs.filters.cachePresent')}
-              size="sm"
               options={booleanOptions()}
               value={draft.cache_present}
               onChange={(value) => onUpdateField('cache_present', value)}
@@ -581,18 +535,13 @@ export function LogsAdvancedFilterDrawer({
           </summary>
           <div {...stylex.props(styles.grid)}>
             {rangeFields.map((field) => (
-              <TextInput
+              <FilterTextField
                 key={field}
                 id={`logs-${field}`}
                 label={t(`monitor.logs.filters.rangeFields.${field}` as MessageId)}
-                size="sm"
                 value={draft[field]}
                 onChange={(value) => onUpdateField(field, value)}
                 status={error(field)}
-                autoComplete="off"
-                inputMode="decimal"
-                hasAutoCorrect={false}
-                hasSpellCheck={false}
               />
             ))}
           </div>

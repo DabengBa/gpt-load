@@ -28,7 +28,7 @@ import type { TValues } from '../../../app/i18n'
 
 export type Translate = (id: MessageId, values?: TValues) => string
 
-export type ParamOp = 'set' | 'remove'
+type ParamOp = 'set' | 'remove'
 
 /** 一行参数动作。行序只是录入次序，不参与语义。 */
 export interface ParamRow {
@@ -59,7 +59,7 @@ export interface RuleErrors {
   params: Map<number, string>
 }
 
-export interface SummaryChip {
+interface SummaryChip {
   key: string
   op: ParamOp
   path: string
@@ -72,9 +72,9 @@ export interface RuleSummary {
 }
 
 /** 折叠行放不下太多摘要；超出的用 +N 兜住，避免静默裁切成看不见。 */
-export const summaryLimit = 3
+const summaryLimit = 3
 
-export const forbiddenRootFields = ['model', 'stream', 'store']
+const forbiddenRootFields = ['model', 'stream', 'store']
 
 export function createSetParam({ path, value }: ParameterPathEntry, key: number): ParamRow {
   return {
@@ -113,7 +113,7 @@ export function createRows(source: ParameterOverrideRuleDto[]): RuleRow[] {
   })
 }
 
-export function parseSetText(text: string): Record<string, ParameterJSONValue> | undefined {
+function parseSetText(text: string): Record<string, ParameterJSONValue> | undefined {
   const trimmed = text.trim()
   if (!trimmed) return {}
   const parsed: unknown = JSON.parse(trimmed)
@@ -132,7 +132,7 @@ export function tryParseSetText(text: string): Record<string, ParameterJSONValue
 }
 
 /** 刚加出来还没填的行：不标红、不阻止保存，序列化时直接忽略。 */
-export function isBlankParam(param: ParamRow): boolean {
+function isBlankParam(param: ParamRow): boolean {
   if (param.path.trim()) return false
   return param.op === 'remove' || param.kind === 'null' || !param.valueText.trim()
 }
@@ -152,13 +152,13 @@ export function setEntries(row: RuleRow): ParameterPathEntry[] | undefined {
   return entries
 }
 
-export function removePointers(row: RuleRow): string[] {
+function removePointers(row: RuleRow): string[] {
   return row.params
     .filter((param) => param.op === 'remove' && !isBlankParam(param))
     .map(({ path }) => toParameterPointer(path))
 }
 
-export function pathError(row: ParamRow, siblings: ParamRow[], t: Translate): string {
+function pathError(row: ParamRow, siblings: ParamRow[], t: Translate): string {
   if (!row.path.trim()) return t('group.settings.parameterOverrides.errors.pathRequired')
   const segments = decodeParameterPath(row.path, row.op)
   if (!segments) return t('group.settings.parameterOverrides.errors.pathInvalid')
@@ -175,7 +175,7 @@ export function pathError(row: ParamRow, siblings: ParamRow[], t: Translate): st
   return ''
 }
 
-export function valueError(row: ParamRow, t: Translate): string {
+function valueError(row: ParamRow, t: Translate): string {
   // 空值类型没有值可填；文本类型允许空字符串。
   if (row.kind === 'null') return ''
   if (!row.valueText.trim() && row.kind !== 'text')
@@ -196,7 +196,7 @@ export function valueError(row: ParamRow, t: Translate): string {
   }
 }
 
-export function ruleErrors(row: RuleRow, t: Translate): RuleErrors {
+function ruleErrors(row: RuleRow, t: Translate): RuleErrors {
   const errors: RuleErrors = { params: new Map() }
   const model = row.model.trim()
   if (model.includes('*') && !/^[^*]+\*$/u.test(model)) {
@@ -258,11 +258,11 @@ export function pathsCrossing(row: RuleRow): boolean {
   return removes.some((left) => sets.some((right) => parameterPathsCross(left, right)))
 }
 
-export function previewValue(value: ParameterJSONValue): string {
+function previewValue(value: ParameterJSONValue): string {
   return typeof value === 'string' ? value : formatValueText(value)
 }
 
-export function buildSummary(row: RuleRow): SummaryChip[] {
+function buildSummary(row: RuleRow): SummaryChip[] {
   const chips: SummaryChip[] = []
   if (row.json) {
     for (const { path, value } of setEntries(row) ?? []) {

@@ -35,14 +35,14 @@ export async function listGroupCollection(
   return result
 }
 
-export async function listGroupOptions(
+async function listGroupOptions(
   client: ApiClient,
   signal?: AbortSignal,
 ): Promise<GroupOptionDto[]> {
   return projectGroupOptions(await client.request('/api/groups/options', { method: 'GET', signal }))
 }
 
-export async function getGroupSummary(
+async function getGroupSummary(
   client: ApiClient,
   groupID: number,
   signal?: AbortSignal,
@@ -78,14 +78,14 @@ export async function getGroupModels(
   )
 }
 
-export const manualGroupQueryOptions = {
+const manualGroupQueryOptions = {
   staleTime: Number.POSITIVE_INFINITY,
   refetchOnWindowFocus: false,
   refetchOnReconnect: false,
 } as const
 
 /** Read-only group projections may lag briefly, but must not become a manual snapshot. */
-export const readOnlyGroupQueryOptions = {
+const readOnlyGroupQueryOptions = {
   staleTime: 30_000,
   refetchOnWindowFocus: true,
   refetchOnReconnect: true,

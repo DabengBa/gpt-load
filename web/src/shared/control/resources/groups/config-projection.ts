@@ -40,7 +40,7 @@ export function projectChannelParams(value: unknown): ChannelParamsDto {
   return params
 }
 
-export function projectHeaderRules(value: unknown): HeaderRulesDto {
+function projectHeaderRules(value: unknown): HeaderRulesDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, ['set', 'remove'])
   const setRecord = projectRecord(record.set)
@@ -55,7 +55,7 @@ export function projectHeaderRules(value: unknown): HeaderRulesDto {
   }
 }
 
-export function projectParameterJSONValue(value: unknown, depth = 0): ParameterJSONValue {
+function projectParameterJSONValue(value: unknown, depth = 0): ParameterJSONValue {
   if (depth > 64) throw new InvalidResponseError()
   if (value === null || typeof value === 'boolean' || typeof value === 'string') return value
   if (typeof value === 'number') {
@@ -73,7 +73,7 @@ export function projectParameterJSONValue(value: unknown, depth = 0): ParameterJ
   )
 }
 
-export function projectParameterOverrideMatch(value: unknown): ParameterOverrideMatchDto {
+function projectParameterOverrideMatch(value: unknown): ParameterOverrideMatchDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, ['protocol', 'model'])
   const result: ParameterOverrideMatchDto = {}
@@ -84,7 +84,7 @@ export function projectParameterOverrideMatch(value: unknown): ParameterOverride
   return result
 }
 
-export function projectParameterOverrideRule(value: unknown): ParameterOverrideRuleDto {
+function projectParameterOverrideRule(value: unknown): ParameterOverrideRuleDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, ['match', 'set', 'remove'])
   const result: ParameterOverrideRuleDto = {
@@ -103,7 +103,7 @@ export function projectParameterOverrideRule(value: unknown): ParameterOverrideR
   return result
 }
 
-export function projectParameterOverrides(value: unknown): ParameterOverrideRuleDto[] {
+function projectParameterOverrides(value: unknown): ParameterOverrideRuleDto[] {
   return projectArray(value, projectParameterOverrideRule)
 }
 

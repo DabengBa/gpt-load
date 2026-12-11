@@ -38,7 +38,7 @@ import {
   trendPointFields,
 } from './base'
 
-export function projectHomeStatisticsSummary(value: unknown): HomeStatisticsSummary {
+function projectHomeStatisticsSummary(value: unknown): HomeStatisticsSummary {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, summaryFields)
   const result: HomeStatisticsSummary = {
@@ -75,7 +75,7 @@ export function projectHomeStatisticsSummary(value: unknown): HomeStatisticsSumm
   return result
 }
 
-export function projectStatisticsRef(value: unknown): HomeStatisticsRef {
+function projectStatisticsRef(value: unknown): HomeStatisticsRef {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, statisticsRefFields)
   const id = projectSafeInteger(record.id, { minimum: 0 })
@@ -85,7 +85,7 @@ export function projectStatisticsRef(value: unknown): HomeStatisticsRef {
   return { id, name, deleted }
 }
 
-export function projectRankingMetrics(
+function projectRankingMetrics(
   record: Record<string, unknown>,
 ): Pick<HomeModelRanking, 'request_count' | 'total_tokens' | 'estimated_cost_nano_usd'> {
   return {
@@ -95,7 +95,7 @@ export function projectRankingMetrics(
   }
 }
 
-export function projectModelRanking(value: unknown): HomeModelRanking {
+function projectModelRanking(value: unknown): HomeModelRanking {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, modelRankingFields)
   const model = projectString(record.model, { allowEmpty: true })
@@ -106,7 +106,7 @@ export function projectModelRanking(value: unknown): HomeModelRanking {
   }
 }
 
-export function projectGroupRanking(value: unknown): HomeGroupRanking {
+function projectGroupRanking(value: unknown): HomeGroupRanking {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, groupRankingFields)
   return {
@@ -115,7 +115,7 @@ export function projectGroupRanking(value: unknown): HomeGroupRanking {
   }
 }
 
-export function projectAccessKeyRanking(value: unknown): HomeAccessKeyRanking {
+function projectAccessKeyRanking(value: unknown): HomeAccessKeyRanking {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, accessKeyRankingFields)
   return {
@@ -124,13 +124,13 @@ export function projectAccessKeyRanking(value: unknown): HomeAccessKeyRanking {
   }
 }
 
-export interface RankingMetrics {
+interface RankingMetrics {
   request_count: number
   total_tokens: number
   estimated_cost_nano_usd: string
 }
 
-export function compareUTF8(left: string, right: string): number {
+function compareUTF8(left: string, right: string): number {
   const leftBytes = textEncoder.encode(left)
   const rightBytes = textEncoder.encode(right)
   const length = Math.min(leftBytes.length, rightBytes.length)
@@ -141,7 +141,7 @@ export function compareUTF8(left: string, right: string): number {
   return leftBytes.length - rightBytes.length
 }
 
-export function assertRankingOrder<T extends RankingMetrics>(
+function assertRankingOrder<T extends RankingMetrics>(
   rows: T[],
   compareIdentity: (left: T, right: T) => number,
   identity: (row: T) => string,
@@ -179,13 +179,13 @@ export function assertRankingOrder<T extends RankingMetrics>(
   }
 }
 
-export function addSafeInteger(left: number, right: number): number {
+function addSafeInteger(left: number, right: number): number {
   const result = left + right
   if (!Number.isSafeInteger(result)) invalidResponse()
   return result
 }
 
-export function rangeContract(range: HomeRange): {
+function rangeContract(range: HomeRange): {
   granularity: HomeStatisticsGranularity
   bucketMilliseconds: number
   bucketCount: number

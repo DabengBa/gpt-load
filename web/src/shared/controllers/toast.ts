@@ -1,12 +1,12 @@
-export type ToastTone = 'info' | 'success' | 'warning' | 'danger'
+type ToastTone = 'info' | 'success' | 'warning' | 'danger'
 
-export interface ToastMessage {
+interface ToastMessage {
   id: number
   message: string
   tone: ToastTone
 }
 
-export interface ToastInput {
+interface ToastInput {
   message: string
   tone?: ToastTone
   duration?: number

@@ -12,7 +12,7 @@ import type {
 } from '@shared/control/resources/groups'
 import type { GroupSettingsDto } from '@shared/control/types'
 
-export interface GroupEditorHandle {
+interface GroupEditorHandle {
   requestSave(): void
   discard(): void
 }

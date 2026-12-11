@@ -9,25 +9,15 @@ import {
 import { normalizeUsageFilters, usageQueryIdentity } from './usage/filters'
 import { projectUsageReport } from './usage/projections'
 
-export { normalizeUsageFilters, usageQueryIdentity }
-
 export type {
-  UsageDistributionDimension,
-  UsageDistributionMetric,
-  UsageRange,
   UsageBreakdownPageSize,
   UsageBreakdownSort,
   UsageBreakdownSortDirection,
   UsageFilters,
   UsageAggregateDto,
-  UsageDistributionAggregateDto,
   UsageReportDto,
-  UsageBreakdownScope,
-  UsageAttemptAggregateDto,
   UsageBreakdownRowDto,
-  UsageHistoryPointDto,
   UsageBreakdownDto,
-  UsageDistributionDto,
 } from './usage/contracts'
 
 export {
@@ -38,13 +28,9 @@ export {
   normalizeUsageBreakdownSortDirection,
 } from './usage/contracts'
 
-export {
-  projectUsageAggregate,
-  projectUsageBreakdown,
-  projectUsageReport,
-} from './usage/projections'
+export { projectUsageBreakdown, projectUsageReport } from './usage/projections'
 
-export async function getUsageReport(
+async function getUsageReport(
   client: ApiClient,
   filters: UsageFilters,
   signal?: AbortSignal,

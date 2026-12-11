@@ -10,7 +10,7 @@ export interface HomeRouteState {
   client: GatewayClientID
 }
 
-export const defaultHomeClient: GatewayClientID = 'cc-switch'
+const defaultHomeClient: GatewayClientID = 'cc-switch'
 
 export function parseHomeRouteQuery(query: SharedRouteQuery): HomeRouteState {
   const rawClient = scalarRouteQuery(query.client)

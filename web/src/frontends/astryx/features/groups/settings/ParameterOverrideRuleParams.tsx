@@ -11,7 +11,7 @@ import {
   type Translate,
 } from './parameter-override-rules'
 
-export interface ParameterRuleOption {
+interface ParameterRuleOption {
   value: string
   label: string
 }

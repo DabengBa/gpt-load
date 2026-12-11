@@ -16,22 +16,20 @@ import {
 } from './projector'
 import { channelOperations, sameStringMembers, type ChannelOperation } from './channel-contract'
 
-export type { ChannelOperation } from './channel-contract'
+type ChannelFieldInputKind = 'text' | 'url' | 'secret'
 
-export type ChannelFieldInputKind = 'text' | 'url' | 'secret'
-
-export interface ChannelConnectionDto {
+interface ChannelConnectionDto {
   credential_input: 'batch_text'
 }
 
-export interface ChannelCapabilitiesDto {
+interface ChannelCapabilitiesDto {
   model_discovery: boolean
   outbound_proxy: boolean
 }
 
-export type ChannelRouteMode = 'native' | 'converted'
+type ChannelRouteMode = 'native' | 'converted'
 
-export interface ChannelRouteDto {
+interface ChannelRouteDto {
   client_protocol: AccessProtocol
   operation: ChannelOperation
   route_mode: ChannelRouteMode
@@ -245,7 +243,7 @@ export function projectChannelList(value: unknown): ChannelListDto {
   return { items, total }
 }
 
-export function normalizeChannelSearch(value: string): string {
+function normalizeChannelSearch(value: string): string {
   return [...value.trim()].slice(0, 200).join('')
 }
 

@@ -76,7 +76,7 @@ const routeModes = ['native', 'converted'] as const
 // this contract in one change and leave the projector behind: an unknown key
 // fails projection at runtime, and `satisfies` below fails the build if a DTO
 // field stops being projected.
-export const modelProbeResultFields = [
+const modelProbeResultFields = [
   'group_id',
   'group_name',
   'model',
@@ -99,7 +99,7 @@ function invalidResponse(): never {
   throw new InvalidResponseError()
 }
 
-export function projectModelProbeResult(value: unknown): ModelProbeResultDto {
+function projectModelProbeResult(value: unknown): ModelProbeResultDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, modelProbeResultFields)
   const outcome = projectEnum(record.outcome, probeOutcomes)
@@ -132,7 +132,7 @@ export function projectModelProbeResult(value: unknown): ModelProbeResultDto {
   } satisfies ModelProbeResultDto
 }
 
-export function projectModelProbeResponse(value: unknown): ModelProbeResultDto[] {
+function projectModelProbeResponse(value: unknown): ModelProbeResultDto[] {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, modelProbeResponseFields)
   return projectArray(record.results, projectModelProbeResult)

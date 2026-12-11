@@ -8,7 +8,7 @@ import {
 
 const clientPickerGroupOrder = ['commandLine', 'desktop', 'web', 'unsupported'] as const
 
-export type ClientPickerSectionKey = GatewayClientGroup | 'unsupported'
+type ClientPickerSectionKey = GatewayClientGroup | 'unsupported'
 
 export interface ClientPickerItem {
   id: GatewayClientID
@@ -21,7 +21,7 @@ export interface ClientPickerItem {
   sectionKey: ClientPickerSectionKey
 }
 
-export interface ClientPickerSection {
+interface ClientPickerSection {
   key: ClientPickerSectionKey
   title: string
   options: ClientPickerItem[]
@@ -41,13 +41,13 @@ function createItem(
   client: (typeof gatewayClients)[number],
   protocols: readonly AccessProtocol[],
   labels: ClientPickerLabels,
-
 ): ClientPickerItem {
   const label = labels.clients[client.id]
   const searchTerms = [label, client.id, ...client.searchTerms]
-  const sectionKey: ClientPickerSectionKey = client.requiredProtocol && !protocols.includes(client.requiredProtocol)
-    ? 'unsupported'
-    : clientGroup(client.kind)
+  const sectionKey: ClientPickerSectionKey =
+    client.requiredProtocol && !protocols.includes(client.requiredProtocol)
+      ? 'unsupported'
+      : clientGroup(client.kind)
 
   // The renderer supplies the clean visible label; this field carries aliases
   // because Astryx's built-in `hasSearch` filters only by `option.label`.
@@ -70,8 +70,7 @@ export function createClientPickerModel({
   protocols: readonly AccessProtocol[]
   labels: ClientPickerLabels
 }): ClientPickerModel {
-  const items = gatewayClients
-    .map((client) => createItem(client, protocols, labels))
+  const items = gatewayClients.map((client) => createItem(client, protocols, labels))
 
   const sections: ClientPickerSection[] = []
   for (const key of clientPickerGroupOrder) {

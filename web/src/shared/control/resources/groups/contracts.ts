@@ -137,16 +137,6 @@ export const runtimeSettingFields = [
 ] as const
 export const groupRuntimeSettingFields = [...runtimeSettingFields, 'parameter_overrides'] as const
 
-export type {
-  HeaderRulesDto,
-  GroupRuntimeConfigDto,
-  GroupEffectiveConfigDto,
-  GroupModelItemDto,
-  GroupModelsDto,
-  GroupSettingsDto,
-  GroupSummaryDto,
-} from '@shared/control/types'
-
 export type GroupSettingsUpdateRequest = Partial<{
   name: string
   channel_id: string
@@ -244,7 +234,7 @@ export interface CredentialImportResult {
   credential_id: number
 }
 
-export const credentialValidationReasonCodes = [
+const credentialValidationReasonCodes = [
   'unknown_field',
   'required',
   'invalid_type',

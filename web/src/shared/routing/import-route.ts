@@ -7,7 +7,7 @@ import {
   type SharedRouteQueryRaw,
 } from './route-query'
 
-export type ImportMode = 'new' | 'existing'
+type ImportMode = 'new' | 'existing'
 export type ImportPanel = 'discovery'
 export type ImportDiscoveryFilter = 'unadded' | 'all'
 

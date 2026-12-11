@@ -19,7 +19,7 @@ export interface ModelPriceTierDraft {
   slots: ModelPriceSlotDraft
 }
 
-export interface ModelPriceTierErrors {
+interface ModelPriceTierErrors {
   threshold?: 'required' | 'invalid' | 'duplicate'
   slots?: ModelPriceSlotErrors
   emptyTier?: true

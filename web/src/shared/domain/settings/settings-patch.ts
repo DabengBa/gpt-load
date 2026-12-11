@@ -181,7 +181,7 @@ function sameValue(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right)
 }
 
-export function settingsSectionKeys(section: SettingsSection): RuntimeSettingKey[] {
+function settingsSectionKeys(section: SettingsSection): RuntimeSettingKey[] {
   switch (section) {
     case 'request-forwarding':
       return [...requestForwardingKeys]
@@ -196,7 +196,7 @@ export function settingsSectionKeys(section: SettingsSection): RuntimeSettingKey
   }
 }
 
-export function settingsScopeKeys(scope: SettingsScope): RuntimeSettingKey[] {
+function settingsScopeKeys(scope: SettingsScope): RuntimeSettingKey[] {
   return scope === 'all' ? [...runtimeSettingKeys] : settingsSectionKeys(scope)
 }
 

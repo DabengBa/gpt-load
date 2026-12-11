@@ -40,4 +40,4 @@ export const protocolCatalog = [
 export type ProtocolValue = (typeof protocolCatalog)[number]['value']
 
 export const knownAccessProtocols = protocolCatalog.map(({ value }) => value) as ProtocolValue[]
-export const enabledDataProtocols = knownAccessProtocols
+export const enabledDataProtocols = [...knownAccessProtocols]

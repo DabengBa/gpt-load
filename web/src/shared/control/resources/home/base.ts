@@ -12,7 +12,7 @@ import {
 import { knownAccessProtocols } from '@shared/control/protocols'
 import { projectAccessKeyCollectionItem } from '../access-keys'
 
-export const homeBaseFields = [
+const homeBaseFields = [
   'server_now_ms',
   'started_at_ms',
   'version',
@@ -20,13 +20,13 @@ export const homeBaseFields = [
   'access_keys',
   'current_access_key',
 ] as const
-export const inventoryFields = [
+const inventoryFields = [
   'group_count',
   'credential_count',
   'available_credential_count',
   'model_count',
 ] as const
-export const accessKeyFields = ['id', 'name', 'masked_key', 'protocols'] as const
+const accessKeyFields = ['id', 'name', 'masked_key', 'protocols'] as const
 export const statisticsFields = [
   'range',
   'granularity',
@@ -59,11 +59,7 @@ export const trendPointFields = [
 ] as const
 export const rankingsFields = ['models', 'groups', 'access_keys'] as const
 export const statisticsRefFields = ['id', 'name', 'deleted'] as const
-export const rankingMetricFields = [
-  'request_count',
-  'total_tokens',
-  'estimated_cost_nano_usd',
-] as const
+const rankingMetricFields = ['request_count', 'total_tokens', 'estimated_cost_nano_usd'] as const
 export const modelRankingFields = ['model', ...rankingMetricFields] as const
 export const groupRankingFields = ['group', ...rankingMetricFields] as const
 export const accessKeyRankingFields = ['access_key', ...rankingMetricFields] as const
@@ -82,7 +78,7 @@ export function projectNonBlankTrimmedString(value: unknown): string {
   return result
 }
 
-export function projectHomeInventory(value: unknown): HomeBaseDto['inventory'] {
+function projectHomeInventory(value: unknown): HomeBaseDto['inventory'] {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, inventoryFields)
   const result = {
@@ -97,7 +93,7 @@ export function projectHomeInventory(value: unknown): HomeBaseDto['inventory'] {
   return result
 }
 
-export function projectHomeAccessKey(value: unknown): HomeBaseDto['access_keys'][number] {
+function projectHomeAccessKey(value: unknown): HomeBaseDto['access_keys'][number] {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, accessKeyFields)
   const maskedKey = projectString(record.masked_key)

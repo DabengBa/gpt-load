@@ -6,7 +6,7 @@ import { registerEphemeralStateCleaner } from '@shared/controllers/ephemeral-sta
 
 import { CopyFallbackDialog } from '../components/CopyButton'
 
-export type ClipboardCopyResult = 'success' | 'fallback' | 'cancelled'
+type ClipboardCopyResult = 'success' | 'fallback' | 'cancelled'
 
 export interface ClipboardCopy {
   copy(source: string | (() => string | Promise<string>)): Promise<ClipboardCopyResult>
