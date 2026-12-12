@@ -16,8 +16,8 @@ github.com/AzureAD/microsoft-authentication-library-for-go v1.6.0 h1:XRzhVemXdgv
 github.com/AzureAD/microsoft-authentication-library-for-go v1.6.0/go.mod h1:HKpQxkWaGLJ+D/5H8QRpyQXA1eKjxkFlOMwck5+33Jk=
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/Ikaleio/dubias/sdk/go v0.2.3-0.20261209050616-691311484314 h1:r8O3AbETcI5g/heBvw6qFfB5DvsCKrqyfBxOtKl4qdQ=
-github.com/Ikaleio/dubias/sdk/go v0.2.3-0.20261209050616-691311484314/go.mod h1:m0DEuPKAdepmQgFDtigkPYooBVZv/smNX+WZpp9Ekg8=
+github.com/Ikaleio/dubias/sdk/go v0.2.3-0.20261211192239-dbd87fdc57e2 h1:IVARkXDrA8vE99rqkcyfKey3izbZ3SeUJzr9bsfWo/4=
+github.com/Ikaleio/dubias/sdk/go v0.2.3-0.20261211192239-dbd87fdc57e2/go.mod h1:m0DEuPKAdepmQgFDtigkPYooBVZv/smNX+WZpp9Ekg8=
 github.com/andybalholm/brotli v1.2.8 h1:H9F6r7RNwzSRsx/lytpIYkbjNFMt2yNBwsJ2+0gpx78=
 github.com/andybalholm/brotli v1.2.8/go.mod h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY=
 github.com/aws/aws-sdk-go-v2 v1.42.0 h1:XvXMJTkFQtpBKIWZnmr9ZEOc2InWM2yldjXEJ/bymhA=

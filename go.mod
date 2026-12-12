@@ -3,7 +3,7 @@ module gpt-load
 go 1.27.5
 
 require (
-	github.com/Ikaleio/dubias/sdk/go v0.2.3-0.20261209050616-691311484314
+	github.com/Ikaleio/dubias/sdk/go v0.2.3-0.20261211192239-dbd87fdc57e2
 	github.com/andybalholm/brotli v1.2.8
 	github.com/buger/jsonparser v1.6.1
 	github.com/gin-gonic/gin v1.12.0
