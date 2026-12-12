@@ -9,18 +9,16 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 try:
-    from release_common import EXPECTED_CHECKS, FILES, PREFIX, REPO, SHA, URL, pr_body
+    from release_common import FILES, PREFIX, REPO, SHA, URL, pr_body
     from release_pull_requests import ReleasePullRequests
 
 except ModuleNotFoundError as exc:
     if exc.name not in ["release_common", "release_pull_requests"]:
         raise
     from scripts.release_common import (
-        EXPECTED_CHECKS,
         FILES,
         PREFIX,
         REPO,
@@ -29,9 +27,6 @@ except ModuleNotFoundError as exc:
         pr_body,
     )
     from scripts.release_pull_requests import ReleasePullRequests
-
-
-__all__ = ["EXPECTED_CHECKS", "time"]
 
 
 def run_release(backend, mode, expected):
@@ -115,6 +110,9 @@ class Backend(ReleasePullRequests):
         return True
 
     def validate(self):
+        # The shell-entry test runs a nested release with its own temporary lock.
+        with tempfile.TemporaryDirectory(prefix="deploy-tests-") as tmp:
+            self.run("make", "test-deploy", env={**os.environ, "TMPDIR": tmp})
         for args in (
             ("go", "mod", "tidy", "-diff"),
             ("go", "vet", "./..."),

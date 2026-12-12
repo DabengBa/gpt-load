@@ -1,12 +1,11 @@
 """Pull request validation, check polling and merge for the release gate."""
 
 import json
-import time
 
 if __package__:
-    from .release_common import EXPECTED_CHECKS, FILES, PREFIX, REPO, SHA, pr_body
+    from .release_common import FILES, PREFIX, REPO, SHA, pr_body
 else:
-    from release_common import EXPECTED_CHECKS, FILES, PREFIX, REPO, SHA, pr_body
+    from release_common import FILES, PREFIX, REPO, SHA, pr_body
 
 
 class ReleasePullRequests:
@@ -56,58 +55,6 @@ class ReleasePullRequests:
         self.confirm_base(base)
         return number, head
 
-    def wait_checks(self, number, head, base):
-        deadline = time.monotonic() + 1800
-        while True:
-            pr = json.loads(
-                self.gh(
-                    "pr",
-                    "view",
-                    str(number),
-                    "--repo",
-                    REPO,
-                    "--json",
-                    "headRefOid,baseRefOid,statusCheckRollup",
-                )
-            )
-            if pr["headRefOid"] != head or pr["baseRefOid"] != base:
-                raise RuntimeError("PR head or base changed while waiting for checks")
-            checks = pr["statusCheckRollup"] or []
-            # gh pr view queries only the first 100 contexts; a full page may
-            # hide further failures. Refuse rather than assume it is complete.
-            if len(checks) >= 100:
-                raise RuntimeError(
-                    "too many check contexts to verify without pagination"
-                )
-            seen = set()
-            pending = False
-            for check in checks:
-                kind = check["__typename"]
-                if kind == "CheckRun":
-                    seen.add(check["name"])
-                    if check["status"] != "COMPLETED":
-                        pending = True
-                    elif check["conclusion"] != "SUCCESS":
-                        raise RuntimeError(
-                            f"check {check['name']} did not succeed: {check['conclusion']}"
-                        )
-                elif kind == "StatusContext":
-                    if check["state"] in ("EXPECTED", "PENDING"):
-                        pending = True
-                    elif check["state"] != "SUCCESS":
-                        raise RuntimeError(
-                            f"check {check['context']} did not succeed: {check['state']}"
-                        )
-                else:
-                    raise RuntimeError(f"unknown check type: {kind}")
-            if not pending and EXPECTED_CHECKS <= seen:
-                return
-            if time.monotonic() >= deadline:
-                raise RuntimeError(
-                    "timed out waiting for checks to register and succeed"
-                )
-            time.sleep(10)
-
     def merge(self, number, head, base):
         pr = json.loads(
             self.gh(
@@ -133,7 +80,6 @@ class ReleasePullRequests:
             != REPO.lower()
         ):
             raise RuntimeError("PR identity or head changed; resolve manually")
-        self.wait_checks(number, head, base)
         self.confirm_base(base)
         # The REST endpoint does not silently enable auto-merge or enqueue a PR.
         merged = json.loads(

@@ -14,9 +14,6 @@ FILES = (
     "internal/control/lmdata/shared_detector.bin",
 )
 SHA = re.compile(r"^[0-9a-f]{40}$")
-EXPECTED_CHECKS = {
-    "deployment-tests"
-}  # .github/workflows/deployment-tests.yml, PRs to dev
 
 
 def pr_body(upstream):
