@@ -4,10 +4,12 @@
 import fcntl
 import json
 import os
+import socket
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -66,11 +68,40 @@ class OnlineBackupIntegrationTests(unittest.TestCase):
             "FAKE_DATA_DIR": str(self.data),
         }
         self.writer = make_db(self.data / "gpt-load.db")
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.bind(str(self.data / ".online-backup.sock"))
+        self.sock.listen()
+        self.thread = threading.Thread(target=self.serve)
+        self.thread.start()
         (self.data / "auth.key").write_bytes(b"auth-key\n")
         (self.data / "encryption.key").write_bytes(b"encryption-key\n")
         (self.data / "runtime-state.checkpoint.json").write_text('{"next":7}\n')
 
+    def serve(self):
+        while True:
+            client, _ = self.sock.accept()
+            with client:
+                if self.stopping:
+                    return
+                db = sqlite3.connect(self.data / "gpt-load.db")
+                try:
+                    db.execute(
+                        "VACUUM INTO ?", (str(self.data / ".online-snapshot.db"),)
+                    )
+                    client.sendall(b"ok")
+                except sqlite3.Error:
+                    pass
+                finally:
+                    db.close()
+
+    stopping = False
+
     def tearDown(self):
+        self.stopping = True
+        with socket.socket(socket.AF_UNIX) as client:
+            client.connect(self.sock.getsockname())
+        self.thread.join()
+        self.sock.close()
         try:
             self.writer.close()
         except sqlite3.Error:
@@ -157,7 +188,7 @@ class OnlineBackupIntegrationTests(unittest.TestCase):
         source.write_bytes(b"not sqlite\n")
         failed = self.run_script()
         self.assertNotEqual(failed.returncode, 0, failed.stdout)
-        self.assertIn("not a database", failed.stderr)
+        self.assertIn("gateway snapshot failed", failed.stderr)
 
         current = self.root / "online-backups" / "CURRENT"
         self.assertEqual(current.resolve().name, before_name)
@@ -166,6 +197,7 @@ class OnlineBackupIntegrationTests(unittest.TestCase):
         self.assertFalse(list((self.root / "online-backups").glob(".staging-*")))
 
         source.unlink()
+        (self.data / ".online-snapshot.db").unlink(missing_ok=True)
         self.writer = make_db(source)
         valid = self.run_script()
         self.assertEqual(valid.returncode, 0, valid.stdout + valid.stderr)
@@ -189,6 +221,13 @@ class OnlineBackupIntegrationTests(unittest.TestCase):
         self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
         payload = json.loads(checked.stdout)
         self.assertTrue(payload["valid"])
+        # Preflight must not open the live SQLite recovery set, even read-only.
+        guard = self.root / "sitecustomize.py"
+        guard.write_text(
+            "import sqlite3\ndef reject(*args, **kwargs): raise AssertionError('live SQLite opened')\nsqlite3.connect = reject\n"
+        )
+        guarded = self.run_script("--deploy-check", env={"PYTHONPATH": str(self.root)})
+        self.assertEqual(guarded.returncode, 0, guarded.stderr)
         self.assertEqual(
             payload["snapshot"],
             (self.root / "online-backups" / "CURRENT").resolve().name,
@@ -202,7 +241,7 @@ class OnlineBackupIntegrationTests(unittest.TestCase):
 
         self.writer.close()
         replacement = self.data / "gpt-load.db"
-        replacement.unlink()
+        replacement.rename(self.data / "previous.db")
         self.writer = make_db(replacement)
         changed_db = self.run_script("--deploy-check")
         self.assertNotEqual(changed_db.returncode, 0, changed_db.stdout)

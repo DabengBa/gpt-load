@@ -6,6 +6,7 @@ import fcntl
 import json
 import os
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -80,42 +81,8 @@ def inspect_container():
 
 
 def source_metadata(source_db):
-    try:
-        stat = source_db.stat()
-        connection = sqlite3.connect(
-            source_db.resolve().as_uri() + "?mode=ro", uri=True, timeout=30
-        )
-    except OSError as error:
-        raise BackupError(f"cannot open source database: {error}") from error
-    try:
-        pragmas = {}
-        for name in (
-            "page_size",
-            "page_count",
-            "schema_version",
-            "application_id",
-            "user_version",
-        ):
-            pragmas[name] = connection.execute(f"PRAGMA {name}").fetchone()[0]
-    except sqlite3.Error as error:
-        raise BackupError(f"source database metadata failed: {error}") from error
-    finally:
-        connection.close()
-    logical_size = pragmas["page_size"] * pragmas["page_count"]
-    return {
-        "stat": stat,
-        "source": {
-            "path": str(source_db),
-            "size": stat.st_size,
-            "logical_size": logical_size,
-            "device": stat.st_dev,
-            "inode": stat.st_ino,
-            "page_size": pragmas["page_size"],
-            "schema_version": pragmas["schema_version"],
-            "application_id": pragmas["application_id"],
-            "user_version": pragmas["user_version"],
-        },
-    }
+    stat = source_db.stat()
+    return {"path": str(source_db), "device": stat.st_dev, "inode": stat.st_ino}
 
 
 def verify_free_space(root, required):
@@ -133,14 +100,18 @@ def verify_free_space(root, required):
 
 def backup(root, data_dir):
     source_db = data_dir / "gpt-load.db"
-    source_info = source_metadata(source_db)["source"]
+    source_info = source_metadata(source_db)
     parent = root / BACKUP_PARENT
     disk = parent if parent.exists() else root
     if subprocess.check_output(
         ["findmnt", "-n", "-o", "FSTYPE", "-T", str(disk)], text=True
     ).strip() in ("tmpfs", "ramfs"):
         raise BackupError("backup requires persistent disk")
-    verify_free_space(disk, source_info["logical_size"])
+    if disk.stat().st_dev != data_dir.stat().st_dev:
+        raise BackupError(
+            "online snapshot requires data and backups on the same filesystem"
+        )
+    verify_free_space(disk, source_db.stat().st_size)
     parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     now = utc_now()
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
@@ -151,13 +122,16 @@ def backup(root, data_dir):
             if name in STATE_FILES or (data_dir / name).is_file():
                 shutil.copyfile(data_dir / name, stage / name)
         snapshot = stage / "snapshot.db"
-        with (
-            closing(
-                sqlite3.connect(source_db.as_uri() + "?mode=ro", uri=True, timeout=30)
-            ) as db,
-            closing(sqlite3.connect(snapshot)) as dest,
-        ):
-            db.backup(dest)
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(3600)
+            client.connect(str(data_dir / ".online-backup.sock"))
+            if client.recv(2, socket.MSG_WAITALL) != b"ok":
+                raise BackupError("gateway snapshot failed")
+        (data_dir / ".online-snapshot.db").rename(snapshot)
+        snapshot.chmod(0o600)
+        with closing(
+            sqlite3.connect(snapshot.as_uri() + "?immutable=1&mode=ro", uri=True)
+        ) as dest:
             if dest.execute("PRAGMA integrity_check").fetchone() != ("ok",):
                 raise BackupError("snapshot integrity_check failed")
         verify_keys(data_dir, stage)
@@ -217,21 +191,9 @@ def deploy_check(root, data_dir):
             f"snapshot is outside the 24 hour validity window: {age:.0f}s"
         )
 
-    metadata = source_metadata(data_dir / "gpt-load.db")
-    info = metadata["source"]
-    recorded = manifest.get("source_db", {})
-    for key in (
-        "path",
-        "device",
-        "inode",
-        "page_size",
-        "schema_version",
-        "application_id",
-        "user_version",
-    ):
-        if recorded.get(key) != info[key]:
-            raise BackupError(f"snapshot database identity mismatch: {key}")
-
+    info = source_metadata(data_dir / "gpt-load.db")
+    if any(manifest["source_db"].get(k) != v for k, v in info.items()):
+        raise BackupError("snapshot database identity mismatch")
     verify_keys(data_dir, snapshot)
     if (
         not manifest["size"]

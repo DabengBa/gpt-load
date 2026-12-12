@@ -111,7 +111,14 @@ func (a *App) launchRuntime(address string, listener net.Listener) {
 	go func() {
 		defer close(runtimeDone)
 		logrus.WithField("event", "startup.control_runtime_start").Info("control runtime started")
+		snapshotDone := make(chan struct{})
+		go func() {
+			defer close(snapshotDone)
+			a.serveSnapshots(runtimeContext)
+		}()
 		a.controlRuntime.Run(runtimeContext)
+		cancelRuntime()
+		<-snapshotDone
 	}()
 	logrus.WithFields(logrus.Fields{
 		"event":   "startup.ready",

@@ -14,7 +14,8 @@
 ## 日常发布与定时在线备份（无 sidecar）
 
 - 比较运行镜像提交到最终发布提交的全部变化。UI、协议和普通逻辑变更且确认持久化兼容，用 `DEPLOY_BACKUP_MODE=online scripts/deploy.sh dev`。涉及迁移、Schema、密钥或持久化格式变化，以及不确定时，用默认 `scripts/deploy.sh dev`，停写后归档整个 data。分步发布在 `--activate-only <完整 SHA>` 时指定模式。
-- 首次或更新：将仓库 `scripts/online-backup.py` 放入主机 `/opt/gpt-load/scripts/`，将 `scripts/gpt-load-backup.{service,timer}` 放入 `/etc/systemd/system/`，执行 `systemctl daemon-reload`。首次先 `systemctl start gpt-load-backup.service`，成功后 `systemctl enable --now gpt-load-backup.timer`。每日北京时间 03:00 通过 SQLite Online Backup API 生成一致副本，完整性检查通过才轮换，保留最近一份。手动补备同首次启动 service；失败查 `journalctl -u gpt-load-backup`。
+- 首次或更新：将仓库 `scripts/online-backup.py` 放入主机 `/opt/gpt-load/scripts/`，将 `scripts/gpt-load-backup.{service,timer}` 放入 `/etc/systemd/system/`，执行 `systemctl daemon-reload`。首次需运行带快照接口的版本（旧版本无可用快照则按全量路径升级），再 `systemctl start gpt-load-backup.service`，成功后 `systemctl enable --now gpt-load-backup.timer`。每日北京时间 03:00 由网关在进程内执行 `VACUUM INTO`，经同盘移动生成一致副本，完整性检查通过才轮换，保留最近一份。手动补备同首次启动 service；失败查 `journalctl -u gpt-load-backup`。
+- 禁止宿主机 SQLite 客户端打开运行中的主库，包括只读预检。曾在只读访问后出现网关 WAL 索引 SIGBUS。宿主机只对独立副本执行数据库检查，预检仅使用文件元数据、密钥及成功记录。
 - online 在停机前检查同库、同密钥且 24 小时内成功的快照，不满足则退出，补备后重试。停机只归档小型状态，继续使用原卷。此模式接受恢复到快照时点，之后的写入若恢复将丢失；同盘备份不防整盘损坏。需精确停写点则使用全量。
 - 恢复用 `/opt/gpt-load/online-backups/CURRENT/` 的 `snapshot.db`（目标名 `gpt-load.db`）及同份密钥；暂停定时器并确认无运行备份，按 sqlite-maintenance.md 在空卷中恢复，不混用旧 WAL/SHM，核对文件属主与权限，验证后再恢复定时器。
 
