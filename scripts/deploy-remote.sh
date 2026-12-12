@@ -19,6 +19,16 @@ umask 077
 remote_root=${DEPLOY_REMOTE_ROOT:-/opt/gpt-load}
 cd "$remote_root"
 compose=docker-compose.yml
+exec 9>.sqlite-backup.lock
+flock -n 9 || { echo '在线备份或发布正在进行' >&2; exit 1; }
+case "$fast_mode" in
+  online)
+    [ "$app_container" = gpt-load ] || exit 1
+    DEPLOY_LOCK_FD=9 python3 scripts/online-backup.py --deploy-check
+    ;;
+  ''|fast) ;;
+  *) echo '未知备份模式' >&2; exit 2 ;;
+esac
 docker image inspect "$tag" >/dev/null
 # 服务器上的镜像必须就是本地验证过的那一个，避免上传被替换或截断。
 [ "$(docker image inspect "$tag" --format '{{.Id}}')" = "$image_id" ] || {
@@ -149,8 +159,15 @@ if [ "$fast_mode" != fast ]; then
   [ -z "$docker_ps" ] || {
     echo '数据卷仍有运行中的容器写入者' >&2; exit 1
   }
-  tar -C "$data" -cf "$backup/data.tar" .
-  tar -tf "$backup/data.tar" >/dev/null
+  if [ "$fast_mode" = online ]; then
+    state_files=(auth.key encryption.key)
+    if [ -f "$data/runtime-state.checkpoint.json" ]; then state_files+=(runtime-state.checkpoint.json); fi
+    tar -C "$data" -cf "$backup/non-db-state.tar" "${state_files[@]}"
+    tar -tf "$backup/non-db-state.tar" >/dev/null
+  else
+    tar -C "$data" -cf "$backup/data.tar" .
+    tar -tf "$backup/data.tar" >/dev/null
+  fi
 else
   docker_ps=$(docker ps -q --no-trunc --filter volume="$volume") || {
     echo '无法确认数据卷写入者，拒绝快速路径' >&2; exit 1

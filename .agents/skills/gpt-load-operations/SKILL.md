@@ -15,7 +15,7 @@ description: "Run GPT-Load operational procedures: Hostinger release, legacy dat
 
 ## 步骤
 
-1. 确认目标：发布走 `scripts/deploy.sh [branch]`（默认 `dev`）；转换走离线命令；诊断先查 structured request log，再按需开 raw capture。
+1. 确认目标：发布先按 release.md 判断生产版本至目标的存储兼容性；日常发布用 `DEPLOY_BACKUP_MODE=online scripts/deploy.sh dev`，存储变更或不确定时保持默认全量。转换走离线命令；诊断先查 structured request log，再按需开 raw capture。
 2. 读对应 reference 再动手：`references/release.md`、`references/legacy-db-conversion.md`、`references/sqlite-maintenance.md`、`references/debug-capture.md`、`references/frozen-pricing-deployment.md`。
 3. 按 reference 的前置检查逐步执行；任一前置不满足就停下，不跳步。
 4. 切换后核验：镜像版本必须是 `branch-shortsha`，本地与公网健康端点都通过，行为与本次变更相关项复验。

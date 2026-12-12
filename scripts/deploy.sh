@@ -104,6 +104,13 @@ fast_mode=${DEPLOY_LITESTREAM_MODE:-}
 if [ -n "$fast_mode" ] && [ "$fast_mode" != fast ]; then
   echo "未知 Litestream 发布模式: $fast_mode" >&2; exit 2
 fi
+case "${DEPLOY_BACKUP_MODE:-}" in
+  '') ;;
+  full|online)
+    [ -z "$fast_mode" ] || { echo '备份模式不能与 Litestream 混用' >&2; exit 2; }
+    if [ "$DEPLOY_BACKUP_MODE" = online ]; then fast_mode=online; fi ;;
+  *) echo 'DEPLOY_BACKUP_MODE 仅支持 full 或 online' >&2; exit 2 ;;
+esac
 if [ "$fast_mode" = fast ]; then
   litestream_timeout=${DEPLOY_LITESTREAM_TIMEOUT:-30}
 else

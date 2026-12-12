@@ -7,9 +7,16 @@
 - GitHub merge API 不能原子 pin base，合并前避免并发 merge；以 pinned commit 的 `git archive` 构建，只有 pushed commit 能进镜像。
 - 本地 unix docker endpoint 构建；上传前本地 verify previous image。
 - 切换前守卫必须全部满足：远端 image ID 与本地一致、旧容器仍在运行、旧 image 未被覆盖、mount 与 volume 从运行中的容器读取、备份不在 tmpfs、free space > 2×data。
-- 切换序列：stop 旧容器（30 秒宽限）→ 确认无 writer → `tar` 整个 data 目录 → compose 旁置/重指 image → `up --no-build --pull never` → 72×5s 本地健康 + 公网健康。
+- 切换序列：按下述路径预检 → stop 旧容器（30 秒宽限）→ 确认无应用 writer → 归档 → compose 旁置/重指 image → `up --no-build --pull never` → 每秒检查本地就绪，再检查公网版本。
 - 镜像版本必须是 `branch-shortsha`；切换成功后无自动回滚（DB 可能已迁移），单实例窗口非零停机。
 - optional rehearsal 不替代 pre-switch 备份。
+
+## 日常发布与定时在线备份（无 sidecar）
+
+- 比较运行镜像提交到最终发布提交的全部变化。UI、协议和普通逻辑变更且确认持久化兼容，用 `DEPLOY_BACKUP_MODE=online scripts/deploy.sh dev`。涉及迁移、Schema、密钥或持久化格式变化，以及不确定时，用默认 `scripts/deploy.sh dev`，停写后归档整个 data。分步发布在 `--activate-only <完整 SHA>` 时指定模式。
+- 首次或更新：将仓库 `scripts/online-backup.py` 放入主机 `/opt/gpt-load/scripts/`，将 `scripts/gpt-load-backup.{service,timer}` 放入 `/etc/systemd/system/`，执行 `systemctl daemon-reload`。首次先 `systemctl start gpt-load-backup.service`，成功后 `systemctl enable --now gpt-load-backup.timer`。每日北京时间 03:00 通过 SQLite Online Backup API 生成一致副本，完整性检查通过才轮换，保留最近一份。手动补备同首次启动 service；失败查 `journalctl -u gpt-load-backup`。
+- online 在停机前检查同库、同密钥且 24 小时内成功的快照，不满足则退出，补备后重试。停机只归档小型状态，继续使用原卷。此模式接受恢复到快照时点，之后的写入若恢复将丢失；同盘备份不防整盘损坏。需精确停写点则使用全量。
+- 恢复用 `/opt/gpt-load/online-backups/CURRENT/` 的 `snapshot.db`（目标名 `gpt-load.db`）及同份密钥；暂停定时器并确认无运行备份，按 sqlite-maintenance.md 在空卷中恢复，不混用旧 WAL/SHM，核对文件属主与权限，验证后再恢复定时器。
 
 ## Litestream 快速交接（预检后才允许）
 

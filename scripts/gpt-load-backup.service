@@ -1,0 +1,12 @@
+[Unit]
+Description=Verified online SQLite backup for GPT-Load
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/gpt-load
+ExecStart=/usr/bin/python3 /opt/gpt-load/scripts/online-backup.py
+UMask=0077
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

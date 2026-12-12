@@ -187,6 +187,7 @@ class ActivationSupport(unittest.TestCase):
         backup_fs="ext4",
         health_sequence="",
         fast_mode=False,
+        online_check=None,
         fail_sync=False,
         txid="42",
         replica_txid=None,
@@ -226,6 +227,13 @@ class ActivationSupport(unittest.TestCase):
                 real,
             ) = prepare_fixture(root, config_text)
             environment = activation_environment(locals())
+            if online_check is not None:
+                (root / "scripts").mkdir()
+                (root / "scripts/online-backup.py").write_text(
+                    "import sys, pathlib\nassert sys.argv[1] == '--deploy-check'\n"
+                    "assert pathlib.Path('running').read_text() == 'running'\n"
+                    f"sys.exit({online_check})\n"
+                )
             remote = remote.replace("/opt/gpt-load", str(root))
             # argv 是本地验证通过的镜像 ID 与旧镜像；mock 报告的是服务器上的实际情况。
             result = subprocess.run(
@@ -237,7 +245,9 @@ class ActivationSupport(unittest.TestCase):
                     SERVER_IMAGE_ID,
                     PREVIOUS_IMAGE,
                     VERSION,
-                    "fast" if fast_mode else "",
+                    "online"
+                    if online_check is not None
+                    else ("fast" if fast_mode else ""),
                     "30",
                     sidecar_config_path or str(litestream_config),
                     "/app/data/gpt-load.db",

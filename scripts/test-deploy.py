@@ -65,6 +65,13 @@ if handler is not None:
 
 
 class DeployTest(unittest.TestCase):
+    def test_online_mode_reaches_remote(self):
+        result, _, remote = self.run_deploy(
+            extra_env={"DEPLOY_BACKUP_MODE": "online", "SSH_REPARSE": "1"}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(remote.split("\0")[6], "online")
+
     def test_ssh_argv_reparse_preserves_empty_fast_mode_and_contract(self):
         # 远端 bash 会重新解析 ssh 命令行的 argv；空值不能被折叠或吞掉后续参数。
         env = {
