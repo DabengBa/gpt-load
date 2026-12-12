@@ -22,11 +22,11 @@ importers:
   .:
     dependencies:
       '@astryxdesign/core':
-        specifier: 0.7.22
-        version: 0.7.22(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.7.23
+        version: 0.7.23(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@astryxdesign/theme-neutral':
-        specifier: 0.7.22
-        version: 0.7.22(@astryxdesign/core@0.7.22(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
+        specifier: 0.7.23
+        version: 0.7.23(@astryxdesign/core@0.7.23(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
       '@stylexjs/stylex':
         specifier: 0.19.1
         version: 0.19.1
@@ -53,8 +53,8 @@ importers:
         version: 12.1.6(@types/react@19.3.0)(react@19.3.1)
     devDependencies:
       '@astryxdesign/cli':
-        specifier: 0.7.22
-        version: 0.7.22(@astryxdesign/core@0.7.22(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
+        specifier: 0.7.23
+        version: 0.7.23(@astryxdesign/core@0.7.23(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
       '@babel/core':
         specifier: 8.0.9
         version: 8.0.9
@@ -115,8 +115,8 @@ importers:
 
 packages:
 
-  '@astryxdesign/cli@0.7.22':
-    resolution: {integrity: sha512-2y+bNgP4qIOWmofkFPs4zHzOeT1Rr2s6VvXp66TnE+WesNFeJods53Ys4BGGIwP4bPGGTpQ6zmcgd5mgVbKthw==}
+  '@astryxdesign/cli@0.7.23':
+    resolution: {integrity: sha512-J9SufiC5DM9oxA19xrJaAyvG5j0dV5SIYCfnA+aXRcJs3gQxXl0h/Uh/HxYYs5Krqmweiv6Nq+fSOJbkVthdTQ==}
     engines: {node: '>=22.13.0'}
     hasBin: true
     peerDependencies:
@@ -125,17 +125,17 @@ packages:
       '@astryxdesign/core':
         optional: true
 
-  '@astryxdesign/core@0.7.22':
-    resolution: {integrity: sha512-oxzlGdpCy3kPRUyGenFNCPjjRQbTGS8DnEaurnLZHWjAUW+PiOsSAugPc1z/yVwhzvA8yjx1mZSppWVr5e7ujA==}
+  '@astryxdesign/core@0.7.23':
+    resolution: {integrity: sha512-AQ5SbvVDl/85ZCR89feZHGNKPGUIQuAmPWZYwr7JHzOdYgw2isbK8Sp+iBlmBTcMJbiLhl3uJ1BAPp+WApDHcQ==}
     peerDependencies:
       '@stylexjs/stylex': ^0.19.0
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
 
-  '@astryxdesign/theme-neutral@0.7.22':
-    resolution: {integrity: sha512-3MApqoMHoJ4s6LdnqLMM25ZbbQ6kiXQbWUmbvL+GtuNjvj/Z5dGTUXCqop0XcumGcyeEOQnCUK+2gsoUJ5rLAg==}
+  '@astryxdesign/theme-neutral@0.7.23':
+    resolution: {integrity: sha512-kkFiYrpNZmQbCwqgpNq082Wkusji+evj9+uUBd2DPG7m6yN8RZdczxNHPHiHsTyb1BxD+CtAX/QgcKEc+wgrdg==}
     peerDependencies:
-      '@astryxdesign/core': 0.7.22
+      '@astryxdesign/core': 0.7.23
       react: '>=19'
 
   '@babel/code-frame@7.29.7':
@@ -1845,7 +1845,7 @@ packages:
 
 snapshots:
 
-  '@astryxdesign/cli@0.7.22(@astryxdesign/core@0.7.22(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
+  '@astryxdesign/cli@0.7.23(@astryxdesign/core@0.7.23(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/parser': 7.29.8
@@ -1869,22 +1869,22 @@ snapshots:
       recast: 0.23.21
       zod: 4.6.7
     optionalDependencies:
-      '@astryxdesign/core': 0.7.22(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@astryxdesign/core': 0.7.23(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     transitivePeerDependencies:
       - '@babel/preset-env'
       - canvas
       - supports-color
 
-  '@astryxdesign/core@0.7.22(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@astryxdesign/core@0.7.23(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@stylexjs/stylex': 0.19.1
       intl-messageformat: 11.2.15
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@astryxdesign/theme-neutral@0.7.22(@astryxdesign/core@0.7.22(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)':
+  '@astryxdesign/theme-neutral@0.7.23(@astryxdesign/core@0.7.23(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
-      '@astryxdesign/core': 0.7.22(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@astryxdesign/core': 0.7.23(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide-react: 1.77.0(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
     transitivePeerDependencies:
