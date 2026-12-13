@@ -1,9 +1,12 @@
+import { useLinkProps } from '@tanstack/react-router'
+import type { SharedRouteQueryRaw } from '@shared/routing/route-query'
 import * as stylex from '@stylexjs/stylex'
 import { useId, useRef, useState } from 'react'
 
 interface SectionNavItem {
   id: string
   label: string
+  search: SharedRouteQueryRaw | true
   disabled?: boolean
 }
 
@@ -13,6 +16,7 @@ export interface SectionNavProps {
   label: string
   caption?: string
   appearance?: 'default' | 'ledger'
+  onNavigate(id: string): void
   onSelect(id: string): void
 }
 
@@ -190,6 +194,7 @@ export function SectionNav({
   caption,
   appearance = 'default',
   onSelect,
+  onNavigate,
 }: SectionNavProps) {
   const [expanded, setExpanded] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -249,28 +254,62 @@ export function SectionNav({
           const isCurrent = item.id === value
           return (
             <li key={item.id}>
-              <a
-                {...stylex.props(
-                  styles.link,
-                  ledger && styles.linkLedger,
-                  isCurrent && !ledger && styles.linkCurrent,
-                  isCurrent && ledger && styles.linkLedgerCurrent,
-                  item.disabled === true && styles.linkDisabled,
-                )}
-                href={`#${item.id}`}
-                aria-current={isCurrent ? 'location' : undefined}
-                aria-disabled={item.disabled === true ? 'true' : undefined}
-                onClick={(event) => {
-                  event.preventDefault()
-                  if (item.disabled !== true) select(item.id)
-                }}
-              >
-                {item.label}
-              </a>
+              <SectionLink
+                item={item}
+                ledger={ledger}
+                isCurrent={isCurrent}
+                onNavigate={onNavigate}
+              />
             </li>
           )
         })}
       </ul>
     </nav>
+  )
+}
+
+function SectionLink({
+  item,
+  ledger,
+  isCurrent,
+  onNavigate,
+}: {
+  item: SectionNavItem
+  ledger: boolean
+  isCurrent: boolean
+  onNavigate(id: string): void
+}) {
+  const link = useLinkProps({
+    to: '.',
+    search: item.search,
+    resetScroll: false,
+    disabled: item.disabled,
+    onClick(event) {
+      if (
+        item.disabled ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return
+      onNavigate(item.id)
+    },
+  })
+  return (
+    <a
+      {...link}
+      {...stylex.props(
+        styles.link,
+        ledger && styles.linkLedger,
+        isCurrent && !ledger && styles.linkCurrent,
+        isCurrent && ledger && styles.linkLedgerCurrent,
+        item.disabled === true && styles.linkDisabled,
+      )}
+      aria-current={isCurrent ? 'location' : undefined}
+    >
+      {item.label}
+    </a>
   )
 }

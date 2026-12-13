@@ -1,3 +1,9 @@
+import {
+  createRootRoute,
+  createRouter,
+  createMemoryHistory,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { SectionNav } from '../../src/frontends/astryx/components/SectionNav'
@@ -10,10 +16,11 @@ function Fixture() {
         label="Sections"
         value={value}
         onSelect={setValue}
+        onNavigate={setValue}
         items={[
-          { id: 'one', label: 'One' },
-          { id: 'two', label: 'Two' },
-          { id: 'disabled', label: 'Disabled', disabled: true },
+          { id: 'one', search: { section: 'one' }, label: 'One' },
+          { id: 'two', search: { section: 'two' }, label: 'Two' },
+          { id: 'disabled', search: { section: 'disabled' }, label: 'Disabled', disabled: true },
         ]}
       />
       <h2 id="one" tabIndex={-1}>
@@ -25,4 +32,8 @@ function Fixture() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<Fixture />)
+const router = createRouter({
+  routeTree: createRootRoute({ component: Fixture }),
+  history: createMemoryHistory(),
+})
+createRoot(document.getElementById('root')!).render(<RouterProvider router={router} />)

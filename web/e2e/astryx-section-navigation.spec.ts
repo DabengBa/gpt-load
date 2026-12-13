@@ -50,7 +50,7 @@ test('desktop selection remains a link and marks the selected location', async (
   const one = nav.getByRole('link', { name: 'One' })
   const two = nav.getByRole('link', { name: 'Two' })
   await expect(one).toHaveAttribute('aria-current', 'location')
-  await expect(two).toHaveAttribute('href', '#two')
+  await expect(two).toHaveAttribute('href', '/?section=two')
   await two.click()
   await expect(two).toHaveAttribute('aria-current', 'location')
   await expect(two).toBeFocused()

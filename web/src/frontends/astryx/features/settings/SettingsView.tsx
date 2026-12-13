@@ -41,6 +41,7 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
     navItems,
     activeSection,
     navigateSection,
+    selectSection,
     proxyMode,
     proxyEndpoint,
     setProxyMode,
@@ -74,6 +75,7 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
               label={t('settings.navigation.label')}
 
               appearance="ledger"
+              onNavigate={selectSection}
               onSelect={navigateSection}
             />
 

@@ -163,12 +163,16 @@ export async function applyInvalidationPlan(
   invalidationPlan: MutationInvalidationPlan,
   shouldContinue: () => boolean = () => true,
 ): Promise<void> {
-  for (const queryKey of uniqueQueryKeys(invalidationPlan.exact)) {
-    if (!shouldContinue()) return
-    await queryClient.invalidateQueries({ queryKey, exact: true })
+  const filters = [
+    ...uniqueQueryKeys(invalidationPlan.exact).map((queryKey) => ({ queryKey, exact: true })),
+    ...uniqueQueryKeys(invalidationPlan.prefixes).map((queryKey) => ({ queryKey })),
+  ]
+
+  // Start only the next refresh: the previous one may have closed the owning drawer.
+  async function refresh(index: number): Promise<void> {
+    if (index === filters.length || !shouldContinue()) return
+    await queryClient.invalidateQueries(filters[index])
+    return refresh(index + 1)
   }
-  for (const queryKey of uniqueQueryKeys(invalidationPlan.prefixes)) {
-    if (!shouldContinue()) return
-    await queryClient.invalidateQueries({ queryKey })
-  }
+  return refresh(0)
 }

@@ -239,7 +239,9 @@ test('renders all sections and canonicalizes the section route query', async ({ 
 
   // Nav link writes the sparse `?section=` query; the canonical section stays
   // bare `/settings`.
-  await nav.getByRole('link', { name: 'Data and maintenance' }).click()
+  const maintenance = nav.getByRole('link', { name: 'Data and maintenance' })
+  await expect(maintenance).toHaveAttribute('href', '/settings?section=data-maintenance')
+  await maintenance.click()
   await expect(page).toHaveURL(/section=data-maintenance/)
   await nav.getByRole('link', { name: 'Routing and scheduling' }).click()
   await expect(page).not.toHaveURL(/section=/)

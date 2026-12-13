@@ -36,16 +36,23 @@ export function useSettingsNavigation(ready: boolean) {
   const searchStr = useRouterState({ select: (state) => state.location.searchStr })
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const settingsPath = pagePath('settings')
-  const navItems = [
-    { id: 'settings-routing', label: t('settings.navigation.routing') },
-    { id: 'settings-connection', label: t('settings.navigation.connection') },
-    { id: 'settings-reliability', label: t('settings.navigation.reliability') },
-    { id: 'settings-browser-access', label: t('settings.navigation.browserAccess') },
-    { id: 'settings-data-maintenance', label: t('settings.navigation.dataMaintenance') },
-    { id: 'settings-credentials', label: t('settings.navigation.credentials') },
-    { id: 'settings-system', label: t('settings.navigation.system') },
-  ]
   const routeSection = parseSettingsRouteSection(rawSearch)
+  function navItem(section: SettingsRouteSection, label: string) {
+    return {
+      id: sectionID(section),
+      label,
+      search: section === routeSection ? (true as const) : serializeSettingsRouteQuery(section),
+    }
+  }
+  const navItems = [
+    navItem('routing', t('settings.navigation.routing')),
+    navItem('connection', t('settings.navigation.connection')),
+    navItem('reliability', t('settings.navigation.reliability')),
+    navItem('browser-access', t('settings.navigation.browserAccess')),
+    navItem('data-maintenance', t('settings.navigation.dataMaintenance')),
+    navItem('credentials', t('settings.navigation.credentials')),
+    navItem('system', t('settings.navigation.system')),
+  ]
   const { activeSection, selectSection } = useSectionNavigation({
     ids: navItems.map(({ id }) => id),
     initialId: sectionID(routeSection),
@@ -102,5 +109,5 @@ export function useSettingsNavigation(ready: boolean) {
     })
   }
 
-  return { navItems, activeSection, navigateSection }
+  return { navItems, activeSection, navigateSection, selectSection }
 }
