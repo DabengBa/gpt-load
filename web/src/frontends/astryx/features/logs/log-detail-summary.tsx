@@ -5,11 +5,8 @@ import { formatLogDuration } from '@shared/domain/monitor/log-format'
 
 import type { MessageId } from '@shared/i18n/message-ids'
 import { useT } from '../../app/i18n'
-import {
-  ErrorMessageToggle,
-  errorMessageNeedsDisclosure,
-  timingTone,
-} from './log-detail-drawer-parts'
+import { ErrorMessageToggle } from './log-detail-drawer-parts'
+import { errorMessageNeedsDisclosure, timingTone } from './log-detail-drawer-model'
 import { styles } from './log-detail-drawer.styles'
 
 export interface LogDetailSummaryProps {

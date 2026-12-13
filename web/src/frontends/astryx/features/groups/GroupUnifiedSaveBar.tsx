@@ -13,6 +13,210 @@ import { getGroupModels, updateGroupConfiguration } from '@shared/control/resour
 import { useAppServices } from '../../app/services'
 import { ApiError } from '@shared/http/errors'
 
+interface UnifiedSaveContext {
+  apiClient: ReturnType<typeof useAppServices>['apiClient']
+  groupId: number
+  settingsEditor: GroupSettingsEditorHandle
+  modelsEditor: GroupModelsEditorHandle
+  settings: ReturnType<GroupSettingsEditorHandle['prepareCombined']>
+  models: ReturnType<GroupModelsEditorHandle['prepareCombined']>
+  onCombinedPendingChange(pending: boolean): void
+}
+
+interface UnifiedSaveViewProps {
+  t: ReturnType<typeof useT>
+  dirty: boolean
+  pending: boolean
+  invalid: boolean
+  error: string
+  status: 'idle' | 'saved' | 'error'
+  errorActionLabel: string
+  saved: boolean
+  onErrorAction(): void
+  onDiscard(): void
+  onSave(): void
+}
+
+function UnifiedSaveView({
+  t,
+  dirty,
+  pending,
+  invalid,
+  error,
+  status,
+  errorActionLabel,
+  saved,
+  onErrorAction,
+  onDiscard,
+  onSave,
+}: UnifiedSaveViewProps) {
+  return (
+    <StickySaveBar
+      appearance="ledger"
+      xstyle={styles.saveBar}
+      compactOnMobile
+      dirty={dirty}
+      pending={pending}
+      status={status}
+      error={error}
+      errorActionLabel={errorActionLabel}
+      onErrorAction={onErrorAction}
+      statusContent={
+        <div {...stylex.props(styles.statusText)}>
+          <strong>
+            {pending
+              ? t('group.settings.saving')
+              : saved
+                ? t('group.settings.savedFeedback')
+                : dirty
+                  ? t('group.settings.unsaved')
+                  : t('group.settings.saved')}
+          </strong>
+          {error ? (
+            <span>{error}</span>
+          ) : (
+            <span {...stylex.props(styles.statusNote)}>{t('group.settings.saveNote')}</span>
+          )}
+        </div>
+      }
+      actions={
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            label={t('common.discard')}
+            isDisabled={pending || !dirty}
+            onClick={onDiscard}
+          />
+          <Button
+            size="sm"
+            label={t('group.settings.save')}
+            isDisabled={pending || !dirty || invalid}
+            onClick={onSave}
+          />
+        </>
+      }
+    />
+  )
+}
+
+interface UnifiedSaveHandlersProps {
+  apiClient: ReturnType<typeof useAppServices>['apiClient']
+  groupId: number
+  settingsState: GroupEditorState
+  modelsState: GroupEditorState
+  settingsEditorRef: RefObject<GroupSettingsEditorHandle | null>
+  modelsEditorRef: RefObject<GroupModelsEditorHandle | null>
+  onCombinedPendingChange(pending: boolean): void
+}
+
+interface UnifiedSavePresentation {
+  dirty: boolean
+  pending: boolean
+  invalid: boolean
+  error: string
+  status: 'idle' | 'saved' | 'error'
+  errorActionLabel: string
+  saved: boolean
+}
+
+function deriveUnifiedSavePresentation({
+  settingsState,
+  modelsState,
+  combinedPending,
+  t,
+}: {
+  settingsState: GroupEditorState
+  modelsState: GroupEditorState
+  combinedPending: boolean
+  t: ReturnType<typeof useT>
+}): UnifiedSavePresentation {
+  const dirty = settingsState.dirty || modelsState.dirty
+  const pending = settingsState.pending || modelsState.pending || combinedPending
+  const invalid =
+    settingsState.invalid === true ||
+    modelsState.invalid === true ||
+    (modelsState.invalidRowCount ?? 0) > 0
+  const error = settingsState.error || modelsState.error
+  const saved = !dirty && (settingsState.saved || modelsState.saved)
+  const status: 'idle' | 'saved' | 'error' = error ? 'error' : saved ? 'saved' : 'idle'
+  const errorActionLabel = modelsState.invalidRowCount
+    ? t('group.modelEditor.locateFirstInvalid')
+    : ''
+  return { dirty, pending, invalid, error, status, errorActionLabel, saved }
+}
+
+function useUnifiedSaveHandlers({
+  apiClient,
+  groupId,
+  settingsState,
+  modelsState,
+  settingsEditorRef,
+  modelsEditorRef,
+  onCombinedPendingChange,
+}: UnifiedSaveHandlersProps) {
+  function saveUnified(confirmedEmpty = false): void {
+    if (settingsState.dirty && modelsState.dirty) {
+      const settingsEditor = settingsEditorRef.current
+      const modelsEditor = modelsEditorRef.current
+      const settings = settingsEditor?.prepareCombined()
+      const models = modelsEditor?.prepareCombined()
+      if (!settingsEditor || !modelsEditor || !settings || !models) return
+      if (models.length === 0 && !confirmedEmpty) {
+        modelsEditor.confirmCombinedEmpty(() => saveUnified(true))
+        return
+      }
+      void runUnifiedSave({
+        apiClient,
+        groupId,
+        settingsEditor,
+        modelsEditor,
+        settings,
+        models,
+        onCombinedPendingChange,
+      })
+      return
+    }
+    if (settingsState.dirty) settingsEditorRef.current?.requestSave()
+    if (modelsState.dirty) modelsEditorRef.current?.requestSave()
+  }
+
+  function discardUnified(): void {
+    if (settingsState.dirty) settingsEditorRef.current?.discard()
+    if (modelsState.dirty) modelsEditorRef.current?.discard()
+  }
+
+  return { saveUnified, discardUnified }
+}
+
+async function runUnifiedSave(ctx: UnifiedSaveContext): Promise<void> {
+  const {
+    apiClient,
+    groupId,
+    settingsEditor,
+    modelsEditor,
+    settings,
+    models,
+    onCombinedPendingChange,
+  } = ctx
+  if (!settings || !models) return
+  onCombinedPendingChange(true)
+  try {
+    const result = await updateGroupConfiguration(apiClient, groupId, settings, models)
+    await settingsEditor.acceptCombined(result)
+    const updatedModels = await getGroupModels(apiClient, groupId)
+    await modelsEditor.acceptCombined(updatedModels)
+  } catch (cause) {
+    settingsEditor.failCombined(cause)
+    // This validation response is known to precede any transaction commit.
+    if (!(cause instanceof ApiError && cause.code === 'SITE_ROOT_CHANGE_CONFIRMATION_REQUIRED')) {
+      await Promise.all([settingsEditor.recoverCombined(), modelsEditor.recoverCombined()])
+    }
+  } finally {
+    onCombinedPendingChange(false)
+  }
+}
+
 export interface GroupUnifiedSaveBarProps {
   groupId: number
   settingsState: GroupEditorState
@@ -62,108 +266,31 @@ export function GroupUnifiedSaveBar({
   const t = useT()
   const { apiClient } = useAppServices()
 
-  const dirty = settingsState.dirty || modelsState.dirty
-  const pending = settingsState.pending || modelsState.pending || combinedPending
-  const invalid =
-    settingsState.invalid === true ||
-    modelsState.invalid === true ||
-    (modelsState.invalidRowCount ?? 0) > 0
-  const error = settingsState.error || modelsState.error
-  const saved = !dirty && (settingsState.saved || modelsState.saved)
-  const status: 'idle' | 'saved' | 'error' = error ? 'error' : saved ? 'saved' : 'idle'
-  const errorActionLabel = modelsState.invalidRowCount
-    ? t('group.modelEditor.locateFirstInvalid')
-    : ''
+  const { saveUnified, discardUnified } = useUnifiedSaveHandlers({
+    apiClient,
+    groupId,
+    settingsState,
+    modelsState,
+    settingsEditorRef,
+    modelsEditorRef,
+    onCombinedPendingChange,
+  })
 
-  function saveUnified(confirmedEmpty = false): void {
-    if (settingsState.dirty && modelsState.dirty) {
-      const settingsEditor = settingsEditorRef.current
-      const modelsEditor = modelsEditorRef.current
-      const settings = settingsEditor?.prepareCombined()
-      const models = modelsEditor?.prepareCombined()
-      if (!settingsEditor || !modelsEditor || !settings || !models) return
-      if (models.length === 0 && !confirmedEmpty) {
-        modelsEditor.confirmCombinedEmpty(() => saveUnified(true))
-        return
-      }
-      onCombinedPendingChange(true)
-      void (async () => {
-        try {
-          const result = await updateGroupConfiguration(apiClient, groupId, settings, models)
-          await settingsEditor.acceptCombined(result)
-          const updatedModels = await getGroupModels(apiClient, groupId)
-          await modelsEditor.acceptCombined(updatedModels)
-        } catch (cause) {
-          settingsEditor.failCombined(cause)
-          // This validation response is known to precede any transaction commit.
-          if (!(
-            cause instanceof ApiError && cause.code === 'SITE_ROOT_CHANGE_CONFIRMATION_REQUIRED'
-          )) {
-            await Promise.all([settingsEditor.recoverCombined(), modelsEditor.recoverCombined()])
-          }
-        } finally {
-          onCombinedPendingChange(false)
-        }
-      })()
-      return
-    }
-    if (settingsState.dirty) settingsEditorRef.current?.requestSave()
-    if (modelsState.dirty) modelsEditorRef.current?.requestSave()
-  }
-
-  function discardUnified(): void {
-    if (settingsState.dirty) settingsEditorRef.current?.discard()
-    if (modelsState.dirty) modelsEditorRef.current?.discard()
-  }
-
-  if (!dirty && !pending && !error) return null
+  const presentation = deriveUnifiedSavePresentation({
+    settingsState,
+    modelsState,
+    combinedPending,
+    t,
+  })
+  if (!presentation.dirty && !presentation.pending && !presentation.error) return null
 
   return (
-    <StickySaveBar
-      appearance="ledger"
-      xstyle={styles.saveBar}
-      compactOnMobile
-      dirty={dirty}
-      pending={pending}
-      status={status}
-      error={error}
-      errorActionLabel={errorActionLabel}
+    <UnifiedSaveView
+      t={t}
+      {...presentation}
       onErrorAction={() => void modelsEditorRef.current?.focusFirstInvalid()}
-      statusContent={
-        <div {...stylex.props(styles.statusText)}>
-          <strong>
-            {pending
-              ? t('group.settings.saving')
-              : saved
-                ? t('group.settings.savedFeedback')
-                : dirty
-                  ? t('group.settings.unsaved')
-                  : t('group.settings.saved')}
-          </strong>
-          {error ? (
-            <span>{error}</span>
-          ) : (
-            <span {...stylex.props(styles.statusNote)}>{t('group.settings.saveNote')}</span>
-          )}
-        </div>
-      }
-      actions={
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            label={t('common.discard')}
-            isDisabled={pending || !dirty}
-            onClick={discardUnified}
-          />
-          <Button
-            size="sm"
-            label={t('group.settings.save')}
-            isDisabled={pending || !dirty || invalid}
-            onClick={() => saveUnified()}
-          />
-        </>
-      }
+      onDiscard={discardUnified}
+      onSave={() => saveUnified()}
     />
   )
 }

@@ -8,13 +8,27 @@ import {
 } from '@shared/controllers/settings-draft'
 import type { ApiClient } from '@shared/http/client'
 
+function snapshot(controller: SettingsDraftController) {
+  return {
+    controller,
+    base: controller.getBase(),
+    draft: controller.getDraft(),
+    patch: controller.getPatch(),
+    pending: controller.isPending(),
+    failed: controller.hasFailed(),
+    operationLocked: controller.isOperationLocked(),
+    savedAt: controller.getSavedAt(),
+    dirty: controller.isDirty(),
+    valid: controller.isValid(),
+  }
+}
+
 export function useSettingsDraftController(options: {
   client: ApiClient
   resource: SettingsResource | null
   locale: string
-}): SettingsDraftController {
+}) {
   const queryClient = useQueryClient()
-  const [, bump] = useReducer((count: number) => count + 1, 0)
 
   const [controller] = useState(() =>
     createSettingsDraftController({
@@ -27,9 +41,11 @@ export function useSettingsDraftController(options: {
   // keeps it current without capturing a ref.
   useEffect(() => controller.setLocale(options.locale), [controller, options.locale])
 
-  useEffect(() => controller.subscribe(bump), [controller])
+  // Read mutable controller values on notification, not through memoized render getters.
+  const [state, refresh] = useReducer(() => snapshot(controller), controller, snapshot)
+  useEffect(() => controller.subscribe(refresh), [controller])
   useEffect(() => controller.setResource(options.resource), [controller, options.resource])
   useEffect(() => () => controller.dispose(), [controller])
 
-  return controller
+  return state
 }

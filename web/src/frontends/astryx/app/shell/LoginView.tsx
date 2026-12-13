@@ -201,11 +201,8 @@ const styles = stylex.create({
   },
 })
 
-function useLoginFocus(
-  active: boolean,
-  feedback: Feedback | undefined,
-  setFeedback: (value: Feedback | undefined) => void,
-) {
+function useLoginFocus(active: boolean) {
+  const [feedback, setFeedback] = useState<Feedback>()
   const inputRef = useRef<HTMLInputElement | null>(null)
   const wasLocked = useRef(false)
   function focusKeyInput(): void {
@@ -225,7 +222,7 @@ function useLoginFocus(
   useEffect(() => {
     focusKeyInput()
   }, [])
-  return { inputRef, focusKeyInput }
+  return { inputRef, focusKeyInput, feedback, setFeedback }
 }
 
 function useLoginRoute() {
@@ -286,23 +283,14 @@ function useLogin() {
   const [visible, setVisible] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [fieldError, setFieldError] = useState('')
-  const [feedback, setFeedback] = useState<Feedback>()
   const countdown = useCountdown(1)
-  const { inputRef, focusKeyInput } = useLoginFocus(countdown.active, feedback, setFeedback)
+  const { inputRef, focusKeyInput, feedback, setFeedback } = useLoginFocus(countdown.active)
 
   const controlsDisabled = submitting || (feedback === 'locked' && countdown.active)
 
   function handleInput(): void {
     setFieldError('')
     if (feedback !== 'locked') setFeedback(undefined)
-  }
-
-  async function retryFromHelp(): Promise<void> {
-    if (candidate === '') {
-      focusKeyInput()
-      return
-    }
-    await submit()
   }
 
   async function submit(): Promise<void> {
@@ -336,9 +324,16 @@ function useLogin() {
       setFeedback(failure)
       if (failure === 'locked' && error instanceof ApiError)
         countdown.reset(error.retryAfterSeconds ?? 1)
-    } finally {
-      setSubmitting(false)
     }
+    setSubmitting(false)
+  }
+
+  async function retryFromHelp(): Promise<void> {
+    if (candidate === '') {
+      focusKeyInput()
+      return
+    }
+    await submit()
   }
 
   function onSubmit(event: FormEvent): void {

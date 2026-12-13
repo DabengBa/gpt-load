@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex'
 import { Button, EmptyState, Skeleton } from '@astryxdesign/core'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 import {
   groupModelsQueryOptions,
@@ -30,6 +30,7 @@ import type {
   GroupEditorState,
   GroupModelsEditorHandle,
 } from './editor-handles'
+import type { GroupSummaryDto } from '@shared/control/types'
 
 const idleEditorState: GroupEditorState = {
   dirty: false,
@@ -164,6 +165,199 @@ const styles = stylex.create({
   },
 })
 
+function InvalidGroupIdView({ t }: { t: ReturnType<typeof useT> }) {
+  return (
+    <div {...stylex.props(styles.invalid)} role="alert">
+      <h1 id="group-detail-title" {...stylex.props(styles.invalidHeading)}>
+        {t('group.invalidTitle')}
+      </h1>
+      <p {...stylex.props(styles.invalidText)}>{t('group.invalidDescription')}</p>
+      <RouteLink to={pagePath('groups')}>{t('group.backToGroups')}</RouteLink>
+    </div>
+  )
+}
+
+function SummaryRefreshing({ t }: { t: ReturnType<typeof useT> }) {
+  return (
+    <div role="status" aria-label={t('group.loading')} {...stylex.props(styles.refreshing)}>
+      <RefreshCw size={13} aria-hidden />
+    </div>
+  )
+}
+
+function GroupLoadError({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry(): void }) {
+  return (
+    <div role="alert">
+      <EmptyState
+        title={t('group.loadFailed')}
+        icon={<TriangleAlert size={20} />}
+        actions={
+          <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
+        }
+      />
+    </div>
+  )
+}
+
+function GroupStaleBanner({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry(): void }) {
+  return (
+    <div {...stylex.props(styles.staleBanner)} role="status">
+      <TriangleAlert size={13} aria-hidden />
+      <span>{t('group.stale')}</span>
+      <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
+    </div>
+  )
+}
+
+type SummaryQuery = UseQueryResult<GroupSummaryDto, Error>
+
+function summaryRefreshing(summaryQuery: SummaryQuery): boolean {
+  return summaryQuery.data !== undefined && summaryQuery.isFetching
+}
+
+function SummaryBody({
+  summaryQuery,
+  initialLoading,
+  t,
+  panels,
+}: {
+  summaryQuery: SummaryQuery
+  initialLoading: boolean
+  t: ReturnType<typeof useT>
+  panels: ReactNode
+}) {
+  if (summaryQuery.isPending || initialLoading) {
+    return (
+      <div role="status" aria-label={t('group.loading')}>
+        <Skeleton height={220} radius={2} />
+      </div>
+    )
+  }
+  if (summaryQuery.isError && !summaryQuery.data) {
+    return (
+      <GroupLoadError
+        t={t}
+        onRetry={() => {
+          void summaryQuery.refetch()
+        }}
+      />
+    )
+  }
+  if (!summaryQuery.data) return null
+  return (
+    <>
+      {summaryQuery.isError && (
+        <GroupStaleBanner
+          t={t}
+          onRetry={() => {
+            void summaryQuery.refetch()
+          }}
+        />
+      )}
+      <GroupHeader group={summaryQuery.data} />
+      {panels}
+    </>
+  )
+}
+
+interface DetailPanelsProps {
+  groupId: number
+  groupName: string
+  channelId: string
+  scheduleChannelId: string
+  enabled: boolean
+  settingsState: GroupEditorState
+  modelsState: GroupEditorState
+  deletePending: boolean
+  combinedPending: boolean
+  settingsEditorRef: RefObject<GroupSettingsEditorHandle | null>
+  modelsEditorRef: RefObject<GroupModelsEditorHandle | null>
+  onSettingsStateChange(state: GroupEditorState): void
+  onModelsStateChange(state: GroupEditorState): void
+  onDeletePendingChange(pending: boolean): void
+  onCombinedPendingChange(pending: boolean): void
+}
+
+function DetailPanels({
+  groupId,
+  groupName,
+  channelId,
+  scheduleChannelId,
+  enabled,
+  settingsState,
+  modelsState,
+  deletePending,
+  combinedPending,
+  settingsEditorRef,
+  modelsEditorRef,
+  onSettingsStateChange,
+  onModelsStateChange,
+  onDeletePendingChange,
+  onCombinedPendingChange,
+}: DetailPanelsProps) {
+  const deleteDisabled =
+    settingsState.dirty ||
+    modelsState.dirty ||
+    settingsState.pending ||
+    modelsState.pending ||
+    deletePending ||
+    combinedPending
+  return (
+    <>
+      <ContentPanel>
+        <GroupSettingsTab
+          ref={settingsEditorRef}
+          key={`settings-${groupId}`}
+          groupId={groupId}
+          unified
+          blocked={deletePending || combinedPending}
+          onStateChange={onSettingsStateChange}
+          advancedFooter={
+            <GroupDeleteDialog
+              groupId={groupId}
+              groupName={groupName}
+              disabled={deleteDisabled}
+              onPendingChange={onDeletePendingChange}
+            />
+          }
+        />
+      </ContentPanel>
+      <ContentPanel>
+        <GroupCredentialsTab key={`credentials-${groupId}`} groupId={groupId} />
+      </ContentPanel>
+      <ContentPanel>
+        <GroupModelsTab
+          ref={modelsEditorRef}
+          key={`models-${groupId}`}
+          groupId={groupId}
+          channelId={channelId}
+          scheduleChannelId={scheduleChannelId}
+          enabled={enabled}
+          unified
+          blocked={deletePending || combinedPending}
+          onStateChange={onModelsStateChange}
+        />
+      </ContentPanel>
+      {/* Unified-mode portal target: GroupSettingsTab portals its advanced
+          section here via createPortal. Contractual id. */}
+      <div {...stylex.props(styles.advancedPanel)}>
+        <ContentPanel>
+          <div id="group-settings-advanced-target" />
+        </ContentPanel>
+      </div>
+      <GroupUnifiedSaveBar
+        groupId={groupId}
+        settingsState={settingsState}
+        modelsState={modelsState}
+        settingsEditorRef={settingsEditorRef}
+        modelsEditorRef={modelsEditorRef}
+        combinedPending={combinedPending}
+        onCombinedPendingChange={onCombinedPendingChange}
+      />
+    </>
+  )
+}
+
 export function GroupDetailView() {
   const t = useT()
   const { apiClient, queryClient } = useAppServices()
@@ -177,10 +371,7 @@ export function GroupDetailView() {
   // The summary omits the enabled flag, so the models tab reads it from the
   // settings query (same cache entry the settings tab prefetches).
   const settingsQuery = useQuery(groupSettingsQueryOptions(apiClient, groupId))
-
   const initialLoading = useStableLoading(summaryQuery.isPending && summaryQuery.data === undefined)
-  const summaryRefreshing = summaryQuery.data !== undefined && summaryQuery.isFetching
-
   const [settingsState, setSettingsState] = useState<GroupEditorState>(idleEditorState)
   const [modelsState, setModelsState] = useState<GroupEditorState>(idleEditorState)
   const [deletePending, setDeletePending] = useState(false)
@@ -199,120 +390,43 @@ export function GroupDetailView() {
     ])
   }, [groupId, apiClient, queryClient])
 
+  if (groupId === undefined) {
+    return (
+      <section {...stylex.props(styles.page)} aria-labelledby="group-detail-title">
+        <InvalidGroupIdView t={t} />
+      </section>
+    )
+  }
+
+  const summary = summaryQuery.data
+  const panels = summary ? (
+    <DetailPanels
+      groupId={groupId}
+      groupName={summary.name}
+      channelId={summary.channel_id}
+      scheduleChannelId={settingsState.channelId ?? summary.channel_id}
+      enabled={settingsQuery.data?.enabled ?? true}
+      settingsState={settingsState}
+      modelsState={modelsState}
+      deletePending={deletePending}
+      combinedPending={combinedPending}
+      settingsEditorRef={settingsEditorRef}
+      modelsEditorRef={modelsEditorRef}
+      onSettingsStateChange={setSettingsState}
+      onModelsStateChange={setModelsState}
+      onDeletePendingChange={setDeletePending}
+      onCombinedPendingChange={setCombinedPending}
+    />
+  ) : null
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="group-detail-title">
-      {groupId === undefined ? (
-        <div {...stylex.props(styles.invalid)} role="alert">
-          <h1 id="group-detail-title" {...stylex.props(styles.invalidHeading)}>
-            {t('group.invalidTitle')}
-          </h1>
-          <p {...stylex.props(styles.invalidText)}>{t('group.invalidDescription')}</p>
-          <RouteLink to={pagePath('groups')}>{t('group.backToGroups')}</RouteLink>
-        </div>
-      ) : (
-        <>
-          {summaryRefreshing && (
-            <div role="status" aria-label={t('group.loading')} {...stylex.props(styles.refreshing)}>
-              <RefreshCw size={13} aria-hidden />
-            </div>
-          )}
-          {summaryQuery.isPending || initialLoading ? (
-            <div role="status" aria-label={t('group.loading')}>
-              <Skeleton height={220} radius={2} />
-            </div>
-          ) : summaryQuery.isError && !summaryQuery.data ? (
-            <div role="alert">
-              <EmptyState
-                title={t('group.loadFailed')}
-                icon={<TriangleAlert size={20} />}
-                actions={
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    label={t('common.retry')}
-                    onClick={() => void summaryQuery.refetch()}
-                  />
-                }
-              />
-            </div>
-          ) : summaryQuery.data ? (
-            <>
-              {summaryQuery.isError && (
-                <div {...stylex.props(styles.staleBanner)} role="status">
-                  <TriangleAlert size={13} aria-hidden />
-                  <span>{t('group.stale')}</span>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    label={t('common.retry')}
-                    onClick={() => void summaryQuery.refetch()}
-                  />
-                </div>
-              )}
-              <GroupHeader group={summaryQuery.data} />
-              <>
-                <ContentPanel>
-                  <GroupSettingsTab
-                    ref={settingsEditorRef}
-                    key={`settings-${groupId}`}
-                    groupId={groupId}
-                    unified
-                    blocked={deletePending || combinedPending}
-                    onStateChange={setSettingsState}
-                    advancedFooter={
-                      <GroupDeleteDialog
-                        groupId={groupId}
-                        groupName={summaryQuery.data.name}
-                        disabled={
-                          settingsState.dirty ||
-                          modelsState.dirty ||
-                          settingsState.pending ||
-                          modelsState.pending ||
-                          deletePending ||
-                          combinedPending
-                        }
-                        onPendingChange={setDeletePending}
-                      />
-                    }
-                  />
-                </ContentPanel>
-                <ContentPanel>
-                  <GroupCredentialsTab key={`credentials-${groupId}`} groupId={groupId} />
-                </ContentPanel>
-                <ContentPanel>
-                  <GroupModelsTab
-                    ref={modelsEditorRef}
-                    key={`models-${groupId}`}
-                    groupId={groupId}
-                    channelId={summaryQuery.data.channel_id}
-                    scheduleChannelId={settingsState.channelId ?? summaryQuery.data.channel_id}
-                    enabled={settingsQuery.data?.enabled ?? true}
-                    unified
-                    blocked={deletePending || combinedPending}
-                    onStateChange={setModelsState}
-                  />
-                </ContentPanel>
-                {/* Unified-mode portal target: GroupSettingsTab portals its
-                      advanced section here via createPortal. Contractual id. */}
-                <div {...stylex.props(styles.advancedPanel)}>
-                  <ContentPanel>
-                    <div id="group-settings-advanced-target" />
-                  </ContentPanel>
-                </div>
-                <GroupUnifiedSaveBar
-                  groupId={groupId}
-                  settingsState={settingsState}
-                  modelsState={modelsState}
-                  settingsEditorRef={settingsEditorRef}
-                  modelsEditorRef={modelsEditorRef}
-                  combinedPending={combinedPending}
-                  onCombinedPendingChange={setCombinedPending}
-                />
-              </>
-            </>
-          ) : null}
-        </>
-      )}
+      {summaryRefreshing(summaryQuery) && <SummaryRefreshing t={t} />}
+      <SummaryBody
+        summaryQuery={summaryQuery}
+        initialLoading={initialLoading}
+        t={t}
+        panels={panels}
+      />
     </section>
   )
 }

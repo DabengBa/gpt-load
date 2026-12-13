@@ -1,7 +1,7 @@
 import { Button, IconButton, TextInput, ToggleButton, ToggleButtonGroup } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Plus, X } from 'lucide-react'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useMemo, useState } from 'react'
 
 import { useT } from '../app/i18n'
 
@@ -232,8 +232,13 @@ export function HeaderRulesEditor({
   const valid = validationErrors.length === 0
   const invalidEdits = validationErrors.length > 0 && !rowsMatchRules(rows, published)
 
-  useEffect(() => onValidChange?.(valid), [onValidChange, valid])
-  useEffect(() => onInvalidEditsChange?.(invalidEdits), [onInvalidEditsChange, invalidEdits])
+  const reportValidation = useEffectEvent(() => {
+    onValidChange?.(valid)
+    onInvalidEditsChange?.(invalidEdits)
+  })
+  useEffect(() => {
+    reportValidation()
+  }, [valid, invalidEdits, resetKey])
 
   // External value changes (save responses, discard) rebuild rows unless the
   // payload merely echoes what this editor already published. Render-time

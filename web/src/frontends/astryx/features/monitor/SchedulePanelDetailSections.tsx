@@ -7,7 +7,7 @@ import { ModelProbeScopeDialog } from '../models/ModelProbeScopeDialog'
 import { ScheduleFeedback } from './ScheduleFeedback'
 import { contextKey } from './schedule-write-target'
 import { ScheduleDetailTable } from './ScheduleDetailTable'
-import { scheduleRowConfig } from './ScheduleDetailRow'
+import { scheduleRowConfig } from './schedule-detail-row-model'
 import { styles } from './parts/schedulePanelDetailStyles'
 
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
@@ -44,6 +44,7 @@ export function SchedulePanelDetailSections(props: SchedulePanelDetailViewProps)
     confirmProbeAll,
     confirmProbeEnabled,
   } = props
+  const config = detail === undefined ? undefined : scheduleRowConfig(props, detail)
   return (
     <section {...stylex.props(styles.detail)} aria-labelledby="schedule-detail-title">
       <h2 id="schedule-detail-title" {...stylex.props(styles.srOnly)}>
@@ -83,11 +84,9 @@ export function SchedulePanelDetailSections(props: SchedulePanelDetailViewProps)
             writeBlocks={writeBlocks}
             onRefresh={onRefresh}
           />
-          <ScheduleDetailTable
-            config={scheduleRowConfig(props, detail)}
-            rows={rows}
-            scheduleTableRef={scheduleTableRef}
-          />
+          {config !== undefined && (
+            <ScheduleDetailTable config={config} rows={rows} scheduleTableRef={scheduleTableRef} />
+          )}
           <ScheduleDetailSaveBar
             t={t}
             text={text}

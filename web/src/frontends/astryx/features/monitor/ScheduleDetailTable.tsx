@@ -1,10 +1,10 @@
 import * as stylex from '@stylexjs/stylex'
-import type { JSX } from 'react'
+import type { JSX, RefObject } from 'react'
 import { styles } from './parts/schedulePanelDetailStyles'
-import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
 import { rowKey } from './schedule-detail-model'
 import { ScheduleTableHeader } from './ScheduleTableHeader'
-import { ScheduleRow, type ScheduleRowConfig } from './ScheduleDetailRow'
+import { ScheduleRow, type ScheduleRowProps } from './ScheduleDetailRow'
+import type { ScheduleRowConfig } from './schedule-detail-row-model'
 
 export function ScheduleDetailTable({
   config,
@@ -12,8 +12,11 @@ export function ScheduleDetailTable({
   scheduleTableRef,
 }: {
   config: ScheduleRowConfig
-  rows: SchedulePanelDetailViewProps['rows']
-  scheduleTableRef: SchedulePanelDetailViewProps['scheduleTableRef']
+  rows: {
+    group: ScheduleRowProps['group']
+    entry: ScheduleRowProps['entry']
+  }[]
+  scheduleTableRef: RefObject<HTMLDivElement | null>
 }): JSX.Element {
   const { t, text } = config
   return (
@@ -32,6 +35,7 @@ export function ScheduleDetailTable({
             {...stylex.props(styles.table)}
           >
             <ScheduleTableHeader text={text} t={t} />
+
             {rows.map(({ group, entry }, index) => (
               <ScheduleRow
                 key={rowKey(group.group_id, entry.entry_id)}

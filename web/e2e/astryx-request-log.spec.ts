@@ -526,7 +526,7 @@ test('request timing tones by provider feedback status, not raw threshold', asyn
   const slow = page.locator('[data-testid="logs-list__timing"][data-tone="slow"]')
   await expect(slow).toHaveCount(1)
   await expect(slow).toHaveText('16.0s / 24.0s')
-  const timingCell = records(page).first().locator('[role="cell"]').nth(-2)
+  const timingCell = records(page).first().getByRole('cell').nth(-2)
   await expect(timingCell).toContainText('16.0s / 24.0s')
   await expect(records(page).nth(1).locator('[data-tone="slow"]')).toHaveCount(0)
 

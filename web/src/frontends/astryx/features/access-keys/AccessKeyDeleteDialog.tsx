@@ -11,7 +11,7 @@ import {
 } from '@astryxdesign/core'
 import { useEffect, useRef, useState } from 'react'
 
-import { deleteAccessKey } from '@shared/control/resources/access-keys'
+import { submitDelete } from './accessKeyDialogRequests'
 import type { AccessKeyDto } from '@shared/control/types'
 import { RequestCancelledError } from '@shared/http/errors'
 
@@ -54,13 +54,13 @@ const styles = stylex.create({
  * trigger slot inverts to a plain button in the row actions).
  */
 export function AccessKeyDeleteDialog({
-  accessKey,
+  keyRecord,
   total,
   open,
   onOpenChange,
   onDeleted,
 }: {
-  accessKey: AccessKeyDto
+  keyRecord: AccessKeyDto
   total: number
   open: boolean
   onOpenChange(open: boolean): void
@@ -74,7 +74,7 @@ export function AccessKeyDeleteDialog({
   const controllerRef = useRef<AbortController | null>(null)
   const nameInputRef = useRef<HTMLInputElement | null>(null)
 
-  const confirmed = typedName === accessKey.name
+  const confirmed = typedName === keyRecord.name
 
   const setDialogOpen = (value: boolean) => {
     if (!value && pending) return
@@ -102,23 +102,25 @@ export function AccessKeyDeleteDialog({
     [],
   )
 
-  const confirmDelete = async () => {
-    if (!confirmed || pending) return
+  const confirmDelete = () => {
+    if (!confirmed || pending) return Promise.resolve()
     setPending(true)
     setFailed(false)
     const controller = new AbortController()
     controllerRef.current = controller
-    try {
-      await deleteAccessKey(apiClient, accessKey.id, controller.signal)
-      onOpenChange(false)
-      setTypedName('')
-      onDeleted(accessKey.name)
-    } catch (error: unknown) {
-      if (!(error instanceof RequestCancelledError)) setFailed(true)
-    } finally {
-      if (controllerRef.current === controller) controllerRef.current = null
-      setPending(false)
-    }
+    return submitDelete(apiClient, keyRecord.id, controller.signal)
+      .then(() => {
+        onOpenChange(false)
+        setTypedName('')
+        onDeleted(keyRecord.name)
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof RequestCancelledError)) setFailed(true)
+      })
+      .finally(() => {
+        if (controllerRef.current === controller) controllerRef.current = null
+        setPending(false)
+      })
   }
 
   return (
@@ -127,7 +129,7 @@ export function AccessKeyDeleteDialog({
         header={
           <DialogHeader
             title={t('accessKeys.delete.title')}
-            subtitle={t('accessKeys.delete.description', { name: accessKey.name })}
+            subtitle={t('accessKeys.delete.description', { name: keyRecord.name })}
             onOpenChange={setDialogOpen}
             hasDivider
           />
@@ -136,8 +138,8 @@ export function AccessKeyDeleteDialog({
           <LayoutContent isScrollable>
             <div {...stylex.props(styles.body)}>
               <div {...stylex.props(styles.summary)}>
-                <strong {...stylex.props(styles.summaryName)}>{accessKey.name}</strong>
-                <code {...stylex.props(styles.summaryKey)}>{accessKey.masked_key}</code>
+                <strong {...stylex.props(styles.summaryName)}>{keyRecord.name}</strong>
+                <code {...stylex.props(styles.summaryKey)}>{keyRecord.masked_key}</code>
               </div>
               {total === 1 && (
                 <Banner status="warning" title={t('accessKeys.delete.lastWarning')} />
@@ -145,7 +147,7 @@ export function AccessKeyDeleteDialog({
               <Banner status="warning" title={t('accessKeys.delete.impact')} />
               <TextInput
                 ref={nameInputRef}
-                label={t('accessKeys.delete.typeName', { name: accessKey.name })}
+                label={t('accessKeys.delete.typeName', { name: keyRecord.name })}
                 value={typedName}
                 onChange={setTypedName}
                 isDisabled={pending}

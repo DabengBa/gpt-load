@@ -1,6 +1,3 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
-import { RotateCcw, Save, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -10,45 +7,35 @@ import type {
   AccessProtocol,
   GroupOptionDto,
 } from '@shared/control/types'
-import {
-  areAccessKeyCostLimitRulesValid,
-  isAccessKeyDraftValid,
-} from '@shared/domain/access-keys/access-key-patch'
-import {
-  accessKeyProtocolOptions,
-  buildAccessKeyModelOptions,
-  buildAccessKeyProtocolCandidates,
-} from '@shared/domain/access-keys/access-key-options'
-import {
-  materializeAccessKeyFilters,
-  validateAccessKeyScope,
-  type AccessKeyScopeDimension,
-  type AccessKeyScopeMode,
-  type GroupCatalogState,
+import { isAccessKeyDraftValid } from '@shared/domain/access-keys/access-key-patch'
+import { accessKeyProtocolOptions } from '@shared/domain/access-keys/access-key-options'
+import type {
+  AccessKeyScopeDimension,
+  AccessKeyScopeMode,
+  GroupCatalogState,
 } from '@shared/domain/access-keys/access-key-scope'
 import type { PendingAccessKeyCreateOperation } from '@shared/domain/access-keys/access-key-create-operation'
 import type { PendingAccessKeyEditOperation } from '@shared/domain/access-keys/access-key-edit-operation'
 import type { PendingAccessKeyRotateOperation } from '@shared/domain/access-keys/access-key-rotate-operation'
 
-import type { MessageId } from '@shared/i18n/message-ids'
-
+import type { AccessKeyFormFieldsHandle } from './AccessKeyFormFields'
 import { useT } from '../../app/i18n'
 import { useAccessKeyDrawerController } from './use-access-key-drawer'
 import { useUnsavedChanges } from '../../app/use-unsaved-changes'
-import { DetailPanel } from '../../components/DetailPanel'
-import { AccessKeyCostLimitEditor } from './AccessKeyCostLimitEditor'
-import { AccessKeyDeleteDialog } from './AccessKeyDeleteDialog'
-import { AccessKeyFormFields, type AccessKeyFormFieldsHandle } from './AccessKeyFormFields'
-import { AccessKeyOperationFeedback } from './AccessKeyOperationFeedback'
-import { AccessKeyPolicyFields } from './AccessKeyPolicyFields'
-import { AccessKeyRotateDialog } from './AccessKeyRotateDialog'
-import { AccessKeyScopeEditor, type AccessKeyScopeOption } from './AccessKeyScopeEditor'
-import { styles } from './parts/accessKeyDrawerStyles'
+
+import { AccessKeyDrawerRoot } from './parts/drawerRoot'
+import { blockerAnchorFor, mutationFeedbackKeyFor, saveBlockerKeyFor } from './parts/drawerState'
+import {
+  canChangeScopeValue as canChangeScopeValueFor,
+  changedValues,
+  withNormalizedModels,
+} from './parts/drawerScopeChanges'
 import { drawerDerived } from './parts/drawerDerived'
+import { deriveDrawerScope } from './parts/drawerScope'
 
 export function AccessKeyDrawer({
   open,
-  accessKey,
+  record: accessKey,
   groups,
   channels,
   total,
@@ -66,7 +53,7 @@ export function AccessKeyDrawer({
   renderUnsavedDialog,
 }: {
   open: boolean
-  accessKey: AccessKeyDto | null
+  record: AccessKeyDto | null
   groups: readonly GroupOptionDto[]
   channels: readonly ChannelDto[]
   total: number
@@ -118,120 +105,38 @@ export function AccessKeyDrawer({
   const derived = drawerDerived(snapshot)
   const { createOperationActive, formLocked, closeBlocked, dirty } = derived
 
-  const patchDraft = (patch: Partial<typeof draft>) => controller.setDraft({ ...draft, ...patch })
   const patchFilters = (patch: Partial<AccessKeyFiltersDto>) =>
     controller.setDraft({ ...draft, filters: { ...draft.filters, ...patch } })
   const patchScopeModes = (dimension: AccessKeyScopeDimension, mode: AccessKeyScopeMode) =>
     controller.setDraft({ ...draft, scopeModes: { ...draft.scopeModes, [dimension]: mode } })
 
   const protocolOptions = useMemo(() => accessKeyProtocolOptions(), [])
-  const selectedGroupIDs = useMemo(
-    () => (draft.scopeModes.groups === 'restricted' ? draft.filters.groups : []),
-    [draft.scopeModes.groups, draft.filters.groups],
-  )
-  const supportedProtocolOptions = useMemo(
-    () => buildAccessKeyProtocolCandidates([...groups], [...channels], selectedGroupIDs),
-    [groups, channels, selectedGroupIDs],
-  )
-  const catalogModelOptions = useMemo(
-    () => buildAccessKeyModelOptions([...groups], [], selectedGroupIDs),
-    [groups, selectedGroupIDs],
-  )
-  const modelOptions = useMemo<AccessKeyScopeOption[]>(() => {
-    const catalog = new Set(catalogModelOptions)
-    return buildAccessKeyModelOptions([...groups], draft.filters.models, selectedGroupIDs).map(
-      (model) => ({
-        value: model,
-        label: model,
-        description: catalog.has(model) ? undefined : t('accessKeys.drawer.modelCustomUnavailable'),
-      }),
-    )
-  }, [catalogModelOptions, groups, draft.filters.models, selectedGroupIDs, t])
-
-  const groupProtocolMismatch =
-    groupCatalogState !== 'loading' &&
-    groupCatalogState !== 'error' &&
-    draft.scopeModes.groups === 'restricted' &&
-    draft.scopeModes.protocols === 'restricted' &&
-    !draft.filters.protocols.some((protocol) => supportedProtocolOptions.includes(protocol))
-  const modelMismatch =
-    draft.scopeModes.models === 'restricted' &&
-    draft.filters.models.some((model) => !catalogModelOptions.includes(model))
+  const scopeState = deriveDrawerScope({
+    t,
+    draftFilters: draft.filters,
+    draftScopeModes: draft.scopeModes,
+    baseFilters: base?.filters ?? null,
+    groups,
+    channels,
+    groupCatalogState,
+  })
+  const {
+    groupProtocolMismatch,
+    modelMismatch,
+    groupOptions,
+    modelOptions,
+    saveBlockerKey: scopeSaveBlockerKey,
+  } = scopeState
   const valid = isAccessKeyDraftValid(draft, base, groupCatalog) && !groupProtocolMismatch
 
-  const scopeValid = validateAccessKeyScope({
-    base: base?.filters ?? null,
-    filters: draft.filters,
-    modes: draft.scopeModes,
-    groupCatalog,
-  })
-  const scopeFeedbackKey = ((): MessageId | '' => {
-    if (groupProtocolMismatch) return 'accessKeys.drawer.groupProtocolMismatch'
-    if (scopeValid) return ''
-    const effective = materializeAccessKeyFilters(draft.filters, draft.scopeModes)
-    if (
-      (['groups', 'protocols', 'models'] as const).some(
-        (dimension) =>
-          draft.scopeModes[dimension] === 'restricted' && effective[dimension].length === 0,
-      )
-    ) {
-      return 'accessKeys.drawer.scopeIncomplete'
-    }
-    if (groupCatalogState === 'loading' || groupCatalogState === 'error') {
-      return 'accessKeys.drawer.groupScopeUnavailable'
-    }
-    if (groupCatalogState === 'stale') return 'accessKeys.drawer.staleGroupScopeInvalid'
-    return 'accessKeys.drawer.scopeIncomplete'
-  })()
-
-  const scopeSaveBlockerKey = ((): MessageId | '' => {
-    switch (scopeFeedbackKey) {
-      case 'accessKeys.drawer.groupProtocolMismatch':
-        return 'accessKeys.drawer.saveBlockedGroupProtocol'
-      case 'accessKeys.drawer.groupScopeUnavailable':
-        return 'accessKeys.drawer.saveBlockedGroupUnavailable'
-      case 'accessKeys.drawer.staleGroupScopeInvalid':
-        return 'accessKeys.drawer.saveBlockedStaleScope'
-      case 'accessKeys.drawer.scopeIncomplete':
-        return 'accessKeys.drawer.saveBlockedScope'
-      default:
-        return ''
-    }
-  })()
-
-  const saveBlockerKey = ((): MessageId | '' => {
-    if (snapshot.pending) return 'accessKeys.drawer.saveBlockedPending'
-    if (snapshot.editReconciliation || createOperationActive) return ''
-    // Show the name blocker only after the user has interacted — an untouched
-    // create drawer rendering it in error red reads as a pre-existing failure
-    // rather than guidance. (dirty alone misses type-then-clear.)
-    if (draft.name.trim().length === 0) {
-      return dirty || nameTouched ? 'accessKeys.drawer.saveBlockedName' : ''
-    }
-    if (!Number.isSafeInteger(draft.rpm_limit) || draft.rpm_limit < 0) {
-      return 'accessKeys.drawer.saveBlockedRPM'
-    }
-
-    if (!areAccessKeyCostLimitRulesValid(draft.costLimitRules)) {
-      return 'accessKeys.drawer.saveBlockedCostLimits'
-    }
-    if (scopeSaveBlockerKey) return scopeSaveBlockerKey
-    if (!valid) return 'accessKeys.drawer.saveBlockedInvalid'
-    if (!dirty) return 'accessKeys.drawer.saveBlockedNoChanges'
-    return ''
-  })()
-
-  const mutationFeedbackKey: MessageId | '' = (() => {
-    if (snapshot.mutationState === 'idle') return ''
-    if (snapshot.editReconciliation) {
-      return snapshot.mutationState === 'reconciling'
-        ? 'accessKeys.drawer.editReconciling'
-        : 'accessKeys.drawer.editIndeterminate'
-    }
-    return snapshot.mutationState === 'reconciling'
-      ? 'accessKeys.drawer.saveReconciling'
-      : 'accessKeys.drawer.saveIndeterminate'
-  })()
+  const saveBlockerKey = saveBlockerKeyFor(
+    snapshot,
+    derived,
+    nameTouched,
+    scopeSaveBlockerKey,
+    valid,
+  )
+  const mutationFeedbackKey = mutationFeedbackKeyFor(snapshot)
 
   const rotateActionDisabled =
     snapshot.pending ||
@@ -242,25 +147,7 @@ export function AccessKeyDrawer({
 
   // Map each save blocker to the control or section the user can act on, so
   // the footer message can navigate instead of only announcing.
-  const blockerAnchor = ((): 'name' | 'rpm' | 'costLimits' | 'scope' | null => {
-    if (!saveBlockerKey) return null
-    switch (saveBlockerKey) {
-      case 'accessKeys.drawer.saveBlockedName':
-        return 'name'
-      case 'accessKeys.drawer.saveBlockedRPM':
-        return 'rpm'
-      case 'accessKeys.drawer.saveBlockedCostLimits':
-        return 'costLimits'
-      case 'accessKeys.drawer.saveBlockedGroupProtocol':
-      case 'accessKeys.drawer.saveBlockedGroupUnavailable':
-      case 'accessKeys.drawer.saveBlockedStaleScope':
-      case 'accessKeys.drawer.saveBlockedScope':
-      case 'accessKeys.drawer.saveBlockedInvalid':
-        return 'scope'
-      default:
-        return null
-    }
-  })()
+  const blockerAnchor = blockerAnchorFor(saveBlockerKey)
 
   const focusBlocker = () => {
     if (!blockerAnchor) return
@@ -280,26 +167,6 @@ export function AccessKeyDrawer({
       target?.querySelector<HTMLElement>('input, button, [tabindex]')?.focus()
     }
   }
-
-  const groupOptions = useMemo<AccessKeyScopeOption[]>(() => {
-    const baseGroupIDs = new Set(base?.filters.groups ?? [])
-    const options: AccessKeyScopeOption[] = groups.map((group) => ({
-      value: group.id,
-      label: group.name,
-      disabled: groupCatalogState === 'stale' && !baseGroupIDs.has(group.id),
-    }))
-    const known = new Set(groups.map(({ id }) => id))
-    for (const id of draft.filters.groups) {
-      if (!known.has(id)) {
-        options.push({
-          value: id,
-          label: t('accessKeys.drawer.unknownGroup'),
-          disabled: false,
-        })
-      }
-    }
-    return options
-  }, [groups, base, draft.filters.groups, groupCatalogState, t])
 
   const unsaved = useUnsavedChanges({
     dirty: derived.unsavedDirty,
@@ -328,20 +195,33 @@ export function AccessKeyDrawer({
     await onOpenChange(value)
   }
 
+  const scopeChangeInput = {
+    formLocked,
+    scopeModes: draft.scopeModes,
+    groupCatalogState,
+    baseGroups: base?.filters.groups ?? [],
+  }
   const canChangeScopeValue = (
     dimension: AccessKeyScopeDimension,
     value: number | string,
     adding: boolean,
-  ): boolean => {
-    if (formLocked || draft.scopeModes[dimension] !== 'restricted') return false
-    if (dimension !== 'groups') {
-      if (groupCatalogState === 'loading' || groupCatalogState === 'error') return false
-      return true
+  ) => canChangeScopeValueFor(dimension, value, adding, scopeChangeInput)
+
+  const patchScopeSelection = (
+    field: 'groups' | 'protocols' | 'models',
+    values: number[] | string[],
+  ) => {
+    const current = draft.filters[field] as (number | string)[]
+    const normalized = field === 'models' ? withNormalizedModels(values as string[]) : values
+    const next = new Set<number | string>(normalized)
+    for (const value of changedValues(current, next)) {
+      if (!canChangeScopeValue(field, value, true)) return false
     }
-    if (groupCatalogState === 'ready') return true
-    if (groupCatalogState !== 'stale') return false
-    if (!adding) return true
-    return base?.filters.groups.includes(value as number) ?? false
+    for (const value of changedValues(next, current)) {
+      if (!canChangeScopeValue(field, value, false)) return false
+    }
+    patchFilters({ [field]: [...next] })
+    return true
   }
 
   const setScopeMode = (dimension: AccessKeyScopeDimension, nextMode: AccessKeyScopeMode) => {
@@ -355,41 +235,10 @@ export function AccessKeyDrawer({
     patchScopeModes(dimension, nextMode)
   }
 
-  const setGroups = (groupIDs: number[]) => {
-    const current = new Set(draft.filters.groups)
-    const next = new Set(groupIDs)
-    for (const groupID of next) {
-      if (!current.has(groupID) && !canChangeScopeValue('groups', groupID, true)) return
-    }
-    for (const groupID of current) {
-      if (!next.has(groupID) && !canChangeScopeValue('groups', groupID, false)) return
-    }
-    patchFilters({ groups: [...next] })
-  }
-
-  const setProtocols = (protocols: AccessProtocol[]) => {
-    const current = new Set(draft.filters.protocols)
-    const next = new Set(protocols)
-    for (const protocol of next) {
-      if (!current.has(protocol) && !canChangeScopeValue('protocols', protocol, true)) return
-    }
-    for (const protocol of current) {
-      if (!next.has(protocol) && !canChangeScopeValue('protocols', protocol, false)) return
-    }
-    patchFilters({ protocols: [...next] })
-  }
-
-  const setModels = (models: string[]) => {
-    const current = new Set(draft.filters.models)
-    const next = new Set(models.map((model) => model.trim()).filter(Boolean))
-    for (const model of next) {
-      if (!current.has(model) && !canChangeScopeValue('models', model, true)) return
-    }
-    for (const model of current) {
-      if (!next.has(model) && !canChangeScopeValue('models', model, false)) return
-    }
-    patchFilters({ models: [...next] })
-  }
+  const setGroups = (groupIDs: number[]) => void patchScopeSelection('groups', groupIDs)
+  const setProtocols = (protocols: AccessProtocol[]) =>
+    void patchScopeSelection('protocols', protocols)
+  const setModels = (models: string[]) => void patchScopeSelection('models', models)
 
   const addModel = () => {
     const model = snapshot.modelInput.trim()
@@ -408,6 +257,20 @@ export function AccessKeyDrawer({
     controller.applyDeleted(name)
   }
 
+  const scopeCallbacks = {
+    groupOptions,
+    modelOptions,
+    modelMismatch,
+    groupCatalogState,
+    modelInput: snapshot.modelInput,
+    setScopeMode,
+    setGroups,
+    setProtocols,
+    setModels,
+    addModel,
+    onModelInputChange: (value: string) => controller.setModelInput(value),
+  }
+
   const saveLabel = snapshot.editReconciliation
     ? t('accessKeys.drawer.checkResult')
     : createOperationActive
@@ -417,233 +280,36 @@ export function AccessKeyDrawer({
         : t('accessKeys.drawer.createKey')
 
   return (
-    <DetailPanel
-      isOpen={open}
-      onOpenChange={(value) => void setOpen(value)}
-      title={t(derived.editing ? 'accessKeys.drawer.editTitle' : 'accessKeys.drawer.createTitle')}
-      width="wide"
-      subtitle={t(
-        derived.editing
-          ? 'accessKeys.drawer.editDescription'
-          : 'accessKeys.drawer.createDescription',
-      )}
-      dismissible={!closeBlocked}
-      footer={
-        <div {...stylex.props(styles.footer)}>
-          {derived.editing && base && (
-            <div {...stylex.props(styles.management)}>
-              <span>{t('accessKeys.drawer.dangerZone')}</span>
-              <Button
-                variant="secondary"
-                size="sm"
-                isDisabled={rotateActionDisabled}
-                icon={<RotateCcw size={15} />}
-                label={
-                  rotateOperation ? t('accessKeys.rotate.checkResult') : t('accessKeys.rotate.open')
-                }
-                onClick={() => setRotateOpen(true)}
-              />
-              <AccessKeyRotateDialog
-                accessKey={base}
-                open={rotateOpen}
-                onOpenChange={setRotateOpen}
-                operation={rotateOperation}
-                onPendingChange={(value) => controller.setRotationPending(value)}
-                onOperationChange={onRotateOperation}
-                onRotated={handleRotated}
-              />
-              <Button
-                variant="destructive"
-                size="sm"
-                isDisabled={formLocked}
-                icon={<Trash2 size={15} />}
-                label={t('accessKeys.delete.open')}
-                onClick={() => setDeleteOpen(true)}
-              />
-              <AccessKeyDeleteDialog
-                accessKey={base}
-                total={total}
-                open={deleteOpen}
-                onOpenChange={setDeleteOpen}
-                onDeleted={handleDeleted}
-              />
-            </div>
-          )}
-          <p
-            id="access-key-save-blocker"
-            {...stylex.props(styles.saveBlocker)}
-            role="status"
-            aria-live="polite"
-            title={saveBlockerKey ? t(saveBlockerKey) : undefined}
-          >
-            {saveBlockerKey && blockerAnchor ? (
-              <>
-                {t(saveBlockerKey)}{' '}
-                <Button
-                  label={t('accessKeys.drawer.fixThisField')}
-                  variant="ghost"
-                  size="sm"
-                  xstyle={styles.blockerAction}
-                  onClick={focusBlocker}
-                />
-              </>
-            ) : saveBlockerKey ? (
-              t(saveBlockerKey)
-            ) : (
-              ''
-            )}
-          </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t('common.cancel')}
-            isDisabled={closeBlocked}
-            onClick={() => void setOpen(false)}
-          />
-          <Button
-            size="sm"
-            icon={<Save size={15} aria-hidden />}
-            label={saveLabel}
-            aria-describedby="access-key-save-blocker"
-            isLoading={snapshot.pending}
-            isDisabled={
-              !snapshot.editReconciliation && !createOperationActive && (!valid || !dirty)
-            }
-            onClick={() => void controller.save(valid)}
-          />
-        </div>
-      }
-    >
-      <form
-        id="access-key-drawer-form"
-        {...stylex.props(styles.form)}
-        onSubmit={(event) => {
-          event.preventDefault()
-          void controller.save(valid)
-        }}
-      >
-        <section aria-labelledby="access-key-impact-summary">
-          <h3 id="access-key-impact-summary" {...stylex.props(styles.sectionTitle)}>
-            {t('accessKeys.drawer.impactSummary')}
-          </h3>
-          <p {...stylex.props(styles.sectionDescription)}>
-            {t(
-              derived.editing
-                ? 'accessKeys.drawer.editImpactSummary'
-                : 'accessKeys.drawer.createImpactSummary',
-            )}
-          </p>
-        </section>
-        <AccessKeyOperationFeedback
-          failed={snapshot.failed}
-          editNotApplied={snapshot.editNotApplied}
-          mutationFeedbackKey={mutationFeedbackKey}
-        />
-
-        <section>
-          <h3 id="access-key-basic-information" {...stylex.props(styles.sectionTitle)}>
-            {t('accessKeys.drawer.basicInformation')}
-          </h3>
-          <p {...stylex.props(styles.sectionDescription)}>
-            {t('accessKeys.drawer.basicInformationDescription')}
-          </p>
-          <AccessKeyFormFields
-            ref={formFieldsRef}
-            name={draft.name}
-            status={draft.status}
-            rpmLimit={draft.rpm_limit}
-
-            disabled={formLocked}
-            onNameChange={(value) => {
-              setNameTouched(true)
-              patchDraft({ name: value })
-            }}
-            onStatusChange={(value) => patchDraft({ status: value })}
-            onRpmLimitChange={(value) => patchDraft({ rpm_limit: value })}
-          />
-        </section>
-
-        <section id="access-key-cost-limits" {...stylex.props(styles.section)}>
-          <AccessKeyCostLimitEditor
-            value={draft.costLimitRules}
-            runtimeStatus={base?.cost_limit_status ?? null}
-            disabled={formLocked}
-            onChange={(costLimitRules) => patchDraft({ costLimitRules })}
-          />
-        </section>
-
-        <section {...stylex.props(styles.section)}>
-          <h3 {...stylex.props(styles.sectionTitle)}>{t('accessKeys.drawer.accessPolicy')}</h3>
-          <p {...stylex.props(styles.sectionDescription)}>
-            {t('accessKeys.drawer.accessPolicyDescription')}
-          </p>
-          <AccessKeyPolicyFields
-            expirationMode={draft.expirationMode}
-            expiresAt={draft.expires_at_ms}
-            baseExpiresAt={base?.expires_at_ms}
-            sourceMode={draft.sourceMode}
-            allowedCidrs={draft.filters.allowed_cidrs}
-            disabled={formLocked}
-            onExpirationModeChange={(value) =>
-              patchDraft({
-                expirationMode: value,
-                ...(value === 'never' ? { expires_at_ms: null } : {}),
-              })
-            }
-            onExpiresAtChange={(value) => patchDraft({ expires_at_ms: value })}
-            onSourceModeChange={(value) => patchDraft({ sourceMode: value })}
-            onAllowedCidrsChange={(value) => patchFilters({ allowed_cidrs: value })}
-          />
-        </section>
-
-        <section id="access-key-scope" {...stylex.props(styles.section)}>
-          <h3 {...stylex.props(styles.sectionTitle)}>{t('accessKeys.drawer.permissionScope')}</h3>
-          <p {...stylex.props(styles.sectionDescription)}>
-            {t('accessKeys.drawer.permissionScopeDescription')}
-          </p>
-          <div {...stylex.props(styles.scopeLogic)} aria-label={t('accessKeys.drawer.scopeLogic')}>
-            <span {...stylex.props(styles.scopeLogicTerm)}>
-              {t('accessKeys.drawer.scopeLogicGroups')}
-            </span>
-            <b {...stylex.props(styles.scopeLogicJoin)}>AND</b>
-            <span {...stylex.props(styles.scopeLogicTerm)}>
-              {t('accessKeys.drawer.scopeLogicProtocols')}
-            </span>
-            <b {...stylex.props(styles.scopeLogicJoin)}>AND</b>
-            <span {...stylex.props(styles.scopeLogicTerm)}>
-              {t('accessKeys.drawer.scopeLogicModels')}
-            </span>
-          </div>
-          <div {...stylex.props(styles.scopeEditors)}>
-            <AccessKeyScopeEditor
-              modelInput={snapshot.modelInput}
-              modes={draft.scopeModes}
-              filters={draft.filters}
-              groupOptions={groupOptions}
-              groupCatalogState={groupCatalogState}
-              protocolOptions={protocolOptions}
-              modelOptions={modelOptions}
-              disabled={formLocked}
-              modelMismatch={modelMismatch}
-              onSetScopeMode={setScopeMode}
-              onGroupsChange={setGroups}
-              onProtocolsChange={setProtocols}
-              onModelsChange={setModels}
-              onModelInputChange={(value) => controller.setModelInput(value)}
-              onAddModel={addModel}
-            />
-          </div>
-          <div {...stylex.props(styles.scopeWarning)}>
-            <span {...stylex.props(styles.scopeWarningGlyph)} aria-hidden="true">
-              !
-            </span>
-            <p {...stylex.props(styles.scopeWarningText)}>
-              {t('accessKeys.drawer.scopeExpansionWarning')}
-            </p>
-          </div>
-        </section>
-      </form>
-      {unsaved.dialog}
-    </DetailPanel>
+    <AccessKeyDrawerRoot
+      t={t}
+      open={open}
+      total={total}
+      groupCatalogState={groupCatalogState}
+      valid={valid}
+      rotateOperation={rotateOperation}
+      snapshot={snapshot}
+      derived={derived}
+      controller={controller}
+      formFieldsRef={formFieldsRef}
+      protocolOptions={protocolOptions}
+      scopeState={scopeState}
+      scopeCallbacks={scopeCallbacks}
+      saveBlockerKey={saveBlockerKey}
+      mutationFeedbackKey={mutationFeedbackKey}
+      blockerAnchor={blockerAnchor}
+      saveLabel={saveLabel}
+      rotateActionDisabled={rotateActionDisabled}
+      rotateOpen={rotateOpen}
+      deleteOpen={deleteOpen}
+      onRotateOpenChange={setRotateOpen}
+      onDeleteOpenChange={setDeleteOpen}
+      onRotateOperationChange={onRotateOperation}
+      onRotated={handleRotated}
+      onDeleted={handleDeleted}
+      onFocusBlocker={focusBlocker}
+      onSetOpen={(value) => void setOpen(value)}
+      onSave={() => void controller.save(valid)}
+      onNameTouched={() => setNameTouched(true)}
+    />
   )
 }

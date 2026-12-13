@@ -1,5 +1,7 @@
 import { currentTimeZone } from './time'
 
+const compactWholeFormatter = new Intl.NumberFormat('en-US')
+
 const NANO_USD_PER_USD = 1_000_000_000n
 const NANO_USD_PER_MICRO_USD = 1_000n
 
@@ -197,7 +199,7 @@ export function formatTokens(value: number | bigint, locale: string): string {
   const count = BigInt(value)
   const { threshold, suffix } = units.find((unit) => count >= unit.threshold) ?? units[3]
   const tenths = (count * 10n + threshold / 2n) / threshold
-  const whole = new Intl.NumberFormat('en-US').format(tenths / 10n)
+  const whole = compactWholeFormatter.format(tenths / 10n)
   const fraction = tenths % 10n
   return `${whole}${fraction === 0n ? '' : `.${fraction}`}${suffix}`
 }

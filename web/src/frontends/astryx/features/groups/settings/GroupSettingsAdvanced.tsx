@@ -98,347 +98,438 @@ export interface GroupSettingsAdvancedProps {
   }
 }
 
-export function GroupSettingsAdvanced({
-  standalone = false,
-  footer,
-  saved,
+type AdvancedProps = GroupSettingsAdvancedProps
+type AdvancedTranslate = ReturnType<typeof useT>
+
+type RuntimeProps = AdvancedProps & { t: AdvancedTranslate }
+
+function WebsocketRow({
+  t,
   draft,
   pending,
-  proxy,
-  onProxyModeChange,
-  onProxyEndpointChange,
-  onToggleProxy,
   websocket,
   onToggleWebsocket,
   onSetWebsocket,
+}: RuntimeProps) {
+  return (
+    <SettingRow
+      label={t('group.settings.runtime.responses_websocket_enabled')}
+      value={websocket.pendingRestore ? t('group.settings.runtime.resetPending') : websocket.label}
+      help={t('group.settings.runtime.websocketHelp')}
+      sourceLabel={
+        websocket.overridden
+          ? t('group.settings.runtime.override')
+          : websocket.pendingRestore
+            ? t('group.settings.runtime.pendingRestoreSource')
+            : t('group.settings.runtime.inherited')
+      }
+      actionLabel={
+        websocket.overridden
+          ? t('group.settings.runtime.useInherited')
+          : t('group.settings.runtime.useOverride')
+      }
+      overridden={websocket.overridden}
+      pendingRestore={websocket.pendingRestore}
+      disabled={pending}
+      onToggle={onToggleWebsocket}
+      control={
+        <Switch
+          size="sm"
+          value={draft.overrides.responses_websocket_enabled ?? false}
+          isDisabled={pending}
+          label={t('group.settings.runtime.responses_websocket_enabled')}
+          isLabelHidden
+          onChange={onSetWebsocket}
+        />
+      }
+    />
+  )
+}
+
+function ReasoningRow({
+  t,
+  draft,
+  pending,
   reasoningStatusFilter,
   onToggleReasoningStatusFilter,
   onSetReasoningStatusFilter,
-  affinity,
-  onToggleAffinity,
-  onSetAffinity,
+}: RuntimeProps) {
+  return (
+    <SettingRow
+      label={t('group.settings.runtime.responses_reasoning_status_filter_enabled')}
+      value={reasoningStatusFilter.label}
+      help={t('group.settings.runtime.reasoningStatusFilterHelp')}
+      sourceLabel={
+        reasoningStatusFilter.overridden
+          ? t('group.settings.runtime.override')
+          : t('group.settings.runtime.groupDefault')
+      }
+      actionLabel={
+        reasoningStatusFilter.overridden
+          ? t('group.settings.runtime.useDefault')
+          : t('group.settings.runtime.useOverride')
+      }
+      overridden={reasoningStatusFilter.overridden}
+      disabled={pending}
+      onToggle={onToggleReasoningStatusFilter}
+      control={
+        <Switch
+          size="sm"
+          value={draft.overrides.responses_reasoning_status_filter_enabled ?? false}
+          isDisabled={pending}
+          label={t('group.settings.runtime.responses_reasoning_status_filter_enabled')}
+          isLabelHidden
+          onChange={onSetReasoningStatusFilter}
+        />
+      }
+    />
+  )
+}
+
+function ProxyRow({
+  t,
+  saved,
+  pending,
+  proxy,
+  onToggleProxy,
+  onProxyModeChange,
+  onProxyEndpointChange,
+}: RuntimeProps) {
+  return (
+    <SettingRow
+      label={t('common.proxy.title')}
+      value={proxy.value}
+      help={proxy.supported ? undefined : t('common.proxy.unsupportedHelp')}
+      sourceLabel={
+        !proxy.supported
+          ? t('common.proxy.unsupportedBadge')
+          : proxy.overridden
+            ? t('group.settings.runtime.override')
+            : proxy.pendingRestore
+              ? t('group.settings.runtime.pendingRestoreSource')
+              : t('group.settings.runtime.inherited')
+      }
+      actionLabel={
+        proxy.overridden
+          ? t('group.settings.runtime.useInherited')
+          : t('group.settings.runtime.useOverride')
+      }
+      overridden={proxy.supported && proxy.overridden}
+      pendingRestore={proxy.supported && proxy.pendingRestore}
+      locked={!proxy.supported}
+      disabled={proxy.disabled}
+      onToggle={onToggleProxy}
+      control={
+        <ProxyOverrideControl
+          base={saved.proxy}
+          mode={proxy.mode}
+          endpoint={proxy.endpoint}
+          disabled={pending}
+          onModeChange={onProxyModeChange}
+          onEndpointChange={onProxyEndpointChange}
+        />
+      }
+    />
+  )
+}
+
+function TimeoutRows({
+  t,
+  draft,
+  saved,
+  pending,
   isPendingRestore,
   onSetTimeoutOverride,
   onSetTimeoutValue,
+}: RuntimeProps) {
+  return (
+    <>
+      {groupTimeoutKeys.map((key) => (
+        <SettingRow
+          key={key}
+          label={t(`group.settings.runtime.${key}` as MessageId)}
+          value={
+            isPendingRestore(key)
+              ? t('group.settings.runtime.resetPending')
+              : t('group.settings.runtime.effective', {
+                  value: saved.effective[key],
+                })
+          }
+          sourceLabel={
+            draft.overrides[key] !== undefined
+              ? t('group.settings.runtime.override')
+              : isPendingRestore(key)
+                ? t('group.settings.runtime.pendingRestoreSource')
+                : t('group.settings.runtime.inherited')
+          }
+          actionLabel={
+            draft.overrides[key] === undefined
+              ? t('group.settings.runtime.useOverride')
+              : t('group.settings.runtime.useInherited')
+          }
+          overridden={draft.overrides[key] !== undefined}
+          pendingRestore={isPendingRestore(key)}
+          disabled={pending}
+          onToggle={() => onSetTimeoutOverride(key, draft.overrides[key] === undefined)}
+          control={
+            <div {...stylex.props(styles.runtimeInput)}>
+              <TextInput
+                type="text"
+                size="sm"
+                controlStyle={monoInputStyle}
+                value={String(draft.overrides[key])}
+                label={t('group.settings.runtime.valueFor', {
+                  field: t(`group.settings.runtime.${key}` as MessageId),
+                })}
+                isLabelHidden
+                isDisabled={pending}
+                onChange={(value) => onSetTimeoutValue(key, value)}
+              />
+              <span aria-hidden="true" {...stylex.props(styles.runtimeUnit)}>
+                {t('group.settings.runtime.seconds')}
+              </span>
+            </div>
+          }
+        />
+      ))}
+    </>
+  )
+}
+
+function PolicyRows({
+  t,
+  draft,
+  saved,
+  pending,
+  isPendingRestore,
   onSetPolicyCountOverride,
   onSetPolicyCountValue,
   onPolicyCountError,
-  parameterOverrides,
-  headerRules,
-}: GroupSettingsAdvancedProps) {
-  const t = useT()
+}: RuntimeProps) {
+  return (
+    <>
+      {policyRows.map((policy) => (
+        <SettingRow
+          key={policy.key}
+          label={t(`group.settings.runtime.${policy.key}` as MessageId)}
+          value={
+            isPendingRestore(policy.key)
+              ? t('group.settings.runtime.resetPending')
+              : t('group.settings.runtime.effectiveCount', {
+                  value: saved.effective[policy.key],
+                })
+          }
+          help={t(`group.settings.runtime.${policy.helpKey}` as MessageId)}
+          sourceLabel={
+            draft.overrides[policy.key] !== undefined
+              ? t('group.settings.runtime.override')
+              : isPendingRestore(policy.key)
+                ? t('group.settings.runtime.pendingRestoreSource')
+                : t('group.settings.runtime.inherited')
+          }
+          actionLabel={
+            draft.overrides[policy.key] === undefined
+              ? t('group.settings.runtime.useOverride')
+              : t('group.settings.runtime.useInherited')
+          }
+          overridden={draft.overrides[policy.key] !== undefined}
+          pendingRestore={isPendingRestore(policy.key)}
+          disabled={pending}
+          onToggle={() =>
+            onSetPolicyCountOverride(policy.key, draft.overrides[policy.key] === undefined)
+          }
+          control={
+            <div {...stylex.props(styles.runtimeInput)}>
+              <TextInput
+                id={`group-settings-${policy.key}`}
+                type="text"
+                size="sm"
+                controlStyle={monoInputStyle}
+                value={String(draft.overrides[policy.key])}
+                label={t('group.settings.runtime.valueFor', {
+                  field: t(`group.settings.runtime.${policy.key}` as MessageId),
+                })}
+                isLabelHidden
+                isDisabled={pending}
+                status={
+                  onPolicyCountError(policy.key) === undefined
+                    ? undefined
+                    : {
+                        type: 'error',
+                        message: onPolicyCountError(policy.key) ?? '',
+                      }
+                }
+                statusVariant="tooltip"
+                onChange={(value) => onSetPolicyCountValue(policy.key, value)}
+              />
+              <span aria-hidden="true" {...stylex.props(styles.runtimeUnit)}>
+                {t('group.settings.runtime.countUnit')}
+              </span>
+            </div>
+          }
+        />
+      ))}
+    </>
+  )
+}
 
+function AffinityRow({
+  t,
+  draft,
+  pending,
+  affinity,
+  onToggleAffinity,
+  onSetAffinity,
+}: RuntimeProps) {
+  return (
+    <SettingRow
+      label={t('group.settings.runtime.affinity_enabled')}
+      value={affinity.pendingRestore ? t('group.settings.runtime.resetPending') : affinity.label}
+      help={t('group.settings.runtime.affinityHelp')}
+      sourceLabel={
+        affinity.overridden
+          ? t('group.settings.runtime.override')
+          : affinity.pendingRestore
+            ? t('group.settings.runtime.pendingRestoreSource')
+            : t('group.settings.runtime.inherited')
+      }
+      actionLabel={
+        affinity.overridden
+          ? t('group.settings.runtime.useInherited')
+          : t('group.settings.runtime.useOverride')
+      }
+      overridden={affinity.overridden}
+      pendingRestore={affinity.pendingRestore}
+      divided={false}
+      disabled={pending}
+      onToggle={onToggleAffinity}
+      control={
+        <Switch
+          size="sm"
+          value={draft.overrides.affinity_enabled ?? false}
+          isDisabled={pending}
+          label={t('group.settings.runtime.affinity_enabled')}
+          isLabelHidden
+          onChange={onSetAffinity}
+        />
+      }
+    />
+  )
+}
+
+function RuntimeSettingsSection(props: RuntimeProps) {
+  return (
+    <section id="settings-runtime" {...stylex.props(styles.section)}>
+      <header>
+        <h3 {...stylex.props(styles.sectionTitle)}>{props.t('group.settings.sections.runtime')}</h3>
+      </header>
+      <div {...stylex.props(styles.runtime)}>
+        <WebsocketRow {...props} />
+        <ReasoningRow {...props} />
+        <ProxyRow {...props} />
+        <TimeoutRows {...props} />
+        <PolicyRows {...props} />
+        <AffinityRow {...props} />
+      </div>
+    </section>
+  )
+}
+
+function ParameterSettingsSection({
+  t,
+  pending,
+  draft,
+  parameterOverrides,
+}: Pick<AdvancedProps, 'pending' | 'draft' | 'parameterOverrides'> & { t: AdvancedTranslate }) {
+  return (
+    <section id="settings-parameters" {...stylex.props(styles.section)}>
+      <header>
+        <h3 {...stylex.props(styles.sectionTitle)}>{t('group.settings.sections.parameters')}</h3>
+        <p {...stylex.props(styles.sectionDescription)}>
+          {t('group.settings.parameterOverrides.description')}
+        </p>
+      </header>
+      <ParameterOverrideRulesEditor
+        resetKey={parameterOverrides.revision}
+        value={draft.overrides.parameter_overrides ?? []}
+        protocols={parameterOverrides.protocols}
+        models={parameterOverrides.models}
+        disabled={pending}
+        onValidChange={parameterOverrides.onValidChange}
+        onInvalidEditsChange={parameterOverrides.onInvalidEditsChange}
+        onChange={parameterOverrides.onChange}
+      />
+    </section>
+  )
+}
+
+function HeaderSettingsSection({
+  t,
+  pending,
+  headerRules,
+}: Pick<AdvancedProps, 'pending' | 'headerRules'> & { t: AdvancedTranslate }) {
+  return (
+    <section id="settings-headers" {...stylex.props(styles.section)}>
+      <SettingBlock
+        title={t('group.settings.sections.headers')}
+        help={t('group.settings.headers.description')}
+        meta={headerRules.summary}
+        sourceLabel={
+          headerRules.overridden
+            ? t('group.settings.runtime.override')
+            : headerRules.pendingRestore
+              ? t('group.settings.runtime.pendingRestoreSource')
+              : t('group.settings.runtime.inherited')
+        }
+        actionLabel={
+          headerRules.overridden
+            ? t('group.settings.runtime.useInherited')
+            : t('group.settings.runtime.useOverride')
+        }
+        overridden={headerRules.overridden}
+        pendingRestore={headerRules.pendingRestore}
+        disabled={pending}
+        onToggle={() => void headerRules.onToggle()}
+      >
+        <HeaderRulesEditor
+          resetKey={headerRules.revision}
+          value={headerRules.value}
+          disabled={pending || !headerRules.overridden}
+          showAdd={headerRules.overridden}
+          removeLabel={t('group.settings.runtime.headerRemove')}
+          removeHint={t('group.settings.runtime.headerRemoveHint')}
+          onValidChange={(value) => headerRules.onValidChange(value)}
+          onInvalidEditsChange={(value) => headerRules.onInvalidEditsChange(value)}
+          onChange={headerRules.onChange}
+        />
+      </SettingBlock>
+    </section>
+  )
+}
+
+function AdvancedSections(props: AdvancedProps & { t: AdvancedTranslate }) {
+  return (
+    <div {...stylex.props(styles.advancedSections)}>
+      <RuntimeSettingsSection {...props} />
+      <ParameterSettingsSection
+        t={props.t}
+        pending={props.pending}
+        draft={props.draft}
+        parameterOverrides={props.parameterOverrides}
+      />
+      <HeaderSettingsSection t={props.t} pending={props.pending} headerRules={props.headerRules} />
+    </div>
+  )
+}
+
+export function GroupSettingsAdvanced(props: GroupSettingsAdvancedProps) {
+  const t = useT()
+  const { standalone = false, footer } = props
   return (
     <details {...stylex.props(styles.advanced, standalone && styles.standalone)}>
       <summary {...stylex.props(styles.advancedSummary)}>{t('group.settings.advanced')}</summary>
       <div {...stylex.props(styles.advancedContent)}>
-        <div {...stylex.props(styles.advancedSections)}>
-          <section id="settings-runtime" {...stylex.props(styles.section)}>
-            <header>
-              <h3 {...stylex.props(styles.sectionTitle)}>{t('group.settings.sections.runtime')}</h3>
-            </header>
-            <div {...stylex.props(styles.runtime)}>
-              <SettingRow
-                label={t('group.settings.runtime.responses_websocket_enabled')}
-                value={
-                  websocket.pendingRestore
-                    ? t('group.settings.runtime.resetPending')
-                    : websocket.label
-                }
-                help={t('group.settings.runtime.websocketHelp')}
-                sourceLabel={
-                  websocket.overridden
-                    ? t('group.settings.runtime.override')
-                    : websocket.pendingRestore
-                      ? t('group.settings.runtime.pendingRestoreSource')
-                      : t('group.settings.runtime.inherited')
-                }
-                actionLabel={
-                  websocket.overridden
-                    ? t('group.settings.runtime.useInherited')
-                    : t('group.settings.runtime.useOverride')
-                }
-                overridden={websocket.overridden}
-                pendingRestore={websocket.pendingRestore}
-                disabled={pending}
-                onToggle={onToggleWebsocket}
-                control={
-                  <Switch
-                    size="sm"
-                    value={draft.overrides.responses_websocket_enabled ?? false}
-                    isDisabled={pending}
-                    label={t('group.settings.runtime.responses_websocket_enabled')}
-                    isLabelHidden
-                    onChange={onSetWebsocket}
-                  />
-                }
-              />
-              <SettingRow
-                label={t('group.settings.runtime.responses_reasoning_status_filter_enabled')}
-                value={reasoningStatusFilter.label}
-                help={t('group.settings.runtime.reasoningStatusFilterHelp')}
-                sourceLabel={
-                  reasoningStatusFilter.overridden
-                    ? t('group.settings.runtime.override')
-                    : t('group.settings.runtime.groupDefault')
-                }
-                actionLabel={
-                  reasoningStatusFilter.overridden
-                    ? t('group.settings.runtime.useDefault')
-                    : t('group.settings.runtime.useOverride')
-                }
-                overridden={reasoningStatusFilter.overridden}
-                disabled={pending}
-                onToggle={onToggleReasoningStatusFilter}
-                control={
-                  <Switch
-                    size="sm"
-                    value={draft.overrides.responses_reasoning_status_filter_enabled ?? false}
-                    isDisabled={pending}
-                    label={t('group.settings.runtime.responses_reasoning_status_filter_enabled')}
-                    isLabelHidden
-                    onChange={onSetReasoningStatusFilter}
-                  />
-                }
-              />
-              <SettingRow
-                label={t('common.proxy.title')}
-                value={proxy.value}
-                help={proxy.supported ? undefined : t('common.proxy.unsupportedHelp')}
-                sourceLabel={
-                  !proxy.supported
-                    ? t('common.proxy.unsupportedBadge')
-                    : proxy.overridden
-                      ? t('group.settings.runtime.override')
-                      : proxy.pendingRestore
-                        ? t('group.settings.runtime.pendingRestoreSource')
-                        : t('group.settings.runtime.inherited')
-                }
-                actionLabel={
-                  proxy.overridden
-                    ? t('group.settings.runtime.useInherited')
-                    : t('group.settings.runtime.useOverride')
-                }
-                overridden={proxy.supported && proxy.overridden}
-                pendingRestore={proxy.supported && proxy.pendingRestore}
-                locked={!proxy.supported}
-                disabled={proxy.disabled}
-                onToggle={onToggleProxy}
-                control={
-                  <ProxyOverrideControl
-                    base={saved.proxy}
-                    mode={proxy.mode}
-                    endpoint={proxy.endpoint}
-                    disabled={pending}
-                    onModeChange={onProxyModeChange}
-                    onEndpointChange={onProxyEndpointChange}
-                  />
-                }
-              />
-              {groupTimeoutKeys.map((key) => (
-                <SettingRow
-                  key={key}
-                  label={t(`group.settings.runtime.${key}` as MessageId)}
-                  value={
-                    isPendingRestore(key)
-                      ? t('group.settings.runtime.resetPending')
-                      : t('group.settings.runtime.effective', {
-                          value: saved.effective[key],
-                        })
-                  }
-                  sourceLabel={
-                    draft.overrides[key] !== undefined
-                      ? t('group.settings.runtime.override')
-                      : isPendingRestore(key)
-                        ? t('group.settings.runtime.pendingRestoreSource')
-                        : t('group.settings.runtime.inherited')
-                  }
-                  actionLabel={
-                    draft.overrides[key] === undefined
-                      ? t('group.settings.runtime.useOverride')
-                      : t('group.settings.runtime.useInherited')
-                  }
-                  overridden={draft.overrides[key] !== undefined}
-                  pendingRestore={isPendingRestore(key)}
-                  disabled={pending}
-                  onToggle={() => onSetTimeoutOverride(key, draft.overrides[key] === undefined)}
-                  control={
-                    <div {...stylex.props(styles.runtimeInput)}>
-                      <TextInput
-                        type="text"
-                        size="sm"
-                        controlStyle={monoInputStyle}
-                        value={String(draft.overrides[key])}
-                        label={t('group.settings.runtime.valueFor', {
-                          field: t(`group.settings.runtime.${key}` as MessageId),
-                        })}
-                        isLabelHidden
-                        isDisabled={pending}
-                        onChange={(value) => onSetTimeoutValue(key, value)}
-                      />
-                      <span aria-hidden="true" {...stylex.props(styles.runtimeUnit)}>
-                        {t('group.settings.runtime.seconds')}
-                      </span>
-                    </div>
-                  }
-                />
-              ))}
-              {policyRows.map((policy) => (
-                <SettingRow
-                  key={policy.key}
-                  label={t(`group.settings.runtime.${policy.key}` as MessageId)}
-                  value={
-                    isPendingRestore(policy.key)
-                      ? t('group.settings.runtime.resetPending')
-                      : t('group.settings.runtime.effectiveCount', {
-                          value: saved.effective[policy.key],
-                        })
-                  }
-                  help={t(`group.settings.runtime.${policy.helpKey}` as MessageId)}
-                  sourceLabel={
-                    draft.overrides[policy.key] !== undefined
-                      ? t('group.settings.runtime.override')
-                      : isPendingRestore(policy.key)
-                        ? t('group.settings.runtime.pendingRestoreSource')
-                        : t('group.settings.runtime.inherited')
-                  }
-                  actionLabel={
-                    draft.overrides[policy.key] === undefined
-                      ? t('group.settings.runtime.useOverride')
-                      : t('group.settings.runtime.useInherited')
-                  }
-                  overridden={draft.overrides[policy.key] !== undefined}
-                  pendingRestore={isPendingRestore(policy.key)}
-                  disabled={pending}
-                  onToggle={() =>
-                    onSetPolicyCountOverride(policy.key, draft.overrides[policy.key] === undefined)
-                  }
-                  control={
-                    <div {...stylex.props(styles.runtimeInput)}>
-                      <TextInput
-                        id={`group-settings-${policy.key}`}
-                        type="text"
-                        size="sm"
-                        controlStyle={monoInputStyle}
-                        value={String(draft.overrides[policy.key])}
-                        label={t('group.settings.runtime.valueFor', {
-                          field: t(`group.settings.runtime.${policy.key}` as MessageId),
-                        })}
-                        isLabelHidden
-                        isDisabled={pending}
-                        status={
-                          onPolicyCountError(policy.key) === undefined
-                            ? undefined
-                            : {
-                                type: 'error',
-                                message: onPolicyCountError(policy.key) ?? '',
-                              }
-                        }
-                        statusVariant="tooltip"
-                        onChange={(value) => onSetPolicyCountValue(policy.key, value)}
-                      />
-                      <span aria-hidden="true" {...stylex.props(styles.runtimeUnit)}>
-                        {t('group.settings.runtime.countUnit')}
-                      </span>
-                    </div>
-                  }
-                />
-              ))}
-              <SettingRow
-                label={t('group.settings.runtime.affinity_enabled')}
-                value={
-                  affinity.pendingRestore
-                    ? t('group.settings.runtime.resetPending')
-                    : affinity.label
-                }
-                help={t('group.settings.runtime.affinityHelp')}
-                sourceLabel={
-                  affinity.overridden
-                    ? t('group.settings.runtime.override')
-                    : affinity.pendingRestore
-                      ? t('group.settings.runtime.pendingRestoreSource')
-                      : t('group.settings.runtime.inherited')
-                }
-                actionLabel={
-                  affinity.overridden
-                    ? t('group.settings.runtime.useInherited')
-                    : t('group.settings.runtime.useOverride')
-                }
-                overridden={affinity.overridden}
-                pendingRestore={affinity.pendingRestore}
-                divided={false}
-                disabled={pending}
-                onToggle={onToggleAffinity}
-                control={
-                  <Switch
-                    size="sm"
-                    value={draft.overrides.affinity_enabled ?? false}
-                    isDisabled={pending}
-                    label={t('group.settings.runtime.affinity_enabled')}
-                    isLabelHidden
-                    onChange={onSetAffinity}
-                  />
-                }
-              />
-            </div>
-          </section>
-          <section id="settings-parameters" {...stylex.props(styles.section)}>
-            <header>
-              <h3 {...stylex.props(styles.sectionTitle)}>
-                {t('group.settings.sections.parameters')}
-              </h3>
-              <p {...stylex.props(styles.sectionDescription)}>
-                {t('group.settings.parameterOverrides.description')}
-              </p>
-            </header>
-            <ParameterOverrideRulesEditor
-              resetKey={parameterOverrides.revision}
-              value={draft.overrides.parameter_overrides ?? []}
-              protocols={parameterOverrides.protocols}
-              models={parameterOverrides.models}
-              disabled={pending}
-              onValidChange={parameterOverrides.onValidChange}
-              onInvalidEditsChange={parameterOverrides.onInvalidEditsChange}
-              onChange={parameterOverrides.onChange}
-            />
-          </section>
-
-          <section id="settings-headers" {...stylex.props(styles.section)}>
-            <SettingBlock
-              title={t('group.settings.sections.headers')}
-              help={t('group.settings.headers.description')}
-              meta={headerRules.summary}
-              sourceLabel={
-                headerRules.overridden
-                  ? t('group.settings.runtime.override')
-                  : headerRules.pendingRestore
-                    ? t('group.settings.runtime.pendingRestoreSource')
-                    : t('group.settings.runtime.inherited')
-              }
-              actionLabel={
-                headerRules.overridden
-                  ? t('group.settings.runtime.useInherited')
-                  : t('group.settings.runtime.useOverride')
-              }
-              overridden={headerRules.overridden}
-              pendingRestore={headerRules.pendingRestore}
-              disabled={pending}
-              onToggle={() => void headerRules.onToggle()}
-            >
-              <HeaderRulesEditor
-                resetKey={headerRules.revision}
-                value={headerRules.value}
-                disabled={pending || !headerRules.overridden}
-                showAdd={headerRules.overridden}
-                removeLabel={t('group.settings.runtime.headerRemove')}
-                removeHint={t('group.settings.runtime.headerRemoveHint')}
-                onValidChange={(value) => headerRules.onValidChange(value)}
-                onInvalidEditsChange={(value) => headerRules.onInvalidEditsChange(value)}
-                onChange={headerRules.onChange}
-              />
-            </SettingBlock>
-          </section>
-        </div>
+        <AdvancedSections {...props} t={t} />
         {footer && <footer {...stylex.props(styles.dangerActions)}>{footer}</footer>}
       </div>
     </details>

@@ -1,7 +1,8 @@
 import { Button } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
+import type { ParameterRuleOptions } from './ParameterOverrideRuleParams'
 import { ArrowDown, Plus } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
 import type {
   AccessProtocol,
@@ -24,14 +25,209 @@ import {
   createSetParam,
   matchCount,
   rulesValid,
-  serializeRows,
   setEntries,
   summarizeRules,
   switchBlockedByRule,
   tryParseSetText,
   type ParamRow,
+  type RuleErrors,
   type RuleRow,
+  type RuleSummary,
 } from './parameter-override-rules'
+import { useParameterOverridePublication } from './use-parameter-override-publication'
+
+function useRuleMutations(
+  rows: RuleRow[],
+  errorsByRule: Map<number, RuleErrors>,
+  switchBlocked: Map<number, boolean>,
+  setRows: Dispatch<SetStateAction<RuleRow[]>>,
+  newKey: () => number,
+  setMoveAnnouncement: (value: string) => void,
+  t: ReturnType<typeof useT>,
+) {
+  function mutateRows(mutate: (draft: RuleRow[]) => void): void {
+    setRows((current) => {
+      const next = current.map((row) => ({
+        ...row,
+        params: row.params.map((param) => ({ ...param })),
+      }))
+      mutate(next)
+      return next
+    })
+  }
+
+  function updateRule(key: number, patch: Partial<RuleRow>): void {
+    mutateRows((draft) => {
+      const row = draft.find((item) => item.key === key)
+      if (row) Object.assign(row, patch)
+    })
+  }
+
+  function updateParam(rowKey: number, paramKey: number, patch: Partial<ParamRow>): void {
+    mutateRows((draft) => {
+      const param = draft
+        .find((item) => item.key === rowKey)
+        ?.params.find((item) => item.key === paramKey)
+      if (param) Object.assign(param, patch)
+    })
+  }
+
+  function addRule(): void {
+    const key = newKey()
+    const paramKey = newKey()
+    setRows((current) => [
+      ...current,
+      {
+        key,
+        open: true,
+        protocol: '',
+        model: '',
+        json: false,
+        params: [
+          { key: paramKey, op: 'set', path: '', valueText: '', kind: 'text', kindPinned: false },
+        ],
+        setText: '',
+      },
+    ])
+  }
+
+  function copyRule(index: number): void {
+    // Derive the cloned row from the current render snapshot so all keys are
+    // allocated before the state updater runs.
+    const source = rows[index]
+    if (!source) return
+    const clone: RuleRow = {
+      key: newKey(),
+      open: true,
+      protocol: source.protocol,
+      model: source.model,
+      json: source.json,
+      params: source.params.map((param) => ({ ...param, key: newKey() })),
+      setText: source.setText,
+    }
+    setRows((current) => {
+      if (!current[index]) return current
+      const next = [...current]
+      next.splice(index + 1, 0, clone)
+      return next
+    })
+  }
+
+  function moveRule(index: number, offset: -1 | 1): void {
+    setRows((current) => {
+      const target = index + offset
+      if (target < 0 || target >= current.length) return current
+      const next = [...current]
+      const [row] = next.splice(index, 1)
+      if (!row) return current
+      next.splice(target, 0, row)
+      return next
+    })
+    setMoveAnnouncement(
+      t('group.settings.parameterOverrides.moved', { position: index + offset + 1 }),
+    )
+  }
+
+  function removeRule(index: number): void {
+    setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))
+  }
+
+  /** 新增行追加末尾，切换动作原地不动：行序不参与语义，不该跳走。 */
+  function addParam(row: RuleRow): void {
+    const key = newKey()
+    mutateRows((draft) => {
+      const target = draft.find((item) => item.key === row.key)
+      target?.params.push({
+        key,
+        op: row.json ? 'remove' : 'set',
+        path: '',
+        valueText: '',
+        kind: 'text',
+        kindPinned: false,
+      })
+    })
+  }
+
+  function setParamOp(row: RuleRow, param: ParamRow, value: string): void {
+    if (value !== 'set' && value !== 'remove') return
+    updateParam(row.key, param.key, {
+      op: value,
+      ...(value === 'remove' ? { valueText: '', kind: 'text' as const, kindPinned: false } : {}),
+    })
+  }
+
+  function setParamKind(row: RuleRow, param: ParamRow, value: string): void {
+    if (!(parameterValueKinds as readonly string[]).includes(value)) return
+    const kind = value as ParameterValueKind
+    updateParam(row.key, param.key, {
+      kind,
+      kindPinned: true,
+      ...(kind === 'boolean' && param.valueText.trim() !== 'false' ? { valueText: 'true' } : {}),
+    })
+  }
+
+  function setParamValue(row: RuleRow, param: ParamRow, text: string): void {
+    updateParam(row.key, param.key, {
+      valueText: text,
+      ...(param.kindPinned ? {} : { kind: inferValueKind(text) }),
+    })
+  }
+
+  function removeParam(row: RuleRow, key: number): void {
+    mutateRows((draft) => {
+      const target = draft.find((item) => item.key === row.key)
+      if (target) target.params = target.params.filter((param) => param.key !== key)
+    })
+  }
+
+  function toggleJSON(row: RuleRow): void {
+    if (switchBlocked.get(row.key)) return
+    if (row.json) {
+      const parsed = tryParseSetText(row.setText)
+      if (!parsed) return
+      const removeParams = row.params.filter(({ op }) => op === 'remove')
+      const parsedParams = flattenParameterSet(parsed).map((entry) =>
+        createSetParam(entry, newKey()),
+      )
+      updateRule(row.key, {
+        params: [...parsedParams, ...removeParams],
+        json: false,
+      })
+      return
+    }
+    const entries = setEntries(row)
+    if (entries === undefined) return
+    const set = expandParameterSet(entries)
+    updateRule(row.key, {
+      setText: Object.keys(set).length > 0 ? JSON.stringify(set, null, 2) : '',
+      json: true,
+    })
+  }
+
+  function formatSetText(row: RuleRow): void {
+    const parsed = tryParseSetText(row.setText)
+    if (parsed)
+      updateRule(row.key, {
+        setText: Object.keys(parsed).length > 0 ? JSON.stringify(parsed, null, 2) : '',
+      })
+  }
+
+  return {
+    updateRule,
+    updateParam,
+    addRule,
+    copyRule,
+    moveRule,
+    removeRule,
+    addParam,
+    setParamOp,
+    setParamKind,
+    setParamValue,
+    removeParam,
+    toggleJSON,
+    formatSetText,
+  }
+}
 
 export function ParameterOverrideRulesEditor({
   value,
@@ -115,181 +311,23 @@ export function ParameterOverrideRulesEditor({
   const valid = rulesValid(errorsByRule)
   const summaryByRule = summarizeRules(rows)
 
-  const publishRef = useRef({ onChange, onValidChange, onInvalidEditsChange, rows })
-  useEffect(() => {
-    publishRef.current = { onChange, onValidChange, onInvalidEditsChange, rows }
-  })
-
-  useEffect(() => {
-    const { onChange, onValidChange, onInvalidEditsChange, rows: current } = publishRef.current
-    onValidChange(valid)
-    onInvalidEditsChange(!valid)
-    if (valid) onChange(serializeRows(current))
-    // valid/serializeRows derive from rows; publish mirrors the classic
-    // watch(rows, { deep, immediate }) emission contract.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows])
-
-  function mutateRows(mutate: (draft: RuleRow[]) => void): void {
-    setRows((current) => {
-      const next = current.map((row) => ({
-        ...row,
-        params: row.params.map((param) => ({ ...param })),
-      }))
-      mutate(next)
-      return next
-    })
-  }
-
-  function updateRule(key: number, patch: Partial<RuleRow>): void {
-    mutateRows((draft) => {
-      const row = draft.find((item) => item.key === key)
-      if (row) Object.assign(row, patch)
-    })
-  }
-
-  function updateParam(rowKey: number, paramKey: number, patch: Partial<ParamRow>): void {
-    mutateRows((draft) => {
-      const param = draft
-        .find((item) => item.key === rowKey)
-        ?.params.find((item) => item.key === paramKey)
-      if (param) Object.assign(param, patch)
-    })
-  }
-
-  function addRule(): void {
-    setRows((current) => [
-      ...current,
-      {
-        key: newKey(),
-        open: true,
-        protocol: '',
-        model: '',
-        json: false,
-        params: [
-          { key: newKey(), op: 'set', path: '', valueText: '', kind: 'text', kindPinned: false },
-        ],
-        setText: '',
-      },
-    ])
-  }
-
-  function copyRule(index: number): void {
-    setRows((current) => {
-      const source = current[index]
-      if (!source) return current
-      const next = [...current]
-      next.splice(index + 1, 0, {
-        key: newKey(),
-        open: true,
-        protocol: source.protocol,
-        model: source.model,
-        json: source.json,
-        params: source.params.map((param) => ({ ...param, key: newKey() })),
-        setText: source.setText,
-      })
-      return next
-    })
-  }
-
-  function moveRule(index: number, offset: -1 | 1): void {
-    setRows((current) => {
-      const target = index + offset
-      if (target < 0 || target >= current.length) return current
-      const next = [...current]
-      const [row] = next.splice(index, 1)
-      if (!row) return current
-      next.splice(target, 0, row)
-      return next
-    })
-    setMoveAnnouncement(
-      t('group.settings.parameterOverrides.moved', { position: index + offset + 1 }),
-    )
-  }
-
-  function removeRule(index: number): void {
-    setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))
-  }
-
-  /** 新增行追加末尾，切换动作原地不动：行序不参与语义，不该跳走。 */
-  function addParam(row: RuleRow): void {
-    mutateRows((draft) => {
-      const target = draft.find((item) => item.key === row.key)
-      target?.params.push({
-        key: newKey(),
-        op: row.json ? 'remove' : 'set',
-        path: '',
-        valueText: '',
-        kind: 'text',
-        kindPinned: false,
-      })
-    })
-  }
-
-  function setParamOp(row: RuleRow, param: ParamRow, value: string): void {
-    if (value !== 'set' && value !== 'remove') return
-    updateParam(row.key, param.key, {
-      op: value,
-      ...(value === 'remove' ? { valueText: '', kind: 'text' as const, kindPinned: false } : {}),
-    })
-  }
-
-  function setParamKind(row: RuleRow, param: ParamRow, value: string): void {
-    if (!(parameterValueKinds as readonly string[]).includes(value)) return
-    const kind = value as ParameterValueKind
-    updateParam(row.key, param.key, {
-      kind,
-      kindPinned: true,
-      ...(kind === 'boolean' && param.valueText.trim() !== 'false' ? { valueText: 'true' } : {}),
-    })
-  }
-
-  function setParamValue(row: RuleRow, param: ParamRow, text: string): void {
-    updateParam(row.key, param.key, {
-      valueText: text,
-      ...(param.kindPinned ? {} : { kind: inferValueKind(text) }),
-    })
-  }
-
-  function removeParam(row: RuleRow, key: number): void {
-    mutateRows((draft) => {
-      const target = draft.find((item) => item.key === row.key)
-      if (target) target.params = target.params.filter((param) => param.key !== key)
-    })
-  }
-
+  useParameterOverridePublication({ rows, valid, onChange, onValidChange, onInvalidEditsChange })
   const switchBlocked = switchBlockedByRule(rows, errorsByRule)
-
-  function toggleJSON(row: RuleRow): void {
-    if (switchBlocked.get(row.key)) return
-    if (row.json) {
-      const parsed = tryParseSetText(row.setText)
-      if (!parsed) return
-      updateRule(row.key, {
-        params: [
-          ...flattenParameterSet(parsed).map((entry) => createSetParam(entry, newKey())),
-          ...row.params.filter(({ op }) => op === 'remove'),
-        ],
-        json: false,
-      })
-      return
-    }
-    const entries = setEntries(row)
-    if (entries === undefined) return
-    const set = expandParameterSet(entries)
-    updateRule(row.key, {
-      setText: Object.keys(set).length > 0 ? JSON.stringify(set, null, 2) : '',
-      json: true,
-    })
-  }
-
-  function formatSetText(row: RuleRow): void {
-    const parsed = tryParseSetText(row.setText)
-    if (parsed)
-      updateRule(row.key, {
-        setText: Object.keys(parsed).length > 0 ? JSON.stringify(parsed, null, 2) : '',
-      })
-  }
+  const {
+    updateRule,
+    updateParam,
+    addRule,
+    copyRule,
+    moveRule,
+    removeRule,
+    addParam,
+    setParamOp,
+    setParamKind,
+    setParamValue,
+    removeParam,
+    toggleJSON,
+    formatSetText,
+  } = useRuleMutations(rows, errorsByRule, switchBlocked, setRows, newKey, setMoveAnnouncement, t)
 
   const modelMatchCounts = new Map(
     rows.map((row) => [row.key, matchCount(row.model, modelSuggestions)] as const),
@@ -315,8 +353,92 @@ export function ParameterOverrideRulesEditor({
         {moveAnnouncement}
       </p>
 
+      <RulesList
+        rows={rows}
+        instanceId={instanceId}
+        disabled={disabled}
+        errorsByRule={errorsByRule}
+        summaryByRule={summaryByRule}
+        modelMatchCounts={modelMatchCounts}
+        switchBlocked={switchBlocked}
+        options={ruleOptions}
+        translate={translate}
+        updateRule={updateRule}
+        updateParam={updateParam}
+        setParamOp={setParamOp}
+        setParamKind={setParamKind}
+        setParamValue={setParamValue}
+        removeParam={removeParam}
+        addParam={addParam}
+        toggleJSON={toggleJSON}
+        formatSetText={formatSetText}
+        moveRule={moveRule}
+        copyRule={copyRule}
+        removeRule={removeRule}
+      />
+
+      <datalist id={`${instanceId}-models`}>
+        {modelSuggestions.map((model) => (
+          <option key={model} value={model} />
+        ))}
+      </datalist>
+    </div>
+  )
+}
+
+interface RulesListProps {
+  rows: RuleRow[]
+  instanceId: string
+  disabled: boolean
+  errorsByRule: Map<number, RuleErrors>
+  summaryByRule: Map<number, RuleSummary>
+  modelMatchCounts: Map<number, number | undefined>
+  switchBlocked: Map<number, boolean>
+  options: ParameterRuleOptions
+  translate(id: MessageId): string
+  updateRule: (key: number, patch: Partial<RuleRow>) => void
+  updateParam: (rowKey: number, paramKey: number, patch: Partial<ParamRow>) => void
+  setParamOp: (row: RuleRow, param: ParamRow, value: string) => void
+  setParamKind: (row: RuleRow, param: ParamRow, value: string) => void
+  setParamValue: (row: RuleRow, param: ParamRow, text: string) => void
+  removeParam: (row: RuleRow, key: number) => void
+  addParam: (row: RuleRow) => void
+  toggleJSON: (row: RuleRow) => void
+  formatSetText: (row: RuleRow) => void
+  moveRule: (index: number, offset: -1 | 1) => void
+  copyRule: (index: number) => void
+  removeRule: (index: number) => void
+}
+
+function RulesList({
+  rows,
+  instanceId,
+  disabled,
+  errorsByRule,
+  summaryByRule,
+  modelMatchCounts,
+  switchBlocked,
+  options,
+  translate,
+  updateRule,
+  updateParam,
+  setParamOp,
+  setParamKind,
+  setParamValue,
+  removeParam,
+  addParam,
+  toggleJSON,
+  formatSetText,
+  moveRule,
+  copyRule,
+  removeRule,
+}: RulesListProps) {
+  return (
+    <>
       {rows.length === 0 ? (
-        <p {...stylex.props(styles.empty)}>{t('group.settings.parameterOverrides.empty')}</p>
+        <p {...stylex.props(styles.empty)}>
+          {translate('group.settings.parameterOverrides.empty')}
+        </p>
       ) : (
         <div {...stylex.props(styles.list)}>
           {rows.map((row, index) => (
@@ -331,7 +453,7 @@ export function ParameterOverrideRulesEditor({
               summary={summaryByRule.get(row.key)}
               matches={modelMatchCounts.get(row.key)}
               switchBlocked={switchBlocked.get(row.key) === true}
-              options={ruleOptions}
+              options={options}
               tr={translate}
               onToggleOpen={(target) => updateRule(target.key, { open: !target.open })}
               onUpdateRule={updateRule}
@@ -350,13 +472,7 @@ export function ParameterOverrideRulesEditor({
           ))}
         </div>
       )}
-
-      <datalist id={`${instanceId}-models`}>
-        {modelSuggestions.map((model) => (
-          <option key={model} value={model} />
-        ))}
-      </datalist>
-    </div>
+    </>
   )
 }
 

@@ -16,7 +16,7 @@ import {
 import { GroupCollectionSummary } from './GroupCollectionSummary'
 import { GroupCollectionTable } from './GroupCollectionTable'
 import { GroupCollectionToolbar, type GroupSortOption } from './GroupCollectionToolbar'
-import { useGroupCollection } from './use-group-collection'
+import { useGroupCollection, type GroupCollectionController } from './use-group-collection'
 
 // The server sort enum is directionless (see ADR-0001 read model): each named
 // sort implies its own direction. Column sort keys map onto that enum; a
@@ -29,6 +29,96 @@ const sortLabelIds: Record<GroupCollectionSort, MessageId> = {
   status: 'groups.collection.sort.status',
   name: 'groups.collection.sort.name',
   created: 'groups.collection.sort.created',
+}
+
+type CollectionBodyProps = {
+  collection: GroupCollectionController
+  data: NonNullable<GroupCollectionController['data']>
+  sortSelectOptions: GroupSortOption[]
+  showNoResults: boolean
+  onRetry(): void
+}
+
+function CollectionBody({
+  collection,
+  data,
+  sortSelectOptions,
+  showNoResults,
+  onRetry,
+}: CollectionBodyProps) {
+  if (collection.groupsQuery.isError) {
+    return <GroupCollectionStaleBanner onRetry={onRetry} />
+  }
+  if (data.summary.total > 0) {
+    return (
+      <GroupCollectionToolbar
+        searchDraft={collection.searchDraft}
+        sort={collection.filters.sort}
+        sortOptions={sortSelectOptions}
+        itemsShown={data.items}
+        totalItems={data.pagination.total_items}
+        showResult={
+          collection.hasFilterCriteria ||
+          data.pagination.total_pages > 1 ||
+          data.pagination.page > 1 ||
+          data.items.length !== data.pagination.total_items
+        }
+        hasChangedConditions={collection.hasChangedConditions && !showNoResults}
+        onSearchChange={collection.onSearchChange}
+        onSortChange={collection.setSort}
+        onReset={collection.resetConditions}
+      />
+    )
+  }
+  return null
+}
+
+type CollectionContentProps = {
+  collection: GroupCollectionController
+  data: NonNullable<GroupCollectionController['data']>
+  sortSelectOptions: GroupSortOption[]
+  showNoResults: boolean
+}
+
+function CollectionContent({
+  collection,
+  data,
+  sortSelectOptions,
+  showNoResults,
+}: CollectionContentProps) {
+  const retry = () => void collection.groupsQuery.refetch()
+  return (
+    <>
+      <CollectionBody
+        collection={collection}
+        data={data}
+        sortSelectOptions={sortSelectOptions}
+        showNoResults={showNoResults}
+        onRetry={retry}
+      />
+      {collection.collectionTransition ? (
+        <GroupCollectionSkeleton rows={Math.min(collection.skeletonRows, 8)} height={52} />
+      ) : data.summary.total === 0 ? (
+        <GroupCollectionEmpty variant="empty" onReset={collection.resetConditions} />
+      ) : showNoResults ? (
+        <GroupCollectionEmpty variant="noResults" onReset={collection.resetConditions} />
+      ) : data.items.length > 0 ? (
+        <GroupCollectionTable
+          items={data.items}
+          pagination={data.pagination}
+          page={collection.filters.page}
+          channelsByID={collection.channelsByID}
+          optimisticEnabled={collection.optimisticEnabled}
+          togglingGroupIDs={collection.togglingGroupIDs}
+          copyingGroupIDs={collection.copyingGroupIDs}
+          onPageChange={collection.setPage}
+          onPrefetchDetail={collection.prefetchGroupSummary}
+          onToggleEnabled={collection.toggleGroupEnabled}
+          onCopy={collection.copyGroupRecord}
+        />
+      ) : null}
+    </>
+  )
 }
 
 /**
@@ -79,56 +169,12 @@ export function GroupsView() {
             ) : collection.groupsQuery.isError && !data ? (
               <GroupCollectionError onRetry={() => void collection.groupsQuery.refetch()} />
             ) : data !== undefined ? (
-              <>
-                {collection.groupsQuery.isError && (
-                  <GroupCollectionStaleBanner
-                    onRetry={() => void collection.groupsQuery.refetch()}
-                  />
-                )}
-                {data.summary.total > 0 && (
-                  <GroupCollectionToolbar
-                    searchDraft={collection.searchDraft}
-                    sort={collection.filters.sort}
-                    sortOptions={sortSelectOptions}
-                    itemsShown={data.items}
-                    totalItems={data.pagination.total_items}
-                    showResult={
-                      collection.hasFilterCriteria ||
-                      data.pagination.total_pages > 1 ||
-                      data.pagination.page > 1 ||
-                      data.items.length !== data.pagination.total_items
-                    }
-                    hasChangedConditions={collection.hasChangedConditions && !showNoResults}
-                    onSearchChange={collection.onSearchChange}
-                    onSortChange={collection.setSort}
-                    onReset={collection.resetConditions}
-                  />
-                )}
-                {collection.collectionTransition ? (
-                  <GroupCollectionSkeleton
-                    rows={Math.min(collection.skeletonRows, 8)}
-                    height={52}
-                  />
-                ) : data.summary.total === 0 ? (
-                  <GroupCollectionEmpty variant="empty" onReset={collection.resetConditions} />
-                ) : showNoResults ? (
-                  <GroupCollectionEmpty variant="noResults" onReset={collection.resetConditions} />
-                ) : data.items.length > 0 ? (
-                  <GroupCollectionTable
-                    items={data.items}
-                    pagination={data.pagination}
-                    page={collection.filters.page}
-                    channelsByID={collection.channelsByID}
-                    optimisticEnabled={collection.optimisticEnabled}
-                    togglingGroupIDs={collection.togglingGroupIDs}
-                    copyingGroupIDs={collection.copyingGroupIDs}
-                    onPageChange={collection.setPage}
-                    onPrefetchDetail={collection.prefetchGroupSummary}
-                    onToggleEnabled={collection.toggleGroupEnabled}
-                    onCopy={collection.copyGroupRecord}
-                  />
-                ) : null}
-              </>
+              <CollectionContent
+                collection={collection}
+                data={data}
+                sortSelectOptions={sortSelectOptions}
+                showNoResults={showNoResults}
+              />
             ) : null}
           </ContentPanel>
         </div>

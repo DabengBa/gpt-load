@@ -1,25 +1,12 @@
-import * as stylex from '@stylexjs/stylex'
-import {
-  Banner,
-  Button,
-  Dialog,
-  DialogHeader,
-  Layout,
-  LayoutContent,
-  LayoutFooter,
-} from '@astryxdesign/core'
+import { Button, Dialog, DialogHeader, Layout, LayoutFooter } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+
+import { useRotateDialogState } from './parts/rotateDialogState'
 
 import { applyInvalidationPlan, mutationInvalidationPlans } from '@shared/control/invalidation'
-import { classifyMutationOutcome } from '@shared/control/mutation-outcome'
-import {
-  accessKeyResources,
-  revealAccessKey,
-  rotateAccessKey,
-} from '@shared/control/resources/access-keys'
+import { accessKeyResources, revealAccessKey } from '@shared/control/resources/access-keys'
 import type { AccessKeyDto, AccessKeyRotateResultDto } from '@shared/control/types'
-import { RequestCancelledError } from '@shared/http/errors'
 import { createUUID } from '@shared/lib/uuid'
 import type { MessageId } from '@shared/i18n/message-ids'
 import { findAccessKeyForReconciliation } from '@shared/domain/access-keys/access-key-edit-operation'
@@ -27,37 +14,17 @@ import type { PendingAccessKeyRotateOperation } from '@shared/domain/access-keys
 
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
-import { CopyChip } from '@app/components/CopyChip'
+import { requestRotation } from './accessKeyDialogRequests'
+import {
+  applyRotationFailure,
+  applyRotationSuccess,
+  type RotateOperationDeps,
+} from './accessKeyRotateOperation'
 
-const styles = stylex.create({
-  body: {
-    display: 'grid',
-    gap: 10,
-  },
-  result: {
-    display: 'grid',
-    gap: 10,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-    paddingBlock: 10,
-    paddingInline: 12,
-  },
-  resultLabel: {
-    fontSize: 'var(--text-sm)',
-  },
-  resultHint: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-})
-
-type RotateOperationState = 'idle' | 'indeterminate' | 'reconciling'
+import { RotateDialogBody } from './parts/rotateDialogBody'
 
 export function AccessKeyRotateDialog({
-  accessKey,
+  keyRecord,
   open,
   onOpenChange,
   operation = null,
@@ -65,7 +32,7 @@ export function AccessKeyRotateDialog({
   onPendingChange,
   onOperationChange,
 }: {
-  accessKey: AccessKeyDto
+  keyRecord: AccessKeyDto
   open: boolean
   onOpenChange(open: boolean): void
   operation?: PendingAccessKeyRotateOperation | null
@@ -76,46 +43,16 @@ export function AccessKeyRotateDialog({
   const t = useT()
   const { apiClient } = useAppServices()
   const queryClient = useQueryClient()
-  const [pending, setPending] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const [refreshFailed, setRefreshFailed] = useState(false)
-  const [operationState, setOperationState] = useState<RotateOperationState>(
-    operation?.state ?? 'idle',
-  )
-  const [operationID, setOperationID] = useState(operation?.idempotencyKey ?? createUUID())
-  const [result, setResult] = useState<AccessKeyRotateResultDto | null>(null)
-  const [current, setCurrent] = useState<AccessKeyDto | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
-
-  // Mirror the classic watch on props.operation: an externally surfaced
-  // pending operation adopts the dialog's idempotency key/state; clearing it
-  // while idle resets to a fresh key. Render-phase adjustment, not an effect —
-  // the state must be consistent in the same commit that renders the dialog.
-  const [lastOperation, setLastOperation] = useState(operation ?? null)
-  if (lastOperation !== (operation ?? null)) {
-    setLastOperation(operation ?? null)
-    if (!pending && !result) {
-      if (operation) {
-        setOperationID(operation.idempotencyKey)
-        setOperationState(operation.state)
-      } else if (operationState !== 'idle') {
-        setOperationID(createUUID())
-        setOperationState('idle')
-      }
-    }
-  }
-
-  // Classic `watch(pending)` → emit only on transitions. The callback goes
-  // through a ref so the effect depends on `pending` alone — the parent's
-  // inline `setRotationPending` changes identity every commit and would
-  // otherwise re-fire notify → forceStoreRerender in a loop.
-  const onPendingChangeRef = useRef(onPendingChange)
-  useEffect(() => {
-    onPendingChangeRef.current = onPendingChange
-  })
-  useEffect(() => {
-    onPendingChangeRef.current(pending)
-  }, [pending])
+  const {
+    state: dialogState,
+    setPending,
+    resetOperation: resetState,
+  } = useRotateDialogState(operation, onPendingChange)
+  const { pending, failed, refreshFailed, operationState, operationID, result, current } =
+    dialogState
+  const { setFailed, setRefreshFailed, setOperationState, setOperationID, setResult, setCurrent } =
+    dialogState
 
   useEffect(
     () => () => {
@@ -135,18 +72,12 @@ export function AccessKeyRotateDialog({
     : operationState !== 'idle'
       ? t('accessKeys.rotate.checkResult')
       : t('accessKeys.rotate.confirm')
-  const displayKey = result?.key ?? current?.masked_key ?? accessKey.masked_key
+  const displayKey = result?.key ?? current?.masked_key ?? keyRecord.masked_key
 
   const resetOperation = () => {
     controllerRef.current?.abort()
     controllerRef.current = null
-    setPending(false)
-    setFailed(false)
-    setRefreshFailed(false)
-    setOperationState('idle')
-    setOperationID(createUUID())
-    setResult(null)
-    setCurrent(null)
+    resetState()
     onOperationChange(null)
   }
 
@@ -168,7 +99,7 @@ export function AccessKeyRotateDialog({
 
   const refreshCurrent = async (signal: AbortSignal): Promise<AccessKeyDto | null> => {
     try {
-      return (await findAccessKeyForReconciliation(apiClient, accessKey.id, signal)) ?? null
+      return (await findAccessKeyForReconciliation(apiClient, keyRecord.id, signal)) ?? null
     } catch {
       setRefreshFailed(true)
       return null
@@ -176,30 +107,15 @@ export function AccessKeyRotateDialog({
   }
 
   const resolveCurrentKey = async (): Promise<string> => {
-    const value = await revealAccessKey(apiClient, accessKey.id)
+    const value = await revealAccessKey(apiClient, keyRecord.id)
     return value.key
   }
 
-  const completeRotation = async (
-    rotation: AccessKeyRotateResultDto,
-    signal: AbortSignal,
-  ): Promise<void> => {
-    setResult(rotation)
-    let resolved: AccessKeyDto = rotation
-    if (rotation.replayed) {
-      resolved = (await refreshCurrent(signal)) ?? rotation
-    }
-    setCurrent(resolved)
-    onRotated(resolved)
-    onOperationChange(null)
-    setOperationState('idle')
-  }
-
-  const confirmRotate = async () => {
-    if (pending) return
+  const confirmRotate = () => {
+    if (pending) return Promise.resolve()
     if (result) {
       setDialogOpen(false)
-      return
+      return Promise.resolve()
     }
     setPending(true)
     setFailed(false)
@@ -208,62 +124,35 @@ export function AccessKeyRotateDialog({
     const controller = new AbortController()
     controllerRef.current = controller
     const stale = () => controllerRef.current !== controller || !open
-    try {
-      const rotation = await rotateAccessKey(
-        apiClient,
-        accessKey.id,
-        operationID,
-        controller.signal,
-      )
-      if (stale()) return
-      await completeRotation(rotation, controller.signal)
-    } catch (error: unknown) {
-      if (stale() || error instanceof RequestCancelledError) return
-      const outcome = classifyMutationOutcome({ kind: 'error', error, requestSent: true })
-      if (outcome.kind === 'indeterminate' || outcome.kind === 'reconciling') {
-        setOperationState(outcome.kind)
-        onOperationChange({
-          base: accessKey,
-          idempotencyKey: operationID,
-          state: outcome.kind,
-        })
-      } else if (outcome.kind === 'failed' && outcome.reason === 'expired-known') {
-        const latest = await refreshCurrent(controller.signal)
-        if (latest) {
-          setCurrent(latest)
-          setResult({ ...latest, replayed: true })
-          onRotated(latest)
-          onOperationChange(null)
-          setOperationState('idle')
-        } else {
-          setOperationState('indeterminate')
-          onOperationChange({
-            base: accessKey,
-            idempotencyKey: operationID,
-            state: 'indeterminate',
-          })
-        }
-      } else if (outcome.kind === 'failed' && outcome.reason === 'retryable-precondition') {
-        setOperationState('reconciling')
-        onOperationChange({
-          base: accessKey,
-          idempotencyKey: operationID,
-          state: 'reconciling',
-        })
-      } else {
-        setFailed(true)
-        if (outcome.kind === 'failed' && outcome.reason === 'rejected') {
-          setOperationID(createUUID())
-          setOperationState('idle')
-          onOperationChange(null)
-        }
-      }
-    } finally {
-      if (controllerRef.current === controller) {
-        controllerRef.current = null
-        setPending(false)
-      }
+    const deps: RotateOperationDeps = {
+      keyRecord,
+      operationID,
+      signal: controller.signal,
+      isStale: stale,
+      setResult,
+      setCurrent,
+      setOperationState,
+      setFailed,
+      onRotated,
+      onOperationChange,
+      refreshCurrent: () => refreshCurrent(controller.signal),
+      resetRejected: () => {
+        setOperationID(createUUID())
+        setOperationState('idle')
+      },
     }
+    return requestRotation({
+      apiClient,
+      id: keyRecord.id,
+      operationID: operationID,
+      signal: controller.signal,
+    })
+      .then((rotation: AccessKeyRotateResultDto) => applyRotationSuccess(rotation, deps))
+      .catch((error: unknown) => applyRotationFailure(error, deps))
+      .finally(() => {
+        if (controllerRef.current === controller) controllerRef.current = null
+        setPending(false)
+      })
   }
 
   return (
@@ -272,48 +161,25 @@ export function AccessKeyRotateDialog({
         header={
           <DialogHeader
             title={t('accessKeys.rotate.title')}
-            subtitle={t('accessKeys.rotate.description', { name: accessKey.name })}
+            subtitle={t('accessKeys.rotate.description', { name: keyRecord.name })}
             onOpenChange={setDialogOpen}
             hasDivider
           />
         }
         content={
-          <LayoutContent isScrollable>
-            <div {...stylex.props(styles.body)}>
-              <Banner status="warning" title={t('accessKeys.rotate.impact')} />
-              {feedbackKey !== '' && (
-                <Banner status="warning" title={t(feedbackKey as MessageId)} />
-              )}
-              {failed && <Banner status="error" title={t('accessKeys.rotate.failed')} />}
-              {refreshFailed && (
-                <Banner status="warning" title={t('accessKeys.rotate.refreshFailed')} />
-              )}
-              {result && (
-                <div {...stylex.props(styles.result)} aria-live="polite">
-                  <strong {...stylex.props(styles.resultLabel)}>
-                    {t(result.key ? 'accessKeys.rotate.newKey' : 'accessKeys.rotate.currentKey')}
-                  </strong>
-                  {open && (
-                    <CopyChip
-                      key={`${accessKey.id}:${result.updated_at_ms}`}
-                      value={displayKey}
-                      label={t('accessKeys.copy')}
-                      successLabel={t('common.copied')}
-                      failureLabel={t('common.copyFailed')}
-                      resolveValue={result.key ? undefined : resolveCurrentKey}
-                    />
-                  )}
-                  <small {...stylex.props(styles.resultHint)}>
-                    {t(
-                      result.key
-                        ? 'accessKeys.rotate.newKeyHint'
-                        : 'accessKeys.rotate.replayedHint',
-                    )}
-                  </small>
-                </div>
-              )}
-            </div>
-          </LayoutContent>
+          <RotateDialogBody
+            t={t}
+            open={open}
+            feedbackKey={feedbackKey as MessageId | ''}
+            failed={failed}
+            refreshFailed={refreshFailed}
+            hasResult={result !== null}
+            displayKey={displayKey}
+            hasRevealedKey={Boolean(result?.key)}
+            keyID={keyRecord.id}
+            updatedAtMS={result?.updated_at_ms ?? 0}
+            onResolveKey={resolveCurrentKey}
+          />
         }
         footer={
           <LayoutFooter hasDivider>

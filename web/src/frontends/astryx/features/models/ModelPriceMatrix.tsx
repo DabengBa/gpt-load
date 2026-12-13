@@ -219,6 +219,196 @@ function PriceInputGroup({
   )
 }
 
+type MatrixTranslation = ReturnType<typeof useT>
+
+interface MatrixContext {
+  t: MatrixTranslation
+  intl: ReturnType<typeof useIntl>
+  draft: ModelPriceScheduleDraft
+  errors: ModelPriceScheduleErrors
+  pending: boolean
+  onDraftChange: (next: ModelPriceScheduleDraft) => void
+  onRemoveTier(key: string): void
+  reorderTiers(): void
+  baseFieldError(field: ModelPriceField): string | undefined
+  tierThresholdError(key: string): string | undefined
+  tierSlotError(key: string, field: ModelPriceField): string | undefined
+  tierErrors(key: string): string[]
+}
+
+function MatrixBaseRow({
+  t,
+  draft,
+  errors,
+  pending,
+  tiered,
+  onDraftChange,
+  addTierAction,
+}: Pick<MatrixContext, 't' | 'draft' | 'pending' | 'onDraftChange'> & {
+  errors: ModelPriceScheduleErrors
+  tiered: boolean
+  addTierAction: React.ReactNode
+}) {
+  const baseFieldError = (field: ModelPriceField): string | undefined => {
+    const code = errors.base[field]
+    return code ? t(`modelPrices.matrix.errors.${code}`) : undefined
+  }
+  return (
+    <div {...stylex.props(styles.row, tiered && styles.rowTiered)}>
+      {tiered && (
+        <PriceInputGroup
+          label={t('modelPrices.matrix.baseRow')}
+          xstyles={[styles.groupThreshold, styles.thresholdCell]}
+        >
+          <TextInput
+            id="model-price-default"
+            label={t('modelPrices.matrix.baseRow')}
+            isLabelHidden
+            size="sm"
+            value={t('modelPrices.matrix.baseRow')}
+            isReadOnly
+            controlXstyle={styles.cellInput}
+          />
+        </PriceInputGroup>
+      )}
+      {/* 一横排为一个输入框组:共享外框,内部竖线分隔,无间隙。 */}
+      <PriceInputGroup
+        label={t('modelPrices.matrix.baseRow')}
+        xstyles={[tiered && styles.groupCell]}
+      >
+        {modelPriceFields.map((field, index) => (
+          <label key={field} {...stylex.props(styles.field)} htmlFor={`model-price-base-${field}`}>
+            <span {...stylex.props(styles.fieldLabel)}>{t(`modelPrices.fields.${field}`)}</span>
+            <TextInput
+              id={`model-price-base-${field}`}
+              label={t(`modelPrices.fields.${field}`)}
+              isLabelHidden
+              size="sm"
+              value={draft.base[field]}
+              isDisabled={pending}
+              status={baseFieldError(field) ? { type: 'error' } : undefined}
+              controlXstyle={[
+                styles.cellInput,
+                index > 0 && styles.cellInputDivider,
+                !!baseFieldError(field) && styles.cellInputInvalid,
+              ]}
+              inputMode="decimal"
+              hasAutoCorrect={false}
+              hasSpellCheck={false}
+              onChange={(value) =>
+                onDraftChange({ ...draft, base: { ...draft.base, [field]: value } })
+              }
+            />
+          </label>
+        ))}
+      </PriceInputGroup>
+      {/* 增删都落在同一列:无档位时基础行就是最后一行,由它承载加号。 */}
+      <div {...stylex.props(styles.actions, styles.actionsCell)}>{!tiered && addTierAction}</div>
+    </div>
+  )
+}
+
+function MatrixTierRow({
+  tier,
+  index,
+  context,
+  addTierAction,
+}: {
+  tier: ModelPriceScheduleDraft['tiers'][number]
+  index: number
+  context: MatrixContext
+  addTierAction: React.ReactNode
+}) {
+  const { t, draft, pending, onDraftChange, reorderTiers, tierThresholdError, tierSlotError } =
+    context
+  return (
+    <div {...stylex.props(styles.row, styles.rowTiered)}>
+      <PriceInputGroup
+        label={t('modelPrices.matrix.thresholdColumn')}
+        xstyles={[styles.groupThreshold, styles.thresholdCell]}
+      >
+        <TextInput
+          id={`model-price-tier-${tier.key}-threshold`}
+          label={t('modelPrices.matrix.thresholdColumn')}
+          isLabelHidden
+          size="sm"
+          value={tier.threshold}
+          isDisabled={pending}
+          status={tierThresholdError(tier.key) ? { type: 'error' } : undefined}
+          controlXstyle={[
+            styles.cellInput,
+            !!tierThresholdError(tier.key) && styles.cellInputInvalid,
+          ]}
+          inputMode="numeric"
+          hasAutoCorrect={false}
+          hasSpellCheck={false}
+          onChange={(value) =>
+            onDraftChange({
+              ...draft,
+              tiers: draft.tiers.map((item) =>
+                item.key === tier.key ? { ...item, threshold: value } : item,
+              ),
+            })
+          }
+          onBlur={reorderTiers}
+        />
+      </PriceInputGroup>
+      <PriceInputGroup
+        label={tier.threshold.trim() || t('modelPrices.matrix.thresholdColumn')}
+        xstyles={[styles.groupCell]}
+      >
+        {modelPriceFields.map((field, fieldIndex) => (
+          <label
+            key={field}
+            {...stylex.props(styles.field)}
+            htmlFor={`model-price-tier-${tier.key}-${field}`}
+          >
+            <span {...stylex.props(styles.fieldLabel)}>{t(`modelPrices.fields.${field}`)}</span>
+            <TextInput
+              id={`model-price-tier-${tier.key}-${field}`}
+              label={t(`modelPrices.fields.${field}`)}
+              isLabelHidden
+              size="sm"
+              value={tier.slots[field]}
+              isDisabled={pending}
+              status={tierSlotError(tier.key, field) ? { type: 'error' } : undefined}
+              controlXstyle={[
+                styles.cellInput,
+                fieldIndex > 0 && styles.cellInputDivider,
+                !!tierSlotError(tier.key, field) && styles.cellInputInvalid,
+              ]}
+              inputMode="decimal"
+              hasAutoCorrect={false}
+              hasSpellCheck={false}
+              onChange={(value) =>
+                onDraftChange({
+                  ...draft,
+                  tiers: draft.tiers.map((item) =>
+                    item.key === tier.key
+                      ? { ...item, slots: { ...item.slots, [field]: value } }
+                      : item,
+                  ),
+                })
+              }
+            />
+          </label>
+        ))}
+      </PriceInputGroup>
+      <div {...stylex.props(styles.actions, styles.actionsCell)}>
+        <IconButton
+          variant="ghost"
+          size="sm"
+          isDisabled={pending}
+          label={t('modelPrices.matrix.removeTier')}
+          icon={<X size={14} aria-hidden />}
+          onClick={() => context.onRemoveTier(tier.key)}
+        />
+        {index === draft.tiers.length - 1 && addTierAction}
+      </div>
+    </div>
+  )
+}
+
 export function ModelPriceMatrix({
   modelId,
   draft,
@@ -313,6 +503,21 @@ export function ModelPriceMatrix({
     />
   )
 
+  const context: MatrixContext = {
+    t,
+    intl,
+    draft,
+    errors,
+    pending,
+    onDraftChange,
+    onRemoveTier,
+    reorderTiers,
+    baseFieldError,
+    tierThresholdError,
+    tierSlotError,
+    tierErrors,
+  }
+
   return (
     <div {...stylex.props(styles.matrix)}>
       {failure && !unpricedConfirmOpen && (
@@ -337,153 +542,25 @@ export function ModelPriceMatrix({
           {tiered && <span />}
         </div>
 
-        <div {...stylex.props(styles.row, tiered && styles.rowTiered)}>
-          {tiered && (
-            <PriceInputGroup
-              label={t('modelPrices.matrix.baseRow')}
-              xstyles={[styles.groupThreshold, styles.thresholdCell]}
-            >
-              <TextInput
-                id="model-price-default"
-                label={t('modelPrices.matrix.baseRow')}
-                isLabelHidden
-                size="sm"
-                value={t('modelPrices.matrix.baseRow')}
-                isReadOnly
-                controlXstyle={styles.cellInput}
-              />
-            </PriceInputGroup>
-          )}
-          {/* 一横排为一个输入框组:共享外框,内部竖线分隔,无间隙。 */}
-          <PriceInputGroup
-            label={t('modelPrices.matrix.baseRow')}
-            xstyles={[tiered && styles.groupCell]}
-          >
-            {modelPriceFields.map((field, index) => (
-              <label
-                key={field}
-                {...stylex.props(styles.field)}
-                htmlFor={`model-price-base-${field}`}
-              >
-                <span {...stylex.props(styles.fieldLabel)}>{t(`modelPrices.fields.${field}`)}</span>
-                <TextInput
-                  id={`model-price-base-${field}`}
-                  label={t(`modelPrices.fields.${field}`)}
-                  isLabelHidden
-                  size="sm"
-                  value={draft.base[field]}
-                  isDisabled={pending}
-                  status={baseFieldError(field) ? { type: 'error' } : undefined}
-                  controlXstyle={[
-                    styles.cellInput,
-                    index > 0 && styles.cellInputDivider,
-                    !!baseFieldError(field) && styles.cellInputInvalid,
-                  ]}
-                  inputMode="decimal"
-                  hasAutoCorrect={false}
-                  hasSpellCheck={false}
-                  onChange={(value) =>
-                    onDraftChange({ ...draft, base: { ...draft.base, [field]: value } })
-                  }
-                />
-              </label>
-            ))}
-          </PriceInputGroup>
-          {/* 增删都落在同一列:无档位时基础行就是最后一行,由它承载加号。 */}
-          <div {...stylex.props(styles.actions, styles.actionsCell)}>
-            {!tiered && addTierAction}
-          </div>
-        </div>
+        <MatrixBaseRow
+          t={t}
+          draft={draft}
+          errors={errors}
+          pending={pending}
+          tiered={tiered}
+          onDraftChange={onDraftChange}
+          addTierAction={addTierAction}
+        />
         <ValidationErrors messages={baseErrors} />
 
         {draft.tiers.map((tier, index) => (
           <div key={tier.key}>
-            <div {...stylex.props(styles.row, styles.rowTiered)}>
-              <PriceInputGroup
-                label={t('modelPrices.matrix.thresholdColumn')}
-                xstyles={[styles.groupThreshold, styles.thresholdCell]}
-              >
-                <TextInput
-                  id={`model-price-tier-${tier.key}-threshold`}
-                  label={t('modelPrices.matrix.thresholdColumn')}
-                  isLabelHidden
-                  size="sm"
-                  value={tier.threshold}
-                  isDisabled={pending}
-                  status={tierThresholdError(tier.key) ? { type: 'error' } : undefined}
-                  controlXstyle={[
-                    styles.cellInput,
-                    !!tierThresholdError(tier.key) && styles.cellInputInvalid,
-                  ]}
-                  inputMode="numeric"
-                  hasAutoCorrect={false}
-                  hasSpellCheck={false}
-                  onChange={(value) =>
-                    onDraftChange({
-                      ...draft,
-                      tiers: draft.tiers.map((item) =>
-                        item.key === tier.key ? { ...item, threshold: value } : item,
-                      ),
-                    })
-                  }
-                  onBlur={reorderTiers}
-                />
-              </PriceInputGroup>
-              <PriceInputGroup
-                label={tier.threshold.trim() || t('modelPrices.matrix.thresholdColumn')}
-                xstyles={[styles.groupCell]}
-              >
-                {modelPriceFields.map((field, fieldIndex) => (
-                  <label
-                    key={field}
-                    {...stylex.props(styles.field)}
-                    htmlFor={`model-price-tier-${tier.key}-${field}`}
-                  >
-                    <span {...stylex.props(styles.fieldLabel)}>
-                      {t(`modelPrices.fields.${field}`)}
-                    </span>
-                    <TextInput
-                      id={`model-price-tier-${tier.key}-${field}`}
-                      label={t(`modelPrices.fields.${field}`)}
-                      isLabelHidden
-                      size="sm"
-                      value={tier.slots[field]}
-                      isDisabled={pending}
-                      status={tierSlotError(tier.key, field) ? { type: 'error' } : undefined}
-                      controlXstyle={[
-                        styles.cellInput,
-                        fieldIndex > 0 && styles.cellInputDivider,
-                        !!tierSlotError(tier.key, field) && styles.cellInputInvalid,
-                      ]}
-                      inputMode="decimal"
-                      hasAutoCorrect={false}
-                      hasSpellCheck={false}
-                      onChange={(value) =>
-                        onDraftChange({
-                          ...draft,
-                          tiers: draft.tiers.map((item) =>
-                            item.key === tier.key
-                              ? { ...item, slots: { ...item.slots, [field]: value } }
-                              : item,
-                          ),
-                        })
-                      }
-                    />
-                  </label>
-                ))}
-              </PriceInputGroup>
-              <div {...stylex.props(styles.actions, styles.actionsCell)}>
-                <IconButton
-                  variant="ghost"
-                  size="sm"
-                  isDisabled={pending}
-                  label={t('modelPrices.matrix.removeTier')}
-                  icon={<X size={14} aria-hidden />}
-                  onClick={() => onRemoveTier(tier.key)}
-                />
-                {index === draft.tiers.length - 1 && addTierAction}
-              </div>
-            </div>
+            <MatrixTierRow
+              tier={tier}
+              index={index}
+              context={context}
+              addTierAction={addTierAction}
+            />
             <ValidationErrors messages={tierErrors(tier.key)} />
           </div>
         ))}

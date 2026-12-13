@@ -105,72 +105,118 @@ export interface GroupModelsTabViewProps {
   onFocusFirstInvalid(): void
 }
 
+function ModelsHeader(props: GroupModelsTabViewProps) {
+  const { t, query, pending, operationBlocked, supportsModelDiscovery } = props
+  return (
+    <header {...stylex.props(styles.header)}>
+      <h2 id="group-models-heading" {...stylex.props(styles.heading)}>
+        {t('group.modelEditor.title')}
+      </h2>
+      <div {...stylex.props(styles.headerActions)}>
+        {supportsModelDiscovery && (
+          <Button
+            variant="secondary"
+            size="sm"
+            isLoading={pending === 'discover'}
+            isDisabled={!query.data || operationBlocked}
+            onClick={props.onRequestDiscovery}
+            icon={<RefreshCw size={16} aria-hidden />}
+            label={t('group.modelEditor.discover')}
+          />
+        )}
+        <Button
+          size="sm"
+          isDisabled={!query.data || operationBlocked}
+          onClick={props.onAddManual}
+          icon={<Plus size={16} aria-hidden />}
+          label={t('group.modelEditor.add')}
+        />
+      </div>
+    </header>
+  )
+}
+
+function RecoveryAlert({
+  recovery,
+  t,
+  onRetry,
+  onReview,
+}: {
+  recovery: GroupModelsTabViewProps['recovery']
+  t: ReturnType<typeof useT>
+  onRetry(): void
+  onReview(): void
+}) {
+  return (
+    <div role="alert">
+      {t(
+        recovery === 'failed'
+          ? 'group.modelEditor.recoveryFailed'
+          : recovery === 'conflict'
+            ? 'group.modelEditor.recoveryConflict'
+            : recovery === 'checking'
+              ? 'group.modelEditor.recoveryChecking'
+              : 'group.modelEditor.recoveryReady',
+      )}
+      {recovery === 'failed' && <Button size="sm" label={t('common.retry')} onClick={onRetry} />}
+      {(recovery === 'ready' || recovery === 'conflict') && (
+        <Button size="sm" label={t('group.modelEditor.reviewServer')} onClick={onReview} />
+      )}
+    </div>
+  )
+}
+
+function ModelStatusText({
+  savePending,
+  savedFeedback,
+  dirty,
+  t,
+}: {
+  savePending: boolean
+  savedFeedback: boolean
+  dirty: boolean
+  invalidRowCount: number
+  t: ReturnType<typeof useT>
+}) {
+  if (savePending) return <strong>{t('group.modelEditor.saving')}</strong>
+  if (savedFeedback) return <strong>{t('group.modelEditor.savedFeedback')}</strong>
+  if (dirty) return <strong>{t('group.modelEditor.unsaved')}</strong>
+  return <strong>{t('group.modelEditor.saved')}</strong>
+}
+
+function ModelStatusNote({
+  savePending,
+  savedFeedback,
+  dirty,
+  invalidRowCount,
+  t,
+}: {
+  savePending: boolean
+  savedFeedback: boolean
+  dirty: boolean
+  invalidRowCount: number
+  t: ReturnType<typeof useT>
+}) {
+  if (savePending) return <span>{t('group.modelEditor.savingNote')}</span>
+  if (savedFeedback) return <span>{t('group.modelEditor.savedFeedbackNote')}</span>
+  if (dirty && invalidRowCount > 0)
+    return <span>{t('group.modelEditor.invalidNote', { count: invalidRowCount })}</span>
+  if (dirty) return <span>{t('group.modelEditor.dirtyNote')}</span>
+  return <span>{t('group.modelEditor.saveNote')}</span>
+}
+
 export function GroupModelsTabView(props: GroupModelsTabViewProps) {
-  const { t } = props
-  const {
-    query,
-    initialLoading,
-    queryRefreshing,
-    supportsModelDiscovery,
-    pending,
-    operationBlocked,
-    recovery,
-    unsavedChangesDialog,
-  } = props
+  const { t, query, initialLoading, queryRefreshing, recovery, unsavedChangesDialog } = props
   return (
     <section {...stylex.props(styles.root)} aria-labelledby="group-models-heading">
-      <header {...stylex.props(styles.header)}>
-        <h2 id="group-models-heading" {...stylex.props(styles.heading)}>
-          {t('group.modelEditor.title')}
-        </h2>
-        <div {...stylex.props(styles.headerActions)}>
-          {supportsModelDiscovery && (
-            <Button
-              variant="secondary"
-              size="sm"
-              isLoading={pending === 'discover'}
-              isDisabled={!query.data || operationBlocked}
-              onClick={props.onRequestDiscovery}
-              icon={<RefreshCw size={16} aria-hidden />}
-              label={t('group.modelEditor.discover')}
-            />
-          )}
-          <Button
-            size="sm"
-            isDisabled={!query.data || operationBlocked}
-            onClick={props.onAddManual}
-            icon={<Plus size={16} aria-hidden />}
-            label={t('group.modelEditor.add')}
-          />
-        </div>
-      </header>
-
+      <ModelsHeader {...props} />
       {recovery !== null && (
-        <div role="alert">
-          {t(
-            recovery === 'failed'
-              ? 'group.modelEditor.recoveryFailed'
-              : recovery === 'conflict'
-                ? 'group.modelEditor.recoveryConflict'
-                : recovery === 'checking'
-                  ? 'group.modelEditor.recoveryChecking'
-                  : 'group.modelEditor.recoveryReady',
-          )}
-          {recovery === 'failed' && (
-            <Button
-              size="sm"
-              label={t('common.retry')}
-              onClick={() => void props.onRefreshRecovery()}
-            />
-          )}
-          {(recovery === 'ready' || recovery === 'conflict') && (
-            <Button
-              size="sm"
-              label={t('group.modelEditor.reviewServer')}
-              onClick={props.onDiscard}
-            />
-          )}
-        </div>
+        <RecoveryAlert
+          recovery={recovery}
+          t={t}
+          onRetry={() => void props.onRefreshRecovery()}
+          onReview={props.onDiscard}
+        />
       )}
 
       {queryRefreshing && (
@@ -216,6 +262,7 @@ export function GroupModelsTabView(props: GroupModelsTabViewProps) {
           <GroupModelsTabContent {...props} />
         </>
       ) : null}
+
       {unsavedChangesDialog}
     </section>
   )
@@ -349,6 +396,27 @@ function GroupModelsTabContent(props: GroupModelsTabViewProps) {
   )
 }
 
+function ModelSaveStatus({
+  savePending,
+  savedFeedback,
+  dirty,
+  invalidRowCount,
+  t,
+}: {
+  savePending: boolean
+  savedFeedback: boolean
+  dirty: boolean
+  invalidRowCount: number
+  t: ReturnType<typeof useT>
+}) {
+  return (
+    <div>
+      <ModelStatusText {...{ savePending, savedFeedback, dirty, invalidRowCount, t }} />
+      <ModelStatusNote {...{ savePending, savedFeedback, dirty, invalidRowCount, t }} />
+    </div>
+  )
+}
+
 function GroupModelsTabSaveControls(props: GroupModelsTabViewProps) {
   const {
     t,
@@ -389,28 +457,13 @@ function GroupModelsTabSaveControls(props: GroupModelsTabViewProps) {
           errorActionLabel={invalidRowCount ? t('group.modelEditor.locateFirstInvalid') : ''}
           onErrorAction={props.onFocusFirstInvalid}
           statusContent={
-            <div>
-              <strong>
-                {savePending
-                  ? t('group.modelEditor.saving')
-                  : savedFeedback
-                    ? t('group.modelEditor.savedFeedback')
-                    : dirty
-                      ? t('group.modelEditor.unsaved')
-                      : t('group.modelEditor.saved')}
-              </strong>
-              <span>
-                {savePending
-                  ? t('group.modelEditor.savingNote')
-                  : savedFeedback
-                    ? t('group.modelEditor.savedFeedbackNote')
-                    : dirty
-                      ? invalidRowCount > 0
-                        ? t('group.modelEditor.invalidNote', { count: invalidRowCount })
-                        : t('group.modelEditor.dirtyNote')
-                      : t('group.modelEditor.saveNote')}
-              </span>
-            </div>
+            <ModelSaveStatus
+              savePending={savePending}
+              savedFeedback={savedFeedback}
+              dirty={dirty}
+              invalidRowCount={invalidRowCount}
+              t={t}
+            />
           }
           actions={
             <>

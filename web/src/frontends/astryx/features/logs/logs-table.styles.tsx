@@ -40,6 +40,7 @@ export const styles = stylex.create({
       [CARD]: 'minmax(0, 1fr)',
     },
   },
+  rowGroup: { display: 'contents' },
   headRow: {
     display: { default: 'grid', [CARD]: 'none' },
     gridColumn: '1 / -1',
@@ -47,6 +48,7 @@ export const styles = stylex.create({
     alignItems: 'stretch',
   },
   headCell: {
+    fontWeight: 'inherit',
     display: 'grid',
     alignContent: 'center',
     justifySelf: 'stretch',

@@ -9,13 +9,9 @@ import {
   isValidTimeout,
 } from '@shared/domain/settings/settings-patch'
 import type { PolicyCountSettingKey } from '@shared/control/resources/settings'
-import {
-  numberText,
-  SettingNumberInput,
-  SettingsSectionFrame,
-  useSettingTools,
-  type SettingsSectionProps,
-} from './section-tools'
+import { numberText, useSettingTools, type SettingsSectionProps } from './section-tool-utils'
+import { SettingsSectionFrame } from './section-tools'
+import { SettingNumberInput } from './SettingNumberInput'
 
 const policyRows = [
   { key: 'retry_count', helpKey: 'retryCountHelp' },

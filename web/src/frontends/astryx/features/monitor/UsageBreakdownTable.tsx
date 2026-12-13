@@ -169,33 +169,18 @@ interface BreakdownColumn {
   total(breakdown: UsageBreakdownDto): string
 }
 
-/**
- * Paginated, sortable breakdown table — classic UsageBreakdownTable.vue with
- * DataTable (editorial) + PaginationBar. Emits become `onPage`, `onPageSize`,
- * `onSort` props.
- */
-export function UsageBreakdownTable({
+function useBreakdownColumns({
   breakdown,
   fromMS,
   toMS,
   bucketWidthMS,
   groups,
-  sort,
-  sortDirection,
-  onPage,
-  onPageSize,
-  onSort,
 }: {
   breakdown: UsageBreakdownDto
   fromMS: number
   toMS: number
   bucketWidthMS: number
   groups: GroupOptionDto[]
-  sort: UsageBreakdownSort
-  sortDirection: UsageBreakdownSortDirection
-  onPage: (page: number) => void
-  onPageSize: (pageSize: UsageBreakdownPageSize) => void
-  onSort: (sort: UsageBreakdownSort, direction: UsageBreakdownSortDirection) => void
 }) {
   const intl = useIntl()
   const t = useT()
@@ -479,6 +464,45 @@ export function UsageBreakdownTable({
     },
   ]
   const visibleColumns = columns.filter((column) => !column.adminOnly || isAdmin)
+  return { visibleColumns, rowKey }
+}
+
+/**
+ * Paginated, sortable breakdown table — classic UsageBreakdownTable.vue with
+ * DataTable (editorial) + PaginationBar. Emits become `onPage`, `onPageSize`,
+ * `onSort` props.
+ */
+export function UsageBreakdownTable({
+  breakdown,
+  fromMS,
+  toMS,
+  bucketWidthMS,
+  groups,
+  sort,
+  sortDirection,
+  onPage,
+  onPageSize,
+  onSort,
+}: {
+  breakdown: UsageBreakdownDto
+  fromMS: number
+  toMS: number
+  bucketWidthMS: number
+  groups: GroupOptionDto[]
+  sort: UsageBreakdownSort
+  sortDirection: UsageBreakdownSortDirection
+  onPage: (page: number) => void
+  onPageSize: (pageSize: UsageBreakdownPageSize) => void
+  onSort: (sort: UsageBreakdownSort, direction: UsageBreakdownSortDirection) => void
+}) {
+  const t = useT()
+  const { visibleColumns, rowKey } = useBreakdownColumns({
+    breakdown,
+    fromMS,
+    toMS,
+    bucketWidthMS,
+    groups,
+  })
   const lastColumnIndex = visibleColumns.length - 1
 
   function setSort(key: UsageBreakdownSort): void {

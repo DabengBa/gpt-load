@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { proxyDraftState } from '@shared/control/resources/proxy'
 import type { ProxyConfiguredMode, ProxyViewDto } from '@shared/control/types'
-import type { SettingsDraft } from '@shared/domain/settings/settings-patch'
+import { isValidCORSConfig, type SettingsDraft } from '@shared/domain/settings/settings-patch'
 
 export function useSettingsProxy(proxyConfig: ProxyViewDto | undefined) {
   const [proxyMode, setProxyMode] = useState<ProxyConfiguredMode>('inherit')
@@ -29,10 +29,11 @@ export function useSettingsProxy(proxyConfig: ProxyViewDto | undefined) {
 }
 
 export function useSettingsEditorState(draft: SettingsDraft | null) {
-  const [browserAccessValid, setBrowserAccessValid] = useState(true)
-  const [headerRulesValid, setHeaderRulesValid] = useState(true)
-  const [corsValid, setCorsValid] = useState(true)
-  const [responseHeaderRulesValid, setResponseHeaderRulesValid] = useState(true)
+  // Raw editor validity is the only state worth storing here. The effective
+  // flags are derived from the draft, so edits and override toggles stay in
+  // one commit and no child needs to mirror flags back to this hook.
+  const [headerRulesRawValid, setHeaderRulesRawValid] = useState(true)
+  const [responseRulesValid, setResponseRulesValid] = useState(true)
   const [headerRulesInvalidEdits, setHeaderRulesInvalidEdits] = useState(false)
   const [responseRulesInvalidEdits, setResponseRulesInvalidEdits] = useState(false)
   const [browserAccessEditorRevision, setBrowserAccessEditorRevision] = useState(0)
@@ -41,16 +42,31 @@ export function useSettingsEditorState(draft: SettingsDraft | null) {
   const [prevHeaderRulesOverridden, setPrevHeaderRulesOverridden] = useState(headerRulesOverridden)
   if (prevHeaderRulesOverridden !== headerRulesOverridden) {
     setPrevHeaderRulesOverridden(headerRulesOverridden)
-    if (!headerRulesOverridden) setHeaderRulesInvalidEdits(false)
+    if (!headerRulesOverridden) {
+      setHeaderRulesRawValid(true)
+      setHeaderRulesInvalidEdits(false)
+    }
   }
   const responseRulesOverridden = draft?.overrides.has('response_header_rules')
   const [prevResponseRulesOverridden, setPrevResponseRulesOverridden] =
     useState(responseRulesOverridden)
   if (prevResponseRulesOverridden !== responseRulesOverridden) {
     setPrevResponseRulesOverridden(responseRulesOverridden)
-    if (!responseRulesOverridden) setResponseRulesInvalidEdits(false)
+    if (!responseRulesOverridden) {
+      setResponseRulesValid(true)
+      setResponseRulesInvalidEdits(false)
+    }
   }
+
+  const headerRulesValid = !headerRulesOverridden || headerRulesRawValid
+  const corsOverridden = draft?.overrides.has('cors') ?? false
+  const corsValid = !corsOverridden || (draft !== null && isValidCORSConfig(draft.values.cors))
+  const responseHeaderRulesValid = !responseRulesOverridden || responseRulesValid
+  const browserAccessValid = headerRulesValid && corsValid && responseHeaderRulesValid
+
   const resetEditors = () => {
+    setHeaderRulesRawValid(true)
+    setResponseRulesValid(true)
     setHeaderRulesInvalidEdits(false)
     setResponseRulesInvalidEdits(false)
     setBrowserAccessEditorRevision((revision) => revision + 1)
@@ -60,10 +76,11 @@ export function useSettingsEditorState(draft: SettingsDraft | null) {
     headerRulesValid,
     corsValid,
     responseHeaderRulesValid,
-    setBrowserAccessValid,
-    setHeaderRulesValid,
-    setCorsValid,
-    setResponseHeaderRulesValid,
+
+    headerRulesRawValid,
+    responseRulesValid,
+    setHeaderRulesRawValid,
+    setResponseRulesValid,
     headerRulesInvalidEdits,
     responseRulesInvalidEdits,
     setHeaderRulesInvalidEdits,

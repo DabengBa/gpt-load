@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 import type {
   ModelRouteScheduleDetailDto,
@@ -8,7 +8,6 @@ import type {
 
 import type { useT } from '../../app/i18n'
 import type { SchedulePanelDetailLabels } from './schedule-panel-detail-types'
-import { SchedulePanelDetailSections } from './SchedulePanelDetailSections'
 
 export interface SchedulePanelDetailViewProps {
   t: ReturnType<typeof useT>
@@ -37,7 +36,7 @@ export interface SchedulePanelDetailViewProps {
   menuRow: string | null
   observedLabel: string
   rows: { group: ModelRouteScheduleGroupDto; entry: ModelRouteScheduleEntryDto }[]
-  scheduleTableRef: React.Ref<HTMLDivElement>
+  scheduleTableRef: RefObject<HTMLDivElement | null>
   dirty: boolean
   invalid: boolean
   setProbeScopeOpen: (open: boolean) => void
@@ -79,6 +78,4 @@ export interface SchedulePanelDetailViewProps {
   onOpenPrice: ((groupId: number, modelId: string) => void) | undefined
 }
 
-export function SchedulePanelDetailView(props: SchedulePanelDetailViewProps): JSX.Element {
-  return <SchedulePanelDetailSections {...props} />
-}
+export { SchedulePanelDetailSections as SchedulePanelDetailView } from './SchedulePanelDetailSections'

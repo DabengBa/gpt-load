@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { controlQueryKeys } from '@shared/control/query-keys'
 import { accessKeyOptionsQueryOptions } from '@shared/control/resources/access-keys'
@@ -10,16 +10,18 @@ import {
   requestLogFacetsQueryOptions,
   type RequestLogFilters,
 } from '@shared/control/resources/request-logs'
-import {
-  createLogFilterDraft,
-  type LogFilterDraft,
-  type LogFilterErrors,
-} from '@shared/domain/monitor/log-filters'
-import { logsMonitorQuery, type LogsMonitorState } from '@shared/routing/logs-route'
+import type { LogFilterDraft, LogFilterErrors } from '@shared/domain/monitor/log-filters'
+import type { LogsMonitorState } from '@shared/routing/logs-route'
 import type { SharedRouteQueryRaw } from '@shared/routing/route-query'
 
 import { useCollectionLoading } from '../../app/collection-loading'
 import { useAppServices } from '../../app/services'
+import {
+  deriveRefreshState,
+  syncAppliedFilters,
+  useRenderSyncFlags,
+  useRestorePagination,
+} from './logs-view-data-effects'
 
 export interface LogsViewDataInput {
   apiClient: ReturnType<typeof useAppServices>['apiClient']
@@ -64,21 +66,25 @@ export function useLogsViewData({
   logsPath,
   navigateLogs,
 }: LogsViewDataInput) {
-  const [appliedSync, setAppliedSync] = useState(filterSignature)
+  const { appliedSync, detailSync, setAppliedSync, setDetailSync } = useRenderSyncFlags({
+    filterSignature,
+    selectedRequestID,
+  })
   if (appliedSync !== filterSignature) {
     setAppliedSync(filterSignature)
-    if (preserveDraftFor !== filterSignature) {
-      setDraft(createLogFilterDraft(appliedFilters))
-      setFilterErrors(
-        invalidAffinityKey !== undefined ? { affinity_key: 'monitor.logs.errors.affinityKey' } : {},
-      )
-    }
-    setPreserveDraftFor(null)
-    setPaginationPending(false)
-    setPageTransitionOrigin(null)
+    syncAppliedFilters({
+      filterSignature,
+      preserveDraftFor,
+      appliedFilters,
+      invalidAffinityKey,
+      setDraft,
+      setFilterErrors,
+      setPreserveDraftFor,
+      setPaginationPending,
+      setPageTransitionOrigin,
+    })
   }
 
-  const [detailSync, setDetailSync] = useState(selectedRequestID)
   if (detailSync !== selectedRequestID) {
     setDetailSync(selectedRequestID)
     setDetailClosing(false)
@@ -118,15 +124,14 @@ export function useLogsViewData({
     setPaginationPending(false)
     setPageTransitionOrigin(null)
   }
-  useEffect(() => {
-    if (pathname !== logsPath) return
-    if (pendingRestore === null) return
-    const origin = pendingRestore
-    void navigateLogs(logsMonitorQuery(appliedFilters, origin), true).finally(() =>
-      setPendingRestore((current) => (current === origin ? null : current)),
-    )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mirrors the classic isError watch edge
-  }, [pendingRestore])
+  useRestorePagination({
+    pathname,
+    logsPath,
+    pendingRestore,
+    appliedFilters,
+    navigateLogs,
+    setPendingRestore,
+  })
 
   const loading = useCollectionLoading(
     {
@@ -138,12 +143,16 @@ export function useLogsViewData({
     },
     { fallbackRows: 20 },
   )
-  const logsRefreshing =
-    loading.refreshing ||
-    (!isAccessKey && groupsQuery.data !== undefined && groupsQuery.isFetching) ||
-    (!isAccessKey && channelsQuery.data !== undefined && channelsQuery.isFetching) ||
-    (!isAccessKey && accessKeyOptionsQuery.data !== undefined && accessKeyOptionsQuery.isFetching)
-  const paginationBusy = paginationPending || logsQuery.isFetching
+  const { logsRefreshing, paginationBusy } = deriveRefreshState({
+    isAccessKey,
+    refreshing: loading.refreshing,
+    groupsFetching: groupsQuery.data !== undefined && groupsQuery.isFetching,
+    channelsFetching: channelsQuery.data !== undefined && channelsQuery.isFetching,
+    accessKeysFetching:
+      accessKeyOptionsQuery.data !== undefined && accessKeyOptionsQuery.isFetching,
+    paginationPending,
+    logsFetching: logsQuery.isFetching,
+  })
 
   return {
     appliedSync,

@@ -97,3 +97,32 @@ test('arrow navigation clamps at both ends and Enter selects the highlighted row
   await expect(options).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Description Alias', exact: true })).toBeFocused()
 })
+
+test('Enter during IME composition does not commit a search selection', async ({ page }) => {
+  await page.goto('/e2e/fixtures/channel-preset-picker.html')
+  await page.getByRole('button', { name: 'Other channels' }).click()
+  const search = page.getByRole('combobox')
+  await search.fill('sky')
+  const options = page.getByRole('listbox').getByRole('option')
+  await expect(options).toHaveCount(5)
+
+  // CJK IME confirms a candidate with Enter; nativeEvent.isComposing is true
+  // for that keystroke, so the picker must keep the popover open and not
+  // commit the half-composed query as a selection.
+  await search.evaluate((input) => {
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+        isComposing: true,
+      }),
+    )
+  })
+  await expect(options).toHaveCount(5)
+  await expect(search).toBeFocused()
+
+  // A subsequent non-composing Enter still selects normally.
+  await search.press('Enter')
+  await expect(options).toHaveCount(0)
+})

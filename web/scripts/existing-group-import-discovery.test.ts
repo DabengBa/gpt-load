@@ -10,7 +10,18 @@ function read(relativePath: string): string {
   return readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8')
 }
 
-const existingGroupImport = read('../src/frontends/astryx/features/import/ExistingGroupImport.tsx')
+const root = '../src/frontends/astryx/features/import/'
+const actions = read(root + 'parts/useExistingGroupImportActions.ts')
+const runTest = read(root + 'parts/existingGroupImportBaseURLTest.ts')
+const existingGroupImport = [
+  read(root + 'ExistingGroupImport.tsx'),
+  actions,
+  runTest,
+  read(root + 'parts/useExistingGroupImportState.ts'),
+  read(root + 'parts/existingGroupImportContent.tsx'),
+  read(root + 'parts/existingGroupImportViews.tsx'),
+  read(root + 'parts/useBaseURLTestSync.ts'),
+].join('\n')
 
 function between(source: string, start: string, end: string): string {
   const from = source.indexOf(start)
@@ -21,35 +32,24 @@ function between(source: string, start: string, end: string): string {
 }
 
 test('R1: the read-only test sends the Group address with the entered key', () => {
-  const start = between(
-    existingGroupImport,
-    'function startBaseURLTest',
-    'function invalidateBaseURLTest',
-  )
+  const start = between(actions, 'function startBaseURLTest', 'async function selectGroup')
   assert.match(start, /group_id: selectedGroup\.id/)
   assert.match(start, /credentials: credential/)
-  assert.match(start, /discoverModels\(apiClient, request, controller\.signal\)/)
+  assert.match(runTest, /discoverModels\(apiClient, request, controller\.signal\)/)
 })
 
 test('R2: the test is never sent for an occupied Group or without a single key', () => {
-  const start = between(
-    existingGroupImport,
-    'function startBaseURLTest',
-    'function invalidateBaseURLTest',
-  )
+  const start = between(actions, 'function startBaseURLTest', 'async function selectGroup')
   assert.match(start, /!baseURLTestable \|\|/)
   assert.match(existingGroupImport, /credential_configured === false/)
   assert.match(start, /credential === null/)
 })
 
 test('R3: a stale response cannot publish its candidate', () => {
-  const run = between(
-    existingGroupImport,
-    'async function runBaseURLTest',
-    'function invalidateBaseURLTest',
-  )
-  const guard = run.indexOf('baseURLTestIdentityRef.current !== identity')
-  const store = run.indexOf('setBaseURLSuggestion(')
+  assert.match(actions, /baseURLTestIdentityRef\.current === currentIdentity/)
+  assert.match(actions, /baseURLTestControllerRef\.current === currentController/)
+  const guard = runTest.indexOf('if (!controls.isCurrent(identity, controller)) return')
+  const store = runTest.indexOf('controls.setSuggestion(')
   assert.ok(guard >= 0, 'runBaseURLTest must guard the response identity')
   assert.ok(store > guard, 'the candidate must be stored after the identity guard')
 })
@@ -63,15 +63,11 @@ test('R4: the flow stays read-only — no apply, no group mutation', () => {
 test('R5: the candidate links to Group Settings instead of being applied here', () => {
   assert.match(existingGroupImport, /import\.connection\.baseURLSuggestionSettings/)
   assert.match(existingGroupImport, /tab=settings/)
-  assert.match(existingGroupImport, /String\(baseURLSuggestion\.status_code\)/)
+  assert.match(existingGroupImport, /String\(model\.baseURLSuggestion\.status_code\)/)
 })
 
 test('R6: the credential submit path is untouched', () => {
-  const submit = between(
-    existingGroupImport,
-    'async function submit',
-    'async function abandonOperation',
-  )
+  const submit = between(actions, 'async function submit', 'async function abandonOperation')
   assert.match(submit, /beginImportCredentials/)
   assert.doesNotMatch(submit, /discoverModels|baseURLTest/)
   assert.match(existingGroupImport, /import\.existing\.submit/)
@@ -82,6 +78,7 @@ test('R7: verification state clears when the target or key changes', () => {
     existingGroupImport,
     /baseURLTestSignature = JSON\.stringify\(\[\s*selectedGroup\?\.id/,
   )
-  assert.match(existingGroupImport, /setBaseURLSuggestion\(null\)/)
-  assert.match(existingGroupImport, /invalidateBaseURLTest\(\)/)
+  assert.match(existingGroupImport, /setBaseURLTestState\([\s\S]*?suggestion: null/)
+  assert.match(existingGroupImport, /onInvalidate: invalidateBaseURLTest/)
+  assert.match(existingGroupImport, /onInvalidate\(\)/)
 })

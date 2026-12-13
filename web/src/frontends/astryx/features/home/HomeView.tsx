@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
@@ -104,7 +104,7 @@ const styles = stylex.create({
   },
 })
 
-export function HomeView() {
+function useHomeViewData() {
   const t = useT()
   const navigate = useNavigate()
   const { apiClient, authSession } = useAppServices()
@@ -131,6 +131,7 @@ export function HomeView() {
   const updateQuery = useQuery(systemUpdateQueryOptions(apiClient, isAdmin))
   // /api/health 不在 AccessKey 白名单里,必须前端主动 gate。
   const healthQuery = useQuery(healthQueryOptions(apiClient, undefined, !isAccessKey))
+  const health = healthQuery.data ?? null
 
   // 花费固定看近 30 天:首页不提供时间旋钮。
   const statistics = useHomeStatistics({ initialRange: '30d' })
@@ -152,6 +153,7 @@ export function HomeView() {
   const releaseUpdate = updateQuery.data?.update ?? null
   const statisticsSnapshot =
     statistics.snapshot.state.kind === 'initial' ? null : statistics.snapshot.state.snapshot
+  const statisticsObservedAtMs = statistics.snapshot.lastSuccessfulObservedAtMS
   const statisticsLoading = statistics.snapshot.state.kind === 'initial'
   const baseLoading = useStableLoading(baseQuery.isPending)
   const statisticsInitialLoading = useStableLoading(statisticsLoading)
@@ -176,9 +178,113 @@ export function HomeView() {
     navigate,
   })
 
-  const navigateHome = createHomeNavigator(navigate, homePath, routeState)
+  return {
+    t,
+    apiClient,
+    isAccessKey,
+    isAdmin,
+    baseQuery,
+    authSession,
+    base,
+    baseLoading,
+    baseRefreshing,
+    homeRefreshing,
+    statisticsSnapshot,
+    statisticsObservedAtMs,
+    statisticsLoading,
+    statisticsInitialLoading,
+    releaseUpdate,
+    health,
+    uptimeNowMS,
+    accessKeys,
+    selectedAccessKeyID,
+    routeState,
+    navigateHome: createHomeNavigator(navigate, homePath, routeState),
+    welcomeMode: Boolean(isEmpty && !isAccessKey && base),
+  }
+}
 
-  const welcomeMode = Boolean(isEmpty && !isAccessKey && base)
+export function HomeView() {
+  const {
+    t,
+    isAccessKey,
+    baseQuery,
+    authSession,
+    base,
+    baseLoading,
+    baseRefreshing,
+    homeRefreshing,
+    statisticsSnapshot,
+    statisticsObservedAtMs,
+    statisticsLoading,
+    statisticsInitialLoading,
+    releaseUpdate,
+    health,
+    uptimeNowMS,
+    selectedAccessKeyID,
+    routeState,
+    navigateHome,
+    welcomeMode,
+  } = useHomeViewData()
+
+  const retryBase = () => void baseQuery.refetch()
+  let content: ReactNode = null
+  if (baseQuery.isPending || baseLoading) {
+    content = <HomeLoading t={t} />
+  } else if (baseQuery.isError && !base) {
+    content = (
+      <section {...stylex.props(styles.error)} aria-labelledby="home-title">
+        <h1 id="home-title" data-shell-page-title {...stylex.props(styles.title)}>
+          {t('home.ledger.title')}
+        </h1>
+        <div role="alert">
+          <EmptyState
+            title={t('home.ledger.baseError')}
+            icon={<TriangleAlert size={20} />}
+            actions={
+              <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retryBase} />
+            }
+          />
+        </div>
+      </section>
+    )
+  } else if (welcomeMode && base) {
+    content = <HomeWelcome base={base} update={releaseUpdate} />
+  } else if (base) {
+    content = (
+      <>
+        {baseQuery.isError && (
+          <div {...stylex.props(styles.banner, styles.bannerWarning)} role="status">
+            <TriangleAlert size={13} aria-hidden />
+            <span>{t('home.ledger.baseError')}</span>
+            <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retryBase} />
+          </div>
+        )}
+        <HomeSummary
+          base={base}
+          update={releaseUpdate}
+          observedAtMs={statisticsObservedAtMs}
+          uptimeNowMs={uptimeNowMS}
+        />
+        {!isAccessKey && <HomeAttention health={health} />}
+        {base.current_access_key && <CurrentAccessKeyCard keyRecord={base.current_access_key} />}
+        <HomeWorkspace
+          accessKeys={base.access_keys}
+          selectedAccessKeyID={selectedAccessKeyID}
+          clientID={routeState.client}
+          credential={isAccessKey ? authSession.getAuthKey() : undefined}
+          selfScoped={isAccessKey}
+          onAccessKeyChange={(id) => {
+            if (isAccessKey) return
+            navigateHome({ accessKeyID: id })
+          }}
+          onClientChange={(id: GatewayClientID) => navigateHome({ client: id })}
+          snapshot={statisticsSnapshot}
+          loading={statisticsLoading || statisticsInitialLoading}
+        />
+      </>
+    )
+  }
 
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="home-title">
@@ -187,75 +293,7 @@ export function HomeView() {
           <span aria-live="polite" {...stylex.props(styles.refreshing)}>
             {homeRefreshing ? t('home.ledger.loading') : ''}
           </span>
-
-          {baseQuery.isPending || baseLoading ? (
-            <HomeLoading t={t} />
-          ) : baseQuery.isError && !base ? (
-            <section {...stylex.props(styles.error)} aria-labelledby="home-title">
-              <h1 id="home-title" data-shell-page-title {...stylex.props(styles.title)}>
-                {t('home.ledger.title')}
-              </h1>
-              <div role="alert">
-                <EmptyState
-                  title={t('home.ledger.baseError')}
-                  icon={<TriangleAlert size={20} />}
-                  actions={
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      label={t('common.retry')}
-                      onClick={() => void baseQuery.refetch()}
-                    />
-                  }
-                />
-              </div>
-            </section>
-          ) : welcomeMode && base ? (
-            <HomeWelcome base={base} update={releaseUpdate} />
-          ) : base ? (
-            <>
-              {baseQuery.isError && (
-                <div {...stylex.props(styles.banner, styles.bannerWarning)} role="status">
-                  <TriangleAlert size={13} aria-hidden />
-                  <span>{t('home.ledger.baseError')}</span>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    label={t('common.retry')}
-                    onClick={() => void baseQuery.refetch()}
-                  />
-                </div>
-              )}
-              <HomeSummary
-                base={base}
-                update={releaseUpdate}
-                observedAtMs={statistics.snapshot.lastSuccessfulObservedAtMS}
-                uptimeNowMs={uptimeNowMS}
-              />
-
-              {/* 紧贴事实行:它是「X/Y 个凭据可用」的注解。 */}
-              {!isAccessKey && <HomeAttention health={healthQuery.data ?? null} />}
-
-              {base.current_access_key && (
-                <CurrentAccessKeyCard accessKey={base.current_access_key} />
-              )}
-
-              <HomeWorkspace
-                accessKeys={base.access_keys}
-                selectedAccessKeyID={selectedAccessKeyID}
-                clientID={routeState.client}
-                credential={isAccessKey ? authSession.getAuthKey() : undefined}
-                selfScoped={isAccessKey}
-                onAccessKeyChange={(id) => {
-                  if (isAccessKey) return
-                  navigateHome({ accessKeyID: id })
-                }}
-                onClientChange={(id: GatewayClientID) => navigateHome({ client: id })}
-                snapshot={statisticsSnapshot}
-                loading={statisticsLoading || statisticsInitialLoading}
-              />
-            </>
-          ) : null}
+          {content}
         </div>
       </div>
     </section>

@@ -288,6 +288,207 @@ const placeholderPrice: UpstreamModelDetailDto['price'] = {
   can_delete: false,
 }
 
+function UpstreamDrawerBody({
+  t,
+  intl,
+  price,
+  detail,
+  editor,
+  priceSync,
+}: {
+  t: ReturnType<typeof useT>
+  intl: ReturnType<typeof useIntl>
+  price: UpstreamModelDetailDto['price']
+  detail: UpstreamModelDetailDto
+  editor: ReturnType<typeof useModelPriceEditor>
+  priceSync: ReturnType<typeof useModelPriceSync>
+}) {
+  const controller = editor.controller
+  const snapshot = editor.snapshot
+  const syncSnapshot = priceSync.snapshot
+  const draft = snapshot.draft
+  const errors = snapshot.errors
+  const pending = snapshot.pending
+  const failure = snapshot.failure
+  const changed = snapshot.changed
+  const hasFastSchedule = Boolean(price.mode_schedules.fast)
+  const fastDraft = draft.modeSchedules.fast?.base ?? {
+    input: '',
+    output: '',
+    cache_read: '',
+    cache_write: '',
+  }
+  const fastErrors = errors.modeSchedules.fast?.base ?? {}
+  const channelName = price.channel_name.trim() || price.channel_id || '—'
+  return (
+    <div {...stylex.props(styles.body)}>
+      <div {...stylex.props(styles.meta)}>
+        <ModelPriceStatusBadge
+          price={price}
+          providerName={detail.catalog_reference?.provider_name}
+        />
+        {price.updated_at_ms > 0 && (
+          <span {...stylex.props(styles.faint)}>
+            {t('models.drawer.updatedAt')} {formatLocalInstant(price.updated_at_ms, intl.locale)}
+          </span>
+        )}
+      </div>
+
+      <div {...stylex.props(styles.syncRow)}>
+        <Button
+          variant="secondary"
+          size="sm"
+          isLoading={syncSnapshot.pending}
+          isDisabled={pending || changed}
+          icon={<RefreshCw size={15} aria-hidden />}
+          label={t('models.actions.sync')}
+          onClick={() => void priceSync.controller.run()}
+        />
+        <span {...stylex.props(styles.syncScope)}>{t('models.drawer.syncScope')}</span>
+      </div>
+      {syncSnapshot.succeeded && (
+        <div {...stylex.props(styles.banner, styles.bannerSuccess)} role="status">
+          {t('models.sync.succeeded')}
+        </div>
+      )}
+      {syncSnapshot.failed && (
+        <div {...stylex.props(styles.banner, styles.bannerDanger)} role="alert">
+          <span>{t('models.sync.failed')}</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            isDisabled={pending || changed}
+            label={t('common.retry')}
+            onClick={() => void priceSync.controller.run()}
+          />
+        </div>
+      )}
+
+      <dl {...stylex.props(styles.identity)}>
+        <div {...stylex.props(styles.identityItem)}>
+          <dt {...stylex.props(styles.identityTerm)}>{t('models.drawer.pricingChannel')}</dt>
+          <dd {...stylex.props(styles.identityValue)}>
+            {(price.channel_icon || price.channel_mark) && (
+              <span {...stylex.props(styles.channelIcon)}>
+                <ChannelIcon icon={price.channel_icon} mark={price.channel_mark} />
+              </span>
+            )}
+            <span {...stylex.props(styles.channelName)}>{channelName}</span>
+          </dd>
+        </div>
+        <div {...stylex.props(styles.identityItem)}>
+          <dt {...stylex.props(styles.identityTerm)}>{t('models.drawer.upstreamModel')}</dt>
+          <dd {...stylex.props(styles.identityValue)}>
+            <code {...stylex.props(styles.identityCode)}>{detail.model_id}</code>
+          </dd>
+        </div>
+      </dl>
+
+      {price.reference_count > 1 && (
+        <div {...stylex.props(styles.warningBanner)} role="status">
+          {t('models.drawer.sharedImpact', {
+            references: price.reference_count,
+            clients: detail.client_model_count,
+            groups: detail.group_count,
+          })}
+        </div>
+      )}
+
+      <section {...stylex.props(styles.section)}>
+        <h3 {...stylex.props(styles.sectionTitle)}>
+          {t('models.drawer.prices')}
+          <span {...stylex.props(styles.eyebrow)}>{t('modelPrices.matrix.unit')}</span>
+        </h3>
+        <ModelPriceMatrix
+          modelId={detail.model_id}
+          draft={draft}
+          onDraftChange={(next) => controller.setScheduleDraft(undefined, next)}
+          errors={errors}
+          pending={pending}
+          failure={failure}
+          unpricedConfirmOpen={snapshot.unpricedConfirmOpen}
+          onUnpricedConfirmOpenChange={(open) => controller.setUnpricedConfirmOpen(open)}
+          onAddTier={() => controller.addTier()}
+          onRemoveTier={(key) => controller.removeTier(key)}
+          onConfirmUnpriced={() => controller.confirmUnpricedSave()}
+        />
+        {hasFastSchedule && (
+          <div {...stylex.props(styles.modeHeading)}>
+            <h3 {...stylex.props(styles.modeHeadingTitle)}>
+              <span {...stylex.props(styles.modeHeadingIcon)}>
+                <Zap size={13} aria-hidden />
+              </span>
+              {t('models.drawer.fastPrices')}
+            </h3>
+            <span {...stylex.props(styles.eyebrow)}>{t('modelPrices.matrix.unit')}</span>
+          </div>
+        )}
+        {hasFastSchedule && (
+          <ModelPriceSlotsEditor
+            draft={fastDraft}
+            onDraftChange={(next) => {
+              const schedule = draft.modeSchedules.fast
+              if (schedule) controller.setScheduleDraft('fast', { ...schedule, base: next })
+            }}
+            errors={fastErrors}
+            pending={pending}
+            idPrefix="model-price-fast"
+          />
+        )}
+      </section>
+
+      <section {...stylex.props(styles.section)}>
+        <h3 {...stylex.props(styles.sectionTitle)}>{t('models.drawer.relationships')}</h3>
+        <p {...stylex.props(styles.faint)}>
+          {t('models.drawer.relationshipsHelp', { count: price.reference_count })}
+        </p>
+        <ul {...stylex.props(styles.associations)}>
+          {detail.associations.map((association) => (
+            <li
+              key={`${association.client_model}:${association.group.id}`}
+              {...stylex.props(styles.association)}
+            >
+              <span
+                {...stylex.props(styles.mapping)}
+                aria-label={
+                  association.alias_applied
+                    ? t('models.drawer.aliasMapping', {
+                        client: association.client_model,
+                        upstream: detail.model_id,
+                      })
+                    : t('models.drawer.directMapping', {
+                        model: association.client_model,
+                      })
+                }
+              >
+                <code {...stylex.props(styles.mappingCode)}>{association.client_model}</code>
+                {association.alias_applied && (
+                  <>
+                    <span aria-hidden>→</span>
+                    <code {...stylex.props(styles.mappingCode)}>{detail.model_id}</code>
+                  </>
+                )}
+              </span>
+              <span {...stylex.props(styles.group)}>
+                <span {...stylex.props(styles.eyebrow)}>{t('models.drawer.group')}</span>
+                <RouteLink
+                  to={`${pagePath('groups')}/${association.group.id}?tab=models`}
+                  {...stylex.props(styles.groupLink)}
+                >
+                  {association.group.name}
+                </RouteLink>
+                {!association.group.enabled && (
+                  <span {...stylex.props(styles.groupTag)}>{t('models.detail.groupDisabled')}</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}
+
 export function ModelUpstreamDrawer({
   isOpen,
   priceId,
@@ -320,23 +521,60 @@ export function ModelUpstreamDrawer({
   const priceSync = useModelPriceSync()
   const controller = editor.controller
   const snapshot = editor.snapshot
-  const syncSnapshot = priceSync.snapshot
-  const draft = snapshot.draft
-  const errors = snapshot.errors
   const pending = snapshot.pending
-  const failure = snapshot.failure
   const changed = snapshot.changed
 
-  const hasFastSchedule = Boolean(price.mode_schedules.fast)
-  const fastDraft = draft.modeSchedules.fast?.base ?? {
-    input: '',
-    output: '',
-    cache_read: '',
-    cache_write: '',
-  }
-  const fastErrors = errors.modeSchedules.fast?.base ?? {}
-
-  const channelName = price.channel_name.trim() || price.channel_id || '—'
+  const { titleAdornment, contextNotice, footer } = (() => {
+    const titleAdornment = detail ? (
+      <CopyButton
+        key={priceId ?? undefined}
+        value={detail.model_id}
+        label={t('models.drawer.copyModel', { model: detail.model_id })}
+        successLabel={t('models.drawer.copySucceeded')}
+        failureLabel={t('models.drawer.copyFailed')}
+      />
+    ) : undefined
+    const contextNotice = detail ? (
+      <>
+        {t('models.drawer.contextImpact', {
+          clients: detail.client_model_count,
+          groups: detail.group_count,
+        })}{' '}
+        {t('models.drawer.saveScope')}
+      </>
+    ) : undefined
+    const footer = detail ? (
+      <div {...stylex.props(styles.footer)}>
+        {price.can_reset ? (
+          <ModelPriceResetDialog
+            row={price}
+            action="reset"
+            disabled={pending || changed}
+            onCompleted={() => controller.cancel()}
+          />
+        ) : (
+          <span />
+        )}
+        <span {...stylex.props(styles.footerActions)}>
+          <Button
+            variant="secondary"
+            size="sm"
+            isDisabled={pending || !changed}
+            label={t('common.cancel')}
+            onClick={() => controller.cancel()}
+          />
+          <Button
+            size="sm"
+            isLoading={pending}
+            isDisabled={!snapshot.canSave}
+            label={t('modelPrices.matrix.save')}
+            onClick={() => controller.requestSave()}
+          />
+        </span>
+      </div>
+    ) : undefined
+    return { titleAdornment: titleAdornment, contextNotice, footer }
+  })()
 
   async function requestClose(): Promise<void> {
     if (!(await editor.confirmDiscardSwitch())) return
@@ -368,60 +606,9 @@ export function ModelUpstreamDrawer({
             })
           : t('models.drawer.description')
       }
-      titleAdornment={
-        isOpen && detail ? (
-          <CopyButton
-            key={priceId ?? undefined}
-            value={detail.model_id}
-            label={t('models.drawer.copyModel', { model: detail.model_id })}
-            successLabel={t('models.drawer.copySucceeded')}
-            failureLabel={t('models.drawer.copyFailed')}
-          />
-        ) : undefined
-      }
-      contextNotice={
-        detail ? (
-          <>
-            {t('models.drawer.contextImpact', {
-              clients: detail.client_model_count,
-              groups: detail.group_count,
-            })}{' '}
-            {t('models.drawer.saveScope')}
-          </>
-        ) : undefined
-      }
-      footer={
-        detail ? (
-          <div {...stylex.props(styles.footer)}>
-            {price.can_reset ? (
-              <ModelPriceResetDialog
-                row={price}
-                action="reset"
-                disabled={pending || changed}
-                onCompleted={() => controller.cancel()}
-              />
-            ) : (
-              <span />
-            )}
-            <span {...stylex.props(styles.footerActions)}>
-              <Button
-                variant="secondary"
-                size="sm"
-                isDisabled={pending || !changed}
-                label={t('common.cancel')}
-                onClick={() => controller.cancel()}
-              />
-              <Button
-                size="sm"
-                isLoading={pending}
-                isDisabled={!snapshot.canSave}
-                label={t('modelPrices.matrix.save')}
-                onClick={() => controller.requestSave()}
-              />
-            </span>
-          </div>
-        ) : undefined
-      }
+      titleAdornment={titleAdornment}
+      contextNotice={contextNotice}
+      footer={footer}
     >
       {(isOpen && detailQuery.isPending) || initialLoading ? (
         <div
@@ -451,174 +638,14 @@ export function ModelUpstreamDrawer({
           />
         </div>
       ) : detail ? (
-        <div {...stylex.props(styles.body)}>
-          <div {...stylex.props(styles.meta)}>
-            <ModelPriceStatusBadge
-              price={price}
-              providerName={detail.catalog_reference?.provider_name}
-            />
-            {price.updated_at_ms > 0 && (
-              <span {...stylex.props(styles.faint)}>
-                {t('models.drawer.updatedAt')}{' '}
-                {formatLocalInstant(price.updated_at_ms, intl.locale)}
-              </span>
-            )}
-          </div>
-
-          <div {...stylex.props(styles.syncRow)}>
-            <Button
-              variant="secondary"
-              size="sm"
-              isLoading={syncSnapshot.pending}
-              isDisabled={pending || changed}
-              icon={<RefreshCw size={15} aria-hidden />}
-              label={t('models.actions.sync')}
-              onClick={() => void priceSync.controller.run()}
-            />
-            <span {...stylex.props(styles.syncScope)}>{t('models.drawer.syncScope')}</span>
-          </div>
-          {syncSnapshot.succeeded && (
-            <div {...stylex.props(styles.banner, styles.bannerSuccess)} role="status">
-              {t('models.sync.succeeded')}
-            </div>
-          )}
-          {syncSnapshot.failed && (
-            <div {...stylex.props(styles.banner, styles.bannerDanger)} role="alert">
-              <span>{t('models.sync.failed')}</span>
-              <Button
-                variant="ghost"
-                size="sm"
-                isDisabled={pending || changed}
-                label={t('common.retry')}
-                onClick={() => void priceSync.controller.run()}
-              />
-            </div>
-          )}
-
-          <dl {...stylex.props(styles.identity)}>
-            <div {...stylex.props(styles.identityItem)}>
-              <dt {...stylex.props(styles.identityTerm)}>{t('models.drawer.pricingChannel')}</dt>
-              <dd {...stylex.props(styles.identityValue)}>
-                {(price.channel_icon || price.channel_mark) && (
-                  <span {...stylex.props(styles.channelIcon)}>
-                    <ChannelIcon icon={price.channel_icon} mark={price.channel_mark} />
-                  </span>
-                )}
-                <span {...stylex.props(styles.channelName)}>{channelName}</span>
-              </dd>
-            </div>
-            <div {...stylex.props(styles.identityItem)}>
-              <dt {...stylex.props(styles.identityTerm)}>{t('models.drawer.upstreamModel')}</dt>
-              <dd {...stylex.props(styles.identityValue)}>
-                <code {...stylex.props(styles.identityCode)}>{detail.model_id}</code>
-              </dd>
-            </div>
-          </dl>
-
-          {price.reference_count > 1 && (
-            <div {...stylex.props(styles.warningBanner)} role="status">
-              {t('models.drawer.sharedImpact', {
-                references: price.reference_count,
-                clients: detail.client_model_count,
-                groups: detail.group_count,
-              })}
-            </div>
-          )}
-
-          <section {...stylex.props(styles.section)}>
-            <h3 {...stylex.props(styles.sectionTitle)}>
-              {t('models.drawer.prices')}
-              <span {...stylex.props(styles.eyebrow)}>{t('modelPrices.matrix.unit')}</span>
-            </h3>
-            <ModelPriceMatrix
-              modelId={detail.model_id}
-              draft={draft}
-              onDraftChange={(next) => controller.setScheduleDraft(undefined, next)}
-              errors={errors}
-              pending={pending}
-              failure={failure}
-              unpricedConfirmOpen={snapshot.unpricedConfirmOpen}
-              onUnpricedConfirmOpenChange={(open) => controller.setUnpricedConfirmOpen(open)}
-              onAddTier={() => controller.addTier()}
-              onRemoveTier={(key) => controller.removeTier(key)}
-              onConfirmUnpriced={() => controller.confirmUnpricedSave()}
-            />
-            {hasFastSchedule && (
-              <div {...stylex.props(styles.modeHeading)}>
-                <h3 {...stylex.props(styles.modeHeadingTitle)}>
-                  <span {...stylex.props(styles.modeHeadingIcon)}>
-                    <Zap size={13} aria-hidden />
-                  </span>
-                  {t('models.drawer.fastPrices')}
-                </h3>
-                <span {...stylex.props(styles.eyebrow)}>{t('modelPrices.matrix.unit')}</span>
-              </div>
-            )}
-            {hasFastSchedule && (
-              <ModelPriceSlotsEditor
-                draft={fastDraft}
-                onDraftChange={(next) => {
-                  const schedule = draft.modeSchedules.fast
-                  if (schedule) controller.setScheduleDraft('fast', { ...schedule, base: next })
-                }}
-                errors={fastErrors}
-                pending={pending}
-                idPrefix="model-price-fast"
-              />
-            )}
-          </section>
-
-          <section {...stylex.props(styles.section)}>
-            <h3 {...stylex.props(styles.sectionTitle)}>{t('models.drawer.relationships')}</h3>
-            <p {...stylex.props(styles.faint)}>
-              {t('models.drawer.relationshipsHelp', { count: price.reference_count })}
-            </p>
-            <ul {...stylex.props(styles.associations)}>
-              {detail.associations.map((association) => (
-                <li
-                  key={`${association.client_model}:${association.group.id}`}
-                  {...stylex.props(styles.association)}
-                >
-                  <span
-                    {...stylex.props(styles.mapping)}
-                    aria-label={
-                      association.alias_applied
-                        ? t('models.drawer.aliasMapping', {
-                            client: association.client_model,
-                            upstream: detail.model_id,
-                          })
-                        : t('models.drawer.directMapping', {
-                            model: association.client_model,
-                          })
-                    }
-                  >
-                    <code {...stylex.props(styles.mappingCode)}>{association.client_model}</code>
-                    {association.alias_applied && (
-                      <>
-                        <span aria-hidden>→</span>
-                        <code {...stylex.props(styles.mappingCode)}>{detail.model_id}</code>
-                      </>
-                    )}
-                  </span>
-                  <span {...stylex.props(styles.group)}>
-                    <span {...stylex.props(styles.eyebrow)}>{t('models.drawer.group')}</span>
-                    <RouteLink
-                      to={`${pagePath('groups')}/${association.group.id}?tab=models`}
-                      {...stylex.props(styles.groupLink)}
-                    >
-                      {association.group.name}
-                    </RouteLink>
-                    {!association.group.enabled && (
-                      <span {...stylex.props(styles.groupTag)}>
-                        {t('models.detail.groupDisabled')}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
+        <UpstreamDrawerBody
+          t={t}
+          intl={intl}
+          price={price}
+          detail={detail}
+          editor={editor}
+          priceSync={priceSync}
+        />
       ) : null}
       {editor.dialog}
     </DetailPanel>

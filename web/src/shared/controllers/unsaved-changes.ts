@@ -51,3 +51,15 @@ export function createUnsavedChangesController(): UnsavedChangesController {
     },
   }
 }
+
+export async function navigateWithoutPrompt<T>(
+  controller: UnsavedChangesController,
+  navigate: () => Promise<T>,
+): Promise<T> {
+  controller.bypassNext()
+  try {
+    return await navigate()
+  } finally {
+    controller.consumeBypass()
+  }
+}

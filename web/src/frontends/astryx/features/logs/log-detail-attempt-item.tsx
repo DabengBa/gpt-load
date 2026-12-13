@@ -10,12 +10,8 @@ import { formatLogDuration } from '@shared/domain/monitor/log-format'
 import { LogRouteIdentity } from './LogRouteIdentity'
 import { Badge } from '@astryxdesign/core'
 import { TranslatedTerm } from './log-detail-attempts'
-import {
-  attemptTone,
-  errorMessageNeedsDisclosure,
-  ErrorMessageToggle,
-  timingTone,
-} from './log-detail-drawer-parts'
+import { ErrorMessageToggle } from './log-detail-drawer-parts'
+import { attemptTone, errorMessageNeedsDisclosure, timingTone } from './log-detail-drawer-model'
 import { badgeIcons, badgeVariants, styles } from './log-detail-drawer.styles'
 
 export interface AttemptItemProps {

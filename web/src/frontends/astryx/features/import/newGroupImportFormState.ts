@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 
 import type { CredentialValidationData } from '@shared/control/resources/groups'
 import type { ImportDraft } from '@shared/domain/import/model-draft'
@@ -41,23 +41,21 @@ export function useImportFormState(options: {
   const [revealAllModelErrors, setRevealAllModelErrors] = useState(false)
   const [autoFilledSkip, setAutoFilledSkip] = useState(false)
   const [connectionUnsupported, setConnectionUnsupported] = useState(false)
-  const lastInitialDraftJsonRef = useRef(
+  const [seenInitialDraftJson, setSeenInitialDraftJson] = useState(() =>
     options.initialDraft ? JSON.stringify(options.initialDraft) : '',
   )
 
-  useLayoutEffect(() => {
-    if (!options.initialDraft) return
-    const nextInitialDraftJson = JSON.stringify(options.initialDraft)
-    const previousInitialDraftJson = lastInitialDraftJsonRef.current
-    if (nextInitialDraftJson === previousInitialDraftJson) return
-    lastInitialDraftJsonRef.current = nextInitialDraftJson
+  const nextInitialDraftJson = options.initialDraft ? JSON.stringify(options.initialDraft) : ''
+  if (options.initialDraft && nextInitialDraftJson !== seenInitialDraftJson) {
+    setSeenInitialDraftJson(nextInitialDraftJson)
     const draftJson = JSON.stringify(options.draft)
-    if (draftJson !== baselineJson && draftJson !== previousInitialDraftJson) return
-    options.setDraft(() => cloneDraft(options.initialDraft!))
-    setParamTouched({})
-    options.setErrorKey('')
-    options.setCredentialValidation(null)
-  }, [baselineJson, options])
+    if (draftJson === baselineJson || draftJson === seenInitialDraftJson) {
+      options.setDraft(() => cloneDraft(options.initialDraft!))
+      setParamTouched({})
+      options.setErrorKey('')
+      options.setCredentialValidation(null)
+    }
+  }
 
   const dirty =
     !options.completed &&

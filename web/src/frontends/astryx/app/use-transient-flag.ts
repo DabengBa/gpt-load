@@ -9,7 +9,7 @@ export function useTransientFlag(
   durationMs: number,
 ): Pick<TransientFlagController, 'show' | 'clear'> & { value: boolean } {
   const [controller] = useState(() => createTransientFlag(durationMs))
-  const [value, setValue] = useState(controller.getValue())
+  const [value, setValue] = useState(() => controller.getValue())
 
   useEffect(() => controller.subscribe(() => setValue(controller.getValue())), [controller])
   useEffect(() => () => controller.clear(), [controller])

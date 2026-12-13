@@ -37,29 +37,15 @@ export function useNewGroupImportRenderSync({
   setAutoFilledSkip,
   setCredentialValidation,
 }: RenderSyncOptions): void {
-  // Only untouched fresh drafts adopt a default; older servers may not offer
-  // the compatible channel, in which case retain the previous fallback.
-  if (allChannelsStable.length > 0 && shouldApplyDefaultChannel) {
-    setShouldApplyDefaultChannel(false)
-    if (JSON.stringify(draft) === baselineJson) {
-      const channel =
-        allChannelsStable.find(({ channel_id }) => channel_id === 'openai_compatible') ??
-        allChannelsStable[0]
-      const params = initialChannelParams(channel)
-      setDraft((current) => ({
-        ...current,
-        channel_id: channel.channel_id,
-        params,
-      }))
-      setBaselineJson(
-        JSON.stringify({
-          ...freshDraft(),
-          channel_id: channel.channel_id,
-          params,
-        }),
-      )
-    }
-  }
+  syncDefaultChannel({
+    allChannelsStable,
+    shouldApplyDefaultChannel,
+    setShouldApplyDefaultChannel,
+    draft,
+    baselineJson,
+    setDraft,
+    setBaselineJson,
+  })
 
   // Classic watch(selectedChannel, immediate): sync proxy, then run the
   // connection mapping (classic nextTick — here the batched adjustment
@@ -73,6 +59,37 @@ export function useNewGroupImportRenderSync({
       }
       applyConnectionMapping()
     }
+  }
+
+  function syncDefaultChannel({
+    allChannelsStable,
+    shouldApplyDefaultChannel,
+    setShouldApplyDefaultChannel,
+    draft,
+    baselineJson,
+    setDraft,
+    setBaselineJson,
+  }: Pick<
+    RenderSyncOptions,
+    | 'allChannelsStable'
+    | 'shouldApplyDefaultChannel'
+    | 'setShouldApplyDefaultChannel'
+    | 'draft'
+    | 'baselineJson'
+    | 'setDraft'
+    | 'setBaselineJson'
+  >): void {
+    // Only untouched fresh drafts adopt a default; older servers may not offer
+    // the compatible channel, in which case retain the previous fallback.
+    if (allChannelsStable.length === 0 || !shouldApplyDefaultChannel) return
+    setShouldApplyDefaultChannel(false)
+    if (JSON.stringify(draft) !== baselineJson) return
+    const channel =
+      allChannelsStable.find(({ channel_id }) => channel_id === 'openai_compatible') ??
+      allChannelsStable[0]
+    const params = initialChannelParams(channel)
+    setDraft((current) => ({ ...current, channel_id: channel.channel_id, params }))
+    setBaselineJson(JSON.stringify({ ...freshDraft(), channel_id: channel.channel_id, params }))
   }
 
   // Classic watch(channel_id): switching channels clears the autofill notice

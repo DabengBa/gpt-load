@@ -1,3 +1,4 @@
+import { withCleanup } from './async-cleanup'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -180,11 +181,12 @@ export function useAccessKeyOperations({
     // props that lag one commit behind the controller, so bypass the close
     // navigation like classic's live computed does.
     unsavedChanges.bypassNext()
-    try {
-      await navigateCollection(filters, null)
-    } finally {
-      unsavedChanges.consumeBypass()
-    }
+    await withCleanup(
+      () => navigateCollection(filters, null),
+      () => {
+        unsavedChanges.consumeBypass()
+      },
+    )
     const target = restoreFocusRef.current
     restoreFocusRef.current = null
     // Classic awaits nextTick then focuses — rAF lands after the commit that

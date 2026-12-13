@@ -117,22 +117,14 @@ const styles = stylex.create({
   },
   code: { minWidth: 0, fontFamily: 'var(--font-mono)', overflowWrap: 'anywhere' },
 })
+type Translate = ReturnType<typeof useT>
+type RecordIntl = ReturnType<typeof useIntl>
 
-export function GroupCredentialRecord({
-  item,
-  busy,
-  onRestore,
-  action,
-}: {
-  item: CredentialItemDto | null
-  busy: boolean
-  onRestore(item: CredentialItemDto): void
-  action: ReactNode
-}) {
-  const t = useT()
-  const intl = useIntl()
-  const detailsId = useId()
-  const [expanded, setExpanded] = useState(false)
+function deriveCredentialPresentation(
+  item: CredentialItemDto | null,
+  expanded: boolean,
+  t: Translate,
+) {
   const status = item?.effective_status
   const variant = status && credentialStatusBadgeVariant(status)
   const canRestore = status === 'cooldown' || status === 'blacklisted'
@@ -152,147 +144,294 @@ export function GroupCredentialRecord({
       item.consecutive_failure_count > 0)
   const hasDetails = !!item && (hasFailure || canRestore)
   const open = hasDetails && expanded
+  return { status, variant, canRestore, category, detail, hasFailure, hasDetails, open }
+}
 
+interface CredentialHeaderProps {
+  item: CredentialItemDto | null
+  t: Translate
+  intl: RecordIntl
+  presentation: ReturnType<typeof deriveCredentialPresentation>
+  busy: boolean
+  detailsId: string
+  action: ReactNode
+  onToggleDetails(): void
+  onRestore(item: CredentialItemDto): void
+}
+
+function CredentialStatusTag({
+  presentation,
+  t,
+}: {
+  presentation: ReturnType<typeof deriveCredentialPresentation>
+  t: Translate
+}) {
+  const { status, variant } = presentation
   return (
-    <>
-      <header {...stylex.props(styles.header)}>
-        <div {...stylex.props(styles.identity)}>
-          <h2 id="group-credentials-heading" {...stylex.props(styles.heading)}>
-            {t('group.credentials.apiKeysTitle')}
-          </h2>
-          <span
-            {...stylex.props(
-              styles.tag,
-              styles.status,
-              variant === 'success' && styles.success,
-              variant === 'warning' && styles.warning,
-              variant === 'error' && styles.danger,
-            )}
-          >
-            <span {...stylex.props(styles.dot)} aria-hidden="true" />
-            {status
-              ? t(`group.credentials.effective.${status}`)
-              : t('group.credentials.notConfigured')}
+    <span
+      {...stylex.props(
+        styles.tag,
+        styles.status,
+        variant === 'success' && styles.success,
+        variant === 'warning' && styles.warning,
+        variant === 'error' && styles.danger,
+      )}
+    >
+      <span {...stylex.props(styles.dot)} aria-hidden="true" />
+      {status ? t(`group.credentials.effective.${status}`) : t('group.credentials.notConfigured')}
+    </span>
+  )
+}
+
+function CredentialIdentity({
+  item,
+  presentation,
+  t,
+}: {
+  item: CredentialItemDto | null
+  presentation: ReturnType<typeof deriveCredentialPresentation>
+  t: Translate
+}) {
+  const { hasFailure, open, category } = presentation
+  return (
+    <div {...stylex.props(styles.identity)}>
+      <h2 id="group-credentials-heading" {...stylex.props(styles.heading)}>
+        {t('group.credentials.apiKeysTitle')}
+      </h2>
+      <CredentialStatusTag presentation={presentation} t={t} />
+      {item ? (
+        <>
+          <span {...stylex.props(styles.tag, styles.mask)}>
+            <Lock size={13} aria-hidden="true" />
+            {item.mask || t('group.credentials.encrypted')}
           </span>
-          {item ? (
-            <>
-              <span {...stylex.props(styles.tag, styles.mask)}>
-                <Lock size={13} aria-hidden="true" />
-                {item.mask || t('group.credentials.encrypted')}
-              </span>
-              {hasFailure && !open && (
-                <span {...stylex.props(styles.tag)}>
-                  {t('group.credentials.failurePreview', { category: category ?? '' })}
-                </span>
-              )}
-            </>
-          ) : (
-            <span {...stylex.props(styles.muted)}>{t('group.credentials.emptyDescription')}</span>
+          {hasFailure && !open && (
+            <span {...stylex.props(styles.tag)}>
+              {t('group.credentials.failurePreview', { category: category ?? '' })}
+            </span>
           )}
-        </div>
-        <div {...stylex.props(styles.controls)}>
-          {item && (
-            <div {...stylex.props(styles.stats)}>
-              <span {...stylex.props(styles.stat)}>
-                <span {...stylex.props(styles.muted)}>{t('group.credentials.successCount')}</span>
-                <strong {...stylex.props(styles.value)}>
-                  {intl.formatNumber(item.recent_success_count)}
-                </strong>
-              </span>
-              <span {...stylex.props(styles.stat, styles.divider)}>
-                <span {...stylex.props(styles.muted)}>
-                  {t('group.credentials.detailsConsecutive')}
-                </span>
-                <strong
-                  {...stylex.props(
-                    styles.value,
-                    item.consecutive_failure_count > 0 && styles.warningText,
-                  )}
-                >
-                  {intl.formatNumber(item.consecutive_failure_count)}
-                </strong>
-              </span>
+        </>
+      ) : (
+        <span {...stylex.props(styles.muted)}>{t('group.credentials.emptyDescription')}</span>
+      )}
+    </div>
+  )
+}
+
+function CredentialStats({
+  item,
+  intl,
+  t,
+}: {
+  item: CredentialItemDto
+  intl: RecordIntl
+  t: Translate
+}) {
+  return (
+    <div {...stylex.props(styles.stats)}>
+      <span {...stylex.props(styles.stat)}>
+        <span {...stylex.props(styles.muted)}>{t('group.credentials.successCount')}</span>
+        <strong {...stylex.props(styles.value)}>
+          {intl.formatNumber(item.recent_success_count)}
+        </strong>
+      </span>
+      <span {...stylex.props(styles.stat, styles.divider)}>
+        <span {...stylex.props(styles.muted)}>{t('group.credentials.detailsConsecutive')}</span>
+        <strong
+          {...stylex.props(styles.value, item.consecutive_failure_count > 0 && styles.warningText)}
+        >
+          {intl.formatNumber(item.consecutive_failure_count)}
+        </strong>
+      </span>
+    </div>
+  )
+}
+
+function CredentialControls({
+  item,
+  presentation,
+  intl,
+  busy,
+  detailsId,
+  action,
+  onToggleDetails,
+  onRestore,
+  t,
+}: {
+  item: CredentialItemDto | null
+  presentation: ReturnType<typeof deriveCredentialPresentation>
+  intl: RecordIntl
+  busy: boolean
+  detailsId: string
+  action: ReactNode
+  onToggleDetails(): void
+  onRestore(item: CredentialItemDto): void
+  t: Translate
+}) {
+  const { canRestore, hasDetails, open } = presentation
+  return (
+    <div {...stylex.props(styles.controls)}>
+      {item && <CredentialStats item={item} intl={intl} t={t} />}
+      {item && canRestore && (
+        <Button
+          variant="ghost"
+          size="sm"
+          label={t('group.credentials.restore')}
+          isDisabled={busy}
+          icon={<RotateCcw size={15} aria-hidden="true" />}
+          onClick={() => onRestore(item)}
+        />
+      )}
+      {action}
+      {hasDetails && (
+        <Button
+          variant={open ? 'secondary' : 'ghost'}
+          size="sm"
+          label={t(open ? 'group.credentials.hideDetails' : 'group.credentials.showDetails')}
+          aria-expanded={open}
+          aria-controls={open ? detailsId : undefined}
+          icon={
+            open ? (
+              <ChevronUp size={14} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={14} aria-hidden="true" />
+            )
+          }
+          onClick={onToggleDetails}
+        />
+      )}
+    </div>
+  )
+}
+
+function CredentialHeader({
+  item,
+  t,
+  intl,
+  presentation,
+  busy,
+  detailsId,
+  action,
+  onToggleDetails,
+  onRestore,
+}: CredentialHeaderProps) {
+  return (
+    <header {...stylex.props(styles.header)}>
+      <CredentialIdentity item={item} presentation={presentation} t={t} />
+      <CredentialControls
+        item={item}
+        presentation={presentation}
+        intl={intl}
+        busy={busy}
+        detailsId={detailsId}
+        action={action}
+        onToggleDetails={onToggleDetails}
+        onRestore={onRestore}
+        t={t}
+      />
+    </header>
+  )
+}
+
+interface CredentialDetailsProps {
+  item: CredentialItemDto
+  t: Translate
+  intl: RecordIntl
+  presentation: ReturnType<typeof deriveCredentialPresentation>
+  detailsId: string
+}
+
+function CredentialDetails({ item, t, intl, presentation, detailsId }: CredentialDetailsProps) {
+  const { status, category, detail, hasFailure } = presentation
+  return (
+    <dl id={detailsId} {...stylex.props(styles.details)}>
+      <div {...stylex.props(styles.pair)}>
+        <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsFailure')}</dt>
+        <dd {...stylex.props(styles.detailValue)}>
+          <div {...stylex.props(styles.category)}>
+            <span {...stylex.props(styles.tag, hasFailure && styles.warning)}>{category}</span>
+            {hasFailure && item.last_status_code !== null && (
+              <span {...stylex.props(styles.muted)}>HTTP {item.last_status_code}</span>
+            )}
+          </div>
+          {detail && (
+            <div {...stylex.props(styles.failure)}>
+              <code {...stylex.props(styles.code)}>{detail}</code>
+              <CopyButton
+                value={detail}
+                label={t('common.copy')}
+                successLabel={t('common.copied')}
+                failureLabel={t('common.copyFailed')}
+              />
             </div>
           )}
-          {item && canRestore && (
-            <Button
-              variant="ghost"
-              size="sm"
-              label={t('group.credentials.restore')}
-              isDisabled={busy}
-              icon={<RotateCcw size={15} aria-hidden="true" />}
-              onClick={() => onRestore(item)}
-            />
+        </dd>
+      </div>
+      <div {...stylex.props(styles.pair, styles.detailDivider)}>
+        <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsRecovery')}</dt>
+        <dd {...stylex.props(styles.detailValue)}>
+          {status === 'disabled'
+            ? t('group.credentials.recovery.groupDisabled')
+            : item.recovery.at_ms
+              ? t('group.credentials.recovery.at', {
+                  time: formatLocalInstant(item.recovery.at_ms, intl.locale),
+                })
+              : t(`group.credentials.recovery.${item.recovery.mode}`)}
+        </dd>
+      </div>
+      <div {...stylex.props(styles.pair, styles.detailDivider)}>
+        <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsConsecutive')}</dt>
+        <dd
+          {...stylex.props(
+            styles.detailValue,
+            styles.value,
+            item.consecutive_failure_count > 0 && styles.warningText,
           )}
-          {action}
-          {hasDetails && (
-            <Button
-              variant={open ? 'secondary' : 'ghost'}
-              size="sm"
-              label={t(open ? 'group.credentials.hideDetails' : 'group.credentials.showDetails')}
-              aria-expanded={open}
-              aria-controls={open ? detailsId : undefined}
-              icon={
-                open ? (
-                  <ChevronUp size={14} aria-hidden="true" />
-                ) : (
-                  <ChevronDown size={14} aria-hidden="true" />
-                )
-              }
-              onClick={() => setExpanded(!expanded)}
-            />
-          )}
-        </div>
-      </header>
-      {item && open && (
-        <dl id={detailsId} {...stylex.props(styles.details)}>
-          <div {...stylex.props(styles.pair)}>
-            <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsFailure')}</dt>
-            <dd {...stylex.props(styles.detailValue)}>
-              <div {...stylex.props(styles.category)}>
-                <span {...stylex.props(styles.tag, hasFailure && styles.warning)}>{category}</span>
-                {hasFailure && item.last_status_code !== null && (
-                  <span {...stylex.props(styles.muted)}>HTTP {item.last_status_code}</span>
-                )}
-              </div>
-              {detail && (
-                <div {...stylex.props(styles.failure)}>
-                  <code {...stylex.props(styles.code)}>{detail}</code>
-                  <CopyButton
-                    value={detail}
-                    label={t('common.copy')}
-                    successLabel={t('common.copied')}
-                    failureLabel={t('common.copyFailed')}
-                  />
-                </div>
-              )}
-            </dd>
-          </div>
-          <div {...stylex.props(styles.pair, styles.detailDivider)}>
-            <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsRecovery')}</dt>
-            <dd {...stylex.props(styles.detailValue)}>
-              {status === 'disabled'
-                ? t('group.credentials.recovery.groupDisabled')
-                : item.recovery.at_ms
-                  ? t('group.credentials.recovery.at', {
-                      time: formatLocalInstant(item.recovery.at_ms, intl.locale),
-                    })
-                  : t(`group.credentials.recovery.${item.recovery.mode}`)}
-            </dd>
-          </div>
-          <div {...stylex.props(styles.pair, styles.detailDivider)}>
-            <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsConsecutive')}</dt>
-            <dd
-              {...stylex.props(
-                styles.detailValue,
-                styles.value,
-                item.consecutive_failure_count > 0 && styles.warningText,
-              )}
-            >
-              {intl.formatNumber(item.consecutive_failure_count)}
-            </dd>
-          </div>
-        </dl>
+        >
+          {intl.formatNumber(item.consecutive_failure_count)}
+        </dd>
+      </div>
+    </dl>
+  )
+}
+
+export function GroupCredentialRecord({
+  item,
+  busy,
+  onRestore,
+  action,
+}: {
+  item: CredentialItemDto | null
+  busy: boolean
+  onRestore(item: CredentialItemDto): void
+  action: ReactNode
+}) {
+  const t = useT()
+  const intl = useIntl()
+  const detailsId = useId()
+  const [expanded, setExpanded] = useState(false)
+  const presentation = deriveCredentialPresentation(item, expanded, t)
+  return (
+    <>
+      <CredentialHeader
+        item={item}
+        t={t}
+        intl={intl}
+        presentation={presentation}
+        busy={busy}
+        detailsId={detailsId}
+        action={action}
+        onToggleDetails={() => setExpanded(!expanded)}
+        onRestore={onRestore}
+      />
+      {item && presentation.open && (
+        <CredentialDetails
+          item={item}
+          t={t}
+          intl={intl}
+          presentation={presentation}
+          detailsId={detailsId}
+        />
       )}
     </>
   )

@@ -8,7 +8,7 @@ import { SystemInfoSection } from './SystemInfoSection'
 import { SettingsSaveControls } from './SettingsSaveControls'
 import { SettingsEditors } from './SettingsEditors'
 import { useSettingsController } from './use-settings-controller'
-import { focusInvalidSetting, settingLabel, settingTarget } from './settings-validation'
+import { focusInvalidSetting, settingLabel } from './settings-validation'
 import { styles } from './parts/settingsViewStyles'
 
 export function SettingsView() {
@@ -46,10 +46,9 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
     setProxyMode,
     setProxyEndpoint,
     browserAccessEditorRevision,
-    setBrowserAccessValid,
-    setHeaderRulesValid,
-    setCorsValid,
-    setResponseHeaderRulesValid,
+
+    setHeaderRulesRawValid,
+    setResponseRulesValid,
     setHeaderRulesInvalidEdits,
     setResponseRulesInvalidEdits,
     discardDialogOpen,
@@ -131,10 +130,9 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
                     setProxyMode={setProxyMode}
                     setProxyEndpoint={setProxyEndpoint}
                     browserAccessEditorRevision={browserAccessEditorRevision}
-                    setBrowserAccessValid={setBrowserAccessValid}
-                    setHeaderRulesValid={setHeaderRulesValid}
-                    setCorsValid={setCorsValid}
-                    setResponseHeaderRulesValid={setResponseHeaderRulesValid}
+
+                    setHeaderRulesRawValid={setHeaderRulesRawValid}
+                    setResponseRulesValid={setResponseRulesValid}
                     setHeaderRulesInvalidEdits={setHeaderRulesInvalidEdits}
                     setResponseRulesInvalidEdits={setResponseRulesInvalidEdits}
                   />
@@ -190,16 +188,13 @@ function SettingsValidation({
           <ul {...stylex.props(styles.validationList)}>
             {invalidKeys.map((key) => (
               <li key={key}>
-                <a
+                <button
+                  type="button"
                   {...stylex.props(styles.validationLink)}
-                  href={`#${settingTarget(key)}`}
-                  onClick={(event) => {
-                    event.preventDefault()
-                    focusInvalidSetting(key, navigateSection)
-                  }}
+                  onClick={() => focusInvalidSetting(key, navigateSection)}
                 >
                   {settingLabel(key, t)}
-                </a>
+                </button>
               </li>
             ))}
           </ul>

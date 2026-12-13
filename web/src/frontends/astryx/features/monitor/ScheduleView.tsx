@@ -143,6 +143,33 @@ function ScheduleViewPresentation({
   )
 }
 
+async function saveAndContinueWithPanel(
+  panel: { save(): Promise<boolean> } | null,
+  switchSaving: boolean,
+  setSwitchSaving: (saving: boolean) => void,
+  setSwitchError: (error: string) => void,
+  suppressDraftNavigationRef: { current: boolean },
+  saveSwitchFailedLabel: string,
+  finishNavigation: (blocked: boolean) => void,
+): Promise<void> {
+  if (switchSaving) return
+  setSwitchSaving(true)
+  setSwitchError('')
+  // Replacing the current draft URL would cancel the blocked navigation.
+  // The destination already omits the old model's draft, so save locally
+  // and let that original navigation commit only after the PATCH succeeds.
+  suppressDraftNavigationRef.current = true
+  let saved: boolean | undefined
+  try {
+    saved = await panel?.save()
+  } finally {
+    suppressDraftNavigationRef.current = false
+    setSwitchSaving(false)
+  }
+  if (saved === true) finishNavigation(false)
+  else setSwitchError(saveSwitchFailedLabel)
+}
+
 export function ScheduleView() {
   const t = useT()
   const navigate = useNavigate()
@@ -244,21 +271,16 @@ export function ScheduleView() {
     finishNavigation(false)
   }
 
-  async function saveAndContinue(): Promise<void> {
-    if (switchSaving) return
-    setSwitchSaving(true)
-    setSwitchError('')
-    // Replacing the current draft URL would cancel the blocked navigation.
-    // The destination already omits the old model's draft, so save locally
-    // and let that original navigation commit only after the PATCH succeeds.
-    suppressDraftNavigationRef.current = true
-    try {
-      if (await panelRef.current?.save()) finishNavigation(false)
-      else setSwitchError(t('monitor.schedule.detail.saveSwitchFailed'))
-    } finally {
-      suppressDraftNavigationRef.current = false
-      setSwitchSaving(false)
-    }
+  function saveAndContinue(): Promise<void> {
+    return saveAndContinueWithPanel(
+      panelRef.current,
+      switchSaving,
+      setSwitchSaving,
+      setSwitchError,
+      suppressDraftNavigationRef,
+      t('monitor.schedule.detail.saveSwitchFailed'),
+      finishNavigation,
+    )
   }
 
   const {

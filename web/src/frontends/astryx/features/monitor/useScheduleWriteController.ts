@@ -40,6 +40,31 @@ import {
   type WriteQueue,
 } from './schedule-write-queue'
 
+async function runWithCleanup<T>(
+  work: () => Promise<T>,
+  cleanup: () => void | Promise<void>,
+): Promise<T> {
+  try {
+    return await work()
+  } finally {
+    await cleanup()
+  }
+}
+
+async function runWithErrorCleanup<T>(
+  work: () => Promise<T>,
+  onError: (error: unknown) => T | Promise<T>,
+  cleanup?: () => void | Promise<void>,
+): Promise<T> {
+  try {
+    return await work()
+  } catch (error: unknown) {
+    return await onError(error)
+  } finally {
+    if (cleanup !== undefined) await cleanup()
+  }
+}
+
 export interface ScheduleWriteController {
   pending: boolean
   saveError: string
@@ -231,13 +256,14 @@ export function useScheduleWriteController({
       return observe(response.snapshot_revision_new, revision)
     })()
     active.tail = task.catch(() => false)
-    try {
-      return await task
-    } finally {
-      void previous.catch(() => false)
-      active.count--
-      if (active.count === 0 && writesRef.current === active) writesRef.current = null
-    }
+    return await runWithCleanup(
+      () => task,
+      () => {
+        void previous.catch(() => false)
+        active.count--
+        if (active.count === 0 && writesRef.current === active) writesRef.current = null
+      },
+    )
   }
 
   async function toggleEntryEnabled(
@@ -262,58 +288,64 @@ export function useScheduleWriteController({
     setOptimisticEnabled((previous) => withMapValue(previous, key, next))
     setPreserveDraftRevisions((previous) => withSetValue(previous, revision))
     setPreserveDraftSnapshots((previous) => withMapValue(previous, revision, cloneDrafts(draftMap)))
-    try {
-      await coordinatedWrite(
-        {
-          snapshot_revision: revision,
-          protocol: current.protocol,
-          external_model: current.external_model ?? '',
-          operation: current.operation,
-          updates: [{ group_id: groupID, entry_id: entry.entry_id, enabled: next }],
-        },
-        current,
-        (nextRevision) => {
-          if (
-            mountedRef.current &&
-            currentDetailRef.current !== undefined &&
-            contextKey(currentDetailRef.current) === contextKey(current)
-          ) {
-            onSaved(nextRevision, false)
-          }
-        },
-        { groupID, entryID: entry.entry_id, enabled: next },
-      )
-    } catch (toggleFailure: unknown) {
-      if (
-        !mountedRef.current ||
-        currentDetailRef.current === undefined ||
-        contextKey(currentDetailRef.current) !== contextKey(current)
-      )
-        return
-      const conflict =
-        isModelRouteScheduleRevisionConflict(toggleFailure) ||
-        (toggleFailure instanceof Error && toggleFailure.message === 'schedule-write-conflict')
-      setSaveStatus('error')
-      setSaveError(
-        conflict ? text('conflict') : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
-      )
-      if (isModelRouteScheduleRevisionConflict(toggleFailure)) onRefresh()
-      toast.show({
-        message: conflict
-          ? text('conflict')
-          : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
-        tone: 'danger',
-      })
-    } finally {
-      await waitNextTick()
-      setPreserveDraftRevisions((previous) => withoutSetValue(previous, revision))
-      setPreserveDraftSnapshots((previous) => withoutMapValue(previous, revision))
-      const remaining = (toggleCountsRef.current.get(key) ?? 1) - 1
-      if (remaining === 0) {
-        toggleCountsRef.current.delete(key)
-        setOptimisticEnabled((previous) => withoutMapValue(previous, key))
-      } else toggleCountsRef.current.set(key, remaining)
-    }
+    await runWithErrorCleanup(
+      () =>
+        coordinatedWrite(
+          {
+            snapshot_revision: revision,
+            protocol: current.protocol,
+            external_model: current.external_model ?? '',
+            operation: current.operation,
+            updates: [{ group_id: groupID, entry_id: entry.entry_id, enabled: next }],
+          },
+          current,
+          (nextRevision) => {
+            if (
+              mountedRef.current &&
+              currentDetailRef.current !== undefined &&
+              contextKey(currentDetailRef.current) === contextKey(current)
+            ) {
+              onSaved(nextRevision, false)
+            }
+          },
+          { groupID, entryID: entry.entry_id, enabled: next },
+        ),
+      (toggleFailure: unknown) => {
+        if (
+          !mountedRef.current ||
+          currentDetailRef.current === undefined ||
+          contextKey(currentDetailRef.current) !== contextKey(current)
+        )
+          return undefined
+        const conflict =
+          isModelRouteScheduleRevisionConflict(toggleFailure) ||
+          (toggleFailure instanceof Error && toggleFailure.message === 'schedule-write-conflict')
+        setSaveStatus('error')
+        setSaveError(
+          conflict
+            ? text('conflict')
+            : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
+        )
+        if (isModelRouteScheduleRevisionConflict(toggleFailure)) onRefresh()
+        toast.show({
+          message: conflict
+            ? text('conflict')
+            : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
+          tone: 'danger',
+        })
+        return undefined
+      },
+      async () => {
+        await waitNextTick()
+        setPreserveDraftRevisions((previous) => withoutSetValue(previous, revision))
+        setPreserveDraftSnapshots((previous) => withoutMapValue(previous, revision))
+        const remaining = (toggleCountsRef.current.get(key) ?? 1) - 1
+        if (remaining === 0) {
+          toggleCountsRef.current.delete(key)
+          setOptimisticEnabled((previous) => withoutMapValue(previous, key))
+        } else toggleCountsRef.current.set(key, remaining)
+      },
+    )
   }
 
   async function save(
@@ -352,46 +384,50 @@ export function useScheduleWriteController({
     setPending(true)
     setSaveStatus('idle')
     setSaveError('')
-    try {
-      let didCommit = false
-      let resolveCommitted: ((value: boolean) => void) | undefined
-      const committed = new Promise<boolean>((resolve) => {
-        resolveCommitted = resolve
-      })
-      const writing = coordinatedWrite(body, detail, (revision) => {
-        didCommit = true
+    return await runWithErrorCleanup(
+      async () => {
+        let didCommit = false
+        let resolveCommitted: ((value: boolean) => void) | undefined
+        const committed = new Promise<boolean>((resolve) => {
+          resolveCommitted = resolve
+        })
+        const writing = coordinatedWrite(body, detail, (revision) => {
+          didCommit = true
+          if (
+            mountedRef.current &&
+            currentDetailRef.current !== undefined &&
+            contextKey(currentDetailRef.current) === contextKey(detail)
+          ) {
+            resetDrafts()
+            emitDraftChange({})
+            setSaveStatus('saved')
+            onSaved(revision, true)
+          }
+          resolveCommitted?.(true)
+        })
+        return await Promise.race([committed, writing.then(() => didCommit)])
+      },
+      (saveFailure: unknown) => {
         if (
-          mountedRef.current &&
-          currentDetailRef.current !== undefined &&
-          contextKey(currentDetailRef.current) === contextKey(detail)
-        ) {
-          resetDrafts()
-          emitDraftChange({})
-          setSaveStatus('saved')
-          onSaved(revision, true)
-        }
-        resolveCommitted?.(true)
-      })
-      return await Promise.race([committed, writing.then(() => didCommit)])
-    } catch (saveFailure: unknown) {
-      if (
-        !mountedRef.current ||
-        currentDetailRef.current === undefined ||
-        contextKey(currentDetailRef.current) !== contextKey(detail)
-      )
+          !mountedRef.current ||
+          currentDetailRef.current === undefined ||
+          contextKey(currentDetailRef.current) !== contextKey(detail)
+        )
+          return false
+        if (isModelRouteScheduleRevisionConflict(saveFailure)) onRefresh()
+        setSaveStatus('error')
+        setSaveError(
+          isModelRouteScheduleRevisionConflict(saveFailure) ||
+            (saveFailure instanceof Error && saveFailure.message === 'schedule-write-conflict')
+            ? text('conflict')
+            : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
+        )
         return false
-      if (isModelRouteScheduleRevisionConflict(saveFailure)) onRefresh()
-      setSaveStatus('error')
-      setSaveError(
-        isModelRouteScheduleRevisionConflict(saveFailure) ||
-          (saveFailure instanceof Error && saveFailure.message === 'schedule-write-conflict')
-          ? text('conflict')
-          : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
-      )
-      return false
-    } finally {
-      setPending(false)
-    }
+      },
+      () => {
+        setPending(false)
+      },
+    )
   }
 
   async function recover(
@@ -403,19 +439,26 @@ export function useScheduleWriteController({
     const key = rowKey(groupID, entry.entry_id)
     setRecovering(key)
     setSaveError('')
-    try {
-      await recoverModelRouteScheduleEntry(apiClient, {
-        group_id: groupID,
-        entry_id: entry.entry_id,
-        failure_version: entry.runtime.failure_version,
-      })
-      await applyInvalidationPlan(queryClient, mutationInvalidationPlans.modelRouteSchedule.recover)
-      onRecovered(groupID, entry.entry_id)
-    } catch {
-      setSaveError(text('recoverFailed'))
-    } finally {
-      setRecovering('')
-    }
+    await runWithErrorCleanup(
+      () =>
+        recoverModelRouteScheduleEntry(apiClient, {
+          group_id: groupID,
+          entry_id: entry.entry_id,
+          failure_version: entry.runtime.failure_version,
+        }).then(async () => {
+          await applyInvalidationPlan(
+            queryClient,
+            mutationInvalidationPlans.modelRouteSchedule.recover,
+          )
+          onRecovered(groupID, entry.entry_id)
+        }),
+      () => {
+        setSaveError(text('recoverFailed'))
+      },
+      () => {
+        setRecovering('')
+      },
+    )
   }
 
   return {

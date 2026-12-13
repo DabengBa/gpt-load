@@ -2,9 +2,10 @@ import * as stylex from '@stylexjs/stylex'
 import { Field, TextArea } from '@astryxdesign/core'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
+import type { MessageId } from '@shared/i18n/message-ids'
 import { readSingleCredential } from './single-credential-input'
 
-import { useT } from '../../app/i18n'
+import { useT, type TValues } from '../../app/i18n'
 import { InlineNotice } from '../../components/InlineNotice'
 import { monoInputStyle } from '../../components/mono-input-style'
 
@@ -129,31 +130,6 @@ export function CredentialTextarea({
     channel !== null &&
     channel !== undefined &&
     (channel.credential_fields.length !== 1 || channel.credential_fields[0]?.key !== 'api_key')
-  const title = structured ? t('import.credentials.structuredTitle') : t('import.credentials.title')
-  const description = structured
-    ? t('import.credentials.structuredDescription')
-    : t('import.credentials.description')
-  const label = structured ? t('import.credentials.structuredLabel') : t('import.credentials.label')
-  const placeholder = (() => {
-    switch (channel?.channel_id) {
-      case 'azure_openai':
-        return t('import.credentials.placeholders.azure', {
-          example: '{"api_key":"..."}',
-          exampleAlt: '{"client_id":"...","client_secret":"...","tenant_id":"..."}',
-        })
-      case 'aws_bedrock':
-        return t('import.credentials.placeholders.bedrock', {
-          example: '{"api_key":"..."}',
-          exampleAlt: '{"access_key":"...","secret_key":"..."}',
-        })
-      case 'google_vertex':
-        return t('import.credentials.placeholders.vertex', {
-          example: '{"service_account_json":"..."}',
-        })
-      default:
-        return t('import.credentials.placeholder')
-    }
-  })()
   const fieldSummary =
     channel?.credential_fields.map(({ label: fieldLabel }) => fieldLabel).join(' · ') ?? ''
   const error = inputError && inputError !== 'required' ? t(`import.credentials.${inputError}`) : ''
@@ -162,78 +138,122 @@ export function CredentialTextarea({
   // here.
 
   return (
+    <CredentialTextareaView
+      structured={structured}
+      title={structured ? t('import.credentials.structuredTitle') : t('import.credentials.title')}
+      description={
+        structured
+          ? t('import.credentials.structuredDescription')
+          : t('import.credentials.description')
+      }
+      label={structured ? t('import.credentials.structuredLabel') : t('import.credentials.label')}
+      placeholder={credentialPlaceholder(channel?.channel_id, t)}
+      fieldSummary={fieldSummary}
+      error={error}
+      credential={credential}
+      value={value}
+      disabled={disabled}
+      showHeaderDescription={showHeaderDescription}
+      storageDescription={storageDescription}
+      hideHeader={hideHeader}
+      compact={compact}
+      rows={rows}
+      t={t}
+      onChange={onChange}
+    />
+  )
+}
+
+type Translate = (id: MessageId, values?: TValues) => string
+
+function credentialPlaceholder(
+  channelID: ChannelDto['channel_id'] | undefined,
+  t: Translate,
+): string {
+  switch (channelID) {
+    case 'azure_openai':
+      return t('import.credentials.placeholders.azure', {
+        example: '{"api_key":"..."}',
+        exampleAlt: '{"client_id":"...","client_secret":"...","tenant_id":"..."}',
+      })
+    case 'aws_bedrock':
+      return t('import.credentials.placeholders.bedrock', {
+        example: '{"api_key":"..."}',
+        exampleAlt: '{"access_key":"...","secret_key":"..."}',
+      })
+    case 'google_vertex':
+      return t('import.credentials.placeholders.vertex', {
+        example: '{"service_account_json":"..."}',
+      })
+    default:
+      return t('import.credentials.placeholder')
+  }
+}
+
+function CredentialTextareaView({
+  structured,
+  title,
+  description,
+  label,
+  placeholder,
+  fieldSummary,
+  error,
+  credential,
+  value,
+  disabled,
+  showHeaderDescription,
+  storageDescription,
+  hideHeader,
+  compact,
+  rows,
+  t,
+  onChange,
+}: {
+  structured: boolean
+  title: string
+  description: string
+  label: string
+  placeholder: string
+  fieldSummary: string
+  error: string
+  credential: string | null
+  value: string
+  disabled: boolean
+  showHeaderDescription: boolean
+  storageDescription?: string
+  hideHeader: boolean
+  compact: boolean
+  rows: number
+  t: Translate
+  onChange(value: string): void
+}) {
+  return (
     <section
       {...stylex.props(styles.entry, compact && styles.entryCompact)}
       aria-labelledby={hideHeader ? undefined : 'channel-credentials-heading'}
       aria-label={hideHeader ? title : undefined}
     >
       {!hideHeader && (
-        <header {...stylex.props(styles.header)}>
-          <h2 id="channel-credentials-heading" {...stylex.props(styles.heading)}>
-            {title}
-          </h2>
-          {showHeaderDescription && (
-            <p {...stylex.props(styles.headerDescription)}>{description}</p>
-          )}
-        </header>
+        <CredentialTextareaHeader
+          title={title}
+          description={description}
+          show={showHeaderDescription}
+        />
       )}
 
-      {structured ? (
-        <TextArea
-          id="channel-credentials"
-          label={label}
-          description={storageDescription ?? (hideHeader ? description : undefined)}
-          isRequired
-          isDisabled={disabled}
-          status={error ? { type: 'error', message: error } : undefined}
-          rows={rows}
-          value={value}
-          autoComplete="off"
-          autoCapitalize="none"
-          hasSpellCheck={false}
-          placeholder={placeholder}
-          width="100%"
-          controlXstyle={styles.control}
-          controlStyle={monoInputStyle}
-          onChange={(next) => onChange(next)}
-        />
-      ) : (
-        <Field
-          label={label}
-          inputID="channel-credentials"
-          description={storageDescription ?? (hideHeader ? description : undefined)}
-          descriptionID={storageDescription || hideHeader ? 'channel-credentials-desc' : undefined}
-          isRequired
-          status={
-            error
-              ? { type: 'error', message: error, messageID: 'channel-credentials-status' }
-              : undefined
-          }
-        >
-          <textarea
-            id="channel-credentials"
-            {...stylex.props(styles.textareaSingleLine)}
-            rows={rows}
-            value={value}
-            disabled={disabled}
-            aria-required="true"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={
-              [
-                storageDescription || hideHeader ? 'channel-credentials-desc' : '',
-                error ? 'channel-credentials-status' : '',
-              ]
-                .filter(Boolean)
-                .join(' ') || undefined
-            }
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder={placeholder}
-            onChange={(event) => onChange(event.target.value)}
-          />
-        </Field>
-      )}
+      <CredentialTextareaControlSection
+        structured={structured}
+        label={label}
+        placeholder={placeholder}
+        storageDescription={storageDescription}
+        hideHeader={hideHeader}
+        description={description}
+        error={error}
+        value={value}
+        disabled={disabled}
+        rows={rows}
+        onChange={onChange}
+      />
 
       {structured && fieldSummary && (
         <div {...stylex.props(styles.format)}>
@@ -251,5 +271,152 @@ export function CredentialTextarea({
         </div>
       )}
     </section>
+  )
+}
+
+function CredentialTextareaHeader({
+  title,
+  description,
+  show,
+}: {
+  title: string
+  description: string
+  show: boolean
+}) {
+  return (
+    <header {...stylex.props(styles.header)}>
+      <h2 id="channel-credentials-heading" {...stylex.props(styles.heading)}>
+        {title}
+      </h2>
+      {show && <p {...stylex.props(styles.headerDescription)}>{description}</p>}
+    </header>
+  )
+}
+
+function CredentialTextareaControlSection({
+  structured,
+  label,
+  placeholder,
+  storageDescription,
+  hideHeader,
+  description,
+  error,
+  value,
+  disabled,
+  rows,
+  onChange,
+}: {
+  structured: boolean
+  label: string
+  placeholder: string
+  storageDescription?: string
+  hideHeader: boolean
+  description: string
+  error: string
+  value: string
+  disabled: boolean
+  rows: number
+  onChange(value: string): void
+}) {
+  const controlDescription = storageDescription ?? (hideHeader ? description : undefined)
+  const status = error ? ({ type: 'error', message: error } as const) : undefined
+  const ariaDescribedBy =
+    [
+      storageDescription || hideHeader ? 'channel-credentials-desc' : '',
+      error ? 'channel-credentials-status' : '',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined
+
+  return (
+    <CredentialTextareaControl
+      structured={structured}
+      label={label}
+      placeholder={placeholder}
+      description={controlDescription}
+      descriptionID={storageDescription || hideHeader ? 'channel-credentials-desc' : undefined}
+      ariaDescribedBy={ariaDescribedBy}
+      status={status}
+      value={value}
+      disabled={disabled}
+      rows={rows}
+      onChange={onChange}
+    />
+  )
+}
+
+function CredentialTextareaControl({
+  structured,
+  label,
+  placeholder,
+  description,
+  descriptionID,
+  ariaDescribedBy,
+  status,
+  value,
+  disabled,
+  rows,
+  onChange,
+}: {
+  structured: boolean
+  label: string
+  placeholder: string
+  description: string | undefined
+  descriptionID: string | undefined
+  ariaDescribedBy: string | undefined
+  status: { readonly type: 'error'; readonly message: string } | undefined
+  value: string
+  disabled: boolean
+  rows: number
+  onChange(value: string): void
+}) {
+  if (structured) {
+    return (
+      <TextArea
+        id="channel-credentials"
+        label={label}
+        description={description}
+        isRequired
+        isDisabled={disabled}
+        status={status}
+        rows={rows}
+        value={value}
+        autoComplete="off"
+        autoCapitalize="none"
+        hasSpellCheck={false}
+        placeholder={placeholder}
+        width="100%"
+        controlXstyle={styles.control}
+        controlStyle={monoInputStyle}
+        onChange={(next) => onChange(next)}
+      />
+    )
+  }
+
+  return (
+    <Field
+      label={label}
+      inputID="channel-credentials"
+      description={description}
+      descriptionID={descriptionID}
+      isRequired
+      status={status}
+    >
+      <textarea
+        id="channel-credentials"
+        {...stylex.props(styles.textareaSingleLine)}
+        rows={rows}
+        value={value}
+        disabled={disabled}
+        aria-required="true"
+        aria-invalid={status ? true : undefined}
+        aria-describedby={ariaDescribedBy}
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </Field>
   )
 }

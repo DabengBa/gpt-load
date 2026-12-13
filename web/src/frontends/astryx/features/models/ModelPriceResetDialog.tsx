@@ -71,9 +71,10 @@ export function ModelPriceResetDialog({
   const [failure, setFailure] = useState('')
   const requestRef = useRef<AbortController | undefined>(undefined)
 
-  useEffect(() => {
-    onPendingChange?.(pending)
-  }, [pending, onPendingChange])
+  function updatePending(next: boolean): void {
+    setPending(next)
+    onPendingChange?.(next)
+  }
 
   useEffect(
     () => () => {
@@ -88,7 +89,7 @@ export function ModelPriceResetDialog({
     if (!value) {
       requestRef.current?.abort()
       requestRef.current = undefined
-      setPending(false)
+      updatePending(false)
       setFailure('')
     }
     setOpen(value)
@@ -114,17 +115,22 @@ export function ModelPriceResetDialog({
 
   async function confirm(): Promise<void> {
     if (pending) return
-    setPending(true)
+    updatePending(true)
     setFailure('')
     const controller = new AbortController()
     requestRef.current = controller
-    try {
-      if (action === 'reset') {
-        await resetModelPrice(apiClient, row.id, controller.signal)
-      } else {
-        await deleteModelPrice(apiClient, row.id, controller.signal)
-      }
-      if (requestRef.current !== controller) return
+
+    let mutationError: unknown
+    if (action === 'reset') {
+      mutationError = await runMutation(() => resetModelPrice(apiClient, row.id, controller.signal))
+    } else {
+      mutationError = await runMutation(() =>
+        deleteModelPrice(apiClient, row.id, controller.signal),
+      )
+    }
+    if (requestRef.current !== controller) return
+
+    if (mutationError === undefined) {
       await applyInvalidationPlan(
         queryClient,
         action === 'reset'
@@ -134,19 +140,22 @@ export function ModelPriceResetDialog({
       if (requestRef.current !== controller) return
       setOpen(false)
       onCompleted()
+    } else if (!controller.signal.aborted && !(mutationError instanceof RequestCancelledError)) {
+      setFailure(failureMessage(mutationError))
+    }
+
+    if (requestRef.current === controller) {
+      requestRef.current = undefined
+      updatePending(false)
+    }
+  }
+
+  async function runMutation(mutate: () => Promise<unknown>): Promise<unknown> {
+    try {
+      await mutate()
+      return undefined
     } catch (error: unknown) {
-      if (
-        requestRef.current === controller &&
-        !controller.signal.aborted &&
-        !(error instanceof RequestCancelledError)
-      ) {
-        setFailure(failureMessage(error))
-      }
-    } finally {
-      if (requestRef.current === controller) {
-        requestRef.current = undefined
-        setPending(false)
-      }
+      return error
     }
   }
 

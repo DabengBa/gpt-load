@@ -1,3 +1,4 @@
+import { navigateWithoutPrompt } from '@shared/controllers/unsaved-changes'
 import * as stylex from '@stylexjs/stylex'
 import { useRouter } from '@tanstack/react-router'
 import {
@@ -318,13 +319,10 @@ export function AuthedShell({
     const unsavedChanges = services.unsavedChanges
     if (pageName === 'import') {
       recovery.clear()
-      unsavedChanges.bypassNext()
-      session.clear()
-      try {
-        await router.navigate({ href: pagePath('login'), replace: true })
-      } finally {
-        unsavedChanges.consumeBypass()
-      }
+      await navigateWithoutPrompt(unsavedChanges, () => {
+        session.clear()
+        return router.navigate({ href: pagePath('login'), replace: true })
+      })
       return
     }
     await router.navigate({ href: pagePath('login'), replace: true })

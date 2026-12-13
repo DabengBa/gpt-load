@@ -15,6 +15,8 @@ import { formatEstimatedCost, formatExactNanoUSD } from '@shared/lib/format'
 
 import type { MessageId } from '@shared/i18n/message-ids'
 
+export type LogDetailCost = ReturnType<typeof useLogDetailCost>
+
 export interface LogDetailCostInput {
   log: RequestLogDetailDto | undefined
   channels: Record<string, ChannelDto> | undefined

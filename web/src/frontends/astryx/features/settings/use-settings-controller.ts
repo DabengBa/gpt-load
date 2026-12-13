@@ -68,26 +68,19 @@ export function useSettingsController() {
     settingsQuery.isPending && settingsQuery.data === undefined,
   )
   const settingsRefreshing = settingsQuery.data !== undefined && settingsQuery.isFetching
-  const controller = useSettingsDraftController({
+  const state = useSettingsDraftController({
     client: apiClient,
     resource,
     locale: intl.locale,
   })
-  const base = controller.getBase()
-  const draft = controller.getDraft()
-  const patch = controller.getPatch()
-
-  const pending = controller.isPending()
-  const failed = controller.hasFailed()
-  const operationLocked = controller.isOperationLocked()
-  const savedAt = controller.getSavedAt()
+  const { controller, base, draft, patch, pending, failed, operationLocked, savedAt } = state
   const proxy = useSettingsProxy(base?.settings.values.proxy_config)
   const editor = useSettingsEditorState(draft)
   const hasLocalEdits =
     editor.headerRulesInvalidEdits || editor.responseRulesInvalidEdits || proxy.proxyState.dirty
   useEffect(() => controller.setLocalEdits(hasLocalEdits), [controller, hasLocalEdits])
-  const dirty = controller.isDirty() || hasLocalEdits
-  const valid = controller.isValid() && editor.browserAccessValid && !proxy.proxyState.invalid
+  const dirty = state.dirty || hasLocalEdits
+  const valid = state.valid && editor.browserAccessValid && !proxy.proxyState.invalid
   const savedFeedback = useSavedFeedback(savedAt, dirty)
   const ready = base !== null && draft !== null
   const navigation = useSettingsNavigation(ready)

@@ -3,12 +3,12 @@ import { Button, Tooltip } from '@astryxdesign/core'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
-import { formatRouteEntity } from '@shared/domain/monitor/log-format'
 import { pagePath } from '@shared/routing/page-routes'
 
 import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
 import { ChannelIcon } from '../../components/ChannelIcon'
+import { deriveRouteIdentity } from './log-route-identity-model'
 
 const styles = stylex.create({
   identity: {
@@ -167,6 +167,204 @@ export interface LogRouteIdentityProps {
   onFilterCredential?: (credentialId: number) => void
 }
 
+import type { RouteIdentityDerived } from './log-route-identity-model'
+
+type RouteDerived = RouteIdentityDerived
+type RouteTranslate = ReturnType<typeof useT>
+
+function RouteAside({
+  derived,
+  channel,
+  channelId,
+  isCompact,
+  hasAside,
+}: {
+  derived: RouteDerived
+  channel: LogRouteIdentityProps['channel']
+  channelId: string | null
+  isCompact: boolean
+  hasAside: boolean
+}) {
+  if (derived.showsIcon) {
+    return (
+      <span
+        {...stylex.props(
+          styles.icon,
+          isCompact && hasAside && styles.asideCompact,
+          !isCompact && styles.inheritSize,
+        )}
+      >
+        <ChannelIcon icon={channel?.icon ?? ''} mark={channel?.mark ?? ''} />
+      </span>
+    )
+  }
+  if (channelId !== null) {
+    return (
+      <span
+        {...stylex.props(
+          styles.channel,
+          isCompact && hasAside && styles.asideCompact,
+          !isCompact && styles.inheritSize,
+        )}
+      >
+        {derived.channelLabel}
+      </span>
+    )
+  }
+  return null
+}
+
+function RouteCredential({
+  derived,
+  credentialId,
+  onFilterCredential,
+}: {
+  derived: RouteDerived
+  credentialId: number | null
+  onFilterCredential?: (credentialId: number) => void
+}) {
+  if (derived.canFilterCredential) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className={stylex.props(...derived.credentialChipStyle, styles.filterable).className}
+        data-testid="log-route-identity__credential"
+        label={derived.credentialAction}
+        onClick={() => {
+          if (credentialId !== null) onFilterCredential?.(credentialId)
+        }}
+      >
+        {derived.credentialLabel}
+      </Button>
+    )
+  }
+  return (
+    <span
+      data-testid="log-route-identity__credential"
+      {...stylex.props(...derived.credentialChipStyle)}
+    >
+      {derived.credentialLabel}
+    </span>
+  )
+}
+
+function GroupName({
+  derived,
+  groupId,
+  onFilterGroup,
+}: {
+  derived: RouteDerived
+  groupId: number | null
+  onFilterGroup?: (groupId: number) => void
+}) {
+  if (derived.canFilterGroup) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className={stylex.props(...derived.groupChipStyle, styles.filterable).className}
+        data-testid="log-route-identity__group"
+        label={derived.groupAction}
+        onClick={() => {
+          if (groupId !== null) onFilterGroup?.(groupId)
+        }}
+      >
+        {derived.groupLabel}
+      </Button>
+    )
+  }
+  return (
+    <span data-testid="log-route-identity__group" {...stylex.props(...derived.groupChipStyle)}>
+      {derived.groupLabel}
+    </span>
+  )
+}
+
+function GroupLink({
+  derived,
+  groupId,
+  isCompact,
+}: {
+  derived: RouteDerived
+  groupId: number | null
+  isCompact: boolean
+}) {
+  if (!derived.canOpenGroup) return null
+  return (
+    <RouteLink
+      to={groupDetailHref(groupId!)}
+      data-testid="log-route-identity__group-link"
+      {...stylex.props(styles.actionIcon, isCompact && styles.compactActionIcon, styles.groupLink)}
+      aria-label={derived.groupLinkAction}
+      title={derived.groupLinkAction}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <ArrowRight size={14} aria-hidden="true" />
+    </RouteLink>
+  )
+}
+
+function ProviderLink({
+  t,
+  isCompact,
+  providerUrl,
+}: {
+  t: RouteTranslate
+  isCompact: boolean
+  providerUrl: string | null | undefined
+}) {
+  if (!providerUrl) return null
+  return (
+    <a
+      data-testid="log-route-identity__provider"
+      {...stylex.props(styles.actionIcon, isCompact && styles.compactActionIcon)}
+      href={providerUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={t('monitor.logs.routeIdentity.openProviderUrl', {
+        url: providerUrl,
+      })}
+      title={t('monitor.logs.routeIdentity.openProviderUrl', { url: providerUrl })}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <ExternalLink size={12} aria-hidden="true" />
+    </a>
+  )
+}
+
+function RouteLine({
+  derived,
+  groupId,
+  providerUrl,
+  isCompact,
+  hasAside,
+  t,
+  onFilterGroup,
+}: {
+  derived: RouteDerived
+  groupId: number | null
+  providerUrl: string | null | undefined
+  isCompact: boolean
+  hasAside: boolean
+  t: RouteTranslate
+  onFilterGroup?: (groupId: number) => void
+}) {
+  return (
+    <span
+      {...stylex.props(
+        styles.line,
+        isCompact && hasAside && styles.lineCompact,
+        !isCompact && styles.linePlain,
+      )}
+    >
+      <GroupName derived={derived} groupId={groupId} onFilterGroup={onFilterGroup} />
+      <GroupLink derived={derived} groupId={groupId} isCompact={isCompact} />
+      <ProviderLink t={t} isCompact={isCompact} providerUrl={providerUrl} />
+    </span>
+  )
+}
+
 /**
  * Route identity chain for a request log — classic LogRouteIdentity.vue.
  * Compact mode is the two-line list cell; `plain` is the drawer detail row.
@@ -188,111 +386,38 @@ export function LogRouteIdentity({
   onFilterCredential,
 }: LogRouteIdentityProps) {
   const t = useT()
-
-  // 图标优先表达渠道；图标资源缺失时退回渠道名，ID 是最后的诊断兜底。
-  const showsIcon = Boolean(channel?.mark)
-  const channelLabel = channel?.name.trim() || channelId || '—'
-
-  // 取不到名称（已删除）才退回编号，凭据与分组同一套规则。
-  const deletedText = (id: number): string => t('monitor.logs.deletedRef', { id })
-  const groupLabel =
-    groupDeleted && groupId !== null
-      ? deletedText(groupId)
-      : formatRouteEntity({
-          id: groupId,
-          name: groupName,
-          deleted: false,
-          prefix: 'G',
-          deletedText,
-        })
-  const credentialLabel =
-    credentialId === null
-      ? ''
-      : formatRouteEntity({
-          id: credentialId,
-          name: credentialName,
-          deleted: credentialDeleted,
-          prefix: 'K',
-          deletedText,
-        })
-  const hasGroupName = Boolean(groupName?.trim()) || groupDeleted
-  const hasCredentialName = Boolean(credentialName?.trim()) || credentialDeleted
-  const canFilterGroup = filterable && groupId !== null
-  const canFilterCredential = filterable && credentialId !== null
-  const canOpenGroup =
-    groupResolved && groupId !== null && !groupDeleted && Boolean(groupName?.trim())
-
-  // 四个字段共用一条提示：列里放不下的名称和已折叠的供应商外链在这里给全。
-  const tooltipLines: string[] = []
-  if (channelId !== null) {
-    tooltipLines.push(t('monitor.logs.routeIdentity.channel', { name: channelLabel }))
-  }
-  if (groupId !== null) {
-    tooltipLines.push(t('monitor.logs.routeIdentity.group', { name: groupLabel }))
-  }
-  if (credentialLabel !== '') {
-    tooltipLines.push(t('monitor.logs.routeIdentity.credential', { name: credentialLabel }))
-  }
-  if (providerUrl) {
-    tooltipLines.push(t('monitor.logs.routeIdentity.provider', { url: providerUrl }))
-  }
-  const routeTooltip = tooltipLines.join('\n')
-
-  const groupAction = t('monitor.logs.routeIdentity.filterGroup', { name: groupLabel })
-  const credentialAction = t('monitor.logs.routeIdentity.filterCredential', {
-    name: credentialLabel,
-  })
-  const groupLinkAction = t('monitor.logs.routeIdentity.openGroup', { name: groupLabel })
-
+  const derived = deriveRouteIdentity(
+    {
+      groupId,
+      groupName,
+      providerUrl,
+      channelId,
+      channel,
+      credentialId,
+      credentialName,
+      groupDeleted,
+      groupResolved,
+      credentialDeleted,
+      appearance,
+      filterable,
+    },
+    t,
+    styles,
+  )
   const isCompact = appearance === 'compact'
-  const hasAside = showsIcon || channelId !== null
-  const groupChipStyle = [
-    styles.value,
-    styles.group,
-    !hasGroupName && styles.groupCode,
-    !isCompact && styles.inheritSize,
-  ] as const
-  // 分组、凭据各占一行——compact 下凭据落在分组行下方的同一网格列。
-  const credentialChipStyle = [
-    styles.value,
-    styles.credential,
-    !hasCredentialName && styles.code,
-    isCompact ? (hasAside ? styles.credentialRow : undefined) : styles.credentialPlain,
-    !isCompact && styles.inheritSize,
-  ] as const
-
-  const credentialChip = () =>
-    canFilterCredential ? (
-      <Button
-        variant="ghost"
-        size="sm"
-        className={stylex.props(...credentialChipStyle, styles.filterable).className}
-        data-testid="log-route-identity__credential"
-        label={credentialAction}
-        onClick={() => {
-          if (credentialId !== null) onFilterCredential?.(credentialId)
-        }}
-      >
-        {credentialLabel}
-      </Button>
-    ) : (
-      <span data-testid="log-route-identity__credential" {...stylex.props(...credentialChipStyle)}>
-        {credentialLabel}
-      </span>
-    )
-
+  const hasAside = derived.showsIcon || channelId !== null
   return (
     // 抽屉里字段已完整展开，无需再提示。
     <Tooltip
-      content={routeTooltip}
-      isEnabled={appearance !== 'plain' && routeTooltip !== ''}
+      content={derived.routeTooltip}
+      isEnabled={appearance !== 'plain' && derived.routeTooltip !== ''}
       placement="above"
       alignment="start"
     >
       <span
         data-testid="log-route-identity"
         tabIndex={isCompact ? 0 : undefined}
-        aria-label={isCompact ? routeTooltip : undefined}
+        aria-label={isCompact ? derived.routeTooltip : undefined}
         {...stylex.props(
           styles.identity,
           isCompact
@@ -302,86 +427,29 @@ export function LogRouteIdentity({
             : styles.identityPlain,
         )}
       >
-        {showsIcon ? (
-          <span
-            {...stylex.props(
-              styles.icon,
-              isCompact && hasAside && styles.asideCompact,
-              !isCompact && styles.inheritSize,
-            )}
-          >
-            <ChannelIcon icon={channel?.icon ?? ''} mark={channel?.mark ?? ''} />
-          </span>
-        ) : channelId !== null ? (
-          <span
-            {...stylex.props(
-              styles.channel,
-              isCompact && hasAside && styles.asideCompact,
-              !isCompact && styles.inheritSize,
-            )}
-          >
-            {channelLabel}
-          </span>
-        ) : null}
-        <span
-          {...stylex.props(
-            styles.line,
-            isCompact && hasAside && styles.lineCompact,
-            !isCompact && styles.linePlain,
-          )}
-        >
-          {canFilterGroup ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className={stylex.props(...groupChipStyle, styles.filterable).className}
-              data-testid="log-route-identity__group"
-              label={groupAction}
-              onClick={() => {
-                if (groupId !== null) onFilterGroup?.(groupId)
-              }}
-            >
-              {groupLabel}
-            </Button>
-          ) : (
-            <span data-testid="log-route-identity__group" {...stylex.props(...groupChipStyle)}>
-              {groupLabel}
-            </span>
-          )}
-          {canOpenGroup && (
-            <RouteLink
-              to={groupDetailHref(groupId)}
-              data-testid="log-route-identity__group-link"
-              {...stylex.props(
-                styles.actionIcon,
-                isCompact && styles.compactActionIcon,
-                styles.groupLink,
-              )}
-              aria-label={groupLinkAction}
-              title={groupLinkAction}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <ArrowRight size={14} aria-hidden="true" />
-            </RouteLink>
-          )}
-          {providerUrl && (
-            <a
-              data-testid="log-route-identity__provider"
-              {...stylex.props(styles.actionIcon, isCompact && styles.compactActionIcon)}
-              href={providerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t('monitor.logs.routeIdentity.openProviderUrl', {
-                url: providerUrl,
-              })}
-              title={t('monitor.logs.routeIdentity.openProviderUrl', { url: providerUrl })}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <ExternalLink size={12} aria-hidden="true" />
-            </a>
-          )}
-        </span>
-        {credentialLabel !== '' && credentialChip()}
+        <RouteAside
+          derived={derived}
+          channel={channel}
+          channelId={channelId}
+          isCompact={isCompact}
+          hasAside={hasAside}
+        />
+        <RouteLine
+          derived={derived}
+          groupId={groupId}
+          providerUrl={providerUrl}
+          isCompact={isCompact}
+          hasAside={hasAside}
+          t={t}
+          onFilterGroup={onFilterGroup}
+        />
+        {derived.credentialLabel !== '' && (
+          <RouteCredential
+            derived={derived}
+            credentialId={credentialId}
+            onFilterCredential={onFilterCredential}
+          />
+        )}
       </span>
     </Tooltip>
   )

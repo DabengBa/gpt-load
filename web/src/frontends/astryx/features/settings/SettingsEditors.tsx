@@ -21,10 +21,9 @@ interface SettingsEditorsProps {
   setProxyMode: ConnectionProps['onProxyModeChange']
   setProxyEndpoint: ConnectionProps['onProxyEndpointChange']
   browserAccessEditorRevision: BrowserProps['resetKey']
-  setBrowserAccessValid: BrowserProps['onValidChange']
-  setHeaderRulesValid: BrowserProps['onHeaderRulesValidChange']
-  setCorsValid: BrowserProps['onCorsValidChange']
-  setResponseHeaderRulesValid: BrowserProps['onResponseRulesValidChange']
+
+  setHeaderRulesRawValid: BrowserProps['onHeaderRulesRawValidChange']
+  setResponseRulesValid: BrowserProps['onResponseRulesValidChange']
   setHeaderRulesInvalidEdits: BrowserProps['onHeaderRulesInvalidEditsChange']
   setResponseRulesInvalidEdits: BrowserProps['onResponseRulesInvalidEditsChange']
 }
@@ -39,10 +38,9 @@ export function SettingsEditors({
   setProxyMode,
   setProxyEndpoint,
   browserAccessEditorRevision,
-  setBrowserAccessValid,
-  setHeaderRulesValid,
-  setCorsValid,
-  setResponseHeaderRulesValid,
+
+  setHeaderRulesRawValid,
+  setResponseRulesValid,
   setHeaderRulesInvalidEdits,
   setResponseRulesInvalidEdits,
 }: SettingsEditorsProps) {
@@ -77,10 +75,9 @@ export function SettingsEditors({
             {...{ base, draft, disabled }}
             publish={publish}
             resetKey={browserAccessEditorRevision}
-            onValidChange={setBrowserAccessValid}
-            onHeaderRulesValidChange={setHeaderRulesValid}
-            onCorsValidChange={setCorsValid}
-            onResponseRulesValidChange={setResponseHeaderRulesValid}
+
+            onHeaderRulesRawValidChange={setHeaderRulesRawValid}
+            onResponseRulesValidChange={setResponseRulesValid}
             onHeaderRulesInvalidEditsChange={setHeaderRulesInvalidEdits}
             onResponseRulesInvalidEditsChange={setResponseRulesInvalidEdits}
           />
