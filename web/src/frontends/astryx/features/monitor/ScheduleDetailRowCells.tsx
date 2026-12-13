@@ -28,7 +28,7 @@ export function ScheduleIdentityCell({
   detail: NonNullable<SchedulePanelDetailViewProps['detail']>
 }): JSX.Element {
   return (
-    <div role="cell" {...stylex.props(styles.cell, styles.identity)}>
+    <td {...stylex.props(styles.cell, styles.identity)}>
       <strong
         {...stylex.props(styles.cellStrong, (!group.enabled || !enabled) && styles.disabledContent)}
       >
@@ -58,7 +58,7 @@ export function ScheduleIdentityCell({
           <span {...stylex.props(styles.cellSmall)}>{entry.alias}</span>
         )}
       {derived && <span {...stylex.props(styles.cellSmall)}>{text('derivedReadOnly')}</span>}
-    </div>
+    </td>
   )
 }
 
@@ -76,7 +76,7 @@ export function ScheduleStatusCell({
   eligibility: string | null
 }): JSX.Element {
   return (
-    <div role="cell" {...stylex.props(styles.cell, styles.statusCell)}>
+    <td {...stylex.props(styles.cell, styles.statusCell)}>
       {eligibility !== null && (
         <span
           {...stylex.props(
@@ -106,7 +106,7 @@ export function ScheduleStatusCell({
           {entry.runtime.failure_count} {text('failures')}
         </span>
       )}
-    </div>
+    </td>
   )
 }
 
@@ -119,7 +119,7 @@ export function ScheduleMetricsCell({
   group: SchedulePanelDetailViewProps['rows'][number]['group']
 }): JSX.Element {
   return (
-    <div role="cell" {...stylex.props(styles.cell, styles.metrics)}>
+    <td {...stylex.props(styles.cell, styles.metrics)}>
       <span {...stylex.props(styles.metricValue)}>
         <span {...stylex.props(styles.metricLabel)}>{text('calls24h')}</span>
         {formatCount(group.request_count)}
@@ -128,7 +128,7 @@ export function ScheduleMetricsCell({
         <span {...stylex.props(styles.metricLabel)}>{text('successRate24h')}</span>
         {group.request_count === 0 ? '—' : formatRate(group.success_rate)}
       </span>
-    </div>
+    </td>
   )
 }
 
@@ -164,8 +164,7 @@ export function ScheduleSettingsCell({
   rowLabel: string
 }): JSX.Element {
   return (
-    <div
-      role="cell"
+    <td
       data-schedule-settings
       {...stylex.props(styles.cell, styles.settings)}
       onClick={(event) => event.stopPropagation()}
@@ -207,7 +206,7 @@ export function ScheduleSettingsCell({
           onChange={(value) => setEntryReasoning(group.group_id, entry, value)}
         />
       </div>
-    </div>
+    </td>
   )
 }
 
@@ -222,8 +221,7 @@ export function ScheduleShareCell({
   displayedShare: string
 }): JSX.Element {
   return (
-    <div
-      role="cell"
+    <td
       {...stylex.props(
         styles.cell,
         styles.cellShare,
@@ -241,6 +239,6 @@ export function ScheduleShareCell({
           }}
         />
       </div>
-    </div>
+    </td>
   )
 }

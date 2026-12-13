@@ -11,42 +11,38 @@ export function ScheduleTableHeader({
   t: ReturnType<typeof useT>
 }) {
   return (
-    <div role="row" {...stylex.props(styles.row, styles.rowHeader)}>
-      <div role="columnheader" {...stylex.props(styles.headerCell, styles.identity)}>
-        {text('upstreamModel')} / {text('group')}
-      </div>
-      <div
-        role="columnheader"
-        {...stylex.props(styles.headerCell, styles.statusCell, styles.headerCentered)}
-      >
-        {text('status')}
-      </div>
-      <div
-        role="columnheader"
-        {...stylex.props(styles.headerCell, styles.metrics, styles.headerCentered)}
-      >
-        <span>{text('group24h')}</span> <span>{text('callsSuccessRate')}</span>
-      </div>
-      <div
-        role="columnheader"
-        {...stylex.props(styles.headerCell, styles.settingsHead, styles.headerCentered)}
-      >
-        <span>{text('priority')}</span>
-        <span>{text('weight')}</span>
-        <span>{text('reasoning')}</span>
-      </div>
-      <div
-        role="columnheader"
-        {...stylex.props(styles.headerCell, styles.cellShare, styles.headerCentered)}
-      >
-        {text('share')}
-      </div>
-      <div
-        role="columnheader"
-        {...stylex.props(styles.headerCell, styles.actions, styles.headerCentered)}
-      >
-        {t('monitor.schedule.detail.actions')}
-      </div>
-    </div>
+    <thead {...stylex.props(styles.rowGroup)}>
+      <tr {...stylex.props(styles.row, styles.rowHeader)} aria-rowindex={1}>
+        <th scope="col" {...stylex.props(styles.headerCell, styles.identity)}>
+          {text('upstreamModel')} / {text('group')}
+        </th>
+        <th
+          scope="col"
+          {...stylex.props(styles.headerCell, styles.statusCell, styles.headerCentered)}
+        >
+          {text('status')}
+        </th>
+        <th scope="col" {...stylex.props(styles.headerCell, styles.metrics, styles.headerCentered)}>
+          <span>{text('group24h')}</span> <span>{text('callsSuccessRate')}</span>
+        </th>
+        <th
+          scope="col"
+          {...stylex.props(styles.headerCell, styles.settingsHead, styles.headerCentered)}
+        >
+          <span>{text('priority')}</span>
+          <span>{text('weight')}</span>
+          <span>{text('reasoning')}</span>
+        </th>
+        <th
+          scope="col"
+          {...stylex.props(styles.headerCell, styles.cellShare, styles.headerCentered)}
+        >
+          {text('share')}
+        </th>
+        <th scope="col" {...stylex.props(styles.headerCell, styles.actions, styles.headerCentered)}>
+          {t('monitor.schedule.detail.actions')}
+        </th>
+      </tr>
+    </thead>
   )
 }

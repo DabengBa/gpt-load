@@ -26,6 +26,24 @@ import { useScheduleNavigation } from './parts/useScheduleNavigation'
 import { ScheduleNavigationDialog } from './parts/ScheduleNavigationDialog'
 import { useScheduleNavigationGuard } from './parts/useScheduleNavigationGuard'
 
+// The router waits for a decision inside a transition. Like the unsaved-changes
+// guard, publish the pending decision outside that transition.
+function createNavigationPrompt() {
+  let current: ScheduleNavigationPrompt | null = null
+  const listeners = new Set<() => void>()
+  return {
+    get: () => current,
+    set(prompt: ScheduleNavigationPrompt | null) {
+      current = prompt
+      for (const notify of listeners) notify()
+    },
+    subscribe(notify: () => void) {
+      listeners.add(notify)
+      return () => listeners.delete(notify)
+    },
+  }
+}
+
 export interface ScheduleNavigationPrompt {
   model: string
   invalid: boolean
@@ -209,8 +227,8 @@ export function ScheduleView() {
   const pendingGenerationRef = useRef(0)
   const drawerRef = useRef<ModelUpstreamDrawerHandle>(null)
   const panelRef = useRef<SchedulePanelHandle>(null)
-  const navigationPromptRef = useRef<ScheduleNavigationPrompt | null>(null)
-  const [navigationPrompt, setNavigationPrompt] = useState<ScheduleNavigationPrompt | null>(null)
+  const [promptStore] = useState(createNavigationPrompt)
+  const navigationPrompt = useSyncExternalStore(promptStore.subscribe, promptStore.get)
   const [switchSaving, setSwitchSaving] = useState(false)
   const [switchError, setSwitchError] = useState('')
   const suppressDraftNavigationRef = useRef(false)
@@ -225,15 +243,14 @@ export function ScheduleView() {
   useScheduleNavigationGuard({
     schedulePath,
     panelRef,
-    navigationPromptRef,
+    promptStore,
     latestStateRef,
-    setSwitchError,
-    setNavigationPrompt,
+
     isAdmin,
   })
 
   function finishNavigation(blocked: boolean): void {
-    const prompt = navigationPromptRef.current
+    const prompt = promptStore.get()
     if (prompt && blocked) {
       pendingGenerationRef.current += 1
       pendingStateRef.current = null
@@ -247,13 +264,13 @@ export function ScheduleView() {
     ) {
       clearHistoryDraftRef.current = true
     }
-    navigationPromptRef.current = null
-    setNavigationPrompt(null)
+    setSwitchError('')
+    promptStore.set(null)
     prompt?.resolve(blocked)
   }
 
   useEffect(() => {
-    if (!clearHistoryDraftRef.current || navigationPromptRef.current !== null) return
+    if (!clearHistoryDraftRef.current || promptStore.get() !== null) return
     clearHistoryDraftRef.current = false
     if (pathname !== schedulePath || Object.keys(scheduleState.drafts).length === 0) return
     void navigate({
@@ -262,7 +279,7 @@ export function ScheduleView() {
       replace: true,
       resetScroll: false,
     })
-  }, [pathname, schedulePath, scheduleState, navigate])
+  }, [pathname, schedulePath, scheduleState, navigate, promptStore])
 
   function discardAndContinue(): void {
     suppressDraftNavigationRef.current = true

@@ -121,24 +121,25 @@ function renderPriority<T extends ModelDraftValue>(
 export function AliasEditorGroupRow<T extends ModelDraftValue>({
   render,
   renderIndex,
+  columnCount,
   disabled,
   collapsedGroups,
   toggleGroup,
 }: {
   render: Extract<AliasEditorRenderState<T>, { kind: 'header' }>
   renderIndex: number
+  columnCount: number
   disabled: boolean
   collapsedGroups: ReadonlySet<string>
   toggleGroup: (clientModel: string) => void
 }) {
   return (
-    <div
+    <tr
       key={render.key}
       {...stylex.props(ledgerRecordStyles.record)}
-      role="row"
       aria-rowindex={renderIndex + 2}
     >
-      <div {...stylex.props(ledgerRecordStyles.cell, styles.groupCell)} role="cell">
+      <td colSpan={columnCount} {...stylex.props(ledgerRecordStyles.cell, styles.groupCell)}>
         <button
           type="button"
           {...stylex.props(styles.groupToggle)}
@@ -154,8 +155,8 @@ export function AliasEditorGroupRow<T extends ModelDraftValue>({
           <strong>{render.group.clientModel}</strong>
           <span {...stylex.props(styles.groupCount)}>{render.group.rows.length}</span>
         </button>
-      </div>
-    </div>
+      </td>
+    </tr>
   )
 }
 
@@ -164,13 +165,12 @@ function AliasEditorIdCell<T extends ModelDraftValue>(props: AliasEditorRowProps
   const error = visibleModelIDError(render.item, render.index)
   const fieldId = `${instanceId}-model-id-${render.index}`
   return (
-    <div
+    <td
       {...stylex.props(
         ledgerRecordStyles.cell,
         styles.idCell,
         (render.item.weight ?? 1) === 0 && styles.disabledCell,
       )}
-      role="cell"
     >
       <span {...stylex.props(styles.mobileLabel)}>{labels.id}</span>
       <span {...stylex.props(styles.fieldWrap)}>
@@ -208,7 +208,7 @@ function AliasEditorIdCell<T extends ModelDraftValue>(props: AliasEditorRowProps
         )}
         {error !== '' && <FieldError id={fieldId} error={error} />}
       </span>
-    </div>
+    </td>
   )
 }
 
@@ -217,13 +217,12 @@ function AliasEditorAliasCell<T extends ModelDraftValue>(props: AliasEditorRowPr
   const error = visibleModelAliasError(render.item, render.index)
   const fieldId = `${instanceId}-model-alias-${render.index}`
   return (
-    <div
+    <td
       {...stylex.props(
         ledgerRecordStyles.cell,
         styles.aliasCell,
         (render.item.weight ?? 1) === 0 && styles.disabledCell,
       )}
-      role="cell"
     >
       <span {...stylex.props(styles.mobileLabel)}>{labels.alias}</span>
       <div {...stylex.props(styles.aliasControl)}>
@@ -248,7 +247,7 @@ function AliasEditorAliasCell<T extends ModelDraftValue>(props: AliasEditorRowPr
           {error !== '' && <FieldError id={fieldId} error={error} />}
         </span>
       </div>
-    </div>
+    </td>
   )
 }
 
@@ -257,7 +256,7 @@ function AliasEditorWeightCell<T extends ModelDraftValue>(props: AliasEditorRowP
   const error = visibleWeightError(render.index)
   const fieldId = `${instanceId}-model-weight-${render.index}`
   return (
-    <div {...stylex.props(ledgerRecordStyles.cell, styles.routeCell)} role="cell">
+    <td {...stylex.props(ledgerRecordStyles.cell, styles.routeCell)}>
       <span {...stylex.props(styles.mobileLabel)}>
         {splitRoutingColumns ? labels.weight : `${labels.weight} / ${labels.priority}`}
       </span>
@@ -283,19 +282,18 @@ function AliasEditorWeightCell<T extends ModelDraftValue>(props: AliasEditorRowP
         </span>
         {!splitRoutingColumns && renderPriority(props, render.item, render.index)}
       </div>
-    </div>
+    </td>
   )
 }
 
 function AliasEditorActionsCell<T extends ModelDraftValue>(props: AliasEditorRowProps<T>) {
   const { render, disabled, labels, removeIcon, renderRowActions } = props
   return (
-    <div
+    <td
       {...stylex.props(
         ledgerRecordStyles.cell,
         renderRowActions ? styles.expandedActions : styles.actions,
       )}
-      role="cell"
     >
       {renderRowActions?.(render.item, render.index)}
       <IconButton
@@ -306,14 +304,14 @@ function AliasEditorActionsCell<T extends ModelDraftValue>(props: AliasEditorRow
         icon={removeIcon ?? <X size={16} aria-hidden="true" />}
         onClick={() => props.removeRow(render.index)}
       />
-    </div>
+    </td>
   )
 }
 
 export function AliasEditorRecordRow<T extends ModelDraftValue>(props: AliasEditorRowProps<T>) {
   const { render, renderIndex, invalid, labels, extraColumn, splitRoutingColumns } = props
   return (
-    <div
+    <tr
       key={render.key}
       data-testid="model-alias-editor__record"
       {...stylex.props(
@@ -321,50 +319,55 @@ export function AliasEditorRecordRow<T extends ModelDraftValue>(props: AliasEdit
         invalid && styles.recordInvalid,
         render.nested && styles.recordNested,
       )}
-      role="row"
       aria-rowindex={renderIndex + 2}
     >
       <AliasEditorIdCell {...props} />
       <AliasEditorAliasCell {...props} />
       {extraColumn && (
-        <div {...stylex.props(ledgerRecordStyles.cell, styles.extraColumn)} role="cell">
+        <td {...stylex.props(ledgerRecordStyles.cell, styles.extraColumn)}>
           <span {...stylex.props(styles.mobileLabel)}>{extraColumn.label}</span>
           {extraColumn.render(render.item, render.index)}
-        </div>
+        </td>
       )}
       {splitRoutingColumns && (
-        <div {...stylex.props(ledgerRecordStyles.cell, styles.thirdColumn)} role="cell">
+        <td {...stylex.props(ledgerRecordStyles.cell, styles.thirdColumn)}>
           <span {...stylex.props(styles.mobileLabel)}>
             {labels.reasoning ?? 'Reasoning policy'}
           </span>
           {props.renderReasoningColumn?.(render.item, render.index)}
-        </div>
+        </td>
       )}
       <AliasEditorWeightCell {...props} />
       {splitRoutingColumns && (
-        <div {...stylex.props(ledgerRecordStyles.cell, styles.routeCell)} role="cell">
+        <td {...stylex.props(ledgerRecordStyles.cell, styles.routeCell)}>
           <span {...stylex.props(styles.mobileLabel)}>{labels.priority}</span>
           <div {...stylex.props(styles.routeInputs, styles.splitRouteInput)}>
             {renderPriority(props, render.item, render.index)}
           </div>
-        </div>
+        </td>
       )}
-      <div {...stylex.props(ledgerRecordStyles.cell, styles.thirdColumn)} role="cell">
+      <td {...stylex.props(ledgerRecordStyles.cell, styles.thirdColumn)}>
         <span {...stylex.props(styles.mobileLabel)}>{labels.thirdColumn}</span>
         {props.renderThirdColumn?.(render.item, render.index)}
-      </div>
+      </td>
       <AliasEditorActionsCell {...props} />
-    </div>
+    </tr>
   )
 }
 
-export function AliasEditorEmptyRow({ label }: { label: string }) {
+export function AliasEditorEmptyRow({
+  label,
+  columnCount,
+}: {
+  label: string
+  columnCount: number
+}) {
   return (
-    <div {...stylex.props(ledgerRecordStyles.record, styles.empty)} role="row" aria-rowindex={2}>
-      <span {...stylex.props(ledgerRecordStyles.cell, styles.emptyCell)} role="cell">
+    <tr {...stylex.props(ledgerRecordStyles.record, styles.empty)} aria-rowindex={2}>
+      <td {...stylex.props(ledgerRecordStyles.cell, styles.emptyCell)} colSpan={columnCount}>
         {label}
-      </span>
-    </div>
+      </td>
+    </tr>
   )
 }
 
@@ -390,41 +393,41 @@ export function AliasEditorHeader<T extends ModelDraftValue>({
   if (visibleRowCount === 0 && hideEmptyHeader) return null
   return (
     <>
-      <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+      <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
         {labels.id}
-      </span>
-      <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+      </th>
+      <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
         {labels.alias}
-      </span>
+      </th>
       {extraColumn && (
-        <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+        <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
           {extraColumn.label}
-        </span>
+        </th>
       )}
       {splitRoutingColumns && (
         <>
-          <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+          <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
             {labels.reasoning ?? 'Reasoning policy'}
-          </span>
-          <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+          </th>
+          <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
             {labels.weight ?? 'Weight'}
-          </span>
-          <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+          </th>
+          <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
             {labels.priority ?? 'Priority'}
-          </span>
+          </th>
         </>
       )}
       {!splitRoutingColumns && (
-        <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+        <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
           {labels.weight} / {labels.priority}
-        </span>
+        </th>
       )}
-      <span role="columnheader" {...stylex.props(ledgerRecordStyles.cell)}>
+      <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
         {thirdColumnLabel ?? labels.thirdColumn}
-      </span>
+      </th>
       {!hideActionsHeader && (
-        <span
-          role="columnheader"
+        <th
+          scope="col"
           aria-label={removeColumnLabel ?? labels.actions}
           {...stylex.props(ledgerRecordStyles.cell)}
         />

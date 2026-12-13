@@ -35,11 +35,9 @@ export function BrowserAccessSection({
   const t = useT()
   const tools = useSettingTools(props)
 
-  const [headerRulesEditorResetKey, setHeaderRulesEditorResetKey] = useState(0)
-  const [responseEditorResetKey, setResponseEditorResetKey] = useState(0)
-
   const headerRulesOverridden = draft.overrides.has('header_rules')
   const responseRulesOverridden = draft.overrides.has('response_header_rules')
+
   const headerRulesPendingRestore =
     !headerRulesOverridden && base.settings.overrides.includes('header_rules')
   const responseRulesPendingRestore =
@@ -56,27 +54,20 @@ export function BrowserAccessSection({
       : base.settings.values.response_header_rules
   const responseRuleCount = Object.keys(responseRules.set).length + responseRules.remove.length
 
-  // Classic resetKey watch: restore flags and force the editors to rebuild.
-  const [seenResetKey, setSeenResetKey] = useState(resetKey)
-  if (seenResetKey !== resetKey) {
-    setSeenResetKey(resetKey)
-
-    setHeaderRulesEditorResetKey((key) => key + 1)
-
-    setResponseEditorResetKey((key) => key + 1)
-  }
+  const [headerRevision, setHeaderRevision] = useState(0)
+  const [responseRevision, setResponseRevision] = useState(0)
 
   const toggleOverride = (key: ToggleableKey): void => {
     props.publish(key, setSettingsOverride(base.settings, draft, key, !draft.overrides.has(key)))
     if (key === 'header_rules') {
       onHeaderRulesRawValidChange(true)
       onHeaderRulesInvalidEditsChange(false)
-      setHeaderRulesEditorResetKey((value) => value + 1)
+      setHeaderRevision((value) => value + 1)
     }
     if (key === 'response_header_rules') {
       onResponseRulesValidChange(true)
       onResponseRulesInvalidEditsChange(false)
-      setResponseEditorResetKey((value) => value + 1)
+      setResponseRevision((value) => value + 1)
     }
   }
 
@@ -111,9 +102,9 @@ export function BrowserAccessSection({
           onToggle={() => toggleOverride('header_rules')}
         >
           <HeaderRulesEditor
+            key={`header-${resetKey}-${headerRevision}`}
             value={headerRules}
             disabled={disabled || !headerRulesOverridden}
-            resetKey={headerRulesEditorResetKey}
             showAdd={headerRulesOverridden}
             onChange={(value: HeaderRulesDto) =>
               tools.update('header_rules', (next) => {
@@ -141,9 +132,9 @@ export function BrowserAccessSection({
           onToggle={() => toggleOverride('response_header_rules')}
         >
           <HeaderRulesEditor
+            key={`response-${resetKey}-${responseRevision}`}
             value={responseRules}
             disabled={disabled || !responseRulesOverridden}
-            resetKey={responseEditorResetKey}
             showAdd={responseRulesOverridden}
             validationPolicy="response"
             removeHint={t('settings.browserAccess.responseHeaders.removeHint')}

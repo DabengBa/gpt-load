@@ -103,21 +103,17 @@ export function ScheduleRow({
   return (
     <Fragment>
       {showPriority && (
-        <div
-          role="row"
-          data-priority-group={entry.priority}
-
-          {...stylex.props(styles.priorityGroup)}
-        >
-          <span role="rowheader" aria-colspan={6}>
-            {text('priority')} {entry.priority}
-          </span>
-          <span aria-hidden="true" {...stylex.props(styles.priorityRule)} />
-        </div>
+        <tr {...stylex.props(styles.priorityGroup)} data-priority-group={entry.priority}>
+          <th scope="row" colSpan={6} {...stylex.props(styles.priorityGroupLabel)}>
+            <span>
+              {text('priority')} {entry.priority}
+            </span>
+            <span aria-hidden="true" {...stylex.props(styles.priorityRule)} />
+          </th>
+        </tr>
       )}
-      <div
+      <tr
         data-row-key={rowKeyValue}
-        role="row"
         onClick={() => onRowChange(rowKeyValue)}
         {...stylex.props(
           styles.row,
@@ -205,7 +201,7 @@ export function ScheduleRow({
           toggleEntryEnabled={toggleEntryEnabled}
           recover={recover}
         />
-      </div>
+      </tr>
     </Fragment>
   )
 }

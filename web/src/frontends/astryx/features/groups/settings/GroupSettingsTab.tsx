@@ -1,3 +1,5 @@
+import { validHeaderRules } from '../../../components/header-rule-rows'
+import { collectErrors, createRows, rulesValid } from './parameter-override-rules'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   useEffect,
@@ -193,6 +195,22 @@ type DraftValidityInput = {
   headerRulesValid: boolean
   parameterOverridesValid: boolean
   proxyInvalid: boolean
+}
+
+// Until the first edit, validate the loaded rules without publishing a draft.
+function editorValidity(
+  draft: GroupSettingsDraft | undefined,
+  headers: ReturnType<typeof useGroupOverrideFlags>['displayedHeaderRules'],
+  headerRulesValid: boolean,
+  parameterOverridesValid: boolean | undefined,
+  t: ReturnType<typeof useT>,
+) {
+  return {
+    headerRulesValid: headerRulesValid && validHeaderRules(headers, 'request'),
+    parameterOverridesValid:
+      parameterOverridesValid ??
+      rulesValid(collectErrors(createRows(draft?.overrides.parameter_overrides ?? []), t)),
+  }
 }
 
 function isDraftValid(v: DraftValidityInput): boolean {
@@ -623,7 +641,7 @@ function useGroupSettingsEditorModel({
   const [headerRulesValid, setHeaderRulesValid] = useState(true)
   const [headerRulesInvalidEdits, setHeaderRulesInvalidEdits] = useState(false)
   const [headerRulesEditorRevision, setHeaderRulesEditorRevision] = useState(0)
-  const [parameterOverridesValid, setParameterOverridesValid] = useState(true)
+  const [parameterOverridesValid, setParameterOverridesValid] = useState<boolean>()
   const [parameterOverridesInvalidEdits, setParameterOverridesInvalidEdits] = useState(false)
   const [parameterOverridesEditorRevision, setParameterOverridesEditorRevision] = useState(0)
   const {
@@ -694,19 +712,6 @@ function useGroupSettingsEditorModel({
     mutationPending,
   })
 
-  const valid = isDraftValid({
-    providerUrlInvalid,
-    siteAccessInvalid,
-    rootConfirmationRequired,
-    nameError,
-    paramErrors,
-    timeoutValid,
-    policyCountsValid,
-    headerRulesValid,
-    parameterOverridesValid,
-    proxyInvalid: proxyState.invalid,
-  })
-
   const {
     isPendingRestore,
     headerRulesOverridden,
@@ -716,6 +721,18 @@ function useGroupSettingsEditorModel({
     websocket,
     reasoningStatusFilter,
   } = useGroupOverrideFlags(saved, draft, t)
+
+  const valid = isDraftValid({
+    providerUrlInvalid,
+    siteAccessInvalid,
+    rootConfirmationRequired,
+    nameError,
+    paramErrors,
+    timeoutValid,
+    policyCountsValid,
+    ...editorValidity(draft, displayedHeaderRules, headerRulesValid, parameterOverridesValid, t),
+    proxyInvalid: proxyState.invalid,
+  })
 
   const {
     updateParam,
@@ -766,7 +783,7 @@ function useGroupSettingsEditorModel({
     setHeaderRulesValid(true)
     setHeaderRulesInvalidEdits(false)
     setHeaderRulesEditorRevision((rev) => rev + 1)
-    setParameterOverridesValid(true)
+    setParameterOverridesValid(undefined)
     setParameterOverridesInvalidEdits(false)
     setParameterOverridesEditorRevision((rev) => rev + 1)
     resetProxyDraft(settings.proxy.configured_mode)

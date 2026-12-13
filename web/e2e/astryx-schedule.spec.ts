@@ -856,7 +856,7 @@ async function waitForScheduleDetailReady(page: Page): Promise<void> {
 
 // Locale-agnostic readiness probe for screenshot runs that switch catalogs.
 async function waitForScheduleTable(page: Page): Promise<void> {
-  await page.locator('[role="table"] [data-row-key]').first().waitFor({ timeout: 30_000 })
+  await page.locator('table[data-app-table] [data-row-key]').first().waitFor({ timeout: 30_000 })
 }
 
 const rows = (page: Page) => page.locator('[data-row-key]')
@@ -931,7 +931,7 @@ test('schedule statistics heading and all header titles are vertically centered'
     await waitForScheduleTable(page)
     for (const width of [768, 1200, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 })
-      const headers = page.locator('[data-schedule-candidates] [role="columnheader"]')
+      const headers = page.locator('[data-schedule-candidates] thead th')
       const metrics = headers.nth(2)
       await expect(metrics.locator('span')).toHaveText([...translations[locale]])
       await expect(metrics).toHaveAccessibleName(translations[locale].join(' '))
@@ -1275,8 +1275,9 @@ for (const [locale, label] of [
     await openSchedule(page, '?schedule_model=worker')
     await waitForScheduleTable(page)
     const heading = page.locator('[data-priority-group]').first()
-    await expect(heading.getByRole('rowheader')).toHaveText(`${label} 1`)
-    await expect(heading.getByRole('rowheader')).toHaveAttribute('aria-colspan', '6')
+    const headingCell = heading.getByRole('rowheader')
+    await expect(headingCell).toHaveText(`${label} 1`)
+    await expect(headingCell).toHaveAttribute('colspan', '6')
   })
 }
 
@@ -1801,11 +1802,7 @@ test('candidate headings and controls have compact centered desktop alignment', 
   for (const width of [768, 1200, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     const geometry = await page.evaluate(() => {
-      const headers = [
-        ...document.querySelectorAll<HTMLElement>(
-          '[data-schedule-candidates] [role="columnheader"]',
-        ),
-      ]
+      const headers = [...document.querySelectorAll<HTMLElement>('[data-schedule-candidates] th')]
       const row = document.querySelector<HTMLElement>('[data-row-key]')!
       const textBounds = (element: Element) => {
         const range = document.createRange()
@@ -1818,7 +1815,7 @@ test('candidate headings and controls have compact centered desktop alignment', 
       ].map((element) => element.getBoundingClientRect())
       return {
         identityHeader: textBounds(headers[0]!).left,
-        identityContent: row.querySelector('[role="cell"] strong')!.getBoundingClientRect().left,
+        identityContent: row.querySelector('td strong')!.getBoundingClientRect().left,
         gaps: controls.slice(1).map((rect, index) => rect.left - controls[index]!.right),
         centers: titles.map((rect, index) =>
           Math.abs((rect.left + rect.right - controls[index]!.left - controls[index]!.right) / 2),
@@ -1899,7 +1896,7 @@ test('schedule header tracks remain aligned and balanced on wide screens', async
   for (const width of [1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     const geometry = await page.evaluate(() => {
-      const headers = [...document.querySelectorAll<HTMLElement>('[role="columnheader"]')]
+      const headers = [...document.querySelectorAll<HTMLElement>('[data-schedule-candidates] th')]
       const row = document.querySelector<HTMLElement>('[data-row-key]')!
       const settings = row.querySelector<HTMLElement>('[data-schedule-settings]')!
       const titles = [...headers[3]!.children] as HTMLElement[]
@@ -1951,7 +1948,7 @@ test('Chinese schedule headings and ordinary rows fit desktop tracks', async ({
   for (const width of [768, 1199, 1200, 1439, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     const geometry = await page.evaluate(() => {
-      const headers = [...document.querySelectorAll<HTMLElement>('[role="columnheader"]')]
+      const headers = [...document.querySelectorAll<HTMLElement>('[data-schedule-candidates] th')]
       const lineCount = (element: HTMLElement) => {
         const range = document.createRange()
         range.selectNodeContents(element)
@@ -1961,14 +1958,12 @@ test('Chinese schedule headings and ordinary rows fit desktop tracks', async ({
       return {
         lines: [lineCount(headers[1]!), lineCount(headers[4]!)],
         statusLines: visibleRows.map((row) =>
-          lineCount(
-            row.querySelectorAll<HTMLElement>('[role="cell"]')[1]!.firstElementChild as HTMLElement,
-          ),
+          lineCount(row.querySelectorAll<HTMLElement>('td')[1]!.firstElementChild as HTMLElement),
         ),
         heights: visibleRows.map((row) => row.getBoundingClientRect().height),
         actionRight: headers[5]!.getBoundingClientRect().right,
         buttonRight: Math.max(
-          ...[...visibleRows[0]!.querySelectorAll('[role="cell"]:last-child button')]
+          ...[...visibleRows[0]!.querySelectorAll('td:last-child button')]
             .filter((button) => button.getBoundingClientRect().width > 0)
             .map((button) => button.getBoundingClientRect().right),
         ),
@@ -1994,7 +1989,7 @@ test('Chinese schedule headings and ordinary rows fit desktop tracks', async ({
     })
 
     const reachable = await wrap.evaluate((element) => {
-      const button = element.querySelector('[data-row-key] [role="cell"]:last-child button')!
+      const button = element.querySelector('[data-row-key] td:last-child button')!
       return button.getBoundingClientRect().right <= element.getBoundingClientRect().right + 1
     })
     expect(reachable, `${width}px last column reachable`).toBe(true)
@@ -2410,7 +2405,7 @@ test('candidate soft badges and disabled content retain contrast and usable cont
       await expect(rowSelection(disabled)).toHaveAttribute('aria-pressed', 'true')
       for (const row of [disabled, disabledGroup]) {
         const contrast = await row.evaluate((element) => {
-          const cells = element.querySelectorAll('[role="cell"]')
+          const cells = element.querySelectorAll('td')
           const name = cells[0]!.querySelector('strong')!
           const share = cells[4]!
           const track = element.querySelector('[role="switch"]')!.nextElementSibling!
@@ -2959,14 +2954,14 @@ test('sticky schedule header has opaque background over scrolled rows', async ({
   await waitForScheduleDetailReady(page)
   const table = page.getByRole('table', { name: 'Schedule detail' })
   const header = table.getByRole('row').first()
-  const wrap = table.locator('xpath=..')
+  const wrap = page.locator('[data-app-table][data-schedule-candidates]').locator('xpath=..')
   await wrap.evaluate((element) => {
     element.style.height = '90px'
     element.style.maxHeight = '90px'
   })
   expect(await wrap.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
   await wrap.evaluate((element) => {
-    const header = element.querySelector('[role="row"]')!.getBoundingClientRect()
+    const header = element.querySelector('thead tr')!.getBoundingClientRect()
     const row = element.querySelector('[data-row-key]')!.getBoundingClientRect()
     element.scrollTop += row.top + row.height / 2 - (header.top + header.height / 2)
   })
@@ -2974,7 +2969,8 @@ test('sticky schedule header has opaque background over scrolled rows', async ({
   const coverage = await header.evaluate((element) => {
     const css = getComputedStyle(element)
     const rect = element.getBoundingClientRect()
-    const wrapper = element.parentElement!.parentElement!
+    const tableElement = element.closest('table')!
+    const wrapper = tableElement.parentElement!
     const top = wrapper.getBoundingClientRect().top + wrapper.clientTop
     const probe = document.createElement('span')
     probe.style.backgroundColor = 'var(--color-surface-sunken)'
@@ -2983,12 +2979,12 @@ test('sticky schedule header has opaque background over scrolled rows', async ({
     probe.remove()
     const x = rect.left + 110
     const y = rect.top + rect.height / 2
-    const underlyingRow = Array.from(
-      element.parentElement!.querySelectorAll('[data-row-key]'),
-    ).some((row) => {
-      const bounds = row.getBoundingClientRect()
-      return bounds.top < y && bounds.bottom > y
-    })
+    const underlyingRow = Array.from(tableElement.querySelectorAll('[data-row-key]')).some(
+      (row) => {
+        const bounds = row.getBoundingClientRect()
+        return bounds.top < y && bounds.bottom > y
+      },
+    )
     return {
       position: css.position,
       background: css.backgroundColor,
@@ -3170,7 +3166,7 @@ test('compact desktop uses six semantic columns and 58–84px rows at every desk
     await expect(row.getByRole('cell').nth(4)).toContainText('100.0%')
     await expect(rows(page).nth(1).getByRole('cell').nth(4)).toContainText('0.0%')
     const settingsGeometry = await row.evaluate((element) => {
-      const cells = [...element.querySelectorAll<HTMLElement>('[role="cell"]')]
+      const cells = [...element.querySelectorAll<HTMLElement>('td')]
       const settingsCell = cells[3]!
       const shareCell = cells[4]!
       const combo = settingsCell.querySelector<HTMLElement>('[role="combobox"]')!
@@ -3192,7 +3188,7 @@ test('compact desktop uses six semantic columns and 58–84px rows at every desk
     // The share cell must render `100.0%` (the widest real value) inside its own
     // track instead of sliding under the action switch.
     const shareGeometry = await row.evaluate((element) => {
-      const cells = [...element.querySelectorAll<HTMLElement>('[role="cell"]')]
+      const cells = [...element.querySelectorAll<HTMLElement>('td')]
       const shareCell = cells[4]!
       const actionsCell = cells[5]!
       const value = document.createRange()
@@ -3215,7 +3211,7 @@ test('compact desktop uses six semantic columns and 58–84px rows at every desk
     // The actions cell is right-aligned, so any content wider than its track
     // spills leftwards over the share value instead of growing rightwards.
     const actionsGeometry = await row.evaluate((element) => {
-      const cells = [...element.querySelectorAll<HTMLElement>('[role="cell"]')]
+      const cells = [...element.querySelectorAll<HTMLElement>('td')]
       const actionsCell = cells[5]!
       const children = [...actionsCell.children].filter(
         (child) => child.getBoundingClientRect().width > 0,
@@ -3419,9 +3415,9 @@ test('model selector commits schedule_model through the canonical query', async 
 test('explains how to begin before a scheduling model is selected', async ({ page }) => {
   await installScheduleRoutes(page)
   await openSchedule(page)
-  const selectModelPrompt = page.getByRole('status').filter({
-    has: page.getByRole('heading', { name: 'Select a model', exact: true }),
-  })
+  const selectModelPrompt = page
+    .getByRole('heading', { name: 'Select a model', exact: true })
+    .locator('..')
   await expect(selectModelPrompt).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Schedule details' })).toHaveCount(0)
   await page.getByRole('button', { name: 'worker', exact: true }).click()
@@ -3488,7 +3484,9 @@ test('compact model index is 180px at wide desktop and collapsed below 1440px', 
   await openSchedule(page, '?schedule_model=worker')
   await waitForScheduleDetailReady(page)
   const search = page.getByRole('textbox', { name: 'External model', exact: true })
-  const model = page.getByRole('button', { name: 'worker', exact: true })
+  const model = page
+    .locator('.schedule-model-sidebar')
+    .getByRole('button', { name: 'worker', exact: true })
   const table = page.getByRole('table', { name: 'Schedule detail' })
   const modelBounds = await model.boundingBox()
   const tableBounds = await table.boundingBox()
@@ -3930,9 +3928,7 @@ test('unknown schedule_model explains the empty state and can recover to worker'
 }) => {
   await installScheduleRoutes(page)
   await openSchedule(page, '?schedule_model=unknown-model')
-  await expect(
-    page.getByText('No matching models', { exact: true }).filter({ visible: true }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No matching models', exact: true })).toBeVisible()
   await expect(page.getByRole('table', { name: 'Schedule detail' })).not.toBeVisible()
   await expect(page).toHaveURL(/schedule_model=unknown-model/)
   await page.getByRole('button', { name: 'worker', exact: true }).click()

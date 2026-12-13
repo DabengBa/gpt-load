@@ -33,7 +33,7 @@ function aliasEditorGrid(extraColumn: boolean, splitRoutingColumns: boolean) {
   }
   return 'minmax(160px, 22fr) minmax(180px, 26fr) minmax(110px, 14fr) minmax(280px, 38fr) 40px'
 }
-import { useModelAliasEditorState } from './use-model-alias-editor'
+import { useModelAliasEditorState, type ModelTouch } from './use-model-alias-editor'
 
 export interface ModelAliasEditorProps<T extends ModelDraftValue> {
   value: T[]
@@ -47,8 +47,6 @@ export interface ModelAliasEditorProps<T extends ModelDraftValue> {
   hideActionsHeader?: boolean
   thirdColumnLabel?: string
   search?: string
-  validationMode?: 'immediate' | 'blur'
-  showAllErrors?: boolean
   extraColumn?: { label: string; render: (item: T, index: number) => ReactNode }
   splitRoutingColumns?: boolean
   renderReasoningColumn?: (item: T, index: number) => ReactNode
@@ -58,7 +56,7 @@ export interface ModelAliasEditorProps<T extends ModelDraftValue> {
   renderRowActions?: (item: T, index: number) => ReactNode
   onChange(value: T[]): void
   onSearchChange?(value: string): void
-  onVisibleValidationChange?(indexes: Set<number>): void
+  modelTouch?: ModelTouch
   ref?: Ref<ModelAliasEditorHandle>
 }
 
@@ -74,8 +72,6 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
   hideActionsHeader = false,
   thirdColumnLabel,
   search,
-  validationMode = 'immediate',
-  showAllErrors = false,
   extraColumn,
   splitRoutingColumns = false,
   renderReasoningColumn,
@@ -85,11 +81,12 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
   renderRowActions,
   onChange,
   onSearchChange,
-  onVisibleValidationChange,
+  modelTouch,
   ref,
 }: ModelAliasEditorProps<T>) {
   const t = useT()
   const instanceId = useId()
+  const columnCount = 5 + Number(Boolean(extraColumn)) + (splitRoutingColumns ? 2 : 0)
   const editor = useModelAliasEditorState({
     value,
     conflicts,
@@ -97,11 +94,9 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
     createRow,
     disabled,
     search,
-    validationMode,
-    showAllErrors,
     onChange,
     onSearchChange,
-    onVisibleValidationChange,
+    modelTouch,
     ref,
   })
   const {
@@ -181,6 +176,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
         {renderList.map((render, renderIndex) =>
           render.kind === 'header' ? (
             <AliasEditorGroupRow
+              columnCount={columnCount}
               key={render.key}
               render={render}
               renderIndex={renderIndex}
@@ -219,7 +215,10 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
         )}
 
         {visibleRowCount === 0 && (
-          <AliasEditorEmptyRow label={value.length ? labels.noMatches : labels.empty} />
+          <AliasEditorEmptyRow
+            columnCount={columnCount}
+            label={value.length ? labels.noMatches : labels.empty}
+          />
         )}
       </LedgerRecordList>
 

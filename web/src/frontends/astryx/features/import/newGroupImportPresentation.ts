@@ -81,7 +81,7 @@ export function newGroupImportPresentation({
   discoveryErrorKey,
   siteAccessToken,
   serverModelConflicts,
-  visibleModelInvalidIndexes,
+  modelTouch,
   revealAllModelErrors,
   credentialValidation,
   errorKey,
@@ -96,7 +96,7 @@ export function newGroupImportPresentation({
     | 'connectionUnsupported'
     | 'discoveryErrorKey'
     | 'serverModelConflicts'
-    | 'visibleModelInvalidIndexes'
+    | 'modelTouch'
     | 'revealAllModelErrors'
     | 'paramTouched'
   > &
@@ -118,7 +118,7 @@ export function newGroupImportPresentation({
     proxyError: proxyErrorKeyForValidation,
     connectionMappingBlocked,
     serverModelConflicts,
-    visibleModelInvalidIndexes,
+    modelTouch,
     revealAllModelErrors,
     credentialValidation,
     errorKey,

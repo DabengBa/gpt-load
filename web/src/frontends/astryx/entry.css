@@ -40,11 +40,11 @@
   [data-app-table] {
     background-color: var(--color-surface);
   }
-  [data-app-table] > tbody > tr,
+  [data-app-table]:not([data-schedule-candidates]) > tbody > tr,
   [data-app-table]:not([data-schedule-candidates]) > [role='row'] {
     background-color: var(--color-surface);
   }
-  [data-app-table] > tbody > tr:hover,
+  [data-app-table]:not([data-schedule-candidates]) > tbody > tr:hover,
   [data-app-table]:not([data-schedule-candidates]) > [role='row']:hover {
     background-color: var(--color-surface-sunken);
   }
@@ -67,6 +67,7 @@
     text-transform: none;
     border-bottom: 1px solid var(--color-border);
   }
+  [data-app-table][data-schedule-candidates] > :is(thead, tbody, tfoot) > tr > th,
   [data-app-table][data-schedule-candidates] > [role='row'] > [role='columnheader'] {
     border-bottom: 0;
   }

@@ -1,3 +1,4 @@
+import type { ModelTouch } from '../models/use-model-alias-editor'
 import { useState, type Dispatch, type SetStateAction } from 'react'
 
 import type { CredentialValidationData } from '@shared/control/resources/groups'
@@ -12,8 +13,7 @@ export interface ImportFormState {
   setBaselineJson: (value: string) => void
   paramTouched: Record<string, boolean>
   setParamTouched: Dispatch<SetStateAction<Record<string, boolean>>>
-  visibleModelInvalidIndexes: Set<number>
-  setVisibleModelInvalidIndexes: (value: Set<number>) => void
+  modelTouch: ModelTouch
   revealAllModelErrors: boolean
   setRevealAllModelErrors: (value: boolean) => void
   autoFilledSkip: boolean
@@ -35,9 +35,23 @@ export function useImportFormState(options: {
 }): ImportFormState {
   const [baselineJson, setBaselineJson] = useState(() => JSON.stringify(freshDraft()))
   const [paramTouched, setParamTouched] = useState<Record<string, boolean>>({})
-  const [visibleModelInvalidIndexes, setVisibleModelInvalidIndexes] = useState<Set<number>>(
-    new Set(),
-  )
+  const [touched, setTouched] = useState<Pick<ModelTouch, 'id' | 'alias'>>(() => ({
+    id: new Set(),
+    alias: new Set(),
+  }))
+  const modelTouch: ModelTouch = {
+    ...touched,
+    touch(field, key) {
+      setTouched((previous) =>
+        previous[field].has(key)
+          ? previous
+          : {
+              ...previous,
+              [field]: new Set(previous[field]).add(key),
+            },
+      )
+    },
+  }
   const [revealAllModelErrors, setRevealAllModelErrors] = useState(false)
   const [autoFilledSkip, setAutoFilledSkip] = useState(false)
   const [connectionUnsupported, setConnectionUnsupported] = useState(false)
@@ -75,8 +89,7 @@ export function useImportFormState(options: {
     setBaselineJson,
     paramTouched,
     setParamTouched,
-    visibleModelInvalidIndexes,
-    setVisibleModelInvalidIndexes,
+    modelTouch,
     revealAllModelErrors,
     setRevealAllModelErrors,
     autoFilledSkip,

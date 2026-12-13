@@ -486,6 +486,7 @@ function BaseFormGrid({ props, t }: { props: BaseFormProps; t: BaseFormTranslate
 
   const renderParam = (field: ChannelFieldDto, compact = false) => (
     <ParamField
+      key={field.key}
       field={field}
       compact={compact}
       channelId={props.channelId}

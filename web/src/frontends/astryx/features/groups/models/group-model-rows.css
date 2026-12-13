@@ -5,7 +5,7 @@
     border-bottom: 1px solid var(--color-border-control);
   }
 
-  .group-model-rows [data-testid='ledger-record-list__header'] [role='columnheader'] {
+  .group-model-rows [data-testid='ledger-record-list__header'] th {
     white-space: nowrap;
   }
 
@@ -20,7 +20,7 @@
   }
 }
 
-.group-model-rows [data-testid='model-alias-editor__record'] > [role='cell']:first-child code {
+.group-model-rows [data-testid='model-alias-editor__record'] > td:first-child code {
   font-weight: 650;
   color: var(--color-text);
 }
@@ -90,7 +90,7 @@
 
 .group-model-rows [data-testid='group-models__schedule-link'],
 .group-model-rows .group-model-row-action button,
-.group-model-rows [data-testid='model-alias-editor__record'] > [role='cell']:last-child > button {
+.group-model-rows [data-testid='model-alias-editor__record'] > td:last-child > button {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -107,7 +107,7 @@
   text-decoration: none;
 }
 
-.group-model-rows [data-testid='model-alias-editor__record'] > [role='cell']:last-child > button {
+.group-model-rows [data-testid='model-alias-editor__record'] > td:last-child > button {
   width: 32px;
   padding: 0;
   color: var(--color-danger);
@@ -121,14 +121,14 @@
 
 .group-model-rows
   [data-testid='model-alias-editor__record']
-  > [role='cell']:last-child
+  > td:last-child
   > button:not(:disabled):hover {
   background: var(--color-danger-bg);
   color: var(--color-danger);
 }
 
 @media (max-width: 860px) {
-  .group-model-rows [data-testid='model-alias-editor__record'] > [role='cell']:last-child > button {
+  .group-model-rows [data-testid='model-alias-editor__record'] > td:last-child > button {
     width: var(--touch-target);
     height: var(--touch-target);
     min-height: var(--touch-target);

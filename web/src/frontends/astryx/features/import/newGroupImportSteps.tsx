@@ -1,3 +1,4 @@
+import type { ModelTouch } from '../models/use-model-alias-editor'
 import * as stylex from '@stylexjs/stylex'
 import { ArrowRight, Plus, RefreshCw } from 'lucide-react'
 
@@ -299,7 +300,7 @@ export function ModelsStep({
   canDiscover,
   disabled,
   hasVisibleErrors,
-  revealAllErrors,
+  modelTouch,
   conflicts,
   labels,
   editorRef,
@@ -307,7 +308,6 @@ export function ModelsStep({
   onDiscover,
   onAddManual,
   onCreateManualRow,
-  onVisibleValidationChange,
   onModelsChange,
   onSearchChange,
 }: {
@@ -319,7 +319,7 @@ export function ModelsStep({
   canDiscover: boolean
   disabled: boolean
   hasVisibleErrors: boolean
-  revealAllErrors: boolean
+  modelTouch?: ModelTouch
   conflicts: ModelNameConflict[]
   labels: ModelAliasEditorLabels
   editorRef: RefObject<ModelAliasEditorHandle | null>
@@ -327,7 +327,6 @@ export function ModelsStep({
   onDiscover: () => void
   onAddManual: () => void
   onCreateManualRow: () => ModelDraftItem
-  onVisibleValidationChange: (indexes: Set<number>) => void
   onModelsChange: (models: ModelDraftItem[]) => void
   onSearchChange: (value: string) => void
 }): React.JSX.Element {
@@ -383,8 +382,7 @@ export function ModelsStep({
               disabled={disabled}
               search={modelSearch}
               addable={false}
-              validationMode="blur"
-              showAllErrors={revealAllErrors}
+              modelTouch={modelTouch}
               renderThirdColumn={(item) => (
                 <ModelPricingStatus
                   status={item.pricing_status}
@@ -396,7 +394,6 @@ export function ModelsStep({
               )}
               onChange={onModelsChange}
               onSearchChange={onSearchChange}
-              onVisibleValidationChange={onVisibleValidationChange}
             />
           </div>
         )}

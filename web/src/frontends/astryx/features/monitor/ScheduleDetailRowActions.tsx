@@ -150,11 +150,7 @@ export function ScheduleActionsCell({
 >): JSX.Element {
   const { t, text, group, entry, rowKeyValue, pending, derived, needsRecovery, requestProbe } = menu
   return (
-    <div
-      role="cell"
-      {...stylex.props(styles.cell, styles.actions)}
-      onClick={(event) => event.stopPropagation()}
-    >
+    <td {...stylex.props(styles.cell, styles.actions)} onClick={(event) => event.stopPropagation()}>
       <div title={toggleLabel} {...stylex.props(styles.entrySwitch)} data-schedule-entry-switch>
         <Switch
           value={enabled}
@@ -198,6 +194,6 @@ export function ScheduleActionsCell({
         />
       )}
       <ScheduleRowMenu {...menu} />
-    </div>
+    </td>
   )
 }

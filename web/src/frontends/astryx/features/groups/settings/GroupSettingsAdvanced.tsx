@@ -450,7 +450,7 @@ function ParameterSettingsSection({
         </p>
       </header>
       <ParameterOverrideRulesEditor
-        resetKey={parameterOverrides.revision}
+        key={parameterOverrides.revision}
         value={draft.overrides.parameter_overrides ?? []}
         protocols={parameterOverrides.protocols}
         models={parameterOverrides.models}
@@ -492,7 +492,7 @@ function HeaderSettingsSection({
         onToggle={() => void headerRules.onToggle()}
       >
         <HeaderRulesEditor
-          resetKey={headerRules.revision}
+          key={headerRules.revision}
           value={headerRules.value}
           disabled={pending || !headerRules.overridden}
           showAdd={headerRules.overridden}

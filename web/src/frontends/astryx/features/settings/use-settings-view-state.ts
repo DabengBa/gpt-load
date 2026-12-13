@@ -1,3 +1,4 @@
+import { validHeaderRules } from '../../components/header-rule-rows'
 import { useState } from 'react'
 import { proxyDraftState } from '@shared/control/resources/proxy'
 import type { ProxyConfiguredMode, ProxyViewDto } from '@shared/control/types'
@@ -26,6 +27,17 @@ export function useSettingsProxy(proxyConfig: ProxyViewDto | undefined) {
     }
   }
   return { proxyMode, proxyEndpoint, setProxyMode, setProxyEndpoint, proxyState, resetProxy }
+}
+
+function validOverride(
+  draft: SettingsDraft | null,
+  key: 'header_rules' | 'response_header_rules',
+  valid: boolean,
+) {
+  if (!draft?.overrides.has(key)) return true
+  return (
+    valid && validHeaderRules(draft.values[key], key === 'header_rules' ? 'request' : 'response')
+  )
 }
 
 export function useSettingsEditorState(draft: SettingsDraft | null) {
@@ -58,10 +70,10 @@ export function useSettingsEditorState(draft: SettingsDraft | null) {
     }
   }
 
-  const headerRulesValid = !headerRulesOverridden || headerRulesRawValid
+  const headerRulesValid = validOverride(draft, 'header_rules', headerRulesRawValid)
   const corsOverridden = draft?.overrides.has('cors') ?? false
   const corsValid = !corsOverridden || (draft !== null && isValidCORSConfig(draft.values.cors))
-  const responseHeaderRulesValid = !responseRulesOverridden || responseRulesValid
+  const responseHeaderRulesValid = validOverride(draft, 'response_header_rules', responseRulesValid)
   const browserAccessValid = headerRulesValid && corsValid && responseHeaderRulesValid
 
   const resetEditors = () => {

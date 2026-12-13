@@ -21,8 +21,8 @@ export const ledgerRecordStyles = stylex.create({
     borderTopStyle: 'solid',
     borderTopColor: {
       // Classic `.record:first-of-type` strengthens the top border — records
-      // render as <article> after a <div> header, so first-of-type lands on
-      // the first record regardless of row index.
+      // render as <tr> inside <tbody>, so first-of-type lands on the first
+      // record regardless of row index.
       default: 'var(--color-border-subtle)',
       ':first-of-type': 'var(--color-border-control)',
       [narrow]: 'var(--color-border-subtle)',

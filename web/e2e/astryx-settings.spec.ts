@@ -411,6 +411,21 @@ test('header-rule rows edit, validate, and publish to the save patch', async ({ 
   })
 })
 
+test('invalid saved response headers block unrelated edits until corrected', async ({ page }) => {
+  const settings = baseSettingsDto()
+  settings.overrides.push('response_header_rules')
+  settings.values.response_header_rules = { set: { Cookie: 'example' }, remove: [] }
+  await mockSettings(page, settings)
+  await page.goto('/settings?section=browser-access', { waitUntil: 'load' })
+  await expectAstryxDocument(page)
+  const name = page.getByLabel('Header name', { exact: true })
+  await expect(name).toHaveValue('Cookie')
+  await page.getByRole('button', { name: 'Override · Stream idle timeout' }).click()
+  await expect(saveButton(page)).toBeDisabled()
+  await name.fill('X-Example')
+  await expect(saveButton(page)).toBeEnabled()
+})
+
 test('CORS enablement round-trips through the save patch', async ({ page }) => {
   const puts = await mockSettings(page, baseSettingsDto())
   await page.goto('/settings?section=browser-access', { waitUntil: 'load' })

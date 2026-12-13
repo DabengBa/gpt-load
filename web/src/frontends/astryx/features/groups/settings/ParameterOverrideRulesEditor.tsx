@@ -1,6 +1,5 @@
 import { Button } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
-import type { ParameterRuleOptions } from './ParameterOverrideRuleParams'
 import { ArrowDown, Plus } from 'lucide-react'
 import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
@@ -18,6 +17,7 @@ import {
 } from '@shared/lib/parameter-values'
 
 import { useT } from '../../../app/i18n'
+import type { ParameterRuleOptions } from './ParameterOverrideRuleParams'
 import { ParameterOverrideRuleCard } from './ParameterOverrideRuleCard'
 import {
   collectErrors,
@@ -25,6 +25,7 @@ import {
   createSetParam,
   matchCount,
   rulesValid,
+  serializeRows,
   setEntries,
   summarizeRules,
   switchBlockedByRule,
@@ -34,7 +35,6 @@ import {
   type RuleRow,
   type RuleSummary,
 } from './parameter-override-rules'
-import { useParameterOverridePublication } from './use-parameter-override-publication'
 
 function useRuleMutations(
   rows: RuleRow[],
@@ -43,17 +43,20 @@ function useRuleMutations(
   setRows: Dispatch<SetStateAction<RuleRow[]>>,
   newKey: () => number,
   setMoveAnnouncement: (value: string) => void,
+  publish: (nextRows: RuleRow[], valid: boolean) => void,
   t: ReturnType<typeof useT>,
 ) {
+  function commit(next: RuleRow[]): void {
+    setRows(next)
+    publish(next, rulesValid(collectErrors(next, t)))
+  }
   function mutateRows(mutate: (draft: RuleRow[]) => void): void {
-    setRows((current) => {
-      const next = current.map((row) => ({
-        ...row,
-        params: row.params.map((param) => ({ ...param })),
-      }))
-      mutate(next)
-      return next
-    })
+    const next = rows.map((row) => ({
+      ...row,
+      params: row.params.map((param) => ({ ...param })),
+    }))
+    mutate(next)
+    commit(next)
   }
 
   function updateRule(key: number, patch: Partial<RuleRow>): void {
@@ -75,8 +78,8 @@ function useRuleMutations(
   function addRule(): void {
     const key = newKey()
     const paramKey = newKey()
-    setRows((current) => [
-      ...current,
+    const next: RuleRow[] = [
+      ...rows,
       {
         key,
         open: true,
@@ -88,7 +91,8 @@ function useRuleMutations(
         ],
         setText: '',
       },
-    ])
+    ]
+    commit(next)
   }
 
   function copyRule(index: number): void {
@@ -105,31 +109,27 @@ function useRuleMutations(
       params: source.params.map((param) => ({ ...param, key: newKey() })),
       setText: source.setText,
     }
-    setRows((current) => {
-      if (!current[index]) return current
-      const next = [...current]
-      next.splice(index + 1, 0, clone)
-      return next
-    })
+    const next = [...rows]
+    next.splice(index + 1, 0, clone)
+    commit(next)
   }
 
   function moveRule(index: number, offset: -1 | 1): void {
-    setRows((current) => {
-      const target = index + offset
-      if (target < 0 || target >= current.length) return current
-      const next = [...current]
-      const [row] = next.splice(index, 1)
-      if (!row) return current
-      next.splice(target, 0, row)
-      return next
-    })
+    const target = index + offset
+    if (target < 0 || target >= rows.length) return
+    const next = [...rows]
+    const [row] = next.splice(index, 1)
+    if (!row) return
+    next.splice(target, 0, row)
+    commit(next)
     setMoveAnnouncement(
       t('group.settings.parameterOverrides.moved', { position: index + offset + 1 }),
     )
   }
 
   function removeRule(index: number): void {
-    setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))
+    const next = rows.filter((_, rowIndex) => rowIndex !== index)
+    commit(next)
   }
 
   /** 新增行追加末尾，切换动作原地不动：行序不参与语义，不该跳走。 */
@@ -237,7 +237,6 @@ export function ParameterOverrideRulesEditor({
   onChange,
   onValidChange,
   onInvalidEditsChange,
-  resetKey = 0,
 }: {
   value: ParameterOverrideRuleDto[]
   protocols: AccessProtocol[]
@@ -246,28 +245,23 @@ export function ParameterOverrideRulesEditor({
   onChange(value: ParameterOverrideRuleDto[]): void
   onValidChange(value: boolean): void
   onInvalidEditsChange(value: boolean): void
-  /** 与 classic `:key="parameterOverridesEditorRevision"` 等价：变化即重建行状态。 */
-  resetKey?: number
 }) {
   const t = useT()
   const instanceId = useId()
   // Handler-allocated keys come from this ref (event handlers may mutate refs).
   // Seeded rows get deterministic negative keys derived from their index —
-  // createRows also runs during render (useState init + resetKey adjustment),
+  // createRows also runs during render (useState init),
   // where ref access is forbidden.
   const nextKeyRef = useRef(1)
 
   function newKey(): number {
-    return nextKeyRef.current++
+    const key = nextKeyRef.current
+    nextKeyRef.current = nextKeyRef.current + 1
+    return key
   }
 
   const [rows, setRows] = useState<RuleRow[]>(() => createRows(value))
   const [moveAnnouncement, setMoveAnnouncement] = useState('')
-  const [lastResetKey, setLastResetKey] = useState(resetKey)
-  if (lastResetKey !== resetKey) {
-    setLastResetKey(resetKey)
-    setRows(createRows(value))
-  }
 
   const modelSuggestions = [...new Set(models.map(({ client_model }) => client_model))].sort(
     (left, right) => left.localeCompare(right),
@@ -308,10 +302,14 @@ export function ParameterOverrideRulesEditor({
   }
 
   const errorsByRule = collectErrors(rows, t)
-  const valid = rulesValid(errorsByRule)
+
   const summaryByRule = summarizeRules(rows)
 
-  useParameterOverridePublication({ rows, valid, onChange, onValidChange, onInvalidEditsChange })
+  function publish(next: RuleRow[], valid: boolean): void {
+    onValidChange(valid)
+    onInvalidEditsChange(!valid)
+    if (valid) onChange(serializeRows(next))
+  }
   const switchBlocked = switchBlockedByRule(rows, errorsByRule)
   const {
     updateRule,
@@ -327,7 +325,17 @@ export function ParameterOverrideRulesEditor({
     removeParam,
     toggleJSON,
     formatSetText,
-  } = useRuleMutations(rows, errorsByRule, switchBlocked, setRows, newKey, setMoveAnnouncement, t)
+  } = useRuleMutations(
+    rows,
+    errorsByRule,
+    switchBlocked,
+    setRows,
+    newKey,
+    setMoveAnnouncement,
+    publish,
+
+    t,
+  )
 
   const modelMatchCounts = new Map(
     rows.map((row) => [row.key, matchCount(row.model, modelSuggestions)] as const),
