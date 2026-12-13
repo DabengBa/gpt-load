@@ -127,8 +127,9 @@ type TimeoutConfig struct {
 }
 
 type HeaderRules struct {
-	Set    map[string]string
-	Remove []string
+	Set     map[string]string
+	Default map[string]string
+	Remove  []string
 }
 
 // ConfiguredNames 标记显式设置或移除的字段，区分规则与客户端原始请求头。

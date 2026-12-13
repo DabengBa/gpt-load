@@ -496,6 +496,7 @@ function useGroupSettingsEditorActions({
   function headerSummary(): string {
     return t('group.settings.runtime.headerSummary', {
       set: Object.keys(displayedHeaderRules.set).length,
+      default: Object.keys(displayedHeaderRules.default).length,
       remove: displayedHeaderRules.remove.length,
     })
   }

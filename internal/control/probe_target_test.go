@@ -152,11 +152,24 @@ func TestValidationSignatureIsStableAndCoversInputs(t *testing.T) {
 			if !ok {
 				t.Fatal("changed target ok = false")
 			}
+
 			if changedTarget.signature == baseTarget.signature {
 				t.Fatalf("signature did not change for %s", name)
 			}
 		})
 	}
+
+	t.Run("default header rules", func(t *testing.T) {
+		changed := cloneProbeGroup(base)
+		changed.HeaderRules.Default = map[string]string{"User-Agent": "changed"}
+		changedTarget, ok := buildGroupValidationTarget(changed)
+		if !ok {
+			t.Fatal("changed target ok = false")
+		}
+		if changedTarget.signature == baseTarget.signature {
+			t.Fatal("signature did not change for header defaults")
+		}
+	})
 
 	// The executed route mode and output budget are part of the probe target:
 	// a restore proof must not survive a change to either, so the signature must

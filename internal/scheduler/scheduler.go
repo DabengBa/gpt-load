@@ -624,6 +624,7 @@ func cloneGroupView(group state.GroupView) state.GroupView {
 	group.ClientProtocols = append([]protocol.Protocol(nil), group.ClientProtocols...)
 	group.Models = append([]state.ModelConfig(nil), group.Models...)
 	group.HeaderRules.Set = cloneStringMap(group.HeaderRules.Set)
+	group.HeaderRules.Default = cloneStringMap(group.HeaderRules.Default)
 	group.HeaderRules.Remove = append([]string(nil), group.HeaderRules.Remove...)
 	group.ResolvedTarget.TargetConfig = append([]byte(nil), group.ResolvedTarget.TargetConfig...)
 	group.ParameterOverrides = group.ParameterOverrides.Clone()

@@ -151,6 +151,25 @@ func computeGroupValidationSignature(
 		writeValidationSignaturePart(hasher, []byte(part.value))
 	}
 
+	defaultParts := make([]headerSetPart, 0, len(group.HeaderRules.Default))
+	for name, value := range group.HeaderRules.Default {
+		defaultParts = append(defaultParts, headerSetPart{
+			name:  normalizeValidationHeaderName(name),
+			value: value,
+		})
+	}
+	sort.Slice(defaultParts, func(i, j int) bool {
+		if defaultParts[i].name != defaultParts[j].name {
+			return defaultParts[i].name < defaultParts[j].name
+		}
+		return defaultParts[i].value < defaultParts[j].value
+	})
+	writeValidationSignatureUint64(hasher, uint64(len(defaultParts)))
+	for _, part := range defaultParts {
+		writeValidationSignaturePart(hasher, []byte(part.name))
+		writeValidationSignaturePart(hasher, []byte(part.value))
+	}
+
 	removeParts := make([]string, len(group.HeaderRules.Remove))
 	for index, name := range group.HeaderRules.Remove {
 		removeParts[index] = normalizeValidationHeaderName(name)

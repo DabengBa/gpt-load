@@ -409,14 +409,63 @@ test('header-rule rows edit, validate, and publish to the save patch', async ({ 
   await saveButton(page).click()
   await expect(page.getByText('Settings saved at')).toBeVisible()
   expect(puts.at(-1)?.patch).toMatchObject({
-    header_rules: { set: { 'X-Trace-Id': 'abc-123' }, remove: [] },
+    header_rules: { set: { 'X-Trace-Id': 'abc-123' }, default: {}, remove: [] },
   })
+})
+
+test('default header rule edits save, echo, and persist the fallback value', async ({ page }) => {
+  const puts = await mockSettings(page, baseSettingsDto())
+  await page.goto('/settings?section=browser-access', { waitUntil: 'load' })
+  await expectAstryxDocument(page)
+  const block = page
+    .getByRole('article')
+    .filter({ hasText: 'Upstream request header rules' })
+    .filter({ hasNot: page.getByRole('article') })
+
+  await page.getByRole('button', { name: 'Override · Upstream request header rules' }).click()
+  const editor = block.getByRole('region', { name: 'Header rules' })
+  await editor.getByRole('button', { name: 'Add rule' }).click()
+  await editor.getByLabel('Header name').first().fill('User-Agent')
+  await editor.getByRole('button', { name: 'Default', exact: true }).click()
+  await editor.getByLabel('Header value').first().fill('gpt-load-browser/1.0')
+  await expect(block.getByText('1 rules')).toBeVisible()
+  await saveButton(page).click()
+  await expect(page.getByText('Settings saved at')).toBeVisible()
+
+  expect(puts.at(-1)?.patch).toMatchObject({
+    header_rules: { set: {}, default: { 'User-Agent': 'gpt-load-browser/1.0' }, remove: [] },
+  })
+  await expect(editor.getByLabel('Header name').first()).toHaveValue('User-Agent')
+  await expect(editor.getByLabel('Header value').first()).toHaveValue('gpt-load-browser/1.0')
+
+  await page.reload({ waitUntil: 'load' })
+  const reloadedBlock = page
+    .getByRole('article')
+    .filter({ hasText: 'Upstream request header rules' })
+    .filter({ hasNot: page.getByRole('article') })
+  await expect(reloadedBlock.getByLabel('Header name').first()).toHaveValue('User-Agent')
+  await expect(reloadedBlock.getByLabel('Header value').first()).toHaveValue('gpt-load-browser/1.0')
+
+})
+
+test('response rule saves without request-only defaults', async ({ page }) => {
+  const puts = await mockSettings(page, baseSettingsDto())
+  await page.goto('/settings?section=browser-access')
+  await page.getByRole('button', { name: 'Override · Downstream response header rules' }).click()
+  const editor = page.getByRole('region', { name: 'Header rules' }).last()
+  await editor.getByRole('button', { name: 'Add rule' }).click()
+  await expect(editor.getByRole('button', { name: 'Default', exact: true })).toHaveCount(0)
+  await editor.getByLabel('Header name').first().fill('X-Test')
+  await editor.getByLabel('Header value').first().fill('ok')
+  await saveButton(page).click()
+  await expect(page.getByText('Settings saved at')).toBeVisible()
+  expect(puts.at(-1)?.patch.response_header_rules).toEqual({ set: { 'X-Test': 'ok' }, remove: [] })
 })
 
 test('invalid saved response headers block unrelated edits until corrected', async ({ page }) => {
   const settings = baseSettingsDto()
   settings.overrides.push('response_header_rules')
-  settings.values.response_header_rules = { set: { Cookie: 'example' }, remove: [] }
+  settings.values.response_header_rules = { set: { Cookie: 'example' }, default: {}, remove: [] }
   await mockSettings(page, settings)
   await page.goto('/settings?section=browser-access', { waitUntil: 'load' })
   await expectAstryxDocument(page)

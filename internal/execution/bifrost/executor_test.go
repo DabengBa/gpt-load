@@ -917,11 +917,10 @@ func TestRuntimeStreamFramesReadyDataUsageAndDone(t *testing.T) {
 func TestSanitizeNativeChatBodyPreservesExplicitStreamOptions(t *testing.T) {
 	t.Parallel()
 
-	body, err := sanitizeNativeChatBody(
-		[]byte(`{"model":"client","messages":[],"stream_options":{"include_usage":false,"vendor_option":"keep"}}`),
-		"upstream",
-		true,
-	)
+	body, err := sanitizeNativeChatBody(execution.AttemptSpec{
+		UpstreamModel: "upstream",
+		Body:          []byte(`{"model":"client","messages":[],"stream_options":{"include_usage":false,"vendor_option":"keep"}}`),
+	}, true)
 	if err != nil {
 		t.Fatal(err)
 	}

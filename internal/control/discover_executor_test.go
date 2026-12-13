@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"gpt-load/internal/testutil/channeltest"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -18,6 +17,7 @@ import (
 	app_errors "gpt-load/internal/platform/errors"
 	"gpt-load/internal/protocol"
 	"gpt-load/internal/state"
+	"gpt-load/internal/testutil/channeltest"
 )
 
 // recordingDiscoveryExecutorTarget acts as a provider-neutral execution target.
@@ -26,6 +26,23 @@ import (
 type recordingDiscoveryExecutorTarget struct {
 	value  protocol.Protocol
 	listFn func(context.Context, string, string, state.HeaderRules) ([]string, error)
+}
+
+func TestApplyControlHeaderRulesDefaults(t *testing.T) {
+	headers := applyControlHeaderRules(state.HeaderRules{
+		Set:     map[string]string{"X-Set": "explicit"},
+		Default: map[string]string{"X-Set": "fallback", "X-Default": "Bearer ${API_KEY}"},
+		Remove:  []string{"X-Removed"},
+	}, "secret")
+	if got := headers.Get("X-Set"); got != "explicit" {
+		t.Fatalf("default overwrote set: %q", got)
+	}
+	if got := headers.Get("X-Default"); got != "Bearer secret" {
+		t.Fatalf("default template = %q", got)
+	}
+	if got := headers.Get("Accept-Encoding"); got != "identity" {
+		t.Fatalf("Accept-Encoding = %q", got)
+	}
 }
 
 func (recorder *recordingDiscoveryExecutorTarget) ListModels(

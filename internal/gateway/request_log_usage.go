@@ -368,7 +368,7 @@ func resolvedErrorSummarySecretValues(
 	rules state.HeaderRules,
 	knownSecrets ...string,
 ) []string {
-	secrets := make([]string, 0, len(knownSecrets)+len(rules.Set)*2+1)
+	secrets := make([]string, 0, len(knownSecrets)+(len(rules.Set)+len(rules.Default))*2+1)
 	seen := make(map[string]struct{})
 	appendSecret := func(secret string) {
 		if secret == "" {
@@ -396,6 +396,10 @@ func resolvedErrorSummarySecretValues(
 	}
 	appendSecret(apiKey)
 	for _, value := range rules.Set {
+		appendSecret(value)
+		appendSecret(strings.ReplaceAll(value, "${API_KEY}", apiKey))
+	}
+	for _, value := range rules.Default {
 		appendSecret(value)
 		appendSecret(strings.ReplaceAll(value, "${API_KEY}", apiKey))
 	}

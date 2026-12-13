@@ -738,22 +738,24 @@ func TestProbeRequestLogFallsBackToReasonCodeWithoutUpstreamMessage(t *testing.T
 func TestProbeRequestLogRedactsHeaderRuleLiterals(t *testing.T) {
 	t.Parallel()
 	const headerSecret = "hb-live-9f3c2a7d5e1b4c60"
+	const fallback = "private-header-fallback"
 	result := failedCredentialProbeResult(http.StatusForbidden, execution.ErrorKindHTTP, "")
-	result.Error.Summary = "invalid credential " + headerSecret
+	result.Error.Summary = "invalid credential " + headerSecret + " " + fallback
 	observation := probeLogObservationForSummary(
 		result,
 		time.Date(2026, time.September, 1, 10, 0, 0, 0, time.UTC),
 	)
 	observation.group.HeaderRules = state.HeaderRules{
-		Set: map[string]string{"x-probe-auth": headerSecret},
+		Set:     map[string]string{"x-probe-auth": headerSecret},
+		Default: map[string]string{"x-other": fallback},
 	}
 
 	event := buildProbeRequestEvent(observation)
 
-	if strings.Contains(event.ErrorSummary, headerSecret) {
+	if strings.Contains(event.ErrorSummary, headerSecret) || strings.Contains(event.ErrorSummary, fallback) {
 		t.Fatalf("event error summary leaked a header rule literal: %q", event.ErrorSummary)
 	}
-	if strings.Contains(event.Attempts[0].ErrorSummary, headerSecret) {
+	if strings.Contains(event.Attempts[0].ErrorSummary, headerSecret) || strings.Contains(event.Attempts[0].ErrorSummary, fallback) {
 		t.Fatalf("attempt error summary leaked a header rule literal: %q", event.Attempts[0].ErrorSummary)
 	}
 }

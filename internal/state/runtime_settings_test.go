@@ -666,6 +666,60 @@ func TestParseHeaderRulesRejectsSDKOwnedCredentialHeaders(t *testing.T) {
 	}
 }
 
+func TestHeaderDefaultsValidationInheritanceAndConfiguredNames(t *testing.T) {
+	settings, err := ResolveRuntimeSettings(config.Settings{SettingHeaderRules: map[string]any{
+		"default": map[string]any{"user-agent": "Go-http-client/1.1"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := settings.HeaderRules.Default["User-Agent"]; got != "Go-http-client/1.1" {
+		t.Fatalf("default = %q, want Go-http-client/1.1", got)
+	}
+	if got := settings.HeaderRules.ConfiguredNames(); got != nil {
+		t.Fatalf("default-only ConfiguredNames = %v, want nil", got)
+	}
+	inherited, err := ResolveGroupRuntimeSettings(settings, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inherited.HeaderRules.Default["User-Agent"] = "changed"
+	if settings.HeaderRules.Default["User-Agent"] != "Go-http-client/1.1" {
+		t.Fatal("inherited header default map is shared with system settings")
+	}
+	overridden, err := ResolveGroupRuntimeSettings(settings, config.Settings{SettingHeaderRules: map[string]any{
+		"set": map[string]any{"X-Group": "own"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(overridden.HeaderRules.Default) != 0 {
+		t.Fatalf("group override inherited system defaults: %#v", overridden.HeaderRules.Default)
+	}
+
+	invalid := []map[string]any{
+		{"default": "invalid"},
+		{"default": map[string]any{"Authorization": "secret"}},
+		{"default": map[string]any{"Connection": "close"}},
+		{"default": map[string]any{"Accept-Encoding": "gzip"}},
+		{"default": map[string]any{"X-Test": "bad\r\nvalue"}},
+		{"default": map[string]any{"X-Test": 1}},
+		{"default": map[string]any{"X-Test": "one", "x-test": "two"}},
+		{"default": map[string]any{"X-Test": "one"}, "set": map[string]any{"x-test": "two"}},
+		{"default": map[string]any{"X-Test": "one"}, "remove": []any{"x-test"}},
+	}
+	for _, rules := range invalid {
+		if err := ValidateRuntimeSetting(SettingHeaderRules, rules); err == nil {
+			t.Fatalf("accepted invalid rules: %#v", rules)
+		}
+	}
+	if err := ValidateRuntimeSetting(SettingResponseHeaderRules, map[string]any{
+		"default": map[string]any{"X-Test": "one"},
+	}); err == nil {
+		t.Fatal("response header rules accepted default")
+	}
+}
+
 func TestResolveRuntimeSettingsAppliesSystemOverrides(t *testing.T) {
 	got, err := ResolveRuntimeSettings(config.Settings{
 		SettingFirstByteTimeout:        json.Number("180"),

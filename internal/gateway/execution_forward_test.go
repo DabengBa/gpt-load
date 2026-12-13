@@ -1915,6 +1915,83 @@ func TestNewExecutionAttemptSpecKeepsContinuityPrivate(t *testing.T) {
 	}
 }
 
+func TestNewExecutionAttemptSpecHeaderDefaults(t *testing.T) {
+	for _, test := range []struct {
+		name        string
+		client      []string
+		defaults    map[string]string
+		want        []string
+		wantDefault string
+	}{
+		{
+			name:        "missing header",
+			defaults:    map[string]string{"User-Agent": "Go-http-client/1.1"},
+			want:        []string{"Go-http-client/1.1"},
+			wantDefault: "Go-http-client/1.1",
+		},
+		{
+			name:        "empty and whitespace values are replaced",
+			client:      []string{"", " \t"},
+			defaults:    map[string]string{"User-Agent": "fallback/1.0"},
+			want:        []string{"fallback/1.0"},
+			wantDefault: "fallback/1.0",
+		},
+		{
+			name:        "nonempty client value is preserved",
+			client:      []string{"client/1.0"},
+			defaults:    map[string]string{"User-Agent": "fallback/1.0"},
+			want:        []string{"client/1.0"},
+			wantDefault: "client/1.0",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			input := executionForwardInput()
+			if test.client != nil {
+				input.Request.Header["User-Agent"] = test.client
+			}
+			input.Group.HeaderRules = state.HeaderRules{Default: test.defaults}
+			spec, err := newExecutionAttemptSpec(input)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := spec.Header.Values("User-Agent"); !reflect.DeepEqual(got, test.want) {
+				t.Fatalf("outbound User-Agent = %q, want %q", got, test.want)
+			}
+			if got := spec.Header.Get("User-Agent"); got != test.wantDefault {
+				t.Fatalf("outbound User-Agent Get = %q, want %q", got, test.wantDefault)
+			}
+			if test.client != nil && !reflect.DeepEqual(input.Request.Header["User-Agent"], test.client) {
+				t.Fatalf("client headers mutated: %q", input.Request.Header["User-Agent"])
+			}
+		})
+	}
+}
+
+func TestNewExecutionAttemptSpecHeaderDefaultOrderAndTemplate(t *testing.T) {
+	input := executionForwardInput()
+	input.Group.HeaderRules = state.HeaderRules{
+		Set:     map[string]string{"X-Set": "from-set"},
+		Remove:  []string{"X-Remove", "X-Default"},
+		Default: map[string]string{"X-Set": "from-default", "X-Default": "Bearer ${API_KEY}", "X-Remove": "restored"},
+	}
+	spec, err := newExecutionAttemptSpec(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := spec.Header.Get("X-Set"); got != "from-set" {
+		t.Fatalf("default overwrote set: %q", got)
+	}
+	if got := spec.Header.Get("X-Default"); got != "Bearer secret" {
+		t.Fatalf("default template/order = %q, want Bearer secret", got)
+	}
+	if got := spec.Header.Values("X-Remove"); !reflect.DeepEqual(got, []string{"restored"}) {
+		t.Fatalf("remove-then-default = %q", got)
+	}
+	if got := input.Request.Header.Get("X-Remove"); got != "remove" {
+		t.Fatal("client headers were mutated")
+	}
+}
+
 func TestOtherChannelsRetainIdentityHeaderRules(t *testing.T) {
 	for _, test := range []struct {
 		name        string

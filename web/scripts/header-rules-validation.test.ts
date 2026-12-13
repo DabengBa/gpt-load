@@ -87,3 +87,16 @@ test('remove rules skip value validation; set rules reject control bytes', () =>
   ])
   assert.deepEqual(validateHeaderRuleRows([row(1, 'set', 'x-any', 'a\tb')]), [])
 })
+
+test('request-only default rows validate values and share the duplicate namespace', () => {
+  assert.deepEqual(validateHeaderRuleRows([row(1, 'default', 'x-default', 'value')]), [])
+  assert.deepEqual(codes(validateHeaderRuleRows([row(1, 'default', 'x-default', 'a\u0007b')])), [
+    'invalid_value',
+  ])
+  assert.deepEqual(
+    codes(validateHeaderRuleRows([row(1, 'default', 'x-same', 'v'), row(2, 'set', 'X-Same', 'v')])),
+    ['duplicate_name', 'duplicate_name'],
+  )
+  // Response rules do not expose the default action.
+  assert.deepEqual(validateHeaderRuleRows([row(1, 'default', 'x-same', 'v')], 'response'), [])
+})

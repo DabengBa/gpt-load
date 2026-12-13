@@ -6,6 +6,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"gpt-load/internal/accessquota"
 	"gpt-load/internal/affinity"
+	"gpt-load/internal/catalog"
 	"gpt-load/internal/channel"
 	"gpt-load/internal/dialect"
 	"gpt-load/internal/health"
@@ -111,6 +112,7 @@ type Handler struct {
 	requestLogSink       telemetry.RequestLogSink
 	priceTables          PriceTableProvider
 	accessQuota          *accessquota.Runtime
+	catalog              *catalog.Runtime
 	newRandom            func() *rand.Rand
 	newRequestID         func() (string, error)
 	captureFactory       CaptureFactory
@@ -228,6 +230,7 @@ func NewHandlerWithLifecycle(
 	interactionBindings *state.GeminiInteractionBindings,
 	affinityCache *affinity.Cache,
 	affinityStore affinity.BindingStore,
+	catalogRuntime *catalog.Runtime,
 ) *Handler {
 	handler := NewHandler(
 		channelRegistry,
@@ -251,6 +254,7 @@ func NewHandlerWithLifecycle(
 		handler.affinityCache = affinityCache
 	}
 	handler.affinityStore = affinityStore
+	handler.catalog = catalogRuntime
 	return handler
 }
 

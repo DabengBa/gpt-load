@@ -115,14 +115,18 @@ function normalizeRules(value: HeaderRulesDto): HeaderRulesDto {
   const set = Object.fromEntries(
     Object.entries(value.set).sort(([left], [right]) => compareHeaderNames(left, right)),
   )
+  const defaults = Object.fromEntries(
+    Object.entries(value.default).sort(([left], [right]) => compareHeaderNames(left, right)),
+  )
   const remove = [...value.remove].sort(compareHeaderNames)
-  return { set, remove }
+  return { set, default: defaults, remove }
 }
 
 function rulesFromRows(rows: readonly RuleRow[]): HeaderRulesDto {
-  const rules: HeaderRulesDto = { set: {}, remove: [] }
+  const rules: HeaderRulesDto = { set: {}, default: {}, remove: [] }
   for (const row of rows) {
     if (row.action === 'set') rules.set[row.name] = row.value
+    else if (row.action === 'default') rules.default[row.name] = row.value
     else rules.remove.push(row.name)
   }
   return rules
@@ -132,6 +136,11 @@ function rowsMatchRules(rows: readonly RuleRow[], rules: HeaderRulesDto): boolea
   const expected = [
     ...Object.entries(rules.set).map(([name, value]) => ({
       action: 'set' as const,
+      name,
+      value,
+    })),
+    ...Object.entries(rules.default).map(([name, value]) => ({
+      action: 'default' as const,
       name,
       value,
     })),
@@ -265,7 +274,7 @@ export function HeaderRulesEditor({
             const nameId = `${scope}-header-name-${row.key}`
             const valueId = `${scope}-header-value-${row.key}`
             const nameError = rowError(row, 'name')
-            const valueError = row.action === 'set' ? rowError(row, 'value') : undefined
+            const valueError = row.action !== 'remove' ? rowError(row, 'value') : undefined
             return (
               <div key={row.key} {...stylex.props(styles.rule)}>
                 <div {...stylex.props(styles.field)}>
@@ -310,6 +319,9 @@ export function HeaderRulesEditor({
                     }}
                   >
                     <ToggleButton value="set" label={t('common.headerRules.set')} />
+                    {validationPolicy === 'request' && (
+                      <ToggleButton value="default" label={t('common.headerRules.default')} />
+                    )}
                     <ToggleButton
                       value="remove"
                       label={removeLabel ?? t('common.headerRules.remove')}
@@ -317,7 +329,7 @@ export function HeaderRulesEditor({
                   </ToggleButtonGroup>
                 </div>
 
-                {row.action === 'set' ? (
+                {row.action === 'set' || row.action === 'default' ? (
                   <div {...stylex.props(styles.field)}>
                     <TextInput
                       id={valueId}

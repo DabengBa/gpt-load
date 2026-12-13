@@ -625,7 +625,8 @@ func TestUpdateSettingsCanonicalizesValuesAndReturnsEffectiveHeaderRules(t *test
 			"A-Test": "first",
 			"X-Zed":  "distinctive-value",
 		},
-		Remove: []string{"X-Old"},
+		Default: map[string]string{},
+		Remove:  []string{"X-Old"},
 	}
 	if !reflect.DeepEqual(got.Values.HeaderRules, wantRules) {
 		t.Fatalf("header rules = %#v, want %#v", got.Values.HeaderRules, wantRules)
@@ -688,6 +689,31 @@ func TestUpdateSettingsRejectsSDKOwnedCredentialHeaders(t *testing.T) {
 	}
 	if len(rows) != 0 {
 		t.Fatalf("rejected credential HeaderRules changed persisted rows: %#v", rows)
+	}
+}
+
+func TestSettingsAndGroupEffectiveResponsesIncludeHeaderDefaults(t *testing.T) {
+	snapshot := &state.ConfigSnapshot{
+		Settings: state.RuntimeSettings{
+			HeaderRules: state.HeaderRules{
+				Set:     map[string]string{"X-Set": "value"},
+				Default: map[string]string{"User-Agent": "gpt-load/1.0"},
+			},
+		},
+	}
+	response, err := mapSettingsResponse(snapshot, nil, nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := response.Values.HeaderRules.Default["User-Agent"]; got != "gpt-load/1.0" {
+		t.Fatalf("settings default = %q", got)
+	}
+	effective, err := effectiveGroupConfig(snapshot.Settings, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := effective.HeaderRules.Default["User-Agent"]; got != "gpt-load/1.0" {
+		t.Fatalf("group effective default = %q", got)
 	}
 }
 

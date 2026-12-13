@@ -109,7 +109,7 @@ export type SettingsPatch = Partial<{
   blacklist_release_seconds: number | null
   header_rules: HeaderRulesDto | null
   cors: CORSConfigDto | null
-  response_header_rules: HeaderRulesDto | null
+  response_header_rules: Omit<HeaderRulesDto, 'default'> | null
   affinity_enabled: boolean | null
   responses_websocket_enabled: boolean | null
   affinity_ttl: number | null
@@ -132,15 +132,22 @@ function invalidResponse(): never {
 
 function projectHeaderRules(value: unknown): HeaderRulesDto {
   const record = projectRecord(value)
-  assertNoSecretLikeFields(record, ['set', 'remove'])
+  assertNoSecretLikeFields(record, ['set', 'default', 'remove'])
   const setRecord = projectRecord(record.set)
   const set: Record<string, string> = {}
   for (const [name, headerValue] of Object.entries(setRecord)) {
     if (name.trim().length === 0 || name !== name.trim()) invalidResponse()
     set[name] = projectString(headerValue, { allowEmpty: true })
   }
+  const defaultRecord = record.default === undefined ? {} : projectRecord(record.default)
+  const defaults: Record<string, string> = {}
+  for (const [name, headerValue] of Object.entries(defaultRecord)) {
+    if (name.trim().length === 0 || name !== name.trim()) invalidResponse()
+    defaults[name] = projectString(headerValue, { allowEmpty: true })
+  }
   return {
     set,
+    default: defaults,
     remove: projectArray(record.remove, (name) => {
       const projected = projectString(name)
       if (projected.trim().length === 0 || projected !== projected.trim()) invalidResponse()

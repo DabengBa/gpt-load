@@ -14,6 +14,7 @@ export interface RuleRow {
 
 export function createHeaderRows(source: HeaderRulesDto): RuleRow[] {
   const entries = Object.entries(source.set)
+  const defaults = Object.entries(source.default)
   return [
     ...entries.map(([name, headerValue], index) => ({
       key: -index - 1,
@@ -21,8 +22,14 @@ export function createHeaderRows(source: HeaderRulesDto): RuleRow[] {
       name,
       value: headerValue,
     })),
-    ...source.remove.map((name, index) => ({
+    ...defaults.map(([name, headerValue], index) => ({
       key: -entries.length - index - 1,
+      action: 'default' as const,
+      name,
+      value: headerValue,
+    })),
+    ...source.remove.map((name, index) => ({
+      key: -entries.length - defaults.length - index - 1,
       action: 'remove' as const,
       name,
       value: '',

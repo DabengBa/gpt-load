@@ -5,16 +5,16 @@ Pinned local fork of the Bifrost Go SDK used by gpt-load.
 | fact | value |
 |---|---|
 | module path | `github.com/maximhq/bifrost/core` |
-| upstream version | `v1.17.0` (`version` file contains `1.17.0`) |
-| upstream source | `github.com/maximhq/bifrost`, tag `core/v1.17.0`, commit `d4b5f760a48f5213ba183132047eac8c1dbd4f70`, module cache `github.com/maximhq/bifrost/core@v1.17.0` |
-| root wiring | `go.mod`: `require github.com/maximhq/bifrost/core v1.17.0` + `replace github.com/maximhq/bifrost/core => ./third_party/bifrost-core` |
-| nested go.mod / go.sum | byte-identical to upstream v1.17.0; the root module repeats upstream's `github.com/mark3labs/mcp-go` replacement because dependency module replacements are not inherited |
+| upstream version | `v1.18.0` (`version` file contains `1.18.0`) |
+| upstream source | `github.com/maximhq/bifrost`, tag `core/v1.18.0`, commit `057fb65161062dbdab73ebbd83bf9af702f6e0c9`, module cache `github.com/maximhq/bifrost/core@v1.18.0` |
+| root wiring | `go.mod`: `require github.com/maximhq/bifrost/core v1.18.0` + `replace github.com/maximhq/bifrost/core => ./third_party/bifrost-core` |
+| nested go.mod / go.sum | byte-identical to upstream v1.18.0; the root module repeats upstream's `github.com/mark3labs/mcp-go` replacement because dependency module replacements are not inherited |
 
 ## Why the fork exists
 
 gpt-load must record the raw bytes of every real provider HTTP attempt (request
 headers/body, response status/headers/body, termination) for the debug-capture
-feature. Bifrost v1.17.0 exposes no request-scoped raw transport hook: `BifrostConfig`
+feature. Bifrost v1.18.0 exposes no request-scoped raw transport hook: `BifrostConfig`
 / `ProviderConfig` / `NetworkConfig` have no client or RoundTripper field, the
 provider construction table is hardcoded, and the plugin hooks only see
 structured requests/responses. A minimal local fork is the smallest maintainable
@@ -22,12 +22,19 @@ way to add a request-scoped observer without a global registry.
 
 ## Fork delta
 
-`gptload-observer.patch` is the complete source diff against pristine v1.17.0,
+`gptload-observer.patch` is the complete source diff against pristine v1.18.0,
 excluding this document, the patch and `hack/`. Apply it with `patch -p1 -l` in a
 fresh copy of the upstream module. Its historical name also covers the remaining
 cache, tool, stream, and schema changes; Git is the history of those changes.
-Applying the patch to a fresh copy of `core@v1.17.0` reproduces this tree with
+Applying the patch to a fresh copy of `core@v1.18.0` reproduces this tree with
 zero differences, excluding this document, the patch and `hack/`.
+
+### v1.18.0 upgrade
+
+Merged the actual v1.17.0 fork with pristine v1.18.0. The bounded stream
+drain observes reads only: wrapping the transport itself would hide its
+deadline and close methods. The gateway's retry opt-out also covers the new
+thinking-block fallback so a single attempt cannot silently send twice.
 
 ### v1.17.0 upgrade
 
