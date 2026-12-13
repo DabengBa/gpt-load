@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useImperativeHandle, useRef, useState, type Ref } from 'react'
 
 import {
   modelDraftValidity,
@@ -20,18 +20,40 @@ interface ModelAliasEditorStateInput<T extends ModelDraftValue> {
   createRow?: () => T
   disabled: boolean
   search?: string
-  validationMode: 'immediate' | 'blur'
-  showAllErrors: boolean
   onChange(value: T[]): void
   onSearchChange?(value: string): void
-  onVisibleValidationChange?(indexes: Set<number>): void
+  modelTouch?: ModelTouch
   ref?: Ref<ModelAliasEditorHandle>
 }
 
-function sameIndexSet(a: Set<number>, b: Set<number>): boolean {
-  if (a.size !== b.size) return false
-  for (const value of a) if (!b.has(value)) return false
-  return true
+export interface ModelTouch {
+  id: ReadonlySet<ModelDraftKey>
+  alias: ReadonlySet<ModelDraftKey>
+  touch(field: 'id' | 'alias', key: ModelDraftKey): void
+}
+
+export function visibleModelErrors(
+  value: readonly ModelDraftValue[],
+  validity: ReturnType<typeof modelDraftValidity>,
+  touched?: ModelTouch,
+) {
+  if (!touched) return validity.invalidIndexes
+  const visible = new Set<number>()
+  for (const index of validity.invalidIndexes) {
+    const item = value[index]
+    if (!item) continue
+    const showID = !item.editable_id || touched.id.has(item.key)
+    const showConflict = item.alias.trim() ? touched.alias.has(item.key) : showID
+    if (
+      (validity.emptyIDIndexes.has(index) && showID) ||
+      (validity.conflictIndexes.has(index) && showConflict) ||
+      validity.invalidWeightIndexes.has(index) ||
+      validity.invalidPriorityIndexes.has(index) ||
+      validity.zeroShareIndexes.has(index)
+    )
+      visible.add(index)
+  }
+  return visible
 }
 
 export function useModelAliasEditorState<T extends ModelDraftValue>({
@@ -41,17 +63,13 @@ export function useModelAliasEditorState<T extends ModelDraftValue>({
   createRow,
   disabled,
   search,
-  validationMode,
-  showAllErrors,
   onChange,
   onSearchChange,
-  onVisibleValidationChange,
+  modelTouch,
   ref,
 }: ModelAliasEditorStateInput<T>) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [internalSearch, setInternalSearch] = useState(search ?? '')
-  const [touchedModelIDs, setTouchedModelIDs] = useState<ReadonlySet<ModelDraftKey>>(new Set())
-  const [touchedAliases, setTouchedAliases] = useState<ReadonlySet<ModelDraftKey>>(new Set())
 
   // Classic watch(props.search): external search value mirrors into the
   // internal draft (render adjustment — the change must not paint stale).
@@ -173,57 +191,24 @@ export function useModelAliasEditorState<T extends ModelDraftValue>({
     return validity.invalidPriorityIndexes.has(index) ? labels.invalidPriority : ''
   }
 
+  const visibleInvalidIndexes = visibleModelErrors(value, validity, modelTouch)
+
   function visibleModelIDError(item: ModelDraftValue, index: number): string {
-    const error = modelIDError(item, index)
-    if (!error) return ''
-    if (
-      validationMode === 'immediate' ||
-      showAllErrors ||
-      !item.editable_id ||
-      touchedModelIDs.has(item.key)
-    ) {
-      return error
-    }
-    return ''
+    if (modelTouch && item.editable_id && !modelTouch.id.has(item.key)) return ''
+    return modelIDError(item, index)
   }
 
   function visibleModelAliasError(item: ModelDraftValue, index: number): string {
-    const error = modelAliasError(item, index)
-    if (!error) return ''
-    if (validationMode === 'immediate' || showAllErrors || touchedAliases.has(item.key)) {
-      return error
-    }
-    return ''
+    if (modelTouch && !modelTouch.alias.has(item.key)) return ''
+    return modelAliasError(item, index)
   }
 
-  const visibleInvalidIndexes = new Set(
-    value.flatMap((item, index) =>
-      visibleModelIDError(item, index) ||
-      visibleModelAliasError(item, index) ||
-      visibleWeightError(index) ||
-      visiblePriorityError(index)
-        ? [index]
-        : [],
-    ),
-  )
-
-  // Classic watch(visibleInvalidIndexes, {immediate}) → emit only when the
-  // set actually changes (content equality, not identity).
-  const emittedInvalidRef = useRef<Set<number>>(new Set())
-  useEffect(() => {
-    if (sameIndexSet(emittedInvalidRef.current, visibleInvalidIndexes)) return
-    emittedInvalidRef.current = new Set(visibleInvalidIndexes)
-    onVisibleValidationChange?.(new Set(visibleInvalidIndexes))
-  })
-
   function touchModelID(key: ModelDraftKey): void {
-    if (touchedModelIDs.has(key)) return
-    setTouchedModelIDs(new Set(touchedModelIDs).add(key))
+    modelTouch?.touch('id', key)
   }
 
   function touchAlias(key: ModelDraftKey): void {
-    if (touchedAliases.has(key)) return
-    setTouchedAliases(new Set(touchedAliases).add(key))
+    modelTouch?.touch('alias', key)
   }
 
   async function addManual(): Promise<void> {

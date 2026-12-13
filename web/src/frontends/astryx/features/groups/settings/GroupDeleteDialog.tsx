@@ -29,6 +29,54 @@ import { useAppServices } from '../../../app/services'
 import { InlineNotice } from '../../../components/InlineNotice'
 import { GroupInUseFeedback } from './GroupInUseFeedback'
 
+interface DeleteRequestContext {
+  apiClient: ReturnType<typeof useAppServices>['apiClient']
+  queryClient: ReturnType<typeof useQueryClient>
+  navigate: ReturnType<typeof useNavigate>
+  t: ReturnType<typeof useT>
+  groupId: number
+  groupName: string
+  context: 'detail' | 'list'
+  signal: AbortSignal
+  onDeleted?(): void
+  close(): void
+  setReferences(refs: AccessKeyReferenceDto[]): void
+  setGenericError(): void
+  setPending(pending: boolean): void
+}
+
+async function runGroupDeletion(ctx: DeleteRequestContext): Promise<void> {
+  const { apiClient, queryClient, navigate, groupId, context, signal } = ctx
+  try {
+    await deleteGroup(apiClient, groupId, signal)
+    ctx.onDeleted?.()
+    ctx.close()
+    if (context === 'detail') {
+      // Leave the deleted detail before cache removal or refetch can delay navigation.
+      try {
+        await navigate({ to: pagePath('groups'), replace: true, ignoreBlocker: true })
+      } catch {
+        window.location.replace(pagePath('groups'))
+      }
+    }
+    clearGroupResourceCaches(queryClient, groupId)
+    await applyInvalidationPlan(queryClient, mutationInvalidationPlans.group.delete)
+  } catch (error: unknown) {
+    if (error instanceof RequestCancelledError) return
+    if (
+      error instanceof ApiError &&
+      error.code === 'GROUP_IN_USE' &&
+      isGroupInUseData(error.data)
+    ) {
+      ctx.setReferences(error.data.access_keys)
+    } else {
+      ctx.setGenericError()
+    }
+  } finally {
+    ctx.setPending(false)
+  }
+}
+
 const styles = stylex.create({
   body: {
     display: 'grid',
@@ -70,10 +118,6 @@ export function GroupDeleteDialog({
   const controllerRef = useRef<AbortController | undefined>(undefined)
 
   useEffect(() => {
-    onPendingChange?.(pending)
-  }, [pending, onPendingChange])
-
-  useEffect(() => {
     if (!open) return
     const frame = requestAnimationFrame(() => confirmationRef.current?.focus())
     return () => cancelAnimationFrame(frame)
@@ -95,41 +139,37 @@ export function GroupDeleteDialog({
 
   async function confirmDelete(): Promise<void> {
     if (!confirmed || pending || disabled) return
-    setPending(true)
+    updatePending(true)
     setGenericError(false)
     setReferences([])
     const controller = new AbortController()
     controllerRef.current = controller
-    try {
-      await deleteGroup(apiClient, groupId, controller.signal)
-      onDeleted?.()
-      setOpen(false)
-      setConfirmedTarget(null)
-      if (context === 'detail') {
-        // Leave the deleted detail before cache removal or refetch can delay navigation.
-        try {
-          await navigate({ to: pagePath('groups'), replace: true, ignoreBlocker: true })
-        } catch {
-          window.location.replace(pagePath('groups'))
-        }
-      }
-      clearGroupResourceCaches(queryClient, groupId)
-      await applyInvalidationPlan(queryClient, mutationInvalidationPlans.group.delete)
-    } catch (error: unknown) {
-      if (error instanceof RequestCancelledError) return
-      if (
-        error instanceof ApiError &&
-        error.code === 'GROUP_IN_USE' &&
-        isGroupInUseData(error.data)
-      ) {
-        setReferences(error.data.access_keys)
-      } else {
-        setGenericError(true)
-      }
-    } finally {
-      if (controllerRef.current === controller) controllerRef.current = undefined
-      setPending(false)
-    }
+    await runGroupDeletion({
+      apiClient,
+      queryClient,
+      navigate,
+      t,
+      groupId,
+      groupName,
+      context,
+      signal: controller.signal,
+      onDeleted,
+      close: () => {
+        setOpen(false)
+        setConfirmedTarget(null)
+      },
+      setReferences,
+      setGenericError: () => setGenericError(true),
+      setPending: () => {
+        if (controllerRef.current === controller) controllerRef.current = undefined
+        updatePending(false)
+      },
+    })
+  }
+
+  function updatePending(next: boolean): void {
+    setPending(next)
+    onPendingChange?.(next)
   }
 
   return (

@@ -102,7 +102,16 @@ export const styles = stylex.create({
     borderStyle: 'solid',
     borderColor: 'var(--color-border-subtle)',
   },
-  table: { minWidth: { default: 992, [narrow]: 0 } },
+  table: {
+    display: 'block',
+    width: { default: '100%', [narrow]: 'auto' },
+    minWidth: { default: 992, [narrow]: 0 },
+  },
+  tableNative: {
+    borderCollapse: 'collapse',
+    borderSpacing: 0,
+  },
+  rowGroup: { display: 'contents' },
   row: {
     display: 'grid',
     gridTemplateColumns: {
@@ -113,6 +122,8 @@ export const styles = stylex.create({
         'minmax(212px, 2fr) minmax(110px, .7fr) minmax(140px, .7fr) 238px minmax(90px, .6fr) 128px',
       [narrow]: 'minmax(0, 1fr) minmax(0, 1fr) 148px',
     },
+    // Native <td> default padding (1px) adds to the card height vs div rows.
+    padding: { [narrow]: 0 },
     gridTemplateAreas: {
       default: '"identity status metrics settings share actions"',
       [narrow]:
@@ -150,12 +161,10 @@ export const styles = stylex.create({
     borderBottomWidth: 0,
   },
   priorityGroup: {
+    display: 'block',
     backgroundColor: 'color-mix(in srgb, var(--color-surface-sunken) 55%, var(--color-surface))',
-    display: 'flex',
     minHeight: 28,
     boxSizing: 'border-box',
-    alignItems: 'center',
-    gap: 10,
     paddingBlock: 4,
     paddingInline: { default: 12, [narrow]: 10 },
 
@@ -164,15 +173,26 @@ export const styles = stylex.create({
     fontWeight: 600,
     lineHeight: 1.35,
   },
+  priorityGroupLabel: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    padding: 0,
+    color: 'inherit',
+    fontSize: 'inherit',
+    fontWeight: 'inherit',
+    lineHeight: 'inherit',
+  },
   priorityRule: {
     flex: '1',
     height: 1,
     backgroundColor: 'var(--color-border-subtle)',
   },
-  headerCell: { minWidth: 0, fontWeight: 600, lineHeight: 1.35 },
+  // Native td/th carry UA padding; reset so grid rows keep the div-cell box model.
+  headerCell: { minWidth: 0, padding: 0, textAlign: 'start', fontWeight: 600, lineHeight: 1.35 },
   headerCentered: { textAlign: 'center', justifyContent: 'center' },
 
-  cell: { minWidth: 0, color: 'var(--color-text)', fontSize: 'var(--text-body)' },
+  cell: { minWidth: 0, padding: 0, color: 'var(--color-text)', fontSize: 'var(--text-body)' },
   identity: { gridArea: 'identity' },
   statusCell: { gridArea: 'status', textAlign: { default: 'center', [narrow]: 'right' } },
   eligibility: {

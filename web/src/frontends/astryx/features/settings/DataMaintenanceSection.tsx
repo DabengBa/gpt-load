@@ -6,12 +6,9 @@ import { SettingRow } from '../../components/setting-chrome'
 import { useT } from '../../app/i18n'
 import { formatInteger } from '@shared/lib/format'
 import { isValidRetention } from '@shared/domain/settings/settings-patch'
-import {
-  SettingNumberInput,
-  SettingsSectionFrame,
-  useSettingTools,
-  type SettingsSectionProps,
-} from './section-tools'
+import { useSettingTools, type SettingsSectionProps } from './section-tool-utils'
+import { SettingsSectionFrame } from './section-tools'
+import { SettingNumberInput } from './SettingNumberInput'
 
 const retentionKey = 'request_log_retention_days' as const
 const syncKey = 'models_dev_auto_sync_enabled' as const

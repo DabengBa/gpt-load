@@ -12,78 +12,46 @@ import {
 import { ScheduleActionsCell } from './ScheduleDetailRowActions'
 import { styles } from './parts/schedulePanelDetailStyles'
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
+import type { ScheduleRowConfig } from './schedule-detail-row-model'
 
-export type ScheduleRowConfig = Pick<
-  SchedulePanelDetailViewProps,
-  | 't'
-  | 'text'
-  | 'labels'
-  | 'selectedRow'
-  | 'draftMap'
-  | 'invalidInputs'
-  | 'pending'
-  | 'recovering'
-  | 'writeBlocks'
-  | 'menuRow'
-  | 'setMenuRow'
-  | 'onRowChange'
-  | 'entryEnabled'
-  | 'shareValue'
-  | 'formatCount'
-  | 'formatRate'
-  | 'inputValue'
-  | 'setInput'
-  | 'entryReasoningValue'
-  | 'reasoningOptionsFor'
-  | 'setEntryReasoning'
-  | 'breakerRecoveryLabel'
-  | 'toggleEntryEnabled'
-  | 'recover'
-  | 'requestProbe'
-  | 'onOpenPrice'
-> & { detail: NonNullable<SchedulePanelDetailViewProps['detail']> }
-
-export function scheduleRowConfig(
-  props: SchedulePanelDetailViewProps,
-  detail: NonNullable<SchedulePanelDetailViewProps['detail']>,
-): ScheduleRowConfig {
-  return {
-    detail,
-    t: props.t,
-    text: props.text,
-    labels: props.labels,
-    selectedRow: props.selectedRow,
-    draftMap: props.draftMap,
-    invalidInputs: props.invalidInputs,
-    pending: props.pending,
-    recovering: props.recovering,
-    writeBlocks: props.writeBlocks,
-    menuRow: props.menuRow,
-    setMenuRow: props.setMenuRow,
-    onRowChange: props.onRowChange,
-    entryEnabled: props.entryEnabled,
-    shareValue: props.shareValue,
-    formatCount: props.formatCount,
-    formatRate: props.formatRate,
-    inputValue: props.inputValue,
-    setInput: props.setInput,
-    entryReasoningValue: props.entryReasoningValue,
-    reasoningOptionsFor: props.reasoningOptionsFor,
-    setEntryReasoning: props.setEntryReasoning,
-    breakerRecoveryLabel: props.breakerRecoveryLabel,
-    toggleEntryEnabled: props.toggleEntryEnabled,
-    recover: props.recover,
-    requestProbe: props.requestProbe,
-    onOpenPrice: props.onOpenPrice,
-  }
-}
-
-type ScheduleRowProps = {
+export type ScheduleRowProps = {
   config: ScheduleRowConfig
   group: SchedulePanelDetailViewProps['rows'][number]['group']
   entry: SchedulePanelDetailViewProps['rows'][number]['entry']
   index: number
   showPriority: boolean
+}
+
+function scheduleRowView(
+  config: ScheduleRowConfig,
+  group: ScheduleRowProps['group'],
+  entry: ScheduleRowProps['entry'],
+) {
+  const rowKeyValue = rowKey(group.group_id, entry.entry_id)
+  const derived = entry.entry_id.startsWith('derived:')
+  const enabled = config.entryEnabled(group.group_id, entry)
+  const reason = !group.enabled ? 'group_disabled' : !enabled ? 'entry_disabled' : entry.reason_code
+  const eligibility =
+    reason === 'entry_disabled' && enabled
+      ? config.text('unknownReason')
+      : reason !== null
+        ? (config.labels.reasonLabels?.[reason] ?? config.text('unknownReason'))
+        : entry.routable
+          ? config.t('monitor.schedule.detail.schedulable')
+          : config.text('unknownReason')
+  return {
+    rowKeyValue,
+    derived,
+    enabled,
+    needsRecovery: entry.runtime.state !== 'available',
+    rowChanged: Object.keys(config.draftMap[rowKeyValue] ?? {}).length > 0,
+    rowLabel: `${entry.model_id} · ${group.group_name}`,
+    reason,
+    eligibility,
+    toggleLabel: `${config.t(enabled ? 'monitor.schedule.detail.disableEntry' : 'monitor.schedule.detail.enableEntry')} ${entry.model_id} · ${group.group_name}`,
+    toggleDisabled: config.pending || config.writeBlocks.has(contextKey(config.detail)) || derived,
+    displayedShare: (config.shareValue(group.group_id, entry) * 100).toFixed(1),
+  }
 }
 
 export function ScheduleRow({
@@ -93,22 +61,19 @@ export function ScheduleRow({
   index,
   showPriority,
 }: ScheduleRowProps): JSX.Element {
+  const view = scheduleRowView(config, group, entry)
   const {
     t,
     text,
     detail,
-    labels,
     selectedRow,
     draftMap,
     invalidInputs,
     pending,
     recovering,
-    writeBlocks,
     menuRow,
     setMenuRow,
     onRowChange,
-    entryEnabled,
-    shareValue,
     formatCount,
     formatRate,
     inputValue,
@@ -122,42 +87,33 @@ export function ScheduleRow({
     requestProbe,
     onOpenPrice,
   } = config
-  const rowKeyValue = rowKey(group.group_id, entry.entry_id)
-  const derived = entry.entry_id.startsWith('derived:')
-  const enabled = entryEnabled(group.group_id, entry)
-  const needsRecovery = entry.runtime.state !== 'available'
-  const rowChanged = Object.keys(draftMap[rowKeyValue] ?? {}).length > 0
-  const rowLabel = `${entry.model_id} · ${group.group_name}`
-  const reason = !group.enabled ? 'group_disabled' : !enabled ? 'entry_disabled' : entry.reason_code
-  const eligibility =
-    reason === 'entry_disabled' && enabled
-      ? text('unknownReason')
-      : reason !== null
-        ? (labels.reasonLabels?.[reason] ?? text('unknownReason'))
-        : entry.routable
-          ? t('monitor.schedule.detail.schedulable')
-          : text('unknownReason')
-  const toggleLabel = `${t(enabled ? 'monitor.schedule.detail.disableEntry' : 'monitor.schedule.detail.enableEntry')} ${rowLabel}`
-  const toggleDisabled = pending || writeBlocks.has(contextKey(detail)) || derived
-  const displayedShare = (shareValue(group.group_id, entry) * 100).toFixed(1)
+  const {
+    rowKeyValue,
+    derived,
+    enabled,
+    needsRecovery,
+    rowChanged,
+    rowLabel,
+    reason,
+    eligibility,
+    toggleLabel,
+    toggleDisabled,
+    displayedShare,
+  } = view
   return (
     <Fragment>
       {showPriority && (
-        <div
-          role="row"
-          data-priority-group={entry.priority}
-
-          {...stylex.props(styles.priorityGroup)}
-        >
-          <span role="rowheader" aria-colspan={6}>
-            {text('priority')} {entry.priority}
-          </span>
-          <span aria-hidden="true" {...stylex.props(styles.priorityRule)} />
-        </div>
+        <tr {...stylex.props(styles.priorityGroup)} data-priority-group={entry.priority}>
+          <th scope="row" colSpan={6} {...stylex.props(styles.priorityGroupLabel)}>
+            <span>
+              {text('priority')} {entry.priority}
+            </span>
+            <span aria-hidden="true" {...stylex.props(styles.priorityRule)} />
+          </th>
+        </tr>
       )}
-      <div
+      <tr
         data-row-key={rowKeyValue}
-        role="row"
         onClick={() => onRowChange(rowKeyValue)}
         {...stylex.props(
           styles.row,
@@ -245,7 +201,7 @@ export function ScheduleRow({
           toggleEntryEnabled={toggleEntryEnabled}
           recover={recover}
         />
-      </div>
+      </tr>
     </Fragment>
   )
 }

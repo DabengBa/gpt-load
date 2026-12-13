@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { Button, TextInput } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 
 import type { CredentialItemDto } from '@shared/control/types'
 import { cacheCredentialItem, updateCredential } from '@shared/control/resources/credentials'
@@ -19,6 +19,226 @@ import { useT } from '../../../app/i18n'
 import { useAppServices } from '../../../app/services'
 import { InlineNotice } from '../../../components/InlineNotice'
 import { GroupCredentialRecord } from './GroupCredentialRecord'
+
+type ApiClient = Parameters<typeof importGroupCredentials>[0]
+type QueryClient = ReturnType<typeof useQueryClient>
+type Translate = ReturnType<typeof useT>
+
+interface CredentialSubmitContext {
+  apiClient: ApiClient
+  queryClient: QueryClient
+  t: Translate
+  groupId: number
+  credential: CredentialItemDto | null
+  value: string
+  controller: AbortController
+  operationID: string
+  isCurrent(): boolean
+  clearOperationID(): void
+  clearInput(): void
+  stopEditing(): void
+  markSaved(): void
+  setReconcileError(): void
+  setSubmitError(message: string): void
+  finish(): void
+}
+
+interface ApiKeyEditorViewProps {
+  t: ReturnType<typeof useT>
+  credential: CredentialItemDto | null
+  disabled: boolean
+  editing: boolean
+  pending: boolean
+  error: string
+  saved: boolean
+  nextCredential: string
+  onToggleEditing(): void
+  onCancelEditing(): void
+  onSubmit(): void
+  onCredentialChange(value: string): void
+  onRestore(item: CredentialItemDto): void
+  actionRef: RefObject<HTMLButtonElement | null>
+}
+
+function ApiKeyEditorView({
+  t,
+  credential,
+  disabled,
+  editing,
+  pending,
+  error,
+  saved,
+  nextCredential,
+  onToggleEditing,
+  onCancelEditing,
+  onSubmit,
+  onCredentialChange,
+  onRestore,
+  actionRef,
+}: ApiKeyEditorViewProps) {
+  return (
+    <section aria-labelledby="group-credentials-heading" {...stylex.props(styles.root)}>
+      <GroupCredentialRecord
+        item={credential}
+        busy={disabled || pending}
+        onRestore={onRestore}
+        action={
+          <Button
+            ref={actionRef}
+            variant={credential ? 'secondary' : 'primary'}
+            size="sm"
+            isDisabled={disabled || pending}
+            aria-expanded={editing}
+            aria-controls={editing ? 'group-api-key-form' : undefined}
+            label={t(
+              credential ? 'group.credentials.update.action' : 'group.credentials.configure',
+            )}
+            icon={credential ? undefined : <Plus size={16} aria-hidden="true" />}
+            onClick={onToggleEditing}
+          />
+        }
+      />
+      {editing && (
+        <form
+          id="group-api-key-form"
+          {...stylex.props(styles.form)}
+          onSubmit={(event) => {
+            event.preventDefault()
+            onSubmit()
+          }}
+        >
+          <TextInput
+            containerXstyle={styles.field}
+            size="sm"
+            label={t('group.credentials.update.inputLabel')}
+            isLabelHidden
+            hasAutoFocus
+            type="password"
+            value={nextCredential}
+            placeholder={t('group.credentials.update.placeholder')}
+            isDisabled={pending}
+            autoComplete="new-password"
+            hasSpellCheck={false}
+            onChange={onCredentialChange}
+          />
+          <div {...stylex.props(styles.actions)}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              isDisabled={pending}
+              label={t('common.cancel')}
+              onClick={onCancelEditing}
+            />
+            <Button
+              type="submit"
+              size="sm"
+              isLoading={pending}
+              isDisabled={disabled || !nextCredential.trim()}
+              label={
+                pending
+                  ? t('group.credentials.update.saving')
+                  : t('group.credentials.update.submit')
+              }
+            />
+          </div>
+        </form>
+      )}
+      {error ? (
+        <InlineNotice tone="danger" appearance="ledger">
+          {error}
+        </InlineNotice>
+      ) : saved ? (
+        <InlineNotice tone="success" appearance="ledger">
+          {t('group.credentials.update.succeeded')}
+        </InlineNotice>
+      ) : null}
+    </section>
+  )
+}
+
+async function reconcileImport(ctx: CredentialSubmitContext): Promise<boolean> {
+  const { queryClient, groupId, controller } = ctx
+  try {
+    await applyInvalidationPlan(
+      queryClient,
+      mutationInvalidationPlans.group.importCredentials(groupId),
+    )
+    return true
+  } catch {
+    if (!controller.signal.aborted) ctx.setReconcileError()
+    return false
+  }
+}
+
+async function configureCredential(ctx: CredentialSubmitContext): Promise<void> {
+  const { apiClient, groupId, value, controller, operationID } = ctx
+  const result = await importGroupCredentials(
+    apiClient,
+    groupId,
+    { credential: value },
+    operationID,
+    controller.signal,
+  )
+  if (!ctx.isCurrent()) return
+  if (result.group_id !== groupId) throw new InvalidResponseError()
+  ctx.clearInput()
+  ctx.stopEditing()
+  ctx.clearOperationID()
+  await reconcileImport(ctx)
+}
+
+async function updateCredentialValue(ctx: CredentialSubmitContext): Promise<void> {
+  const { apiClient, queryClient, groupId, credential, value, controller } = ctx
+  if (!credential) return
+  const result = await updateCredential(
+    apiClient,
+    groupId,
+    credential.credential_id,
+    { credential: value },
+    controller.signal,
+  )
+  if (!ctx.isCurrent()) return
+  ctx.clearInput()
+  try {
+    await cacheCredentialItem(queryClient, groupId, result)
+  } catch {
+    ctx.setReconcileError()
+    return
+  }
+  ctx.markSaved()
+  try {
+    // The site snapshot (ratio/balance) is derived from the credential, so the
+    // settings read must refetch too; its pending status then drives the short
+    // poll. Only the cached query is invalidated, so an unsaved draft is kept.
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: controlQueryKeys.groups.settings(groupId),
+        exact: true,
+      }),
+      invalidateGroupSettingsDependents(queryClient, groupId),
+    ])
+  } catch {
+    ctx.setReconcileError()
+  }
+}
+
+async function runCredentialSubmission(ctx: CredentialSubmitContext): Promise<void> {
+  const { t, credential, controller } = ctx
+  try {
+    if (!credential) await configureCredential(ctx)
+    else await updateCredentialValue(ctx)
+  } catch {
+    if (controller.signal.aborted || !ctx.isCurrent()) return
+    ctx.setSubmitError(
+      t(credential ? 'group.credentials.updateFailed' : 'group.credentials.configureFailed'),
+    )
+  } finally {
+    if (ctx.isCurrent()) {
+      ctx.finish()
+    }
+  }
+}
 
 const styles = stylex.create({
   root: {
@@ -97,72 +317,31 @@ export function GroupApiKeyEditor({
     setPending(true)
     setError('')
     setSaved(false)
-    try {
-      if (!credential) {
-        configureOperation.current ??= createUUID()
-        const result = await importGroupCredentials(
-          apiClient,
-          groupId,
-          { credential: value },
-          configureOperation.current,
-          controller.signal,
-        )
-        if (updateControllerRef.current !== controller) return
-        if (result.group_id !== groupId) throw new InvalidResponseError()
-        setNextCredential('')
-        setEditing(false)
+    if (!credential && !configureOperation.current) configureOperation.current = createUUID()
+    const operationID = configureOperation.current ?? ''
+    await runCredentialSubmission({
+      apiClient,
+      queryClient,
+      t,
+      groupId,
+      credential,
+      value,
+      controller,
+      operationID,
+      isCurrent: () => updateControllerRef.current === controller,
+      clearOperationID: () => {
         configureOperation.current = undefined
-        try {
-          await applyInvalidationPlan(
-            queryClient,
-            mutationInvalidationPlans.group.importCredentials(groupId),
-          )
-        } catch {
-          if (!controller.signal.aborted) setError(t('group.credentials.reconcileFailed'))
-        }
-        return
-      }
-      const result = await updateCredential(
-        apiClient,
-        groupId,
-        credential.credential_id,
-        { credential: value },
-        controller.signal,
-      )
-      if (updateControllerRef.current !== controller) return
-      setNextCredential('')
-      try {
-        await cacheCredentialItem(queryClient, groupId, result)
-      } catch {
-        setError(t('group.credentials.reconcileFailed'))
-        return
-      }
-      setSaved(true)
-      try {
-        // The site snapshot (ratio/balance) is derived from the credential, so the
-        // settings read must refetch too; its pending status then drives the short
-        // poll. Only the cached query is invalidated, so an unsaved draft is kept.
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: controlQueryKeys.groups.settings(groupId),
-            exact: true,
-          }),
-          invalidateGroupSettingsDependents(queryClient, groupId),
-        ])
-      } catch {
-        setError(t('group.credentials.reconcileFailed'))
-      }
-    } catch {
-      if (controller.signal.aborted || updateControllerRef.current !== controller) return
-      setError(
-        t(credential ? 'group.credentials.updateFailed' : 'group.credentials.configureFailed'),
-      )
-    } finally {
-      if (updateControllerRef.current === controller) {
+      },
+      clearInput: () => setNextCredential(''),
+      stopEditing: () => setEditing(false),
+      markSaved: () => setSaved(true),
+      setReconcileError: () => setError(t('group.credentials.reconcileFailed')),
+      setSubmitError: (message) => setError(message),
+      finish: () => {
         updateControllerRef.current = undefined
         setPending(false)
-      }
-    }
+      },
+    })
   }
 
   // Classic watch([groupId, credential.secret_version]): reset editing state
@@ -194,86 +373,26 @@ export function GroupApiKeyEditor({
   )
 
   return (
-    <section aria-labelledby="group-credentials-heading" {...stylex.props(styles.root)}>
-      <GroupCredentialRecord
-        item={credential}
-        busy={disabled || pending}
-        onRestore={onRestore}
-        action={
-          <Button
-            ref={actionRef}
-            variant={credential ? 'secondary' : 'primary'}
-            size="sm"
-            isDisabled={disabled || pending}
-            aria-expanded={editing}
-            aria-controls={editing ? 'group-api-key-form' : undefined}
-            label={t(
-              credential ? 'group.credentials.update.action' : 'group.credentials.configure',
-            )}
-            icon={credential ? undefined : <Plus size={16} aria-hidden="true" />}
-            onClick={editing ? stopEditing : startEditing}
-          />
-        }
-      />
-      {editing && (
-        <form
-          id="group-api-key-form"
-          {...stylex.props(styles.form)}
-          onSubmit={(event) => {
-            event.preventDefault()
-            void submit()
-          }}
-        >
-          <TextInput
-            containerXstyle={styles.field}
-            size="sm"
-            label={t('group.credentials.update.inputLabel')}
-            isLabelHidden
-            hasAutoFocus
-            type="password"
-            value={nextCredential}
-            placeholder={t('group.credentials.update.placeholder')}
-            isDisabled={pending}
-
-            autoComplete="new-password"
-            hasSpellCheck={false}
-            onChange={(value) => {
-              if (value.trim() !== nextCredential.trim()) configureOperation.current = undefined
-              setNextCredential(value)
-            }}
-          />
-          <div {...stylex.props(styles.actions)}>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              isDisabled={pending}
-              label={t('common.cancel')}
-              onClick={stopEditing}
-            />
-            <Button
-              type="submit"
-              size="sm"
-              isLoading={pending}
-              isDisabled={disabled || !nextCredential.trim()}
-              label={
-                pending
-                  ? t('group.credentials.update.saving')
-                  : t('group.credentials.update.submit')
-              }
-            />
-          </div>
-        </form>
-      )}
-      {error ? (
-        <InlineNotice tone="danger" appearance="ledger">
-          {error}
-        </InlineNotice>
-      ) : saved ? (
-        <InlineNotice tone="success" appearance="ledger">
-          {t('group.credentials.update.succeeded')}
-        </InlineNotice>
-      ) : null}
-    </section>
+    <ApiKeyEditorView
+      t={t}
+      credential={credential}
+      disabled={disabled}
+      editing={editing}
+      pending={pending}
+      error={error}
+      saved={saved}
+      nextCredential={nextCredential}
+      onToggleEditing={editing ? stopEditing : startEditing}
+      onCancelEditing={stopEditing}
+      onSubmit={() => {
+        void submit()
+      }}
+      onCredentialChange={(value) => {
+        if (value.trim() !== nextCredential.trim()) configureOperation.current = undefined
+        setNextCredential(value)
+      }}
+      onRestore={onRestore}
+      actionRef={actionRef}
+    />
   )
 }

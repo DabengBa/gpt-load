@@ -82,7 +82,14 @@ export const styles = stylex.create({
   },
   validationLink: {
     color: 'var(--color-danger)',
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    borderStyle: 'none',
+    padding: 0,
     textDecoration: 'underline',
+    fontSize: 'inherit',
+    fontFamily: 'inherit',
+    cursor: 'pointer',
   },
   errorBox: {
     display: 'flex',

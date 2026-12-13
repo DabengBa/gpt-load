@@ -58,7 +58,8 @@ test('R3 lightweight test reuses safe proxy context and avoids saved secrets', (
   assert.match(tabSource, /useState<ModelDiscoveryBaseURLSuggestion \| null>/)
   assert.match(tabSource, /useRef<AbortController \| undefined>/)
   assert.match(tabSource, /useRef\(0\)/)
-  assert.match(tabSource, /baseURLTestIdentityRef\.current !== identity/)
+  assert.match(tabSource, /identityRef: baseURLTestIdentityRef/)
+  assert.match(tabSource, /identityRef\.current !== identity/)
   assert.match(tabSource, /controller\.signal\.aborted/)
   assert.match(tabSource, /const identity = \+\+baseURLTestIdentityRef\.current/)
 })
@@ -77,10 +78,10 @@ test('R3 form renders endpoint preview, migration hint and test action', () => {
   assert.match(formSource, /temporaryCredential/)
   assert.match(
     formSource,
-    /useCollapsible\(\{\s*isCollapsible: \{ isOpen: temporaryKeyOpen, onOpenChange: onTemporaryKeyOpenChange \}/,
+    /useCollapsible\(\{\s*isCollapsible: \{ isOpen: props\.temporaryKeyOpen, onOpenChange: props\.onTemporaryKeyOpenChange \}/,
   )
-  assert.match(formSource, /\.\.\.temporaryKeyDisclosure\.triggerProps/)
-  assert.match(formSource, /\.\.\.temporaryKeyDisclosure\.regionProps/)
+  assert.match(formSource, /\.\.\.disclosure\.triggerProps/)
+  assert.match(formSource, /\.\.\.disclosure\.regionProps/)
   assert.match(formSource, /temporaryKeyHelp/)
   assert.match(formSource, /onTestBaseURLWithTemporaryKey/)
   assert.match(formSource, /hideConnectionFields/)

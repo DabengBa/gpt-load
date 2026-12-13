@@ -221,3 +221,22 @@ for (const mode of ['logout', '401'] as const) {
     }
   })
 }
+
+test('cancellation after an exact or prefix refresh stops the remaining plan', async () => {
+  for (const stopAfter of [1, 2, 3]) {
+    const client = new QueryClient()
+    const calls: string[] = []
+    let current = true
+    client.invalidateQueries = async (filters) => {
+      calls.push((filters?.exact ? '=' : '*') + String(filters?.queryKey?.[0]))
+      await Promise.resolve()
+      current = calls.length < stopAfter
+    }
+    await applyInvalidationPlan(
+      client,
+      { exact: [['a'], ['a'], ['b']], prefixes: [['c'], ['c'], ['d']] },
+      () => current,
+    )
+    assert.deepEqual(calls, ['=a', '=b', '*c'].slice(0, stopAfter))
+  }
+})

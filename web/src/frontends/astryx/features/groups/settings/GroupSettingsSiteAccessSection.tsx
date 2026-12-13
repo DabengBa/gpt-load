@@ -17,6 +17,23 @@ import { useT } from '../../../app/i18n'
 import { RouteLink } from '../../../app/route-link'
 import { useId, type ReactNode } from 'react'
 
+function deriveSiteAccessState(
+  saved: GroupSettingsDto,
+  draft: GroupSettingsDraft,
+  providerUrlInvalid: boolean,
+  forceConfirmation: boolean,
+) {
+  const root = extractSiteRootUrl(draft.provider_url ?? '')
+  const dist = (draft.provider_url ?? '').split('?')[0].split('#')[0]
+  const hasSubpath = /^https?:\/\/[^/]+\/.+/i.test(dist)
+  const hasDistinctRoot = root !== '' && hasSubpath && !providerUrlInvalid
+  const confirmation =
+    (forceConfirmation || requiresSiteRootConfirmation(saved, draft)) &&
+    !draft.clearSiteAccessToken &&
+    !draft.siteAccessToken.trim()
+  return { root, hasDistinctRoot, confirmation }
+}
+
 export function GroupSettingsSiteAccessSection({
   groupId,
   saved,
@@ -62,22 +79,171 @@ export function GroupSettingsSiteAccessSection({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: controlQueryKeys.groups.all }),
   })
 
-  const root = extractSiteRootUrl(draft.provider_url ?? '')
-  const dist = (draft.provider_url ?? '').split('?')[0].split('#')[0]
-  const hasSubpath = /^https?:\/\/[^/]+\/.+/i.test(dist)
-  const hasDistinctRoot = root !== '' && hasSubpath && !providerUrlInvalid
-  const confirmation =
-    (forceConfirmation || requiresSiteRootConfirmation(saved, draft)) &&
-    !draft.clearSiteAccessToken &&
-    !draft.siteAccessToken.trim()
+  const { root, hasDistinctRoot, confirmation } = deriveSiteAccessState(
+    saved,
+    draft,
+    providerUrlInvalid,
+    forceConfirmation,
+  )
   const snapshot = access.snapshot
 
+  const summary = <SiteAccessSummary snapshot={snapshot} t={t} intl={intl} />
+  const provider = showProvider ? (
+    <ProviderField
+      saved={saved}
+      draft={draft}
+      providerUrlInvalid={providerUrlInvalid}
+      renderCard={Boolean(renderCard)}
+      providerPlaceholder={providerPlaceholder}
+      providerLabelId={providerLabelId}
+      disclosureOpen={disclosure.isOpen}
+      disclosureTriggerProps={disclosure.triggerProps}
+      root={root}
+      hasDistinctRoot={hasDistinctRoot}
+      disabled={disabled}
+      t={t}
+      onChange={onChange}
+    />
+  ) : (
+    false
+  )
+  const credentials = showCredentials ? (
+    <CredentialFields
+      access={access}
+      draft={draft}
+      tokenLabelId={tokenLabelId}
+      disabled={disabled}
+      t={t}
+      onChange={onChange}
+    />
+  ) : (
+    false
+  )
+  const rootConfirmation =
+    showConfirmation && confirmation ? (
+      <RootConfirmation
+        saved={saved}
+        root={root}
+        draft={draft}
+        disabled={disabled}
+        t={t}
+        onChange={onChange}
+      />
+    ) : (
+      false
+    )
+  const status =
+    showStatus && snapshot ? (
+      <SiteAccessStatus
+        snapshot={snapshot}
+        renderCard={Boolean(renderCard)}
+        retryPending={retry.isPending}
+        t={t}
+        onRetry={() => retry.mutate()}
+      />
+    ) : (
+      false
+    )
+
+  if (renderCard) {
+    return renderCard(
+      <>
+        <SiteAccessCardHeader
+          summary={summary}
+          access={access}
+          disabled={disabled}
+          snapshot={snapshot}
+          pending={retry.isPending}
+          isError={retry.isError}
+          onRetry={() => retry.mutate()}
+          t={t}
+        />
+      </>,
+      provider,
+      <div
+        {...disclosure.regionProps}
+        hidden={!disclosure.isOpen}
+        {...stylex.props(styles.disclosureRegion)}
+      >
+        {disclosure.isOpen && (
+          <div {...stylex.props(styles.section)}>
+            <div {...stylex.props(styles.credentialsGrid)}>{credentials}</div>
+            {rootConfirmation}
+            {status}
+          </div>
+        )}
+      </div>,
+    )
+  }
+  return (
+    <div {...stylex.props(styles.section)}>
+      <div {...stylex.props(styles.grid)}>
+        {provider}
+        {credentials}
+      </div>
+      {rootConfirmation}
+      {status}
+    </div>
+  )
+}
+
+function SiteAccessCardHeader({
+  summary,
+  access,
+  disabled,
+  snapshot,
+  pending,
+  isError,
+  onRetry,
+  t,
+}: {
+  summary: ReactNode
+  access: GroupSiteAccessDto
+  disabled: boolean
+  snapshot: GroupSiteAccessDto['snapshot']
+  pending: boolean
+  isError: boolean
+  onRetry(): void
+  t: ReturnType<typeof useT>
+}) {
+  return (
+    <>
+      {summary}
+      <Button
+        size="sm"
+        variant="secondary"
+        label={t('siteAccess.sync')}
+        icon={<RefreshCw size={15} aria-hidden />}
+        isLoading={pending}
+        isDisabled={
+          disabled ||
+          !access.token_configured ||
+          !access.user_id ||
+          !access.site_root_url ||
+          snapshot?.status === 'pending'
+        }
+        onClick={onRetry}
+      />
+      {isError && <span role="alert">{t('siteAccess.status.error')}</span>}
+    </>
+  )
+}
+
+function SiteAccessSummary({
+  snapshot,
+  t,
+  intl,
+}: {
+  snapshot: GroupSiteAccessDto['snapshot']
+  t: ReturnType<typeof useT>
+  intl: ReturnType<typeof useIntl>
+}) {
   const syncLabel = t(`siteAccess.status.${snapshot?.status ?? 'idle'}`)
   const syncDate =
     snapshot?.status === 'ok' && snapshot.fetched_at_ms !== null
       ? intl.formatDate(snapshot.fetched_at_ms, { dateStyle: 'short', timeStyle: 'short' })
       : null
-  const summary = (
+  return (
     <span {...stylex.props(styles.syncSummary)} data-slot="site-access-summary">
       <span
         {...stylex.props(
@@ -93,7 +259,38 @@ export function GroupSettingsSiteAccessSection({
       <span>{t('siteAccess.refresh')}</span>
     </span>
   )
-  const provider = showProvider && (
+}
+
+function ProviderField({
+  saved,
+  draft,
+  providerUrlInvalid,
+  renderCard,
+  providerPlaceholder,
+  providerLabelId,
+  disclosureOpen,
+  disclosureTriggerProps,
+  root,
+  hasDistinctRoot,
+  disabled,
+  t,
+  onChange,
+}: {
+  saved: GroupSettingsDto
+  draft: GroupSettingsDraft
+  providerUrlInvalid: boolean
+  renderCard: boolean
+  providerPlaceholder?: string
+  providerLabelId: string
+  disclosureOpen: boolean
+  disclosureTriggerProps: ReturnType<typeof useCollapsible>['triggerProps']
+  root: string
+  hasDistinctRoot: boolean
+  disabled: boolean
+  t: ReturnType<typeof useT>
+  onChange(value: Partial<GroupSettingsDraft>): void
+}) {
+  return (
     <div {...stylex.props(styles.siteField, renderCard && styles.cardField)}>
       <span {...stylex.props(styles.labelRow, renderCard && styles.providerLabelRow)}>
         <span {...stylex.props(styles.fieldLabel)} id={`${providerLabelId}-label`}>
@@ -123,17 +320,17 @@ export function GroupSettingsSiteAccessSection({
             size="sm"
             variant="ghost"
             label={t(
-              disclosure.isOpen ? 'siteAccess.collapseCredentials' : 'siteAccess.expandCredentials',
+              disclosureOpen ? 'siteAccess.collapseCredentials' : 'siteAccess.expandCredentials',
             )}
             icon={
-              disclosure.isOpen ? (
+              disclosureOpen ? (
                 <ChevronUp size={14} aria-hidden />
               ) : (
                 <ChevronDown size={14} aria-hidden />
               )
             }
             xstyle={styles.disclosure}
-            {...disclosure.triggerProps}
+            {...disclosureTriggerProps}
           />
         )}
       </span>
@@ -160,7 +357,24 @@ export function GroupSettingsSiteAccessSection({
       )}
     </div>
   )
-  const credentials = showCredentials && (
+}
+
+function CredentialFields({
+  access,
+  draft,
+  tokenLabelId,
+  disabled,
+  t,
+  onChange,
+}: {
+  access: GroupSiteAccessDto
+  draft: GroupSettingsDraft
+  tokenLabelId: string
+  disabled: boolean
+  t: ReturnType<typeof useT>
+  onChange(value: Partial<GroupSettingsDraft>): void
+}) {
+  return (
     <>
       <div {...stylex.props(styles.siteField)}>
         <span {...stylex.props(styles.labelRow)}>
@@ -182,25 +396,18 @@ export function GroupSettingsSiteAccessSection({
             {t('siteAccess.token')}
           </span>
           {access.token_configured && (
-            <>
-              <span>
-                <span
-                  {...stylex.props(
-                    styles.savedIndicator,
-                    draft.clearSiteAccessToken && styles.clearingIndicator,
-                  )}
-                >
-                  <span
-                    {...stylex.props(
-                      styles.savedDot,
-                      draft.clearSiteAccessToken && styles.clearingDot,
-                    )}
-                    aria-hidden="true"
-                  />
-                  {t(draft.clearSiteAccessToken ? 'siteAccess.clearing' : 'siteAccess.saved')}
-                </span>
-              </span>
-            </>
+            <span
+              {...stylex.props(
+                styles.savedIndicator,
+                draft.clearSiteAccessToken && styles.clearingIndicator,
+              )}
+            >
+              <span
+                {...stylex.props(styles.savedDot, draft.clearSiteAccessToken && styles.clearingDot)}
+                aria-hidden="true"
+              />
+              {t(draft.clearSiteAccessToken ? 'siteAccess.clearing' : 'siteAccess.saved')}
+            </span>
           )}
           {access.token_configured && (
             <Button
@@ -210,10 +417,7 @@ export function GroupSettingsSiteAccessSection({
               isDisabled={disabled}
               xstyle={styles.tokenButton}
               onClick={() =>
-                onChange({
-                  clearSiteAccessToken: !draft.clearSiteAccessToken,
-                  siteAccessToken: '',
-                })
+                onChange({ clearSiteAccessToken: !draft.clearSiteAccessToken, siteAccessToken: '' })
               }
             />
           )}
@@ -232,7 +436,24 @@ export function GroupSettingsSiteAccessSection({
       </div>
     </>
   )
-  const rootConfirmation = showConfirmation && confirmation && (
+}
+
+function RootConfirmation({
+  saved,
+  root,
+  draft,
+  disabled,
+  t,
+  onChange,
+}: {
+  saved: GroupSettingsDto
+  root: string
+  draft: GroupSettingsDraft
+  disabled: boolean
+  t: ReturnType<typeof useT>
+  onChange(value: Partial<GroupSettingsDraft>): void
+}) {
+  return (
     <div {...stylex.props(styles.confirm)}>
       <span>
         {saved.site_access.site_root_url} → {root || '—'}
@@ -245,7 +466,22 @@ export function GroupSettingsSiteAccessSection({
       />
     </div>
   )
-  const status = showStatus && snapshot && (
+}
+
+function SiteAccessStatus({
+  snapshot,
+  renderCard,
+  retryPending,
+  t,
+  onRetry,
+}: {
+  snapshot: NonNullable<GroupSiteAccessDto['snapshot']>
+  renderCard: boolean
+  retryPending: boolean
+  t: ReturnType<typeof useT>
+  onRetry(): void
+}) {
+  return (
     <section aria-label={t('siteAccess.title')} {...stylex.props(styles.statusPanel)}>
       <div data-slot="site-access-ledger" {...stylex.props(styles.ledger)}>
         <div {...stylex.props(styles.statusItem)}>
@@ -303,60 +539,13 @@ export function GroupSettingsSiteAccessSection({
               size="sm"
               variant="secondary"
               label={t('siteAccess.retry')}
-              isLoading={retry.isPending}
-              onClick={() => retry.mutate()}
+              isLoading={retryPending}
+              onClick={onRetry}
             />
           )}
         </div>
       )}
     </section>
-  )
-  if (renderCard) {
-    return renderCard(
-      <>
-        {summary}
-        <Button
-          size="sm"
-          variant="secondary"
-          label={t('siteAccess.sync')}
-          icon={<RefreshCw size={15} aria-hidden />}
-          isLoading={retry.isPending}
-          isDisabled={
-            disabled ||
-            !access.token_configured ||
-            !access.user_id ||
-            !access.site_root_url ||
-            snapshot?.status === 'pending'
-          }
-          onClick={() => retry.mutate()}
-        />
-        {retry.isError && <span role="alert">{t('siteAccess.status.error')}</span>}
-      </>,
-      provider,
-      <div
-        {...disclosure.regionProps}
-        hidden={!disclosure.isOpen}
-        {...stylex.props(styles.disclosureRegion)}
-      >
-        {disclosure.isOpen && (
-          <div {...stylex.props(styles.section)}>
-            <div {...stylex.props(styles.credentialsGrid)}>{credentials}</div>
-            {rootConfirmation}
-            {status}
-          </div>
-        )}
-      </div>,
-    )
-  }
-  return (
-    <div {...stylex.props(styles.section)}>
-      <div {...stylex.props(styles.grid)}>
-        {provider}
-        {credentials}
-      </div>
-      {rootConfirmation}
-      {status}
-    </div>
   )
 }
 

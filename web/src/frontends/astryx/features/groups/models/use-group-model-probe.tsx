@@ -27,6 +27,7 @@ const nativeDataProbeProtocols = new Set<ProtocolValue>([
   'gemini-embeddings',
   'rerank',
 ])
+const enabledDataProtocolSet = new Set<ProtocolValue>(enabledDataProtocols)
 
 // The backend derives the fingerprint challenge route from the channel's probe
 // contract, and a challenge needs generated text. A channel therefore declares
@@ -82,7 +83,7 @@ export function useGroupModelProbe({
       .map((route) => route.client_protocol)
       .filter(
         (value): value is ProtocolValue =>
-          enabledDataProtocols.includes(value) && nativeDataProbeProtocols.has(value),
+          enabledDataProtocolSet.has(value) && nativeDataProbeProtocols.has(value),
       ),
   )
   const probeProtocolOptions = [

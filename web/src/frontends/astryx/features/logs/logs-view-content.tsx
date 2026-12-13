@@ -1,7 +1,5 @@
+import { Banner } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
-import { Banner, Button, EmptyState, Skeleton } from '@astryxdesign/core'
-import { Search, TriangleAlert } from 'lucide-react'
-
 import type { AccessKeyOptionDto } from '@shared/control/types'
 import type { ChannelDto } from '@shared/control/resources/channels'
 import type {
@@ -17,12 +15,10 @@ import {
   type LogFilterErrors,
 } from '@shared/domain/monitor/log-filters'
 
-import { ContentPanel } from '../../components/ContentPanel'
 import { LogDetailDrawer } from './LogDetailDrawer'
 import { LogsFilterForm, type AppliedChip } from './LogsFilterForm'
-import { LogsPagination } from './LogsPagination'
-import { LogsTable } from './LogsTable'
 import { styles } from './logs-view.styles'
+import { LogsListPanel } from './logs-view-content-parts'
 
 interface LogsViewContentProps {
   t: (id: MessageId, values?: Record<string, string | number>) => string
@@ -54,11 +50,7 @@ interface LogsViewContentProps {
   loading: { initial: boolean; transition: boolean; rows: number }
   skeletonRows: number
   currentPage: number
-  paginationBusy: boolean
   refreshLogs: () => void
-  setPageSize: (size: RequestLogPageSize) => void
-  previousPage: () => void
-  nextPage: () => void
   channelsByID: Record<string, ChannelDto>
   groupNames: Record<number, string>
   groupProviderUrls: Record<number, string>
@@ -68,6 +60,10 @@ interface LogsViewContentProps {
   selectedRequestID: string | undefined
   detailClosing: boolean
   setDetailOpen: (id: string | undefined, open: boolean) => void
+  paginationBusy: boolean
+  setPageSize: (size: RequestLogPageSize) => void
+  previousPage: () => void
+  nextPage: () => void
   hasNonTimeFilters: boolean
   filterByGroup: (groupID: number) => void
   filterByCredential: (credentialID: number) => void
@@ -101,11 +97,7 @@ export function LogsViewContent({
   loading,
   skeletonRows,
   currentPage,
-  paginationBusy,
   refreshLogs,
-  setPageSize,
-  previousPage,
-  nextPage,
   channelsByID,
   groupNames,
   groupProviderUrls,
@@ -114,6 +106,10 @@ export function LogsViewContent({
   selectedRequestID,
   detailClosing,
   setDetailOpen,
+  paginationBusy,
+  setPageSize,
+  previousPage,
+  nextPage,
   hasNonTimeFilters,
   filterByGroup,
   filterByCredential,
@@ -158,104 +154,36 @@ export function LogsViewContent({
         </span>
 
         {!listBlocked && (
-          <ContentPanel unframedCards>
-            {logsQuery.isPending || loading.initial ? (
-              <div
-                role="status"
-                aria-label={t('monitor.logs.loading')}
-                {...stylex.props(styles.skeleton)}
-              >
-                {Array.from({ length: appliedFilters.limit ?? 20 }, (_, index) => (
-                  <Skeleton key={index} height={52} radius={2} />
-                ))}
-              </div>
-            ) : logsQuery.isError && !logsQuery.data ? (
-              <div role="alert" {...stylex.props(styles.state)}>
-                <EmptyState
-                  title={t('monitor.logs.loadFailed')}
-                  icon={<TriangleAlert size={20} aria-hidden />}
-                  actions={
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      label={t('common.retry')}
-                      onClick={() => void refreshLogs()}
-                    />
-                  }
-                />
-              </div>
-            ) : logsQuery.data ? (
-              <>
-                {logsQuery.isError && (
-                  <Banner
-                    status="warning"
-                    title={t('monitor.logs.stale')}
-                    endContent={
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        label={t('common.retry')}
-                        onClick={() => void refreshLogs()}
-                      />
-                    }
-                  />
-                )}
-                {loading.transition ? (
-                  <div
-                    role="status"
-                    aria-label={t('monitor.logs.loading')}
-                    {...stylex.props(styles.skeleton)}
-                  >
-                    {Array.from({ length: skeletonRows }, (_, index) => (
-                      <Skeleton key={index} height={52} radius={2} />
-                    ))}
-                  </div>
-                ) : (
-                  <>
-                    {logs.length > 0 ? (
-                      <LogsTable
-                        logs={logs}
-                        isAccessKey={isAccessKey}
-                        groupNames={groupNames}
-                        groupProviderUrls={groupProviderUrls}
-                        groupsLoaded={groupsQuery.isSuccess}
-                        channelsByID={channelsByID}
-                        onFilterGroup={filterByGroup}
-                        onFilterCredential={filterByCredential}
-                        onFilterClientModel={filterByClientModel}
-                        onFilterAffinityKey={filterByAffinityKey}
-                        onOpenDetail={(id) => void setDetailOpen(id, true)}
-                      />
-                    ) : (
-                      <EmptyState
-                        title={t(
-                          hasNonTimeFilters
-                            ? 'monitor.logs.empty.filteredTitle'
-                            : 'monitor.logs.empty.title',
-                        )}
-                        description={t(
-                          hasNonTimeFilters
-                            ? 'monitor.logs.empty.filteredDescription'
-                            : 'monitor.logs.empty.description',
-                        )}
-                        icon={<Search size={20} aria-hidden />}
-                      />
-                    )}
-                    <LogsPagination
-                      page={currentPage}
-                      pageSize={appliedFilters.limit ?? 20}
-                      resultCount={logs.length}
-                      hasNext={Boolean(logsQuery.data.next_cursor)}
-                      busy={paginationBusy}
-                      onPrevious={previousPage}
-                      onNext={nextPage}
-                      onPageSize={setPageSize}
-                    />
-                  </>
-                )}
-              </>
-            ) : null}
-          </ContentPanel>
+          <LogsListPanel
+            t={t}
+            logs={logs}
+            loadingTransition={loading.transition}
+            skeletonRows={skeletonRows}
+            isAccessKey={isAccessKey}
+            groupNames={groupNames}
+            groupProviderUrls={groupProviderUrls}
+            groupsLoaded={groupsQuery.isSuccess}
+            channelsByID={channelsByID}
+            filterByGroup={filterByGroup}
+            filterByCredential={filterByCredential}
+            filterByClientModel={filterByClientModel}
+            filterByAffinityKey={filterByAffinityKey}
+            openDetail={(id) => void setDetailOpen(id, true)}
+            currentPage={currentPage}
+            pageSize={appliedFilters.limit ?? 20}
+            resultCount={logs.length}
+            hasNext={Boolean(logsQuery.data?.next_cursor)}
+            paginationBusy={paginationBusy}
+            setPageSize={setPageSize}
+            previousPage={previousPage}
+            nextPage={nextPage}
+            hasNonTimeFilters={hasNonTimeFilters}
+            logsPending={logsQuery.isPending}
+            logsError={logsQuery.isError}
+            logsLoaded={logsQuery.data !== undefined}
+            loadingInitial={loading.initial}
+            retry={() => void refreshLogs()}
+          />
         )}
 
         <LogDetailDrawer

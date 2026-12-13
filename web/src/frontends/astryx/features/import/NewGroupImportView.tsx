@@ -54,7 +54,7 @@ export function NewGroupImportView(props: ReturnType<typeof useNewGroupImport>) 
     requestDiscovery,
     addManualModel,
     createManualRow,
-    setVisibleModelInvalidIndexes,
+    modelTouch,
     updateModels,
     setModelSearch,
     submissionErrorMessage,
@@ -131,7 +131,7 @@ export function NewGroupImportView(props: ReturnType<typeof useNewGroupImport>) 
           canDiscover={canDiscover}
           disabled={payloadLocked}
           hasVisibleErrors={hasVisibleModelErrors}
-          revealAllErrors={revealAllModelErrors}
+          modelTouch={revealAllModelErrors ? undefined : modelTouch}
           conflicts={modelConflicts}
           labels={aliasEditorLabels}
           editorRef={modelEditorRef}
@@ -139,7 +139,6 @@ export function NewGroupImportView(props: ReturnType<typeof useNewGroupImport>) 
           onDiscover={requestDiscovery}
           onAddManual={() => void addManualModel()}
           onCreateManualRow={createManualRow}
-          onVisibleValidationChange={setVisibleModelInvalidIndexes}
           onModelsChange={updateModels}
           onSearchChange={setModelSearch}
         />

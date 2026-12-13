@@ -1,8 +1,9 @@
 import { Theme } from '@astryxdesign/core/theme'
-import { useState } from 'react'
+import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { AppI18nProviders, createAppI18n } from '../../src/frontends/astryx/app/i18n'
+import { AppI18nProviders } from '../../src/frontends/astryx/app/i18n'
+import { createAppI18n } from '../../src/frontends/astryx/app/i18n-store'
 import { HeaderRulesEditor } from '../../src/frontends/astryx/components/HeaderRulesEditor'
 import { CredentialTextarea } from '../../src/frontends/astryx/features/import/CredentialTextarea'
 import { gptloadTheme } from '../../src/frontends/astryx/theme/gptload'
@@ -69,13 +70,14 @@ const structuredChannel = channel({
 
 function Fixture() {
   const structured = new URLSearchParams(window.location.search).has('structured')
+  const strict = new URLSearchParams(window.location.search).has('strict')
   const [singleCredential, setSingleCredential] = useState('')
   const [structuredCredential, setStructuredCredential] = useState('')
   const [rules, setRules] = useState<HeaderRulesDto>({ set: {}, remove: [] })
   const [valid, setValid] = useState(true)
   const [invalidEdits, setInvalidEdits] = useState(false)
 
-  return (
+  const fixture = (
     <>
       {structured ? (
         <div id="w06-structured">
@@ -106,8 +108,19 @@ function Fixture() {
       <pre id="w05-value">{JSON.stringify(rules)}</pre>
       <pre id="w05-valid">{String(valid)}</pre>
       <pre id="w05-invalid-edits">{String(invalidEdits)}</pre>
+      <button
+        id="w05-reset"
+        onClick={() => {
+          setValid(true)
+          setInvalidEdits(false)
+          setRules({ set: {}, remove: [] })
+        }}
+      >
+        Reset rules
+      </button>
     </>
   )
+  return strict ? <StrictMode>{fixture}</StrictMode> : fixture
 }
 
 void createAppI18n().then(async (i18n) => {

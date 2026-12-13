@@ -305,29 +305,29 @@ const quotaProgressTokens: Record<'success' | 'warning' | 'danger', QuotaProgres
   },
 }
 
-export function CurrentAccessKeyCard({ accessKey }: { accessKey: AccessKeyCollectionItemDto }) {
+export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollectionItemDto }) {
   const intl = useIntl()
   const t = useT()
 
   const rpm =
-    accessKey.rpm_limit === 0
+    keyRecord.rpm_limit === 0
       ? t('home.ledger.currentAccessKey.unlimited')
       : t('home.ledger.currentAccessKey.rpmValue', {
-          count: formatInteger(accessKey.rpm_limit, intl.locale),
+          count: formatInteger(keyRecord.rpm_limit, intl.locale),
         })
   const protocols =
-    accessKey.filters.protocols.length === 0
+    keyRecord.filters.protocols.length === 0
       ? t('home.ledger.currentAccessKey.allProtocols')
-      : accessKey.filters.protocols.join(', ')
+      : keyRecord.filters.protocols.join(', ')
   const groups =
-    accessKey.filters.groups.length === 0
+    keyRecord.filters.groups.length === 0
       ? t('home.ledger.currentAccessKey.allGroups')
-      : accessKey.filters.groups.map((id) => `#${id}`).join(', ')
+      : keyRecord.filters.groups.map((id) => `#${id}`).join(', ')
   const models =
-    accessKey.filters.models.length === 0
+    keyRecord.filters.models.length === 0
       ? t('home.ledger.currentAccessKey.allModels')
-      : accessKey.filters.models.join(', ')
-  const costLimits = accessKey.cost_limit_status
+      : keyRecord.filters.models.join(', ')
+  const costLimits = keyRecord.cost_limit_status
 
   return (
     <section {...stylex.props(styles.section)} aria-labelledby="current-access-key-title">
@@ -337,13 +337,13 @@ export function CurrentAccessKeyCard({ accessKey }: { accessKey: AccessKeyCollec
           <div>
             <p {...stylex.props(styles.eyebrow)}>{t('home.ledger.currentAccessKey.eyebrow')}</p>
             <h2 id="current-access-key-title" {...stylex.props(styles.name)}>
-              {accessKey.name}
+              {keyRecord.name}
             </h2>
           </div>
         </div>
         <div {...stylex.props(styles.identity)}>
           <Badge variant="success" label={t('home.ledger.currentAccessKey.active')} />
-          <code {...stylex.props(styles.maskedKey)}>{accessKey.masked_key}</code>
+          <code {...stylex.props(styles.maskedKey)}>{keyRecord.masked_key}</code>
         </div>
       </header>
 
@@ -386,9 +386,9 @@ export function CurrentAccessKeyCard({ accessKey }: { accessKey: AccessKeyCollec
             {t('home.ledger.currentAccessKey.lastRequest')}
           </dt>
           <dd {...stylex.props(styles.factValue)}>
-            {accessKey.last_request_at_ms !== null ? (
-              <time dateTime={new Date(accessKey.last_request_at_ms).toISOString()}>
-                {formatLocalInstant(accessKey.last_request_at_ms, intl.locale)}
+            {keyRecord.last_request_at_ms !== null ? (
+              <time dateTime={new Date(keyRecord.last_request_at_ms).toISOString()}>
+                {formatLocalInstant(keyRecord.last_request_at_ms, intl.locale)}
               </time>
             ) : (
               <span>{t('home.ledger.currentAccessKey.neverRequested')}</span>

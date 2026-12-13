@@ -37,6 +37,18 @@ const styles = stylex.create({
   },
 })
 
+async function refreshUsageTab(
+  usageTabRef: { current: UsageTabHandle | null },
+  refreshPending: boolean,
+  setRefreshPending: (pending: boolean) => void,
+): Promise<void> {
+  if (!usageTabRef.current || refreshPending) return
+  setRefreshPending(true)
+  await usageTabRef.current.refresh().finally(() => {
+    setRefreshPending(false)
+  })
+}
+
 export function MonitorView() {
   const t = useT()
   const navigate = useNavigate()
@@ -79,14 +91,8 @@ export function MonitorView() {
   const usageTabRef = useRef<UsageTabHandle | null>(null)
   const [usageRefreshPending, setUsageRefreshPending] = useState(false)
 
-  async function refreshUsage(): Promise<void> {
-    if (!usageTabRef.current || usageRefreshPending) return
-    setUsageRefreshPending(true)
-    try {
-      await usageTabRef.current.refresh()
-    } finally {
-      setUsageRefreshPending(false)
-    }
+  function refreshUsage(): void {
+    void refreshUsageTab(usageTabRef, usageRefreshPending, setUsageRefreshPending)
   }
 
   return (
@@ -99,7 +105,7 @@ export function MonitorView() {
         <UsageTab
           handleRef={usageTabRef}
           refreshPending={usageRefreshPending}
-          onRefresh={() => void refreshUsage()}
+          onRefresh={refreshUsage}
         />
       )}
     </section>

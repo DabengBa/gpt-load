@@ -809,9 +809,9 @@ test('usage filter bar applies filters through the canonical query', async ({ pa
   await expect(bar).toBeVisible()
   await expect(page.getByRole('button', { name: 'Filter' })).not.toBeVisible()
 
-  await bar.getByRole('button', { name: 'Group', exact: true }).click()
+  await bar.getByRole('button', { name: 'Group All Groups', exact: true }).click()
   await page.getByRole('option', { name: 'prod' }).click()
-  await bar.getByRole('button', { name: 'Upstream model', exact: true }).click()
+  await bar.getByRole('button', { name: 'Upstream model All upstream models', exact: true }).click()
   await page.getByRole('option', { name: 'gpt-4o' }).click()
   await bar.getByLabel('Request model').fill('request-alias')
   await bar.getByRole('button', { name: 'Apply' }).click()

@@ -99,26 +99,7 @@ export function SettingsSaveControls({
           error={saveBarError}
           xstyle={styles.saveBar}
           statusContent={
-            <span {...stylex.props(styles.statusStack)}>
-              <strong {...stylex.props(styles.statusStrong)}>
-                {pending
-                  ? t('settings.saveState.saving')
-                  : dirty
-                    ? t('settings.dirtySummary', { count: changedLabels.length })
-                    : saved
-                      ? t('settings.saved')
-                      : t('settings.saveState.baseline')}
-              </strong>
-              <span {...stylex.props(styles.statusDetail)}>
-                {pending
-                  ? t('settings.saveState.savingNote')
-                  : dirty
-                    ? changedLabels.join(', ')
-                    : saved
-                      ? t('settings.savedAt', { time: savedAtLabel })
-                      : t('settings.saveState.baselineNote')}
-              </span>
-            </span>
+            <SaveStatusContent {...{ pending, dirty, saved, changedLabels, savedAtLabel }} />
           }
           actions={
             <>
@@ -142,5 +123,40 @@ export function SettingsSaveControls({
         />
       )}
     </>
+  )
+}
+
+function SaveStatusContent({
+  pending,
+  dirty,
+  saved,
+  changedLabels,
+  savedAtLabel,
+}: Pick<
+  SettingsSaveControlsProps,
+  'pending' | 'dirty' | 'saved' | 'changedLabels' | 'savedAtLabel'
+>) {
+  const t = useT()
+  return (
+    <span {...stylex.props(styles.statusStack)}>
+      <strong {...stylex.props(styles.statusStrong)}>
+        {pending
+          ? t('settings.saveState.saving')
+          : dirty
+            ? t('settings.dirtySummary', { count: changedLabels.length })
+            : saved
+              ? t('settings.saved')
+              : t('settings.saveState.baseline')}
+      </strong>
+      <span {...stylex.props(styles.statusDetail)}>
+        {pending
+          ? t('settings.saveState.savingNote')
+          : dirty
+            ? changedLabels.join(', ')
+            : saved
+              ? t('settings.savedAt', { time: savedAtLabel })
+              : t('settings.saveState.baselineNote')}
+      </span>
+    </span>
   )
 }

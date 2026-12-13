@@ -131,3 +131,36 @@ test('W05 errors have one accessible description and inputs retain mono mobile t
   await expect(name).toHaveCSS('font-size', '16px')
   expect(await name.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/mono/i)
 })
+
+test('W05 reports edits from user actions and survives external reset in StrictMode', async ({
+  page,
+}) => {
+  await openFixture(page)
+  await page.goto(`${FIXTURE}?strict`)
+  await expect(page.locator('#w05')).toBeVisible()
+  await expect(page.locator('#w05-valid')).toHaveText('true')
+  await expect(page.locator('#w05-invalid-edits')).toHaveText('false')
+
+  const editor = page.getByRole('region', { name: 'Header rules' })
+  await editor.getByRole('button', { name: 'Add rule' }).click()
+  await expect(page.locator('#w05-valid')).toHaveText('false')
+  await expect(page.locator('#w05-invalid-edits')).toHaveText('true')
+  await expect(page.locator('#w05-value')).toHaveText('{"set":{},"remove":[]}')
+  await editor.getByLabel('Header name').first().fill('X-Trace-Id')
+  await editor.getByLabel('Header value').first().fill('abc-123')
+  await expect(page.locator('#w05-valid')).toHaveText('true')
+  await expect(page.locator('#w05-invalid-edits')).toHaveText('false')
+  await expect(page.locator('#w05-value')).toHaveText(
+    '{"set":{"X-Trace-Id":"abc-123"},"remove":[]}',
+  )
+
+  await editor.getByRole('button', { name: 'Add rule' }).click()
+  await editor.getByLabel('Header name').nth(1).fill('x-trace-id')
+  await expect(page.locator('#w05-valid')).toHaveText('false')
+  await expect(page.locator('#w05-invalid-edits')).toHaveText('true')
+  await page.locator('#w05-reset').click()
+  await expect(editor.locator('.astryx-text-input')).toHaveCount(0)
+  await expect(page.locator('#w05-valid')).toHaveText('true')
+  await expect(page.locator('#w05-invalid-edits')).toHaveText('false')
+  await expect(page.locator('#w05-value')).toHaveText('{"set":{},"remove":[]}')
+})

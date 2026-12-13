@@ -19,7 +19,8 @@ export async function findAccessKeyForReconciliation(
   const firstPage = await listAccessKeyCollection(client, { page: 1, page_size: 20 }, signal)
   const expectedSummary = firstPage.summary
   const expectedPagination = firstPage.pagination
-  const records = new Map<number, AccessKeyDto>()
+  const seen = new Set<number>()
+  let target: AccessKeyDto | undefined
 
   function capturePage(page: typeof firstPage): void {
     if (
@@ -33,23 +34,25 @@ export async function findAccessKeyForReconciliation(
       throw new Error('ACCESS_KEY_COLLECTION_CHANGED_DURING_RECONCILIATION')
     }
     for (const accessKey of page.items) {
-      if (records.has(accessKey.id)) {
+      if (seen.has(accessKey.id)) {
         throw new Error('ACCESS_KEY_COLLECTION_CHANGED_DURING_RECONCILIATION')
       }
-      records.set(accessKey.id, accessKey)
+      seen.add(accessKey.id)
+      if (accessKey.id === id) target = accessKey
+    }
+  }
+
+  // Pull one page at a time. A failed consistency check must stop further requests.
+  function* remainingPages() {
+    for (let page = 2; page <= expectedPagination.total_pages; page += 1) {
+      yield listAccessKeyCollection(client, { page, page_size: 20 }, signal)
     }
   }
 
   capturePage(firstPage)
-  for (let page = 2; page <= expectedPagination.total_pages; page += 1) {
-    const result = await listAccessKeyCollection(client, { page, page_size: 20 }, signal)
-    if (result.pagination.page !== page) {
-      throw new Error('ACCESS_KEY_COLLECTION_CHANGED_DURING_RECONCILIATION')
-    }
-    capturePage(result)
-  }
-  if (records.size !== expectedPagination.total_items) {
+  for await (const page of remainingPages()) capturePage(page)
+  if (seen.size !== expectedPagination.total_items) {
     throw new Error('ACCESS_KEY_COLLECTION_CHANGED_DURING_RECONCILIATION')
   }
-  return records.get(id)
+  return target
 }

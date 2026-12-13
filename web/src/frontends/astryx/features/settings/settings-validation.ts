@@ -83,7 +83,7 @@ export function collectInvalidSettingsKeys(
   })
 }
 
-export function settingTarget(key: RuntimeSettingKey): string {
+function settingTarget(key: RuntimeSettingKey): string {
   return browserAccessKeys.has(key) ? 'settings-browser-access' : `settings-value-${key}`
 }
 

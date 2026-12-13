@@ -84,7 +84,11 @@ export function parseLocalDateTime(value: string): Date | undefined {
 
 export function currentTimeZone(): string {
   try {
-    return new Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+    // Resolve the system zone live, including after an OS timezone change.
+    const { Temporal } = globalThis as typeof globalThis & {
+      Temporal?: { Now: { timeZoneId(): string } }
+    }
+    return Temporal?.Now.timeZoneId() || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   } catch {
     return 'UTC'
   }

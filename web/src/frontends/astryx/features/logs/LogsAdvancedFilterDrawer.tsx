@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Selector, TextInput, type TextInputProps } from '@astryxdesign/core'
+import { Button } from '@astryxdesign/core'
 import type { FormEvent, JSX } from 'react'
 
 import { enabledDataProtocols } from '@shared/control/protocols'
@@ -20,184 +20,27 @@ import type { MessageId } from '@shared/i18n/message-ids'
 
 import { useT } from '../../app/i18n'
 import { DetailPanel } from '../../components/DetailPanel'
-import { monoInputStyle } from '../../components/mono-input-style'
+import { styles } from './logs-advanced-filter-drawer.styles'
+import {
+  AdvancedFilterAttemptSection,
+  AdvancedFilterRangeSection,
+  AdvancedFilterRequestSection,
+  AdvancedFilterResultSection,
+} from './logs-advanced-filter-drawer-sections'
+import {
+  rangeFields,
+  type SelectorOption,
+  type AdvancedFilterOptions,
+  type AdvancedFilterError,
+  type AdvancedFilterSectionProps,
+} from './logs-advanced-filter-drawer-sections-model'
 
-type FilterTextFieldProps = TextInputProps & { inputMode?: 'numeric' | 'decimal' }
-
-function FilterTextField({
-  inputMode,
-  autoComplete = 'off',
-  hasAutoCorrect = false,
-  hasSpellCheck = false,
-  size = 'sm',
-  ...props
-}: FilterTextFieldProps) {
-  return (
-    <TextInput
-      size={size}
-      autoComplete={autoComplete}
-      hasAutoCorrect={hasAutoCorrect}
-      hasSpellCheck={hasSpellCheck}
-      inputMode={inputMode}
-      {...props}
-    />
-  )
-}
-
-// Classic breakpoints: the two-column field grid collapses to one column at
-// <=520px, and the footer action pair switches to a 2-up grid there.
-const NARROW = '@media (max-width: 520px)'
-
-const styles = stylex.create({
-  form: {
-    display: 'grid',
-    minWidth: 0,
-    gap: 0,
-  },
-  section: {
-    display: 'grid',
-    minWidth: 0,
-    gap: 'var(--space-3)',
-    borderBottomWidth: 1,
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
-    paddingBlock: 'var(--space-4)',
-  },
-  // Classic .logs-advanced__section:last-child — the trailing section drops
-  // its divider.
-  sectionFlush: {
-    borderBottomWidth: 0,
-  },
-  sectionTitle: {
-    margin: 0,
-    color: 'var(--color-text)',
-    fontSize: 'var(--text-sm)',
-    fontWeight: 650,
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'repeat(2, minmax(0, 1fr))',
-      [NARROW]: 'minmax(0, 1fr)',
-    },
-    columnGap: 10,
-    rowGap: 12,
-  },
-  // Classic ledger drawer footer: space-between row that stacks at <=520px.
-  footer: {
-    display: 'flex',
-    width: '100%',
-    alignItems: {
-      default: 'center',
-      [NARROW]: 'stretch',
-    },
-    flexDirection: {
-      default: 'row',
-      [NARROW]: 'column',
-    },
-    justifyContent: 'space-between',
-    gap: 14,
-  },
-  footerActions: {
-    display: {
-      default: 'inline-flex',
-      [NARROW]: 'grid',
-    },
-    gridTemplateColumns: {
-      default: 'none',
-      [NARROW]: 'repeat(2, minmax(0, 1fr))',
-    },
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-  },
-})
-
-interface SelectorOption {
-  value: string
-  label: string
-}
-
-// Numeric range fields rendered in the classic drawer's "ranges" section, in
-// template order.
-const rangeFields = [
-  'first_response_min_ms',
-  'first_response_max_ms',
-  'duration_min_ms',
-  'duration_max_ms',
-  'input_tokens_min',
-  'input_tokens_max',
-  'output_tokens_min',
-  'output_tokens_max',
-  'cost_min_usd',
-  'cost_max_usd',
-] as const satisfies readonly (keyof LogFilterDraft)[]
-
-export interface LogsAdvancedFilterDrawerProps {
-  open: boolean
-  draft: LogFilterDraft
-  errors: LogFilterErrors
-  accessKeys: AccessKeyOptionDto[]
-  channels: ChannelDto[]
-  accessKeysFailed: boolean
-  channelsFailed: boolean
-  onOpenChange: (open: boolean) => void
-  onUpdateField: (field: keyof LogFilterDraft, value: string) => void
-  onApply: () => void
-  onReset: () => void
-  /**
-   * Classic `selfScoped` (access-key session view): hides the access-key and
-   * affinity-key fields plus the whole retry-attempt section, which a scoped
-   * principal is not allowed to filter on.
-   */
-  selfScoped?: boolean
-}
-
-/**
- * Advanced request-log filter drawer — classic LogsAdvancedFilterDrawer.vue
- * with AppDrawer(ledger) + FormField + AppSelect/raw inputs. Maps to
- * DetailPanel + Selector/TextInput (which compose Field internally, so
- * `status` replaces the FormField error plumbing); emits become
- * `onOpenChange`, `onUpdateField`, `onApply`, `onReset`. The classic `apply`
- * emit only notified the parent — the parent owns `open` and decides whether
- * the drawer closes, so Apply here never touches `onOpenChange`.
- */
-export function LogsAdvancedFilterDrawer({
-  open,
-  draft,
-  errors,
-  accessKeys,
-  channels,
-  accessKeysFailed,
-  channelsFailed,
-  onOpenChange,
-  onUpdateField,
-  onApply,
-  onReset,
-  selfScoped,
-}: LogsAdvancedFilterDrawerProps): JSX.Element {
-  const t = useT()
-
-  const activeAttemptFilterCount = [
-    draft.channel_id,
-    draft.credential_id,
-    draft.upstream_model,
-    draft.model_consistency,
-    draft.retry_state,
-    draft.retry_count_min,
-    draft.retry_count_max,
-    draft.attempt_status_code,
-    draft.failure_category,
-    draft.error_code,
-  ].filter((value) => value !== '').length
-  const activeResultFilterCount = [
-    draft.final_status_code,
-    draft.usage_state,
-    draft.cost_state,
-    draft.pricing_completeness,
-    draft.cache_present,
-  ].filter((value) => value !== '').length
-  const activeRangeFilterCount = rangeFields.filter((field) => draft[field] !== '').length
-
+function createFilterOptions(
+  t: (id: MessageId, values?: Record<string, string | number>) => string,
+  draft: LogFilterDraft,
+  accessKeys: AccessKeyOptionDto[],
+  channels: ChannelDto[],
+) {
   const option = (value: string, label: string): SelectorOption => ({ value, label })
 
   function booleanOptions(): SelectorOption[] {
@@ -295,8 +138,89 @@ export function LogsAdvancedFilterDrawer({
     }
     return [...options, ...channels.map((channel) => option(channel.channel_id, channel.name))]
   }
+  return {
+    booleanOptions,
+    protocolOptions,
+    operationOptions,
+    usageOptions,
+    costOptions,
+    completenessOptions,
+    failureOptions,
+    retryOptions,
+    modelConsistencyOptions,
+    accessKeyOptions,
+    channelOptions,
+  }
+}
 
-  function error(field: keyof LogFilterDraft): { type: 'error'; message: string } | undefined {
+export interface LogsAdvancedFilterDrawerProps {
+  open: boolean
+  draft: LogFilterDraft
+  errors: LogFilterErrors
+  accessKeys: AccessKeyOptionDto[]
+  channels: ChannelDto[]
+  accessKeysFailed: boolean
+  channelsFailed: boolean
+  onOpenChange: (open: boolean) => void
+  onUpdateField: (field: keyof LogFilterDraft, value: string) => void
+  onApply: () => void
+  onReset: () => void
+  /**
+   * Classic `selfScoped` (access-key session view): hides the access-key and
+   * affinity-key fields plus the whole retry-attempt section, which a scoped
+   * principal is not allowed to filter on.
+   */
+  selfScoped?: boolean
+}
+
+/**
+ * Advanced request-log filter drawer — classic LogsAdvancedFilterDrawer.vue
+ * with AppDrawer(ledger) + FormField + AppSelect/raw inputs. Maps to
+ * DetailPanel + Selector/TextInput (which compose Field internally, so
+ * `status` replaces the FormField error plumbing); emits become
+ * `onOpenChange`, `onUpdateField`, `onApply`, `onReset`. The classic `apply`
+ * emit only notified the parent — the parent owns `open` and decides whether
+ * the drawer closes, so Apply here never touches `onOpenChange`.
+ */
+export function LogsAdvancedFilterDrawer({
+  open,
+  draft,
+  errors,
+  accessKeys,
+  channels,
+  accessKeysFailed,
+  channelsFailed,
+  onOpenChange,
+  onUpdateField,
+  onApply,
+  onReset,
+  selfScoped,
+}: LogsAdvancedFilterDrawerProps): JSX.Element {
+  const t = useT()
+
+  const activeAttemptFilterCount = [
+    draft.channel_id,
+    draft.credential_id,
+    draft.upstream_model,
+    draft.model_consistency,
+    draft.retry_state,
+    draft.retry_count_min,
+    draft.retry_count_max,
+    draft.attempt_status_code,
+    draft.failure_category,
+    draft.error_code,
+  ].filter((value) => value !== '').length
+  const activeResultFilterCount = [
+    draft.final_status_code,
+    draft.usage_state,
+    draft.cost_state,
+    draft.pricing_completeness,
+    draft.cache_present,
+  ].filter((value) => value !== '').length
+  const activeRangeFilterCount = rangeFields.filter((field) => draft[field] !== '').length
+
+  const options: AdvancedFilterOptions = createFilterOptions(t, draft, accessKeys, channels)
+  function error(field: keyof LogFilterDraft): AdvancedFilterError | undefined {
     const key = errors[field]
     return key === undefined || key === ''
       ? undefined
@@ -307,8 +231,6 @@ export function LogsAdvancedFilterDrawer({
     event.preventDefault()
     onApply()
   }
-
-  const channelLabel = t('monitor.logs.filters.channel')
 
   return (
     <DetailPanel
@@ -331,221 +253,49 @@ export function LogsAdvancedFilterDrawer({
       }
     >
       <form {...stylex.props(styles.form)} onSubmit={submit}>
-        <section {...stylex.props(styles.section)}>
-          <h3 {...stylex.props(styles.sectionTitle)}>
-            {t('monitor.logs.filters.sections.request')}
-          </h3>
-          <div {...stylex.props(styles.grid)}>
-            {selfScoped !== true && (
-              <Selector
-                id="logs-access-key"
-                label={t('monitor.logs.filters.accessKey')}
-                options={accessKeyOptions()}
-                value={draft.access_key_id}
-                onChange={(value) => onUpdateField('access_key_id', value)}
-                isDisabled={accessKeysFailed}
-                status={error('access_key_id')}
-              />
-            )}
-            {selfScoped !== true && (
-              <FilterTextField
-                id="logs-affinity-key"
-                label={t('monitor.logs.filters.affinityKey')}
-                controlStyle={monoInputStyle}
-                value={draft.affinity_key}
-                onChange={(value) => onUpdateField('affinity_key', value)}
-                status={error('affinity_key')}
-              />
-            )}
-            <Selector
-              id="logs-protocol"
-              label={t('monitor.logs.filters.protocol')}
-              options={protocolOptions()}
-              value={draft.protocol}
-              onChange={(value) => onUpdateField('protocol', value)}
-            />
-            <Selector
-              id="logs-operation"
-              label={t('monitor.logs.filters.operation')}
-              options={operationOptions()}
-              value={draft.operation}
-              onChange={(value) => onUpdateField('operation', value)}
-            />
-            <FilterTextField
-              id="logs-request-id"
-              label={t('monitor.logs.filters.requestId')}
-              controlStyle={monoInputStyle}
-              value={draft.request_id}
-              onChange={(value) => onUpdateField('request_id', value)}
-              status={error('request_id')}
-            />
-            <Selector
-              id="logs-stream"
-              label={t('monitor.logs.filters.stream')}
-              options={booleanOptions()}
-              value={draft.stream}
-              onChange={(value) => onUpdateField('stream', value)}
-            />
-          </div>
-        </section>
-
+        <AdvancedFilterRequestSection
+          {...({
+            t,
+            draft,
+            options,
+            error,
+            onUpdateField,
+            selfScoped,
+            accessKeysFailed,
+          } satisfies AdvancedFilterSectionProps)}
+        />
         {selfScoped !== true && (
-          <details {...stylex.props(styles.section)} open={activeAttemptFilterCount > 0}>
-            <summary {...stylex.props(styles.sectionTitle)}>
-              {t('monitor.logs.filters.sections.attempt')}
-              {activeAttemptFilterCount > 0 ? ` · ${activeAttemptFilterCount}` : ''}
-            </summary>
-            <div {...stylex.props(styles.grid)}>
-              {channelsFailed ? (
-                <FilterTextField
-                  id="logs-channel"
-                  label={channelLabel}
-                  value={draft.channel_id}
-                  onChange={(value) => onUpdateField('channel_id', value)}
-                  status={error('channel_id')}
-                />
-              ) : (
-                <Selector
-                  id="logs-channel"
-                  label={channelLabel}
-                  options={channelOptions()}
-                  value={draft.channel_id}
-                  onChange={(value) => onUpdateField('channel_id', value)}
-                  status={error('channel_id')}
-                />
-              )}
-              <FilterTextField
-                id="logs-credential"
-                label={t('monitor.logs.filters.credential')}
-                value={draft.credential_id}
-                onChange={(value) => onUpdateField('credential_id', value)}
-                status={error('credential_id')}
-              />
-              <FilterTextField
-                id="logs-upstream-model"
-                label={t('monitor.logs.filters.upstreamModel')}
-                value={draft.upstream_model}
-                onChange={(value) => onUpdateField('upstream_model', value)}
-                status={error('upstream_model')}
-              />
-              <Selector
-                id="logs-model-consistency"
-                label={t('monitor.logs.filters.modelConsistencyLabel')}
-                options={modelConsistencyOptions()}
-                value={draft.model_consistency}
-                onChange={(value) => onUpdateField('model_consistency', value)}
-              />
-              <Selector
-                id="logs-retry-state"
-                label={t('monitor.logs.filters.retryStateLabel')}
-                options={retryOptions()}
-                value={draft.retry_state}
-                onChange={(value) => onUpdateField('retry_state', value)}
-              />
-              <FilterTextField
-                id="logs-retry-min"
-                label={t('monitor.logs.filters.retryMin')}
-                value={draft.retry_count_min}
-                onChange={(value) => onUpdateField('retry_count_min', value)}
-                status={error('retry_count_min')}
-              />
-              <FilterTextField
-                id="logs-retry-max"
-                label={t('monitor.logs.filters.retryMax')}
-                value={draft.retry_count_max}
-                onChange={(value) => onUpdateField('retry_count_max', value)}
-                status={error('retry_count_max')}
-              />
-              <FilterTextField
-                id="logs-attempt-code"
-                label={t('monitor.logs.filters.attemptStatusCode')}
-                value={draft.attempt_status_code}
-                onChange={(value) => onUpdateField('attempt_status_code', value)}
-                status={error('attempt_status_code')}
-              />
-              <Selector
-                id="logs-failure"
-                label={t('monitor.logs.filters.failureCategory')}
-                options={failureOptions()}
-                value={draft.failure_category}
-                onChange={(value) => onUpdateField('failure_category', value)}
-              />
-              <FilterTextField
-                id="logs-error-code"
-                label={t('monitor.logs.filters.errorCode')}
-                value={draft.error_code}
-                onChange={(value) => onUpdateField('error_code', value)}
-                status={error('error_code')}
-              />
-            </div>
-          </details>
+          <AdvancedFilterAttemptSection
+            {...({
+              t,
+              draft,
+              options,
+              error,
+              onUpdateField,
+              channelsFailed,
+              activeAttemptFilterCount,
+            } satisfies AdvancedFilterSectionProps)}
+          />
         )}
-
-        <details {...stylex.props(styles.section)} open={activeResultFilterCount > 0}>
-          <summary {...stylex.props(styles.sectionTitle)}>
-            {t('monitor.logs.filters.sections.result')}
-            {activeResultFilterCount > 0 ? ` · ${activeResultFilterCount}` : ''}
-          </summary>
-          <div {...stylex.props(styles.grid)}>
-            <FilterTextField
-              id="logs-final-code"
-              label={t('monitor.logs.filters.finalStatusCode')}
-              value={draft.final_status_code}
-              onChange={(value) => onUpdateField('final_status_code', value)}
-              status={error('final_status_code')}
-            />
-            <Selector
-              id="logs-usage-state"
-              label={t('monitor.logs.filters.usageStateLabel')}
-              options={usageOptions()}
-              value={draft.usage_state}
-              onChange={(value) => onUpdateField('usage_state', value)}
-            />
-            <Selector
-              id="logs-cost-state"
-              label={t('monitor.logs.filters.costStateLabel')}
-              options={costOptions()}
-              value={draft.cost_state}
-              onChange={(value) => onUpdateField('cost_state', value)}
-            />
-            <Selector
-              id="logs-completeness"
-              label={t('monitor.logs.filters.completenessLabel')}
-              options={completenessOptions()}
-              value={draft.pricing_completeness}
-              onChange={(value) => onUpdateField('pricing_completeness', value)}
-            />
-            <Selector
-              id="logs-cache"
-              label={t('monitor.logs.filters.cachePresent')}
-              options={booleanOptions()}
-              value={draft.cache_present}
-              onChange={(value) => onUpdateField('cache_present', value)}
-            />
-          </div>
-        </details>
-
-        <details
-          {...stylex.props(styles.section, styles.sectionFlush)}
-          open={activeRangeFilterCount > 0}
-        >
-          <summary {...stylex.props(styles.sectionTitle)}>
-            {t('monitor.logs.filters.sections.ranges')}
-            {activeRangeFilterCount > 0 ? ` · ${activeRangeFilterCount}` : ''}
-          </summary>
-          <div {...stylex.props(styles.grid)}>
-            {rangeFields.map((field) => (
-              <FilterTextField
-                key={field}
-                id={`logs-${field}`}
-                label={t(`monitor.logs.filters.rangeFields.${field}` as MessageId)}
-                value={draft[field]}
-                onChange={(value) => onUpdateField(field, value)}
-                status={error(field)}
-              />
-            ))}
-          </div>
-        </details>
+        <AdvancedFilterResultSection
+          {...({
+            t,
+            draft,
+            options,
+            error,
+            onUpdateField,
+            activeResultFilterCount,
+          } satisfies AdvancedFilterSectionProps)}
+        />
+        <AdvancedFilterRangeSection
+          {...({
+            t,
+            draft,
+            error,
+            onUpdateField,
+            activeRangeFilterCount,
+          } satisfies AdvancedFilterSectionProps)}
+        />
       </form>
     </DetailPanel>
   )

@@ -3,17 +3,11 @@ import { Button, Tooltip } from '@astryxdesign/core'
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import type {
-  RequestLogAttemptDto,
-  RequestLogFeedbackStatus,
-  RequestLogStatus,
-} from '@shared/control/resources/request-logs'
-import type { MessageId } from '@shared/i18n/message-ids'
 import { formatISOInstant, formatLocalInstantWithSeconds } from '@shared/lib/format'
 
 import { useT } from '../../app/i18n'
 import { useClipboardCopy } from '../../app/use-clipboard-copy'
-import { styles, type StatusTone } from './log-detail-drawer.styles'
+import { styles } from './log-detail-drawer.styles'
 
 export function LogInstant({ instant }: { instant: number }) {
   const dateTime = formatISOInstant(instant)
@@ -152,34 +146,6 @@ export function CredentialCopyChip({
       {dialog}
     </span>
   )
-}
-
-export function logTranslator(
-  t: (id: MessageId, values?: Record<string, string | number>) => string,
-) {
-  return (key: string, named?: Record<string, string | number>) => t(key as MessageId, named)
-}
-
-export function statusTone(status: RequestLogStatus): StatusTone {
-  if (status === 'success') return 'success'
-  if (status === 'error') return 'danger'
-  if (status === 'incomplete') return 'warning'
-  return 'neutral'
-}
-
-export function attemptTone(attempt: RequestLogAttemptDto): 'success' | 'danger' | 'warning' {
-  if (attempt.failure_category === 'ok') return 'success'
-  return attempt.will_retry ? 'warning' : 'danger'
-}
-
-export function timingTone(status: RequestLogFeedbackStatus | null) {
-  if (status === 'slow') return styles.timingSlow
-  if (status === 'faulty') return styles.timingFaulty
-  return null
-}
-
-export function errorMessageNeedsDisclosure(message: string): boolean {
-  return message.length > 240
 }
 
 export function ErrorMessageToggle({

@@ -18,37 +18,76 @@ import {
 import type { useT } from '../../../app/i18n'
 import type { useGroupProxyDraft } from './use-group-settings-overrides'
 
-export function useGroupConnectionTest({
-  apiClient,
-  t,
-  groupId,
-  saved,
-  draft,
-  selectedChannel,
-  proxyState,
-  proxyPendingRestore,
-  proxySupported,
-  mutationPending,
-}: {
+interface BaseURLTestContext {
   apiClient: ApiClient
-  t: ReturnType<typeof useT>
-  groupId: number
-  saved: GroupSettingsDto | undefined
+  identityRef: { current: number }
+  controllerRef: { current: AbortController | undefined }
+  setSuggestion(suggestion: ModelDiscoveryBaseURLSuggestion | null): void
+  setResult(result: 'success' | 'error' | null): void
+  setPending(pending: boolean): void
+}
+
+async function runBaseURLTest(
+  ctx: BaseURLTestContext,
+  request: ModelDiscoveryRequest,
+  controller: AbortController,
+  identity: number,
+): Promise<void> {
+  const { apiClient, identityRef, controllerRef } = ctx
+  try {
+    const result = await discoverModels(apiClient, request, controller.signal)
+    if (
+      identityRef.current !== identity ||
+      controllerRef.current !== controller ||
+      controller.signal.aborted
+    ) {
+      return
+    }
+    ctx.setSuggestion(result.base_url_suggestion ?? null)
+    if (!result.base_url_suggestion) ctx.setResult('success')
+  } catch (cause: unknown) {
+    if (
+      cause instanceof RequestCancelledError ||
+      identityRef.current !== identity ||
+      controllerRef.current !== controller ||
+      controller.signal.aborted
+    ) {
+      return
+    }
+    ctx.setResult('error')
+  } finally {
+    if (
+      identityRef.current === identity &&
+      controllerRef.current === controller &&
+      !controller.signal.aborted
+    ) {
+      controllerRef.current = undefined
+      ctx.setPending(false)
+    }
+  }
+}
+
+interface BaseURLTestInputs {
   draft: GroupSettingsDraft | undefined
+  saved: GroupSettingsDto | undefined
   selectedChannel: ChannelDto | undefined
   proxyState: ReturnType<typeof useGroupProxyDraft>['proxyState']
   proxyPendingRestore: boolean
   proxySupported: boolean
-  mutationPending: boolean
-}) {
-  const [testCredential, setTestCredential] = useState('')
-  const [temporaryKeyOpen, setTemporaryKeyOpen] = useState(false)
-  const [baseURLTestPending, setBaseURLTestPending] = useState(false)
-  const [baseURLTestResult, setBaseURLTestResult] = useState<'success' | 'error' | null>(null)
-  const [baseURLSuggestion, setBaseURLSuggestion] =
-    useState<ModelDiscoveryBaseURLSuggestion | null>(null)
-  const baseURLTestControllerRef = useRef<AbortController | undefined>(undefined)
-  const baseURLTestIdentityRef = useRef(0)
+  t: ReturnType<typeof useT>
+}
+
+/** Pure derived connection-test presentation state, extracted from the hook so
+ * the URL/version/proxy branches stay independently readable. */
+function deriveBaseURLTestPresentation({
+  draft,
+  saved,
+  selectedChannel,
+  proxyState,
+  proxyPendingRestore,
+  proxySupported,
+  t,
+}: BaseURLTestInputs) {
   const effectiveChannelId = draft?.channel_id ?? ''
   const baseURLPreview = previewModelListRequestURL({
     channelId: effectiveChannelId,
@@ -92,6 +131,64 @@ export function useGroupConnectionTest({
         ? t('group.settings.baseURLHint.migration')
         : undefined
       : undefined
+
+  return {
+    effectiveChannelId,
+    baseURLPreview,
+    baseURLVersionWarning,
+    baseURLTestProxy,
+    baseURLTestHint,
+    baseURLMigrationWarning,
+  }
+}
+
+export function useGroupConnectionTest({
+  apiClient,
+  t,
+  groupId,
+  saved,
+  draft,
+  selectedChannel,
+  proxyState,
+  proxyPendingRestore,
+  proxySupported,
+  mutationPending,
+}: {
+  apiClient: ApiClient
+  t: ReturnType<typeof useT>
+  groupId: number
+  saved: GroupSettingsDto | undefined
+  draft: GroupSettingsDraft | undefined
+  selectedChannel: ChannelDto | undefined
+  proxyState: ReturnType<typeof useGroupProxyDraft>['proxyState']
+  proxyPendingRestore: boolean
+  proxySupported: boolean
+  mutationPending: boolean
+}) {
+  const [testCredential, setTestCredential] = useState('')
+  const [temporaryKeyOpen, setTemporaryKeyOpen] = useState(false)
+  const [baseURLTestPending, setBaseURLTestPending] = useState(false)
+  const [baseURLTestResult, setBaseURLTestResult] = useState<'success' | 'error' | null>(null)
+  const [baseURLSuggestion, setBaseURLSuggestion] =
+    useState<ModelDiscoveryBaseURLSuggestion | null>(null)
+  const baseURLTestControllerRef = useRef<AbortController | undefined>(undefined)
+  const baseURLTestIdentityRef = useRef(0)
+  const {
+    effectiveChannelId,
+    baseURLPreview,
+    baseURLVersionWarning,
+    baseURLTestProxy,
+    baseURLTestHint,
+    baseURLMigrationWarning,
+  } = deriveBaseURLTestPresentation({
+    draft,
+    saved,
+    selectedChannel,
+    proxyState,
+    proxyPendingRestore,
+    proxySupported,
+    t,
+  })
 
   function cancelBaseURLTest(): void {
     baseURLTestControllerRef.current?.abort()
@@ -143,47 +240,19 @@ export function useGroupConnectionTest({
     setBaseURLSuggestion(null)
     setTemporaryKeyOpen(false)
     setTestCredential('')
-    void runBaseURLTest(request, controller, identity)
-  }
-
-  async function runBaseURLTest(
-    request: ModelDiscoveryRequest,
-    controller: AbortController,
-    identity: number,
-  ): Promise<void> {
-    try {
-      const result = await discoverModels(apiClient, request, controller.signal)
-      if (
-        baseURLTestIdentityRef.current !== identity ||
-        baseURLTestControllerRef.current !== controller ||
-        controller.signal.aborted
-      ) {
-        return
-      }
-      setBaseURLSuggestion(result.base_url_suggestion ?? null)
-      if (!result.base_url_suggestion) {
-        setBaseURLTestResult('success')
-      }
-    } catch (cause: unknown) {
-      if (
-        cause instanceof RequestCancelledError ||
-        baseURLTestIdentityRef.current !== identity ||
-        baseURLTestControllerRef.current !== controller ||
-        controller.signal.aborted
-      ) {
-        return
-      }
-      setBaseURLTestResult('error')
-    } finally {
-      if (
-        baseURLTestIdentityRef.current === identity &&
-        baseURLTestControllerRef.current === controller &&
-        !controller.signal.aborted
-      ) {
-        baseURLTestControllerRef.current = undefined
-        setBaseURLTestPending(false)
-      }
-    }
+    void runBaseURLTest(
+      {
+        apiClient,
+        identityRef: baseURLTestIdentityRef,
+        controllerRef: baseURLTestControllerRef,
+        setSuggestion: setBaseURLSuggestion,
+        setResult: setBaseURLTestResult,
+        setPending: setBaseURLTestPending,
+      },
+      request,
+      controller,
+      identity,
+    )
   }
 
   const baseURLTestSignature = JSON.stringify({
@@ -193,14 +262,24 @@ export function useGroupConnectionTest({
     proxy: baseURLTestProxy ?? null,
   })
   const previousBaseURLTestSignatureRef = useRef(baseURLTestSignature)
+  const [lastRenderedSignature, setLastRenderedSignature] = useState(baseURLTestSignature)
+  if (lastRenderedSignature !== baseURLTestSignature) {
+    // Render-time adjustment: the visible test state is reset as soon as the
+    // request inputs change.
+    setLastRenderedSignature(baseURLTestSignature)
+    setBaseURLTestPending(false)
+    setBaseURLTestResult(null)
+    setBaseURLSuggestion(null)
+  }
   useEffect(() => {
     if (previousBaseURLTestSignatureRef.current !== baseURLTestSignature) {
       previousBaseURLTestSignatureRef.current = baseURLTestSignature
-      invalidateBaseURLTest()
+      // Only the async abort/identity bump is a passive side effect; the
+      // visible state resets above happen during the adjustment render.
+      baseURLTestControllerRef.current?.abort()
+      baseURLTestControllerRef.current = undefined
+      baseURLTestIdentityRef.current++
     }
-    // invalidateBaseURLTest only touches refs and state setters; signature
-    // changes are the sole trigger for invalidation.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [baseURLTestSignature])
 
   useEffect(() => () => baseURLTestControllerRef.current?.abort(), [])

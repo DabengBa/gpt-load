@@ -78,18 +78,14 @@ export function useCollectionLoading(
   const fallbackRows = options.fallbackRows ?? 5
   const maximumRows = options.maximumRows ?? 100
   const transitionActive = input.placeholder && input.hasData
-  const [rows, setRows] = useState(fallbackRows)
-  const wasActiveRef = useRef(false)
-
-  useEffect(() => {
-    if (!transitionActive || wasActiveRef.current) {
-      wasActiveRef.current = transitionActive
-      return
-    }
-    wasActiveRef.current = true
-    const current = Math.trunc(input.itemCount)
-    setRows(Math.min(maximumRows, Math.max(1, current || fallbackRows)))
-  }, [transitionActive, input.itemCount, fallbackRows, maximumRows])
+  // Freeze the placeholder height when a transition starts, including its fade-out.
+  const [snapshot, setSnapshot] = useState({ active: false, rows: fallbackRows })
+  if (snapshot.active !== transitionActive) {
+    const rows = transitionActive
+      ? Math.min(maximumRows, Math.max(1, Math.trunc(input.itemCount) || fallbackRows))
+      : snapshot.rows
+    setSnapshot({ active: transitionActive, rows })
+  }
 
   // Bare statements first: hook calls inside the returned object literal get
   // memoized away by the React Compiler on re-renders with unchanged inputs.
@@ -99,6 +95,6 @@ export function useCollectionLoading(
     initial,
     transition,
     refreshing: input.hasData && input.fetching && !input.placeholder,
-    rows,
+    rows: snapshot.rows,
   }
 }

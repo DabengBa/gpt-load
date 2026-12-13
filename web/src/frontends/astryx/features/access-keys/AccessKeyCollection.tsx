@@ -200,19 +200,6 @@ export function AccessKeyCollection({
     [accessKeys, groups, intl.locale, t],
   )
 
-  const resolveCopyValue = async (id: number): Promise<string> => {
-    const controller = new AbortController()
-    revealControllersRef.current.set(id, controller)
-    try {
-      const result = await revealAccessKey(apiClient, id, controller.signal)
-      return result.key
-    } finally {
-      if (revealControllersRef.current.get(id) === controller) {
-        revealControllersRef.current.delete(id)
-      }
-    }
-  }
-
   // Rebuilt per render so cell callbacks never close over stale props.
   const columns: TableColumn<AccessKeyRow>[] = [
     {
@@ -234,7 +221,15 @@ export function AccessKeyCollection({
           label={t('accessKeys.copy')}
           successLabel={t('common.copied')}
           failureLabel={t('common.copyFailed')}
-          resolveValue={() => resolveCopyValue(record.id)}
+          resolveValue={() => {
+            const controller = new AbortController()
+            return revealAccessKeyValue(
+              apiClient,
+              record.id,
+              controller,
+              revealControllersRef.current,
+            )
+          }}
         />
       ),
     },
@@ -336,6 +331,21 @@ export function AccessKeyCollection({
   )
 }
 
+async function revealAccessKeyValue(
+  apiClient: Parameters<typeof revealAccessKey>[0],
+  id: number,
+  controller: AbortController,
+  controllers: Map<number, AbortController>,
+): Promise<string> {
+  controllers.set(id, controller)
+  try {
+    const result = await revealAccessKey(apiClient, id, controller.signal)
+    return result.key
+  } finally {
+    if (controllers.get(id) === controller) controllers.delete(id)
+  }
+}
+
 /** Per-row action cluster — owns the open state for its dialogs (renderCell
  * itself is a plain function, so state lives in this leaf component). */
 function AccessKeyRowActions({
@@ -390,7 +400,7 @@ function AccessKeyRowActions({
             onClick={() => setResetOpen(true)}
           />
           <AccessKeyCostLimitResetDialog
-            accessKey={item}
+            keyRecord={item}
             open={resetOpen}
             onOpenChange={setResetOpen}
             onReset={() => onReset(name)}
@@ -406,7 +416,7 @@ function AccessKeyRowActions({
         onClick={() => setDeleteOpen(true)}
       />
       <AccessKeyDeleteDialog
-        accessKey={item}
+        keyRecord={item}
         total={total}
         open={deleteOpen}
         onOpenChange={setDeleteOpen}

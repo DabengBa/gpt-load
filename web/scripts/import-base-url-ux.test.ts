@@ -26,7 +26,10 @@ test('R1: the base URL field previews the actual model-list request URL', () => 
   assert.match(connectionSection, /import\.connection\.modelListPreview/)
   // The preview belongs to the editable base_url field only.
   assert.match(connectionSection, /const isBaseURL = param\.key === 'base_url'/)
-  assert.match(connectionSection, /\{isBaseURL && \(\s*<p[^>]*>\s*\{baseURLPreview\(\)\}/)
+  assert.match(
+    connectionSection,
+    /\{isBaseURL && \(\s*<p[^>]*>\s*\{baseURLPreview\(channel, params, t\)\}/,
+  )
 })
 
 test('R2: a suggestion is applied only through an explicit control', () => {

@@ -74,7 +74,7 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
       {drawerOpen && (drawerRoute?.mode === 'create' || selected !== null) && (
         <AccessKeyDrawer
           open={drawerOpen}
-          accessKey={drawerRoute?.mode === 'create' ? null : selected}
+          record={drawerRoute?.mode === 'create' ? null : selected}
           groups={groupsQuery.data ?? []}
           channels={channelsQuery.data?.items ?? []}
           total={data?.summary.total ?? 0}

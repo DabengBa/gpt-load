@@ -6,13 +6,9 @@ import { useT } from '../../app/i18n'
 import { routeStrategies } from '@shared/control/types'
 import { formatInteger } from '@shared/lib/format'
 import { isValidAffinityCapacity, isValidTimeout } from '@shared/domain/settings/settings-patch'
-import {
-  numberText,
-  SettingNumberInput,
-  SettingsSectionFrame,
-  useSettingTools,
-  type SettingsSectionProps,
-} from './section-tools'
+import { numberText, useSettingTools, type SettingsSectionProps } from './section-tool-utils'
+import { SettingsSectionFrame } from './section-tools'
+import { SettingNumberInput } from './SettingNumberInput'
 
 const numericKeys = ['affinity_ttl', 'affinity_capacity'] as const
 

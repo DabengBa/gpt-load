@@ -24,7 +24,7 @@ export function useSectionNavigation({
   // The scrollspy reads the id list only from scroll/resize handlers and
   // notifyUpdated — pushing it in an effect keeps it fresh without refs.
   useEffect(() => controller.updateIds(ids), [controller, ids])
-  const [activeSection, setActiveSection] = useState(controller.getActiveSection())
+  const [activeSection, setActiveSection] = useState(() => controller.getActiveSection())
 
   useEffect(
     () => controller.subscribe(() => setActiveSection(controller.getActiveSection())),

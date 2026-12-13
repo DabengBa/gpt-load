@@ -13,6 +13,11 @@ import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
 import { ContentPanel } from '../../components/ContentPanel'
 import { groupDetailHref } from '../groups/group-detail-href'
+import {
+  announcementItemSort,
+  announcementSiteOptions,
+  announcementSourceSites,
+} from './announcementPartsModel'
 import { AnnouncementItemList, SourceStatusList } from './announcementParts'
 import { styles } from './announcementsStyles'
 
@@ -47,15 +52,9 @@ export function AnnouncementsView() {
   })
   const sites = query.data?.sites ?? []
   const sources = query.data?.sources ?? []
-  const sourceSites = sources
-    .filter((s) => !sites.some((option) => option.site_root_url === s.site_root_url))
-    .filter(
-      (s, index, all) =>
-        all.findIndex((other) => other.site_root_url === s.site_root_url) === index,
-    )
-  const items = [...(query.data?.items ?? [])].sort(
-    (a, b) => b.event_at_ms - a.event_at_ms || a.id.localeCompare(b.id),
-  )
+  const sourceSites = announcementSourceSites(sources, sites)
+  const siteOptions = announcementSiteOptions(sites, sourceSites, site, t)
+  const items = [...(query.data?.items ?? [])].sort(announcementItemSort)
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="announcements-title">
       <header {...stylex.props(styles.heading)}>
@@ -73,22 +72,7 @@ export function AnnouncementsView() {
             variant="input"
             label={t('announcements.site')}
             isLabelHidden
-            options={[
-              { value: '', label: t('announcements.allSites') },
-              ...(site &&
-              !sites.some((s) => s.site_root_url === site) &&
-              !sourceSites.some((s) => s.site_root_url === site)
-                ? [{ value: site, label: site }]
-                : []),
-              ...sites.map((s) => ({
-                value: s.site_root_url,
-                label: s.site_name || s.site_root_url,
-              })),
-              ...sourceSites.map((s) => ({
-                value: s.site_root_url,
-                label: s.site_name || s.site_root_url,
-              })),
-            ]}
+            options={siteOptions}
             value={site}
             onChange={(value) => {
               setSite(value)

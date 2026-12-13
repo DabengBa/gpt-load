@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import type { ModelTouch } from '../models/use-model-alias-editor'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 
 import type { CredentialValidationData } from '@shared/control/resources/groups'
 import type { ImportDraft } from '@shared/domain/import/model-draft'
@@ -12,8 +13,7 @@ export interface ImportFormState {
   setBaselineJson: (value: string) => void
   paramTouched: Record<string, boolean>
   setParamTouched: Dispatch<SetStateAction<Record<string, boolean>>>
-  visibleModelInvalidIndexes: Set<number>
-  setVisibleModelInvalidIndexes: (value: Set<number>) => void
+  modelTouch: ModelTouch
   revealAllModelErrors: boolean
   setRevealAllModelErrors: (value: boolean) => void
   autoFilledSkip: boolean
@@ -35,29 +35,41 @@ export function useImportFormState(options: {
 }): ImportFormState {
   const [baselineJson, setBaselineJson] = useState(() => JSON.stringify(freshDraft()))
   const [paramTouched, setParamTouched] = useState<Record<string, boolean>>({})
-  const [visibleModelInvalidIndexes, setVisibleModelInvalidIndexes] = useState<Set<number>>(
-    new Set(),
-  )
+  const [touched, setTouched] = useState<Pick<ModelTouch, 'id' | 'alias'>>(() => ({
+    id: new Set(),
+    alias: new Set(),
+  }))
+  const modelTouch: ModelTouch = {
+    ...touched,
+    touch(field, key) {
+      setTouched((previous) =>
+        previous[field].has(key)
+          ? previous
+          : {
+              ...previous,
+              [field]: new Set(previous[field]).add(key),
+            },
+      )
+    },
+  }
   const [revealAllModelErrors, setRevealAllModelErrors] = useState(false)
   const [autoFilledSkip, setAutoFilledSkip] = useState(false)
   const [connectionUnsupported, setConnectionUnsupported] = useState(false)
-  const lastInitialDraftJsonRef = useRef(
+  const [seenInitialDraftJson, setSeenInitialDraftJson] = useState(() =>
     options.initialDraft ? JSON.stringify(options.initialDraft) : '',
   )
 
-  useLayoutEffect(() => {
-    if (!options.initialDraft) return
-    const nextInitialDraftJson = JSON.stringify(options.initialDraft)
-    const previousInitialDraftJson = lastInitialDraftJsonRef.current
-    if (nextInitialDraftJson === previousInitialDraftJson) return
-    lastInitialDraftJsonRef.current = nextInitialDraftJson
+  const nextInitialDraftJson = options.initialDraft ? JSON.stringify(options.initialDraft) : ''
+  if (options.initialDraft && nextInitialDraftJson !== seenInitialDraftJson) {
+    setSeenInitialDraftJson(nextInitialDraftJson)
     const draftJson = JSON.stringify(options.draft)
-    if (draftJson !== baselineJson && draftJson !== previousInitialDraftJson) return
-    options.setDraft(() => cloneDraft(options.initialDraft!))
-    setParamTouched({})
-    options.setErrorKey('')
-    options.setCredentialValidation(null)
-  }, [baselineJson, options])
+    if (draftJson === baselineJson || draftJson === seenInitialDraftJson) {
+      options.setDraft(() => cloneDraft(options.initialDraft!))
+      setParamTouched({})
+      options.setErrorKey('')
+      options.setCredentialValidation(null)
+    }
+  }
 
   const dirty =
     !options.completed &&
@@ -77,8 +89,7 @@ export function useImportFormState(options: {
     setBaselineJson,
     paramTouched,
     setParamTouched,
-    visibleModelInvalidIndexes,
-    setVisibleModelInvalidIndexes,
+    modelTouch,
     revealAllModelErrors,
     setRevealAllModelErrors,
     autoFilledSkip,

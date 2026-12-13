@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { Tooltip } from '@astryxdesign/core'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 
 import type { AccessKeyCostLimitRuleStatusDto } from '@shared/control/types'
@@ -46,6 +46,10 @@ export function CostLimitWindowTime({ rule }: { rule: AccessKeyCostLimitRuleStat
   const intl = useIntl()
   const t = useT()
   const [previewStartedAtMS, setPreviewStartedAtMS] = useState(() => Date.now())
+  const relativeFormatter = useMemo(
+    () => new Intl.RelativeTimeFormat(intl.locale, { numeric: 'always' }),
+    [intl.locale],
+  )
 
   if (rule.window_ends_at_ms !== null) {
     const actualTooltip =
@@ -69,10 +73,7 @@ export function CostLimitWindowTime({ rule }: { rule: AccessKeyCostLimitRuleStat
   const previewLabel =
     period === null
       ? t('accessKeys.costLimits.status.inactive')
-      : new Intl.RelativeTimeFormat(intl.locale, { numeric: 'always' }).format(
-          period.value,
-          period.unit,
-        )
+      : relativeFormatter.format(period.value, period.unit)
   const durationMS = rule.period_seconds * 1_000
   const previewEndsAtMS = previewStartedAtMS + durationMS
   const previewTooltip =

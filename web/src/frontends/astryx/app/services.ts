@@ -15,7 +15,7 @@ import {
   type UnsavedChangesController,
 } from '@shared/controllers/unsaved-changes'
 import { createToastController, type ToastController } from '@shared/controllers/toast'
-import type { AppI18n } from './i18n'
+import type { AppI18n } from './i18n-store'
 
 export interface AppServices {
   readonly queryClient: QueryClient

@@ -6,7 +6,8 @@ import {
   AccessKeyScopeEditor,
   type AccessKeyScopeOption,
 } from '../../src/frontends/astryx/features/access-keys/AccessKeyScopeEditor'
-import { AppI18nProviders, createAppI18n } from '../../src/frontends/astryx/app/i18n'
+import { AppI18nProviders } from '../../src/frontends/astryx/app/i18n'
+import { createAppI18n } from '../../src/frontends/astryx/app/i18n-store'
 import { gptloadTheme } from '../../src/frontends/astryx/theme/gptload'
 import type { AccessProtocol } from '../../src/shared/control/types'
 import type {

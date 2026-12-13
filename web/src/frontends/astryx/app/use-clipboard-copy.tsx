@@ -16,6 +16,29 @@ export interface ClipboardCopy {
   dialog: ReactNode
 }
 
+async function performCopy(
+  source: Parameters<ClipboardCopy['copy']>[0],
+  isCurrent: () => boolean,
+  setPending: (value: boolean) => void,
+  setFallbackText: (text: string) => void,
+): Promise<ClipboardCopyResult> {
+  setPending(true)
+  try {
+    const value = typeof source === 'function' ? await source() : source
+    if (!isCurrent()) return 'cancelled'
+    const copied = await copyText(value, undefined, isCurrent)
+    if (!isCurrent()) return 'cancelled'
+    if (copied) return 'success'
+    setFallbackText(value)
+    return 'fallback'
+  } catch (error) {
+    if (!isCurrent()) return 'cancelled'
+    throw error
+  } finally {
+    if (isCurrent()) setPending(false)
+  }
+}
+
 // React port of the classic useClipboardCopy composable: sequence-guarded
 // copy with a manual fallback dialog, reset on route change, and registration
 // with the ephemeral-state cleaner so revealed secrets never outlive the page.
@@ -45,21 +68,7 @@ export function useClipboardCopy(): ClipboardCopy {
         !disposedRef.current &&
         sequenceRef.current === operation &&
         router.state.location.href === path
-      setPending(true)
-      try {
-        const value = typeof source === 'function' ? await source() : source
-        if (!isCurrent()) return 'cancelled'
-        const copied = await copyText(value, undefined, isCurrent)
-        if (!isCurrent()) return 'cancelled'
-        if (copied) return 'success'
-        setFallbackText(value)
-        return 'fallback'
-      } catch (error) {
-        if (!isCurrent()) return 'cancelled'
-        throw error
-      } finally {
-        if (isCurrent()) setPending(false)
-      }
+      return performCopy(source, isCurrent, setPending, setFallbackText)
     },
     [reset, router],
   )

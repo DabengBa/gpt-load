@@ -72,3 +72,5 @@ export function useGroupCollection() {
     resetConditions,
   }
 }
+
+export type GroupCollectionController = ReturnType<typeof useGroupCollection>

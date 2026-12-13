@@ -70,6 +70,23 @@ const styles = stylex.create({
   },
 })
 
+async function runCopyOperation(
+  value: string,
+  isCurrent: () => boolean,
+  onCopied: (copied: boolean) => void,
+  onFailure: () => void,
+  onSettled: () => void,
+): Promise<void> {
+  try {
+    const copied = await copyText(value, undefined, isCurrent)
+    if (isCurrent()) onCopied(copied)
+  } catch {
+    if (isCurrent()) onFailure()
+  } finally {
+    if (isCurrent()) onSettled()
+  }
+}
+
 /** Manual-copy fallback when the clipboard API can't write (insecure context). */
 export function CopyFallbackDialog({
   value,
@@ -95,14 +112,13 @@ export function CopyFallbackDialog({
     const attempt = ++attemptRef.current
     setPending(true)
     setState('idle')
-    try {
-      const copied = await copyText(value, undefined, () => attemptRef.current === attempt)
-      if (attemptRef.current === attempt) setState(copied ? 'success' : 'failure')
-    } catch {
-      if (attemptRef.current === attempt) setState('failure')
-    } finally {
-      if (attemptRef.current === attempt) setPending(false)
-    }
+    await runCopyOperation(
+      value,
+      () => attemptRef.current === attempt,
+      (copied) => setState(copied ? 'success' : 'failure'),
+      () => setState('failure'),
+      () => setPending(false),
+    )
   }
 
   // Single-line inputs strip newlines; restore the real payload on select-all
@@ -205,19 +221,16 @@ export function CopyButton({
     setFallbackText(undefined)
     setState('idle')
     setPending(true)
-    try {
-      const copied = await copyText(value, undefined, isCurrent)
-      if (!isCurrent()) return
-      if (copied) {
-        setState('success')
-      } else {
-        setFallbackText(value)
-      }
-    } catch {
-      if (isCurrent()) setState('failure')
-    } finally {
-      if (isCurrent()) setPending(false)
-    }
+    await runCopyOperation(
+      value,
+      isCurrent,
+      (copied) => {
+        if (copied) setState('success')
+        else setFallbackText(value)
+      },
+      () => setState('failure'),
+      () => setPending(false),
+    )
     if (!isCurrent()) return
     clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => setState('idle'), 2000)

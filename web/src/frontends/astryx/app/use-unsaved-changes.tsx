@@ -2,7 +2,10 @@ import { AlertDialog } from '@astryxdesign/core'
 import { useBlocker } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 
-import type { UnsavedChangesController } from '@shared/controllers/unsaved-changes'
+import {
+  navigateWithoutPrompt,
+  type UnsavedChangesController,
+} from '@shared/controllers/unsaved-changes'
 
 import { useT } from './i18n'
 import { useAppServices } from './services'
@@ -82,13 +85,8 @@ export function useUnsavedChanges(options: UnsavedChangesOptions): UnsavedChange
     return !optionsRef.current.dirty || controller.requestConfirmation()
   }
 
-  async function runWithoutPrompt<T>(navigate: () => Promise<T>): Promise<T> {
-    controller.bypassNext()
-    try {
-      return await navigate()
-    } finally {
-      controller.consumeBypass()
-    }
+  function runWithoutPrompt<T>(navigate: () => Promise<T>): Promise<T> {
+    return navigateWithoutPrompt(controller, navigate)
   }
 
   return {

@@ -1,20 +1,10 @@
 import { Badge, Button, EmptyState } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
-import { useIntl } from 'react-intl'
-import { useT } from '../../app/i18n'
+import type {
+  AnnouncementItemListViewProps,
+  AnnouncementSourceListViewProps,
+} from './announcementPartsModel'
 import { styles } from './announcementsStyles'
-import type { AnnouncementItemDto, AnnouncementSourceDto } from '@shared/control/types'
-
-type UseT = ReturnType<typeof useT>
-type UseIntl = ReturnType<typeof useIntl>
-
-export interface SourceStatusListProps {
-  sources: AnnouncementSourceDto[]
-  site: string
-  retryPending: boolean
-  onRetry: (id: number) => void
-  t: UseT
-}
 
 export function SourceStatusList({
   sources,
@@ -22,65 +12,58 @@ export function SourceStatusList({
   retryPending,
   onRetry,
   t,
-}: SourceStatusListProps) {
-  return sources
-    .filter((source) => !site || source.site_root_url === site)
-    .map((source) => (
-      <div
-        key={source.group.id}
-        {...stylex.props(
-          styles.source,
-          (source.announcement.status !== 'ok' || source.notice.status !== 'ok') &&
-            styles.sourceWarning,
-        )}
-      >
-        <strong>
-          {source.site_name || source.site_root_url} · {source.group.name}
-        </strong>
-        <span>
-          {t('announcements.sourceAnnouncement')}:{' '}
-          {t(`announcements.sourceStatus.${source.announcement.status}`)}
-        </span>
-        <span>
-          {t('announcements.sourceNotice')}:{' '}
-          {t(`announcements.sourceStatus.${source.notice.status}`)}
-        </span>
-        {(source.announcement.status === 'error' || source.notice.status === 'error') && (
-          <>
-            {source.announcement.status === 'error' && (
-              <span {...stylex.props(styles.sourceHelp)}>
-                {t('announcements.sourceAnnouncement')}:{' '}
-                {source.announcement.last_error || t('announcements.sourceFailureHelp')}
-              </span>
+}: AnnouncementSourceListViewProps) {
+  return (
+    <>
+      {sources
+        .filter((source) => !site || source.site_root_url === site)
+        .map((source) => (
+          <div
+            key={source.group.id}
+            {...stylex.props(
+              styles.source,
+              (source.announcement.status !== 'ok' || source.notice.status !== 'ok') &&
+                styles.sourceWarning,
             )}
-            {source.notice.status === 'error' && (
-              <span {...stylex.props(styles.sourceHelp)}>
-                {t('announcements.sourceNotice')}:{' '}
-                {source.notice.last_error || t('announcements.sourceFailureHelp')}
-              </span>
+          >
+            <strong>
+              {source.site_name || source.site_root_url} · {source.group.name}
+            </strong>
+            <span>
+              {t('announcements.sourceAnnouncement')}:{' '}
+              {t(`announcements.sourceStatus.${source.announcement.status}`)}
+            </span>
+            <span>
+              {t('announcements.sourceNotice')}:{' '}
+              {t(`announcements.sourceStatus.${source.notice.status}`)}
+            </span>
+            {(source.announcement.status === 'error' || source.notice.status === 'error') && (
+              <>
+                {source.announcement.status === 'error' && (
+                  <span {...stylex.props(styles.sourceHelp)}>
+                    {t('announcements.sourceAnnouncement')}:{' '}
+                    {source.announcement.last_error || t('announcements.sourceFailureHelp')}
+                  </span>
+                )}
+                {source.notice.status === 'error' && (
+                  <span {...stylex.props(styles.sourceHelp)}>
+                    {t('announcements.sourceNotice')}:{' '}
+                    {source.notice.last_error || t('announcements.sourceFailureHelp')}
+                  </span>
+                )}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  label={t('announcements.retry')}
+                  isLoading={retryPending}
+                  onClick={() => onRetry(source.group.id)}
+                />
+              </>
             )}
-            <Button
-              size="sm"
-              variant="secondary"
-              label={t('announcements.retry')}
-              isLoading={retryPending}
-              onClick={() => onRetry(source.group.id)}
-            />
-          </>
-        )}
-      </div>
-    ))
-}
-
-export interface AnnouncementItemListProps {
-  items: AnnouncementItemDto[]
-  q: string
-  setQ: (value: string) => void
-  site: string
-  setSite: (value: string) => void
-  onGroupClick: (id: number) => void
-  intl: UseIntl
-  t: UseT
+          </div>
+        ))}
+    </>
+  )
 }
 
 export function AnnouncementItemList({
@@ -92,7 +75,7 @@ export function AnnouncementItemList({
   onGroupClick,
   intl,
   t,
-}: AnnouncementItemListProps) {
+}: AnnouncementItemListViewProps) {
   return items.length === 0 ? (
     <EmptyState
       headingLevel={2}

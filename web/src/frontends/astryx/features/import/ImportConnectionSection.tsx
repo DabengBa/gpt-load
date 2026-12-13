@@ -20,6 +20,8 @@ import {
 import type { ImportProxyDraft } from '@shared/domain/import/model-draft'
 
 import { useT } from '../../app/i18n'
+import type { TValues } from '../../app/i18n'
+import type { MessageId } from '@shared/i18n/message-ids'
 import { BaseURLSuggestionNotice } from './BaseURLSuggestionNotice'
 import { monoInputStyle } from '../../components/mono-input-style'
 
@@ -178,87 +180,7 @@ export function ImportConnectionSection({
 }: ImportConnectionSectionProps) {
   const t = useT()
   const proxySupported = channel?.capabilities.outbound_proxy === true
-  const proxyModeOptions = [
-    { value: 'inherit', label: t('common.proxy.inherit.group') },
-    { value: 'direct', label: t('common.proxy.mode.direct') },
-    { value: 'custom', label: t('common.proxy.mode.custom') },
-  ]
-  const proxyError =
-    proxySupported && proxy.mode === 'custom' && proxyMutation(proxy.mode, proxy.url) === undefined
-      ? t('common.proxy.invalid')
-      : undefined
-  const proxyDescription =
-    !proxySupported || proxy.mode === 'custom' ? undefined : t(`common.proxy.help.${proxy.mode}`)
-  const proxyDisabledReason = !proxySupported ? t('common.proxy.unsupportedHelp') : undefined
-
-  function updateProxyMode(value: string): void {
-    if (value !== 'inherit' && value !== 'direct' && value !== 'custom') return
-    onProxyChange({ mode: value as ProxyConfiguredMode, url: '' })
-  }
-
-  function updateProxyURL(value: string): void {
-    if (proxy.mode !== 'custom') return
-    onProxyChange({ mode: 'custom', url: value })
-  }
-
-  function fieldError(key: string): string {
-    return paramErrors[key] ?? ''
-  }
-
-  function baseURLDescription(): string {
-    switch (channel?.channel_id) {
-      case 'multi_protocol':
-        return t('import.connection.multiProtocolUrlDescription')
-      case 'gpt_load':
-        return t('import.connection.gptLoadUrlDescription')
-      case 'newapi':
-        return t('import.connection.newApiUrlDescription')
-      case 'cliproxyapi':
-        return t('import.connection.cpaUrlDescription')
-      case 'sub2api':
-        return t('import.connection.sub2ApiUrlDescription')
-      case 'openai_compatible':
-        return t('import.connection.compatibleUrlDescription')
-    }
-    if (!channel?.default_base_url) return t('import.connection.urlDescription')
-    return t('import.connection.urlDescriptionWithDefault', {
-      url: channel.default_base_url,
-    })
-  }
-
-  function baseURLVersionWarning(key: string): string | undefined {
-    if (key !== 'base_url' || !channel) return undefined
-    const value = params[key]?.trim() ?? ''
-    if (!value || !isValidUpstreamBaseURL(value)) return undefined
-    if (hasGatewayBaseURLVersionSuffix(channel.channel_id, value)) {
-      return t('import.connection.multiProtocolVersionWarning')
-    }
-    if (!channel.default_base_url) return undefined
-    return hasUpstreamBaseURLVersionMismatch(channel.default_base_url, value)
-      ? t('import.connection.urlVersionWarning')
-      : undefined
-  }
-
-  /**
-   * The exact upstream GET that model discovery issues for the current draft.
-   * `null` means the backend target cannot be derived from the form (provider
-   * specific endpoints, or no address typed yet).
-   */
-  function modelListPreviewURL(): string | null {
-    if (!channel) return null
-    return previewModelListRequestURL({
-      channelId: channel.channel_id,
-      baseURL: params.base_url ?? '',
-      defaultBaseURL: channel.default_base_url,
-    })
-  }
-
-  function baseURLPreview(): string {
-    const url = modelListPreviewURL()
-    return url === null
-      ? t('import.connection.modelListPreviewPending')
-      : t('import.connection.modelListPreview', { url })
-  }
+  const proxyError = importProxyError(proxySupported, proxy.mode, proxy.url, t)
 
   return (
     <div {...stylex.props(styles.root)}>
@@ -303,57 +225,21 @@ export function ImportConnectionSection({
 
         {channel !== null && channel.param_fields.length > 0 && (
           <div {...stylex.props(styles.params)}>
-            {channel.param_fields.map((param) => {
-              const isBaseURL = param.key === 'base_url'
-              return (
-                <div key={param.key} {...stylex.props(styles.minWidth)}>
-                  <TextInput
-                    label={isBaseURL ? t('import.connection.url') : param.label}
-                    description={isBaseURL ? baseURLDescription() : undefined}
-                    controlStyle={param.input_kind === 'url' ? monoInputStyle : undefined}
-                    value={params[param.key] ?? ''}
-                    {...{
-                      inputMode: param.input_kind === 'url' ? ('url' as const) : ('text' as const),
-                      autoCapitalize: 'none',
-                    }}
-                    isDisabled={disabled}
-                    autoComplete="off"
-                    hasAutoCorrect={false}
-                    hasSpellCheck={false}
-                    placeholder={
-                      param.input_kind === 'url'
-                        ? channel.default_base_url || 'https://'
-                        : undefined
-                    }
-                    onChange={(value) => onParamChange(param.key, value)}
-                    onBlur={() => onParamBlur(param.key)}
-                    isRequired={param.required}
-                    status={
-                      fieldError(param.key)
-                        ? { type: 'error', message: fieldError(param.key) }
-                        : isBaseURL && baseURLVersionWarning(param.key)
-                          ? { type: 'warning', message: baseURLVersionWarning(param.key) }
-                          : undefined
-                    }
-                  />
-                  {isBaseURL && (
-                    <p {...stylex.props(styles.preview)} data-gptload-mono>
-                      {baseURLPreview()}
-                    </p>
-                  )}
-                  {isBaseURL && baseURLSuggestion !== null && (
-                    <div {...stylex.props(styles.suggestion)}>
-                      <BaseURLSuggestionNotice
-                        suggestion={baseURLSuggestion}
-                        currentBaseURL={params.base_url ?? ''}
-                        disabled={disabled}
-                        onApply={onApplyBaseURLSuggestion}
-                      />
-                    </div>
-                  )}
-                </div>
-              )
-            })}
+            {channel.param_fields.map((param) => (
+              <ImportParamField
+                key={param.key}
+                channel={channel}
+                param={param}
+                params={params}
+                paramError={paramErrors[param.key] ?? ''}
+                baseURLSuggestion={baseURLSuggestion}
+                disabled={disabled}
+                t={t}
+                onParamChange={onParamChange}
+                onParamBlur={onParamBlur}
+                onApplyBaseURLSuggestion={onApplyBaseURLSuggestion}
+              />
+            ))}
           </div>
         )}
 
@@ -394,52 +280,229 @@ export function ImportConnectionSection({
               {t('import.connection.moreOptions')}
             </summary>
             <div {...stylex.props(styles.moreBody)}>
-              <Field
-                label={t('common.proxy.title')}
-                description={proxyDescription}
-                inputID="import-group-proxy-mode"
-                status={proxyError ? { type: 'error', message: proxyError } : undefined}
-              >
-                <div>
-                  <div {...stylex.props(styles.proxyControls)}>
-                    <Selector
-                      id="import-group-proxy-mode"
-                      label={t('common.proxy.modeLabel')}
-                      isLabelHidden
-                      options={proxyModeOptions}
-                      size="sm"
-                      value={proxySupported ? proxy.mode : 'inherit'}
-                      isDisabled={disabled || !proxySupported}
-                      onChange={updateProxyMode}
-                    />
-                    {proxySupported && proxy.mode === 'custom' && (
-                      <TextInput
-                        controlXstyle={styles.proxyInput}
-                        controlStyle={monoInputStyle}
-                        value={proxy.url}
-                        label={t('common.proxy.urlLabel')}
-                        isLabelHidden
-                        placeholder={t('common.proxy.placeholder')}
-                        size="sm"
-                        autoComplete="off"
-                        hasAutoCorrect={false}
-                        hasSpellCheck={false}
-                        isDisabled={disabled}
-                        status={proxyError ? { type: 'error', message: proxyError } : undefined}
-                        statusVariant="tooltip"
-                        onChange={updateProxyURL}
-                      />
-                    )}
-                  </div>
-                  {proxyDisabledReason !== undefined && (
-                    <p {...stylex.props(styles.disabledReason)}>{proxyDisabledReason}</p>
-                  )}
-                </div>
-              </Field>
+              <ImportProxyField
+                proxySupported={proxySupported}
+                proxy={proxy}
+                proxyError={proxyError}
+                disabled={disabled}
+                t={t}
+                onProxyChange={onProxyChange}
+              />
             </div>
           </details>
         )}
       </div>
     </div>
   )
+}
+
+type Translate = (id: MessageId, values?: TValues) => string
+
+function importProxyError(
+  proxySupported: boolean,
+  mode: ProxyConfiguredMode,
+  url: string,
+  t: Translate,
+): string | undefined {
+  return proxySupported && mode === 'custom' && proxyMutation(mode, url) === undefined
+    ? t('common.proxy.invalid')
+    : undefined
+}
+
+function ImportProxyField({
+  proxySupported,
+  proxy,
+  proxyError,
+  disabled,
+  t,
+  onProxyChange,
+}: {
+  proxySupported: boolean
+  proxy: ImportProxyDraft
+  proxyError: string | undefined
+  disabled: boolean
+  t: Translate
+  onProxyChange(value: ImportProxyDraft): void
+}) {
+  const proxyDescription =
+    !proxySupported || proxy.mode === 'custom' ? undefined : t(`common.proxy.help.${proxy.mode}`)
+  const proxyDisabledReason = !proxySupported ? t('common.proxy.unsupportedHelp') : undefined
+  const proxyModeOptions = [
+    { value: 'inherit', label: t('common.proxy.inherit.group') },
+    { value: 'direct', label: t('common.proxy.mode.direct') },
+    { value: 'custom', label: t('common.proxy.mode.custom') },
+  ]
+
+  function updateProxyMode(value: string): void {
+    if (value !== 'inherit' && value !== 'direct' && value !== 'custom') return
+    onProxyChange({ mode: value as ProxyConfiguredMode, url: '' })
+  }
+
+  function updateProxyURL(value: string): void {
+    if (proxy.mode !== 'custom') return
+    onProxyChange({ mode: 'custom', url: value })
+  }
+
+  return (
+    <Field
+      label={t('common.proxy.title')}
+      description={proxyDescription}
+      inputID="import-group-proxy-mode"
+      status={proxyError ? { type: 'error', message: proxyError } : undefined}
+    >
+      <div>
+        <div {...stylex.props(styles.proxyControls)}>
+          <Selector
+            id="import-group-proxy-mode"
+            label={t('common.proxy.modeLabel')}
+            isLabelHidden
+            options={proxyModeOptions}
+            size="sm"
+            value={proxySupported ? proxy.mode : 'inherit'}
+            isDisabled={disabled || !proxySupported}
+            onChange={updateProxyMode}
+          />
+          {proxySupported && proxy.mode === 'custom' && (
+            <TextInput
+              controlXstyle={styles.proxyInput}
+              controlStyle={monoInputStyle}
+              value={proxy.url}
+              label={t('common.proxy.urlLabel')}
+              isLabelHidden
+              placeholder={t('common.proxy.placeholder')}
+              size="sm"
+              autoComplete="off"
+              hasAutoCorrect={false}
+              hasSpellCheck={false}
+              isDisabled={disabled}
+              status={proxyError ? { type: 'error', message: proxyError } : undefined}
+              statusVariant="tooltip"
+              onChange={updateProxyURL}
+            />
+          )}
+        </div>
+        {proxyDisabledReason !== undefined && (
+          <p {...stylex.props(styles.disabledReason)}>{proxyDisabledReason}</p>
+        )}
+      </div>
+    </Field>
+  )
+}
+
+function ImportParamField({
+  channel,
+  param,
+  params,
+  paramError,
+  baseURLSuggestion,
+  disabled,
+  t,
+  onParamChange,
+  onParamBlur,
+  onApplyBaseURLSuggestion,
+}: {
+  channel: ChannelDto
+  param: ChannelDto['param_fields'][number]
+  params: Record<string, string>
+  paramError: string
+  baseURLSuggestion: ModelDiscoveryBaseURLSuggestion | null
+  disabled: boolean
+  t: Translate
+  onParamChange(key: string, value: string): void
+  onParamBlur(key: string): void
+  onApplyBaseURLSuggestion(baseURL: string): void
+}) {
+  const isBaseURL = param.key === 'base_url'
+  const versionWarning = isBaseURL ? baseURLVersionWarning(channel, params, t) : undefined
+
+  return (
+    <div {...stylex.props(styles.minWidth)}>
+      <TextInput
+        label={isBaseURL ? t('import.connection.url') : param.label}
+        description={isBaseURL ? baseURLDescription(channel, t) : undefined}
+        controlStyle={param.input_kind === 'url' ? monoInputStyle : undefined}
+        value={params[param.key] ?? ''}
+        {...{
+          inputMode: param.input_kind === 'url' ? ('url' as const) : ('text' as const),
+          autoCapitalize: 'none',
+        }}
+        isDisabled={disabled}
+        autoComplete="off"
+        hasAutoCorrect={false}
+        hasSpellCheck={false}
+        placeholder={
+          param.input_kind === 'url' ? channel.default_base_url || 'https://' : undefined
+        }
+        onChange={(value) => onParamChange(param.key, value)}
+        onBlur={() => onParamBlur(param.key)}
+        isRequired={param.required}
+        status={
+          paramError
+            ? { type: 'error', message: paramError }
+            : versionWarning
+              ? { type: 'warning', message: versionWarning }
+              : undefined
+        }
+      />
+      {isBaseURL && (
+        <p {...stylex.props(styles.preview)} data-gptload-mono>
+          {baseURLPreview(channel, params, t)}
+        </p>
+      )}
+      {isBaseURL && baseURLSuggestion !== null && (
+        <div {...stylex.props(styles.suggestion)}>
+          <BaseURLSuggestionNotice
+            suggestion={baseURLSuggestion}
+            currentBaseURL={params.base_url ?? ''}
+            disabled={disabled}
+            onApply={onApplyBaseURLSuggestion}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function baseURLDescription(channel: ChannelDto, t: Translate): string {
+  switch (channel.channel_id) {
+    case 'multi_protocol':
+      return t('import.connection.multiProtocolUrlDescription')
+    case 'gpt_load':
+      return t('import.connection.gptLoadUrlDescription')
+    case 'newapi':
+      return t('import.connection.newApiUrlDescription')
+    case 'cliproxyapi':
+      return t('import.connection.cpaUrlDescription')
+    case 'sub2api':
+      return t('import.connection.sub2ApiUrlDescription')
+    case 'openai_compatible':
+      return t('import.connection.compatibleUrlDescription')
+  }
+  if (!channel.default_base_url) return t('import.connection.urlDescription')
+  return t('import.connection.urlDescriptionWithDefault', {
+    url: channel.default_base_url,
+  })
+}
+
+function baseURLVersionWarning(channel: ChannelDto, params: Record<string, string>, t: Translate) {
+  const value = params.base_url?.trim() ?? ''
+  if (!value || !isValidUpstreamBaseURL(value)) return undefined
+  if (hasGatewayBaseURLVersionSuffix(channel.channel_id, value)) {
+    return t('import.connection.multiProtocolVersionWarning')
+  }
+  if (!channel.default_base_url) return undefined
+  return hasUpstreamBaseURLVersionMismatch(channel.default_base_url, value)
+    ? t('import.connection.urlVersionWarning')
+    : undefined
+}
+
+function baseURLPreview(channel: ChannelDto, params: Record<string, string>, t: Translate): string {
+  const url = previewModelListRequestURL({
+    channelId: channel.channel_id,
+    baseURL: params.base_url ?? '',
+    defaultBaseURL: channel.default_base_url,
+  })
+  return url === null
+    ? t('import.connection.modelListPreviewPending')
+    : t('import.connection.modelListPreview', { url })
 }

@@ -11,7 +11,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
 
-import { resetAccessKeyCostLimits } from '@shared/control/resources/access-keys'
+import { submitCostLimitReset } from './accessKeyDialogRequests'
 import type { AccessKeyCostLimitRuleDto, AccessKeyDto } from '@shared/control/types'
 import { RequestCancelledError } from '@shared/http/errors'
 import { formatUSD } from '@shared/lib/format'
@@ -103,12 +103,12 @@ const styles = stylex.create({
  * in-flight request.
  */
 export function AccessKeyCostLimitResetDialog({
-  accessKey,
+  keyRecord,
   open,
   onOpenChange,
   onReset,
 }: {
-  accessKey: AccessKeyDto
+  keyRecord: AccessKeyDto
   open: boolean
   onOpenChange(open: boolean): void
   onReset(name: string): void
@@ -164,7 +164,7 @@ export function AccessKeyCostLimitResetDialog({
   if (wasOpen !== open) {
     setWasOpen(open)
     if (open) {
-      setSelectedRuleIDs(new Set(accessKey.cost_limit_rules.map(({ id }) => id)))
+      setSelectedRuleIDs(new Set(keyRecord.cost_limit_rules.map(({ id }) => id)))
     } else {
       setSelectedRuleIDs(new Set())
     }
@@ -199,37 +199,32 @@ export function AccessKeyCostLimitResetDialog({
     [],
   )
 
-  async function confirmReset(): Promise<void> {
-    if (selectedCount === 0 || pending) return
+  function confirmReset(): Promise<void> {
+    if (selectedCount === 0 || pending) return Promise.resolve()
     setPending(true)
     setFailed(false)
     const controller = new AbortController()
     requestRef.current = controller
-    try {
-      await resetAccessKeyCostLimits(
-        apiClient,
-        accessKey.id,
-        [...selectedRuleIDs],
-        controller.signal,
-      )
-      if (requestRef.current !== controller) return
-      setSelectedRuleIDs(new Set())
-      onOpenChange(false)
-      onReset(accessKey.name)
-    } catch (error: unknown) {
-      if (
-        requestRef.current === controller &&
-        !controller.signal.aborted &&
-        !(error instanceof RequestCancelledError)
-      ) {
-        setFailed(true)
-      }
-    } finally {
-      if (requestRef.current === controller) {
-        requestRef.current = undefined
+    return submitCostLimitReset(apiClient, keyRecord.id, [...selectedRuleIDs], controller.signal)
+      .then(() => {
+        if (requestRef.current !== controller) return
+        setSelectedRuleIDs(new Set())
+        onOpenChange(false)
+        onReset(keyRecord.name)
+      })
+      .catch((error: unknown) => {
+        if (
+          requestRef.current === controller &&
+          !controller.signal.aborted &&
+          !(error instanceof RequestCancelledError)
+        ) {
+          setFailed(true)
+        }
+      })
+      .finally(() => {
+        if (requestRef.current === controller) requestRef.current = undefined
         setPending(false)
-      }
-    }
+      })
   }
 
   return (
@@ -238,7 +233,7 @@ export function AccessKeyCostLimitResetDialog({
         header={
           <DialogHeader
             title={t('accessKeys.reset.title')}
-            subtitle={t('accessKeys.reset.description', { name: accessKey.name })}
+            subtitle={t('accessKeys.reset.description', { name: keyRecord.name })}
             onOpenChange={requestOpenChange}
             hasDivider
           />
@@ -247,7 +242,7 @@ export function AccessKeyCostLimitResetDialog({
           <LayoutContent>
             <div {...stylex.props(styles.body)}>
               <div ref={ruleListRef} {...stylex.props(styles.rules)}>
-                {accessKey.cost_limit_rules.map((rule, index) => {
+                {keyRecord.cost_limit_rules.map((rule, index) => {
                   const id = `${ruleIdPrefix}-${rule.id}`
                   const nameId = `${id}-name`
                   const amountId = `${id}-amount`

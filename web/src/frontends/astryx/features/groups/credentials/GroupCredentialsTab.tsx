@@ -15,6 +15,48 @@ import { InlineNotice } from '../../../components/InlineNotice'
 
 import { GroupApiKeyEditor } from './GroupApiKeyEditor'
 
+interface CredentialRunContext {
+  client: ReturnType<typeof useQueryClient>
+  apiClient: ReturnType<typeof useAppServices>['apiClient']
+  t: ReturnType<typeof useT>
+  groupId: number
+  busyRef: { current: boolean }
+  mountedRef: { current: boolean }
+  setPending(pending: string): void
+  setError(error: string): void
+}
+
+async function runCredentialOperation(
+  ctx: CredentialRunContext,
+  name: string,
+  operation: () => Promise<unknown>,
+): Promise<void> {
+  const { busyRef, mountedRef, setPending, setError, t } = ctx
+  if (busyRef.current) return
+  busyRef.current = true
+  setPending(name)
+  setError('')
+  try {
+    await operation()
+    try {
+      await applyInvalidationPlan(
+        ctx.client,
+        mutationInvalidationPlans.group.importCredentials(ctx.groupId),
+      )
+    } catch {
+      if (mountedRef.current) setError(t('group.credentials.reconcileFailed'))
+    }
+  } catch {
+    const failureKeys: Record<string, MessageId> = {
+      restore: 'group.credentials.restoreFailed',
+    }
+    if (mountedRef.current) setError(t(failureKeys[name] ?? 'group.credentials.reconcileFailed'))
+  } finally {
+    busyRef.current = false
+    if (mountedRef.current) setPending('')
+  }
+}
+
 const styles = stylex.create({
   heading: {
     margin: 0,
@@ -45,35 +87,22 @@ function CredentialDetail({ groupId }: { groupId: number }) {
     }
   }, [])
 
-  async function reconcile() {
-    await applyInvalidationPlan(client, mutationInvalidationPlans.group.importCredentials(groupId))
-  }
-  async function run(name: string, operation: () => Promise<unknown>) {
-    if (busyRef.current) return
-    busyRef.current = true
-    setPending(name)
-    setError('')
-    try {
-      await operation()
-      try {
-        await reconcile()
-      } catch {
-        if (mountedRef.current) setError(t('group.credentials.reconcileFailed'))
-      }
-    } catch {
-      const failureKeys: Record<string, MessageId> = {
-        restore: 'group.credentials.restoreFailed',
-      }
-      if (mountedRef.current) setError(t(failureKeys[name] ?? 'group.credentials.reconcileFailed'))
-    } finally {
-      busyRef.current = false
-      if (mountedRef.current) setPending('')
-    }
-  }
-
   const item = query.data?.credential
   const restore = (restored: CredentialItemDto) =>
-    void run('restore', () => actions.restoreCredential(apiClient, groupId, restored.credential_id))
+    void runCredentialOperation(
+      {
+        client,
+        apiClient,
+        t,
+        groupId,
+        busyRef,
+        mountedRef,
+        setPending,
+        setError,
+      },
+      'restore',
+      () => actions.restoreCredential(apiClient, groupId, restored.credential_id),
+    )
 
   if (query.isPending || query.isError) {
     return (

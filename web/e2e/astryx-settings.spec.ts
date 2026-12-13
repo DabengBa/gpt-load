@@ -239,7 +239,9 @@ test('renders all sections and canonicalizes the section route query', async ({ 
 
   // Nav link writes the sparse `?section=` query; the canonical section stays
   // bare `/settings`.
-  await nav.getByRole('link', { name: 'Data and maintenance' }).click()
+  const maintenance = nav.getByRole('link', { name: 'Data and maintenance' })
+  await expect(maintenance).toHaveAttribute('href', '/settings?section=data-maintenance')
+  await maintenance.click()
   await expect(page).toHaveURL(/section=data-maintenance/)
   await nav.getByRole('link', { name: 'Routing and scheduling' }).click()
   await expect(page).not.toHaveURL(/section=/)
@@ -409,6 +411,21 @@ test('header-rule rows edit, validate, and publish to the save patch', async ({ 
   expect(puts.at(-1)?.patch).toMatchObject({
     header_rules: { set: { 'X-Trace-Id': 'abc-123' }, remove: [] },
   })
+})
+
+test('invalid saved response headers block unrelated edits until corrected', async ({ page }) => {
+  const settings = baseSettingsDto()
+  settings.overrides.push('response_header_rules')
+  settings.values.response_header_rules = { set: { Cookie: 'example' }, remove: [] }
+  await mockSettings(page, settings)
+  await page.goto('/settings?section=browser-access', { waitUntil: 'load' })
+  await expectAstryxDocument(page)
+  const name = page.getByLabel('Header name', { exact: true })
+  await expect(name).toHaveValue('Cookie')
+  await page.getByRole('button', { name: 'Override · Stream idle timeout' }).click()
+  await expect(saveButton(page)).toBeDisabled()
+  await name.fill('X-Example')
+  await expect(saveButton(page)).toBeEnabled()
 })
 
 test('CORS enablement round-trips through the save patch', async ({ page }) => {

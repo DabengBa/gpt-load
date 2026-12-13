@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 
 /**
  * Astryx counterpart of classic `components/collection/LedgerRecordList.vue` —
- * the subgrid ledger table shell (role=table, sticky-alignment header row,
+ * the subgrid ledger table shell (native <table>, sticky-alignment header row,
  * horizontal scroll with accessible hint). The classic component exposes its
  * geometry through `--ledger-record-list-*` custom properties on the root;
  * the React version takes the same tunables as props and emits them as CSS
@@ -15,14 +15,13 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
  *   recordPadding   → --ledger-record-list-record-padding
  *   columnGap       → --ledger-record-list-column-gap
  *
- * Rows are consumer-rendered `<article role="row">` children; the header slot
- * takes `role="columnheader"` spans. Record/cell chrome (borders, min-height,
- * hover, mobile card frame) is provided by the companion `ledgerRecordStyles`
- * export — spread it on the row/cell elements.
+ * Rows are consumer-rendered `<tr>` children; the header slot takes native
+ * `<th scope="col">` cells. Record/cell chrome (borders, min-height, hover,
+ * mobile card frame) is provided by the companion `ledgerRecordStyles` export
+ * — spread it on the row/cell elements.
  */
 
 const narrow = '@media (max-width: 860px)'
-const smallest = '@media (max-width: 560px)'
 
 const ledgerListStyles = stylex.create({
   list: {
@@ -40,6 +39,10 @@ const ledgerListStyles = stylex.create({
     borderBottomColor: 'var(--color-border-control)',
     paddingTop: { [narrow]: '10px' },
   },
+  rowGroup: {
+    display: 'contents',
+  },
+
   header: {
     display: { default: 'grid', [narrow]: 'none' },
     gridColumn: '1 / -1',
@@ -49,52 +52,6 @@ const ledgerListStyles = stylex.create({
     paddingBlock: '8px',
   },
   headerCell: {
-    justifySelf: 'stretch',
-    textAlign: 'start',
-  },
-})
-
-export const ledgerRecordStyles = stylex.create({
-  record: {
-    display: 'grid',
-    gridColumn: { default: '1 / -1', [narrow]: '1' },
-    gridTemplateColumns: {
-      default: 'subgrid',
-      [narrow]: 'var(--ledger-record-list-card-grid, minmax(0, 0.48fr) minmax(0, 1.52fr))',
-    },
-    alignItems: { default: 'center', [narrow]: 'start' },
-    gap: { [narrow]: '14px 16px' },
-    position: 'relative',
-    minHeight: {
-      default: 'var(--ledger-record-list-record-min-height, 96px)',
-      [narrow]: '0',
-    },
-    borderTopWidth: '1px',
-    borderTopStyle: 'solid',
-    borderTopColor: {
-      // Classic `.record:first-of-type` strengthens the top border — records
-      // render as <article> after a <div> header, so first-of-type lands on
-      // the first record regardless of row index.
-      default: 'var(--color-border-subtle)',
-      ':first-of-type': 'var(--color-border-control)',
-      [narrow]: 'var(--color-border-subtle)',
-    },
-    borderWidth: { [narrow]: '1px' },
-    borderStyle: { [narrow]: 'solid' },
-    borderColor: { [narrow]: 'var(--color-border-subtle)' },
-    borderRadius: { [narrow]: 'var(--radius-control)' },
-
-    padding: {
-      default: 'var(--ledger-record-list-record-padding, 14px 0)',
-      [narrow]: '16px',
-      [smallest]: '14px 13px',
-    },
-    transitionProperty: 'background-color',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
-  },
-  cell: {
-    minWidth: 0,
     justifySelf: 'stretch',
     textAlign: 'start',
   },
@@ -127,7 +84,7 @@ export function LedgerRecordList({
   header,
   children,
 }: LedgerRecordListProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
+  const containerRef = useRef<HTMLTableElement | null>(null)
   const [overflowing, setOverflowing] = useState(false)
   const accessibleLabel = overflowing && scrollHint ? `${label} · ${scrollHint}` : label
 
@@ -170,28 +127,28 @@ export function LedgerRecordList({
   } as CSSProperties
 
   return (
-    <div
+    <table
       ref={containerRef}
       {...stylex.props(ledgerListStyles.list)}
       style={vars}
       data-testid="ledger-record-list"
-      role="table"
       data-app-table
       aria-label={accessibleLabel}
       aria-rowcount={rowCount}
       tabIndex={overflowing ? 0 : undefined}
     >
       {header != null && (
-        <div
-          {...stylex.props(ledgerListStyles.header)}
-          role="row"
-          data-testid="ledger-record-list__header"
-          aria-rowindex={1}
-        >
-          {header}
-        </div>
+        <thead {...stylex.props(ledgerListStyles.rowGroup)}>
+          <tr
+            {...stylex.props(ledgerListStyles.header)}
+            data-testid="ledger-record-list__header"
+            aria-rowindex={1}
+          >
+            {header}
+          </tr>
+        </thead>
       )}
-      {children}
-    </div>
+      <tbody {...stylex.props(ledgerListStyles.rowGroup)}>{children}</tbody>
+    </table>
   )
 }

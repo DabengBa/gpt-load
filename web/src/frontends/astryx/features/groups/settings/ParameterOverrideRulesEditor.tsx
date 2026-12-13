@@ -1,7 +1,7 @@
 import { Button } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { ArrowDown, Plus } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
 import type {
   AccessProtocol,
@@ -17,6 +17,7 @@ import {
 } from '@shared/lib/parameter-values'
 
 import { useT } from '../../../app/i18n'
+import type { ParameterRuleOptions } from './ParameterOverrideRuleParams'
 import { ParameterOverrideRuleCard } from './ParameterOverrideRuleCard'
 import {
   collectErrors,
@@ -30,115 +31,32 @@ import {
   switchBlockedByRule,
   tryParseSetText,
   type ParamRow,
+  type RuleErrors,
   type RuleRow,
+  type RuleSummary,
 } from './parameter-override-rules'
 
-export function ParameterOverrideRulesEditor({
-  value,
-  protocols,
-  models,
-  disabled = false,
-  onChange,
-  onValidChange,
-  onInvalidEditsChange,
-  resetKey = 0,
-}: {
-  value: ParameterOverrideRuleDto[]
-  protocols: AccessProtocol[]
-  models: GroupModelItemDto[]
-  disabled?: boolean
-  onChange(value: ParameterOverrideRuleDto[]): void
-  onValidChange(value: boolean): void
-  onInvalidEditsChange(value: boolean): void
-  /** 与 classic `:key="parameterOverridesEditorRevision"` 等价：变化即重建行状态。 */
-  resetKey?: number
-}) {
-  const t = useT()
-  const instanceId = useId()
-  // Handler-allocated keys come from this ref (event handlers may mutate refs).
-  // Seeded rows get deterministic negative keys derived from their index —
-  // createRows also runs during render (useState init + resetKey adjustment),
-  // where ref access is forbidden.
-  const nextKeyRef = useRef(1)
-
-  function newKey(): number {
-    return nextKeyRef.current++
+function useRuleMutations(
+  rows: RuleRow[],
+  errorsByRule: Map<number, RuleErrors>,
+  switchBlocked: Map<number, boolean>,
+  setRows: Dispatch<SetStateAction<RuleRow[]>>,
+  newKey: () => number,
+  setMoveAnnouncement: (value: string) => void,
+  publish: (nextRows: RuleRow[], valid: boolean) => void,
+  t: ReturnType<typeof useT>,
+) {
+  function commit(next: RuleRow[]): void {
+    setRows(next)
+    publish(next, rulesValid(collectErrors(next, t)))
   }
-
-  const [rows, setRows] = useState<RuleRow[]>(() => createRows(value))
-  const [moveAnnouncement, setMoveAnnouncement] = useState('')
-  const [lastResetKey, setLastResetKey] = useState(resetKey)
-  if (lastResetKey !== resetKey) {
-    setLastResetKey(resetKey)
-    setRows(createRows(value))
-  }
-
-  const modelSuggestions = [...new Set(models.map(({ client_model }) => client_model))].sort(
-    (left, right) => left.localeCompare(right),
-  )
-  const availableProtocols = (() => {
-    const values = new Set<AccessProtocol>(protocols)
-    for (const row of rows) {
-      if (row.protocol) values.add(row.protocol as AccessProtocol)
-    }
-    return [...values]
-  })()
-  const protocolOptions = [
-    { value: '', label: t('group.settings.parameterOverrides.allProtocols') },
-    ...availableProtocols.map((value) => ({ value, label: value })),
-  ]
-  const opOptions = [
-    { value: 'set', label: t('group.settings.parameterOverrides.opSet') },
-    { value: 'remove', label: t('group.settings.parameterOverrides.opRemove') },
-  ]
-  const kindOptions = parameterValueKinds.map((kind) => ({
-    value: kind,
-    label: t(`group.settings.parameterOverrides.kind.${kind}` as MessageId),
-  }))
-  const booleanOptions = [
-    { value: 'true', label: 'true' },
-    { value: 'false', label: 'false' },
-  ]
-  const ruleOptions = {
-    protocols: protocolOptions,
-    operations: opOptions,
-    kinds: kindOptions,
-    booleans: booleanOptions,
-  }
-
-  /** Card copy never needs interpolation, so it gets the message id alone. */
-  function translate(id: MessageId): string {
-    return t(id)
-  }
-
-  const errorsByRule = collectErrors(rows, t)
-  const valid = rulesValid(errorsByRule)
-  const summaryByRule = summarizeRules(rows)
-
-  const publishRef = useRef({ onChange, onValidChange, onInvalidEditsChange, rows })
-  useEffect(() => {
-    publishRef.current = { onChange, onValidChange, onInvalidEditsChange, rows }
-  })
-
-  useEffect(() => {
-    const { onChange, onValidChange, onInvalidEditsChange, rows: current } = publishRef.current
-    onValidChange(valid)
-    onInvalidEditsChange(!valid)
-    if (valid) onChange(serializeRows(current))
-    // valid/serializeRows derive from rows; publish mirrors the classic
-    // watch(rows, { deep, immediate }) emission contract.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows])
-
   function mutateRows(mutate: (draft: RuleRow[]) => void): void {
-    setRows((current) => {
-      const next = current.map((row) => ({
-        ...row,
-        params: row.params.map((param) => ({ ...param })),
-      }))
-      mutate(next)
-      return next
-    })
+    const next = rows.map((row) => ({
+      ...row,
+      params: row.params.map((param) => ({ ...param })),
+    }))
+    mutate(next)
+    commit(next)
   }
 
   function updateRule(key: number, patch: Partial<RuleRow>): void {
@@ -158,65 +76,69 @@ export function ParameterOverrideRulesEditor({
   }
 
   function addRule(): void {
-    setRows((current) => [
-      ...current,
+    const key = newKey()
+    const paramKey = newKey()
+    const next: RuleRow[] = [
+      ...rows,
       {
-        key: newKey(),
+        key,
         open: true,
         protocol: '',
         model: '',
         json: false,
         params: [
-          { key: newKey(), op: 'set', path: '', valueText: '', kind: 'text', kindPinned: false },
+          { key: paramKey, op: 'set', path: '', valueText: '', kind: 'text', kindPinned: false },
         ],
         setText: '',
       },
-    ])
+    ]
+    commit(next)
   }
 
   function copyRule(index: number): void {
-    setRows((current) => {
-      const source = current[index]
-      if (!source) return current
-      const next = [...current]
-      next.splice(index + 1, 0, {
-        key: newKey(),
-        open: true,
-        protocol: source.protocol,
-        model: source.model,
-        json: source.json,
-        params: source.params.map((param) => ({ ...param, key: newKey() })),
-        setText: source.setText,
-      })
-      return next
-    })
+    // Derive the cloned row from the current render snapshot so all keys are
+    // allocated before the state updater runs.
+    const source = rows[index]
+    if (!source) return
+    const clone: RuleRow = {
+      key: newKey(),
+      open: true,
+      protocol: source.protocol,
+      model: source.model,
+      json: source.json,
+      params: source.params.map((param) => ({ ...param, key: newKey() })),
+      setText: source.setText,
+    }
+    const next = [...rows]
+    next.splice(index + 1, 0, clone)
+    commit(next)
   }
 
   function moveRule(index: number, offset: -1 | 1): void {
-    setRows((current) => {
-      const target = index + offset
-      if (target < 0 || target >= current.length) return current
-      const next = [...current]
-      const [row] = next.splice(index, 1)
-      if (!row) return current
-      next.splice(target, 0, row)
-      return next
-    })
+    const target = index + offset
+    if (target < 0 || target >= rows.length) return
+    const next = [...rows]
+    const [row] = next.splice(index, 1)
+    if (!row) return
+    next.splice(target, 0, row)
+    commit(next)
     setMoveAnnouncement(
       t('group.settings.parameterOverrides.moved', { position: index + offset + 1 }),
     )
   }
 
   function removeRule(index: number): void {
-    setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))
+    const next = rows.filter((_, rowIndex) => rowIndex !== index)
+    commit(next)
   }
 
   /** 新增行追加末尾，切换动作原地不动：行序不参与语义，不该跳走。 */
   function addParam(row: RuleRow): void {
+    const key = newKey()
     mutateRows((draft) => {
       const target = draft.find((item) => item.key === row.key)
       target?.params.push({
-        key: newKey(),
+        key,
         op: row.json ? 'remove' : 'set',
         path: '',
         valueText: '',
@@ -258,18 +180,17 @@ export function ParameterOverrideRulesEditor({
     })
   }
 
-  const switchBlocked = switchBlockedByRule(rows, errorsByRule)
-
   function toggleJSON(row: RuleRow): void {
     if (switchBlocked.get(row.key)) return
     if (row.json) {
       const parsed = tryParseSetText(row.setText)
       if (!parsed) return
+      const removeParams = row.params.filter(({ op }) => op === 'remove')
+      const parsedParams = flattenParameterSet(parsed).map((entry) =>
+        createSetParam(entry, newKey()),
+      )
       updateRule(row.key, {
-        params: [
-          ...flattenParameterSet(parsed).map((entry) => createSetParam(entry, newKey())),
-          ...row.params.filter(({ op }) => op === 'remove'),
-        ],
+        params: [...parsedParams, ...removeParams],
         json: false,
       })
       return
@@ -290,6 +211,131 @@ export function ParameterOverrideRulesEditor({
         setText: Object.keys(parsed).length > 0 ? JSON.stringify(parsed, null, 2) : '',
       })
   }
+
+  return {
+    updateRule,
+    updateParam,
+    addRule,
+    copyRule,
+    moveRule,
+    removeRule,
+    addParam,
+    setParamOp,
+    setParamKind,
+    setParamValue,
+    removeParam,
+    toggleJSON,
+    formatSetText,
+  }
+}
+
+export function ParameterOverrideRulesEditor({
+  value,
+  protocols,
+  models,
+  disabled = false,
+  onChange,
+  onValidChange,
+  onInvalidEditsChange,
+}: {
+  value: ParameterOverrideRuleDto[]
+  protocols: AccessProtocol[]
+  models: GroupModelItemDto[]
+  disabled?: boolean
+  onChange(value: ParameterOverrideRuleDto[]): void
+  onValidChange(value: boolean): void
+  onInvalidEditsChange(value: boolean): void
+}) {
+  const t = useT()
+  const instanceId = useId()
+  // Handler-allocated keys come from this ref (event handlers may mutate refs).
+  // Seeded rows get deterministic negative keys derived from their index —
+  // createRows also runs during render (useState init),
+  // where ref access is forbidden.
+  const nextKeyRef = useRef(1)
+
+  function newKey(): number {
+    const key = nextKeyRef.current
+    nextKeyRef.current = nextKeyRef.current + 1
+    return key
+  }
+
+  const [rows, setRows] = useState<RuleRow[]>(() => createRows(value))
+  const [moveAnnouncement, setMoveAnnouncement] = useState('')
+
+  const modelSuggestions = [...new Set(models.map(({ client_model }) => client_model))].sort(
+    (left, right) => left.localeCompare(right),
+  )
+  const availableProtocols = (() => {
+    const values = new Set<AccessProtocol>(protocols)
+    for (const row of rows) {
+      if (row.protocol) values.add(row.protocol as AccessProtocol)
+    }
+    return [...values]
+  })()
+  const protocolOptions = [
+    { value: '', label: t('group.settings.parameterOverrides.allProtocols') },
+    ...availableProtocols.map((value) => ({ value, label: value })),
+  ]
+  const opOptions = [
+    { value: 'set', label: t('group.settings.parameterOverrides.opSet') },
+    { value: 'remove', label: t('group.settings.parameterOverrides.opRemove') },
+  ]
+  const kindOptions = parameterValueKinds.map((kind) => ({
+    value: kind,
+    label: t(`group.settings.parameterOverrides.kind.${kind}` as MessageId),
+  }))
+  const booleanOptions = [
+    { value: 'true', label: 'true' },
+    { value: 'false', label: 'false' },
+  ]
+  const ruleOptions = {
+    protocols: protocolOptions,
+    operations: opOptions,
+    kinds: kindOptions,
+    booleans: booleanOptions,
+  }
+
+  /** Card copy never needs interpolation, so it gets the message id alone. */
+  function translate(id: MessageId): string {
+    return t(id)
+  }
+
+  const errorsByRule = collectErrors(rows, t)
+
+  const summaryByRule = summarizeRules(rows)
+
+  function publish(next: RuleRow[], valid: boolean): void {
+    onValidChange(valid)
+    onInvalidEditsChange(!valid)
+    if (valid) onChange(serializeRows(next))
+  }
+  const switchBlocked = switchBlockedByRule(rows, errorsByRule)
+  const {
+    updateRule,
+    updateParam,
+    addRule,
+    copyRule,
+    moveRule,
+    removeRule,
+    addParam,
+    setParamOp,
+    setParamKind,
+    setParamValue,
+    removeParam,
+    toggleJSON,
+    formatSetText,
+  } = useRuleMutations(
+    rows,
+    errorsByRule,
+    switchBlocked,
+    setRows,
+    newKey,
+    setMoveAnnouncement,
+    publish,
+
+    t,
+  )
 
   const modelMatchCounts = new Map(
     rows.map((row) => [row.key, matchCount(row.model, modelSuggestions)] as const),
@@ -315,8 +361,92 @@ export function ParameterOverrideRulesEditor({
         {moveAnnouncement}
       </p>
 
+      <RulesList
+        rows={rows}
+        instanceId={instanceId}
+        disabled={disabled}
+        errorsByRule={errorsByRule}
+        summaryByRule={summaryByRule}
+        modelMatchCounts={modelMatchCounts}
+        switchBlocked={switchBlocked}
+        options={ruleOptions}
+        translate={translate}
+        updateRule={updateRule}
+        updateParam={updateParam}
+        setParamOp={setParamOp}
+        setParamKind={setParamKind}
+        setParamValue={setParamValue}
+        removeParam={removeParam}
+        addParam={addParam}
+        toggleJSON={toggleJSON}
+        formatSetText={formatSetText}
+        moveRule={moveRule}
+        copyRule={copyRule}
+        removeRule={removeRule}
+      />
+
+      <datalist id={`${instanceId}-models`}>
+        {modelSuggestions.map((model) => (
+          <option key={model} value={model} />
+        ))}
+      </datalist>
+    </div>
+  )
+}
+
+interface RulesListProps {
+  rows: RuleRow[]
+  instanceId: string
+  disabled: boolean
+  errorsByRule: Map<number, RuleErrors>
+  summaryByRule: Map<number, RuleSummary>
+  modelMatchCounts: Map<number, number | undefined>
+  switchBlocked: Map<number, boolean>
+  options: ParameterRuleOptions
+  translate(id: MessageId): string
+  updateRule: (key: number, patch: Partial<RuleRow>) => void
+  updateParam: (rowKey: number, paramKey: number, patch: Partial<ParamRow>) => void
+  setParamOp: (row: RuleRow, param: ParamRow, value: string) => void
+  setParamKind: (row: RuleRow, param: ParamRow, value: string) => void
+  setParamValue: (row: RuleRow, param: ParamRow, text: string) => void
+  removeParam: (row: RuleRow, key: number) => void
+  addParam: (row: RuleRow) => void
+  toggleJSON: (row: RuleRow) => void
+  formatSetText: (row: RuleRow) => void
+  moveRule: (index: number, offset: -1 | 1) => void
+  copyRule: (index: number) => void
+  removeRule: (index: number) => void
+}
+
+function RulesList({
+  rows,
+  instanceId,
+  disabled,
+  errorsByRule,
+  summaryByRule,
+  modelMatchCounts,
+  switchBlocked,
+  options,
+  translate,
+  updateRule,
+  updateParam,
+  setParamOp,
+  setParamKind,
+  setParamValue,
+  removeParam,
+  addParam,
+  toggleJSON,
+  formatSetText,
+  moveRule,
+  copyRule,
+  removeRule,
+}: RulesListProps) {
+  return (
+    <>
       {rows.length === 0 ? (
-        <p {...stylex.props(styles.empty)}>{t('group.settings.parameterOverrides.empty')}</p>
+        <p {...stylex.props(styles.empty)}>
+          {translate('group.settings.parameterOverrides.empty')}
+        </p>
       ) : (
         <div {...stylex.props(styles.list)}>
           {rows.map((row, index) => (
@@ -331,7 +461,7 @@ export function ParameterOverrideRulesEditor({
               summary={summaryByRule.get(row.key)}
               matches={modelMatchCounts.get(row.key)}
               switchBlocked={switchBlocked.get(row.key) === true}
-              options={ruleOptions}
+              options={options}
               tr={translate}
               onToggleOpen={(target) => updateRule(target.key, { open: !target.open })}
               onUpdateRule={updateRule}
@@ -350,13 +480,7 @@ export function ParameterOverrideRulesEditor({
           ))}
         </div>
       )}
-
-      <datalist id={`${instanceId}-models`}>
-        {modelSuggestions.map((model) => (
-          <option key={model} value={model} />
-        ))}
-      </datalist>
-    </div>
+    </>
   )
 }
 

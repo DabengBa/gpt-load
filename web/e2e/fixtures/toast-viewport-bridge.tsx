@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { createToastController } from '../../src/shared/controllers/toast'
@@ -6,13 +6,12 @@ import { ToastHost } from '../../src/frontends/astryx/app/ToastHost'
 import { AppServicesProvider, type AppServices } from '../../src/frontends/astryx/app/services'
 
 function Fixture() {
-  const controllerRef = useRef(
+  const [controller] = useState(() =>
     createToastController({
       setTimer: (callback, duration) => window.setTimeout(callback, duration),
       clearTimer: (timer) => window.clearTimeout(timer),
     }),
   )
-  const controller = controllerRef.current
   const services = { toast: controller } as unknown as AppServices
   return (
     <AppServicesProvider value={services}>

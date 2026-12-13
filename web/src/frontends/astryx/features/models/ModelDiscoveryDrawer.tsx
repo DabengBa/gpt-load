@@ -24,6 +24,287 @@ export type DiscoveryFilter = 'unadded' | 'all'
  * sits in a detail panel over the group models editor. Route-driven search and
  * filter stay internal drafts that publish outward on change.
  */
+function useDiscoveryDraftState({
+  open,
+  candidates,
+  currentIds,
+  search,
+  filter,
+}: {
+  open: boolean
+  candidates: readonly ModelCandidate[]
+  currentIds: readonly string[]
+  search?: string
+  filter?: DiscoveryFilter
+}) {
+  const [internalSearch, setInternalSearch] = useState(search ?? '')
+  const [internalFilter, setInternalFilter] = useState<DiscoveryFilter>(filter ?? 'unadded')
+  const [selectedIds, setSelectedIds] = useState<readonly string[]>([])
+
+  // Classic watch(props.search/props.filter): external route values mirror
+  // into the internal drafts (render adjustment — never paint stale values).
+  const [lastSearch, setLastSearch] = useState(search)
+  if (lastSearch !== search) {
+    setLastSearch(search)
+    setInternalSearch(search ?? '')
+  }
+  const [lastFilter, setLastFilter] = useState(filter)
+  if (lastFilter !== filter) {
+    setLastFilter(filter)
+    setInternalFilter(filter ?? 'unadded')
+  }
+
+  // Classic watch(props.open): opening reseeds search/filter and drops the
+  // previous selection.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (wasOpen !== open) {
+    setWasOpen(open)
+    if (open) {
+      setInternalSearch(search ?? '')
+      setInternalFilter(filter ?? 'unadded')
+      setSelectedIds([])
+    }
+  }
+
+  const currentIdSet = new Set(currentIds.map((id) => id.trim()).filter(Boolean))
+  // Classic watch(props.candidates/props.currentIds): prune selections that are
+  // no longer pickable. Render-time adjustments against the previous prop
+  // references — never paint stale selection state.
+  const [lastCandidates, setLastCandidates] = useState(candidates)
+  const [lastCurrentIds, setLastCurrentIds] = useState(currentIds)
+  if (lastCandidates !== candidates || lastCurrentIds !== currentIds) {
+    setLastCandidates(candidates)
+    setLastCurrentIds(currentIds)
+    const valid = new Set(candidates.map(({ id }) => id))
+    setSelectedIds((current) => current.filter((id) => valid.has(id) && !currentIdSet.has(id)))
+  }
+
+  return {
+    internalSearch,
+    setInternalSearch,
+    internalFilter,
+    setInternalFilter,
+    selectedIds,
+    setSelectedIds,
+    currentIdSet,
+  }
+}
+
+function DiscoveryFilters({
+  value,
+  filter,
+  disabled,
+  labels,
+  onSearchChange,
+  onFilterChange,
+}: {
+  value: string
+  filter: DiscoveryFilter
+  disabled: boolean
+  labels: ModelDiscoveryDrawerLabels
+  onSearchChange(value: string): void
+  onFilterChange(filter: DiscoveryFilter): void
+}) {
+  return (
+    <div {...stylex.props(styles.filters)}>
+      <TextInput
+        controlXstyle={styles.search}
+        label={labels.search}
+        isLabelHidden
+        placeholder={labels.search}
+        startIcon={<Search size={14} aria-hidden />}
+        value={value}
+        hasClear
+        size="sm"
+        isDisabled={disabled}
+        onChange={onSearchChange}
+      />
+      <SegmentedControl
+        value={filter}
+        label={labels.filterLabel}
+        size="sm"
+        isDisabled={disabled}
+        onChange={(next) => {
+          if (next === 'unadded' || next === 'all') onFilterChange(next)
+        }}
+      >
+        <SegmentedControlItem value="all" label={labels.filterAll} />
+        <SegmentedControlItem value="unadded" label={labels.filterUnadded} />
+      </SegmentedControl>
+    </div>
+  )
+}
+
+function DiscoveryState({
+  loading,
+  loadingVisible,
+  diagnostic,
+  error,
+  blocked,
+  labels,
+  onRetry,
+}: {
+  loading: boolean
+  loadingVisible: boolean
+  diagnostic?: ReactNode
+  error: string
+  blocked: boolean
+  labels: ModelDiscoveryDrawerLabels
+  onRetry(): void
+}) {
+  if (loading || loadingVisible) {
+    return (
+      <div role="status" aria-label={labels.loading} {...stylex.props(styles.skeleton)}>
+        <Skeleton height={58} radius={2} />
+        <Skeleton height={58} radius={2} />
+        <Skeleton height={58} radius={2} />
+        <Skeleton height={58} radius={2} />
+        <Skeleton height={58} radius={2} />
+      </div>
+    )
+  }
+  if (diagnostic) return <div {...stylex.props(styles.state)}>{diagnostic}</div>
+  if (error) {
+    return (
+      <div {...stylex.props(styles.state)}>
+        <InlineNotice
+          tone="danger"
+          action={
+            <Button
+              variant="ghost"
+              size="sm"
+              isDisabled={blocked}
+              onClick={onRetry}
+              icon={<RefreshCw size={15} aria-hidden />}
+              label={labels.retry}
+            />
+          }
+        >
+          {error}
+        </InlineNotice>
+      </div>
+    )
+  }
+  return null
+}
+
+function DiscoveryCandidateRow({
+  candidate,
+  added,
+  selected,
+  disabled,
+  labels,
+  onSelect,
+}: {
+  candidate: ModelCandidate
+  added: boolean
+  selected: boolean
+  disabled: boolean
+  labels: ModelDiscoveryDrawerLabels
+  onSelect(checked: boolean): void
+}) {
+  return (
+    <label {...stylex.props(styles.candidate, added && styles.candidateAdded)}>
+      <CheckboxInput
+        value={added || selected}
+        isDisabled={disabled || added}
+        label={added ? `${labels.alreadyAdded} · ${candidate.name}` : candidate.name}
+        isLabelHidden
+        disabledMessage={added ? labels.alreadyAdded : undefined}
+        onChange={onSelect}
+      />
+      <span {...stylex.props(styles.identity)}>
+        <strong {...stylex.props(styles.identityName)} title={candidate.name}>
+          {candidate.name}
+        </strong>
+        <code {...stylex.props(styles.identityId)} title={candidate.id}>
+          {candidate.id}
+        </code>
+      </span>
+      <span {...stylex.props(styles.evidence)}>
+        {candidate.sources.includes('live') && (
+          <Tooltip content={labels.sources.live}>
+            <span
+              {...stylex.props(styles.statusIcon, styles.statusIconLive)}
+              role="img"
+              aria-label={labels.sources.live}
+            >
+              <Radar size={17} strokeWidth={1.9} aria-hidden />
+            </span>
+          </Tooltip>
+        )}
+        {candidate.pricing_source && (
+          <Tooltip content={labels.pricingDiscovered(candidate.pricing_source)}>
+            <span
+              {...stylex.props(styles.statusIcon, styles.statusIconPricing)}
+              role="img"
+              aria-label={labels.pricingDiscovered(candidate.pricing_source)}
+            >
+              <CircleDollarSign size={17} strokeWidth={1.9} aria-hidden />
+            </span>
+          </Tooltip>
+        )}
+      </span>
+    </label>
+  )
+}
+
+function DiscoveryCandidateList({
+  candidates,
+  visibleCandidates,
+  selected,
+  currentIds,
+  blocked,
+  labels,
+  onSelect,
+}: {
+  candidates: readonly ModelCandidate[]
+  visibleCandidates: ModelCandidate[]
+  selected: Set<string>
+  currentIds: Set<string>
+  blocked: boolean
+  labels: ModelDiscoveryDrawerLabels
+  onSelect(candidate: ModelCandidate, checked: boolean): void
+}) {
+  return (
+    <fieldset {...stylex.props(styles.candidateList)}>
+      <legend {...stylex.props(styles.srOnly)}>{labels.filterLabel}</legend>
+      <div {...stylex.props(styles.legend)} role="group" aria-label={labels.legendLabel}>
+        <span {...stylex.props(styles.legendItem)}>
+          <span {...stylex.props(styles.statusIcon, styles.statusIconLive)} aria-hidden>
+            <Radar size={15} strokeWidth={1.9} aria-hidden />
+          </span>
+          {labels.sources.live}
+        </span>
+        <span {...stylex.props(styles.legendItem)}>
+          <span {...stylex.props(styles.statusIcon, styles.statusIconPricing)} aria-hidden>
+            <CircleDollarSign size={15} strokeWidth={1.9} aria-hidden />
+          </span>
+          {labels.pricingLegend}
+        </span>
+      </div>
+      {visibleCandidates.map((candidate) => (
+        <DiscoveryCandidateRow
+          key={candidate.id}
+          candidate={candidate}
+          added={currentIds.has(candidate.id)}
+          selected={selected.has(candidate.id)}
+          disabled={blocked}
+          labels={labels}
+          onSelect={(checked) => onSelect(candidate, checked)}
+        />
+      ))}
+      {visibleCandidates.length === 0 && (
+        <div {...stylex.props(styles.emptyFeedback)}>
+          <InlineNotice tone="warning">
+            {candidates.length ? labels.noMatches : labels.empty}
+          </InlineNotice>
+        </div>
+      )}
+    </fieldset>
+  )
+}
+
 export function ModelDiscoveryDrawer({
   open,
   candidates,
@@ -62,48 +343,15 @@ export function ModelDiscoveryDrawer({
   onConfirm(candidates: ModelCandidate[]): void
 }) {
   const loadingVisible = useStableLoading(loading)
-
-  const [internalSearch, setInternalSearch] = useState(search ?? '')
-  const [internalFilter, setInternalFilter] = useState<DiscoveryFilter>(filter ?? 'unadded')
-  const [selectedIds, setSelectedIds] = useState<readonly string[]>([])
-
-  // Classic watch(props.search/props.filter): external route values mirror
-  // into the internal drafts (render adjustment — never paint stale values).
-  const [lastSearch, setLastSearch] = useState(search)
-  if (lastSearch !== search) {
-    setLastSearch(search)
-    setInternalSearch(search ?? '')
-  }
-  const [lastFilter, setLastFilter] = useState(filter)
-  if (lastFilter !== filter) {
-    setLastFilter(filter)
-    setInternalFilter(filter ?? 'unadded')
-  }
-
-  // Classic watch(props.open): opening reseeds search/filter and drops the
-  // previous selection.
-  const [wasOpen, setWasOpen] = useState(open)
-  if (wasOpen !== open) {
-    setWasOpen(open)
-    if (open) {
-      setInternalSearch(search ?? '')
-      setInternalFilter(filter ?? 'unadded')
-      setSelectedIds([])
-    }
-  }
-
-  const currentIds = new Set(currentIdList.map((id) => id.trim()).filter(Boolean))
-  // Classic watch(props.candidates/props.currentIds): prune selections that are
-  // no longer pickable. Render-time adjustments against the previous prop
-  // references — never paint stale selection state.
-  const [lastCandidates, setLastCandidates] = useState(candidates)
-  const [lastCurrentIdList, setLastCurrentIdList] = useState(currentIdList)
-  if (lastCandidates !== candidates || lastCurrentIdList !== currentIdList) {
-    setLastCandidates(candidates)
-    setLastCurrentIdList(currentIdList)
-    const valid = new Set(candidates.map(({ id }) => id))
-    setSelectedIds((current) => current.filter((id) => valid.has(id) && !currentIds.has(id)))
-  }
+  const {
+    internalSearch,
+    setInternalSearch,
+    internalFilter,
+    setInternalFilter,
+    selectedIds,
+    setSelectedIds,
+    currentIdSet: currentIds,
+  } = useDiscoveryDraftState({ open, candidates, currentIds: currentIdList, search, filter })
 
   const selected = new Set(selectedIds)
   const query = internalSearch.trim().toLocaleLowerCase()
@@ -125,8 +373,7 @@ export function ModelDiscoveryDrawer({
     onSearchChange(value)
   }
 
-  function setFilterValue(value: string): void {
-    if (value !== 'unadded' && value !== 'all') return
+  function setFilterValue(value: DiscoveryFilter): void {
     setInternalFilter(value)
     onFilterChange(value)
   }
@@ -198,134 +445,34 @@ export function ModelDiscoveryDrawer({
         </div>
       }
     >
-      <div {...stylex.props(styles.filters)}>
-        <TextInput
-          controlXstyle={styles.search}
-          label={labels.search}
-          isLabelHidden
-          placeholder={labels.search}
-          startIcon={<Search size={14} aria-hidden />}
-          value={internalSearch}
-          hasClear
-          size="sm"
-          isDisabled={blocked}
-          onChange={setSearchValue}
-        />
-        <SegmentedControl
-          value={internalFilter}
-          label={labels.filterLabel}
-          size="sm"
-          isDisabled={blocked}
-          onChange={setFilterValue}
-        >
-          <SegmentedControlItem value="all" label={labels.filterAll} />
-          <SegmentedControlItem value="unadded" label={labels.filterUnadded} />
-        </SegmentedControl>
-      </div>
+      <DiscoveryFilters
+        value={internalSearch}
+        filter={internalFilter}
+        disabled={blocked}
+        labels={labels}
+        onSearchChange={setSearchValue}
+        onFilterChange={setFilterValue}
+      />
       <div aria-busy={loading || undefined}>
-        {loading || loadingVisible ? (
-          <div role="status" aria-label={labels.loading} {...stylex.props(styles.skeleton)}>
-            <Skeleton height={58} radius={2} />
-            <Skeleton height={58} radius={2} />
-            <Skeleton height={58} radius={2} />
-            <Skeleton height={58} radius={2} />
-            <Skeleton height={58} radius={2} />
-          </div>
-        ) : diagnostic ? (
-          <div {...stylex.props(styles.state)}>{diagnostic}</div>
-        ) : error ? (
-          <div {...stylex.props(styles.state)}>
-            <InlineNotice
-              tone="danger"
-              action={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  isDisabled={blocked}
-                  onClick={onRetry}
-                  icon={<RefreshCw size={15} aria-hidden />}
-                  label={labels.retry}
-                />
-              }
-            >
-              {error}
-            </InlineNotice>
-          </div>
-        ) : (
-          <fieldset {...stylex.props(styles.candidateList)}>
-            <legend {...stylex.props(styles.srOnly)}>{labels.filterLabel}</legend>
-            <div {...stylex.props(styles.legend)} role="group" aria-label={labels.legendLabel}>
-              <span {...stylex.props(styles.legendItem)}>
-                <span {...stylex.props(styles.statusIcon, styles.statusIconLive)} aria-hidden>
-                  <Radar size={15} strokeWidth={1.9} aria-hidden />
-                </span>
-                {labels.sources.live}
-              </span>
-              <span {...stylex.props(styles.legendItem)}>
-                <span {...stylex.props(styles.statusIcon, styles.statusIconPricing)} aria-hidden>
-                  <CircleDollarSign size={15} strokeWidth={1.9} aria-hidden />
-                </span>
-                {labels.pricingLegend}
-              </span>
-            </div>
-            {visibleCandidates.map((candidate) => {
-              const added = currentIds.has(candidate.id)
-              return (
-                <label
-                  key={candidate.id}
-                  {...stylex.props(styles.candidate, added && styles.candidateAdded)}
-                >
-                  <CheckboxInput
-                    value={added || selected.has(candidate.id)}
-                    isDisabled={blocked || added}
-                    label={added ? `${labels.alreadyAdded} · ${candidate.name}` : candidate.name}
-                    isLabelHidden
-                    disabledMessage={added ? labels.alreadyAdded : undefined}
-                    onChange={(checked) => setCandidate(candidate, checked)}
-                  />
-                  <span {...stylex.props(styles.identity)}>
-                    <strong {...stylex.props(styles.identityName)} title={candidate.name}>
-                      {candidate.name}
-                    </strong>
-                    <code {...stylex.props(styles.identityId)} title={candidate.id}>
-                      {candidate.id}
-                    </code>
-                  </span>
-                  <span {...stylex.props(styles.evidence)}>
-                    {candidate.sources.includes('live') && (
-                      <Tooltip content={labels.sources.live}>
-                        <span
-                          {...stylex.props(styles.statusIcon, styles.statusIconLive)}
-                          role="img"
-                          aria-label={labels.sources.live}
-                        >
-                          <Radar size={17} strokeWidth={1.9} aria-hidden />
-                        </span>
-                      </Tooltip>
-                    )}
-                    {candidate.pricing_source && (
-                      <Tooltip content={labels.pricingDiscovered(candidate.pricing_source)}>
-                        <span
-                          {...stylex.props(styles.statusIcon, styles.statusIconPricing)}
-                          role="img"
-                          aria-label={labels.pricingDiscovered(candidate.pricing_source)}
-                        >
-                          <CircleDollarSign size={17} strokeWidth={1.9} aria-hidden />
-                        </span>
-                      </Tooltip>
-                    )}
-                  </span>
-                </label>
-              )
-            })}
-            {visibleCandidates.length === 0 && (
-              <div {...stylex.props(styles.emptyFeedback)}>
-                <InlineNotice tone="warning">
-                  {candidates.length ? labels.noMatches : labels.empty}
-                </InlineNotice>
-              </div>
-            )}
-          </fieldset>
+        <DiscoveryState
+          loading={loading}
+          loadingVisible={loadingVisible}
+          diagnostic={diagnostic}
+          error={error}
+          blocked={blocked}
+          labels={labels}
+          onRetry={onRetry}
+        />
+        {!loading && !loadingVisible && !diagnostic && !error && (
+          <DiscoveryCandidateList
+            candidates={candidates}
+            visibleCandidates={visibleCandidates}
+            selected={selected}
+            currentIds={currentIds}
+            blocked={blocked}
+            labels={labels}
+            onSelect={setCandidate}
+          />
         )}
       </div>
     </DetailPanel>

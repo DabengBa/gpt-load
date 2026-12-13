@@ -11,7 +11,13 @@ import { useEffect, useState } from 'react'
 export function usePortalTarget(id: string): HTMLElement | null {
   const [target, setTarget] = useState<HTMLElement | null>(null)
   useEffect(() => {
-    queueMicrotask(() => setTarget(document.getElementById(id)))
+    let active = true
+    queueMicrotask(() => {
+      if (active) setTarget(document.getElementById(id))
+    })
+    return () => {
+      active = false
+    }
   }, [id])
   return target
 }

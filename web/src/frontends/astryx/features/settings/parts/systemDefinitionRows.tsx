@@ -42,60 +42,16 @@ export function SystemDefinitionRows({
       {
         term: t('settings.system.version'),
         detail: (
-          <span {...stylex.props(styles.version)}>
-            <span {...stylex.props(styles.mono)}>{info.version}</span>
-            {!isDevelopmentBuild && (
-              <span {...stylex.props(styles.updateControls)}>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  isLoading={updateCheckPending}
-                  label={t('settings.system.checkUpdate')}
-                  icon={
-                    <RefreshCw
-                      size={14}
-                      aria-hidden
-                      {...(updateCheckPending ? stylex.props(styles.refreshIcon) : {})}
-                    />
-                  }
-                  onClick={() => void checkForUpdate()}
-                />
-                {updateCheck && (
-                  <span
-                    {...stylex.props(
-                      styles.updateResult,
-                      updateCheckTone === 'success' && styles.updateSuccess,
-                      updateCheckTone === 'warning' && styles.updateWarning,
-                      updateCheckTone === 'danger' && styles.updateDanger,
-                      updateCheckTone === 'info' && styles.updateInfo,
-                    )}
-                    role={updateCheck.kind === 'failed' ? 'alert' : 'status'}
-                    aria-live={updateCheck.kind === 'failed' ? 'assertive' : 'polite'}
-                    aria-atomic="true"
-                  >
-                    {updateCheck.kind === 'checking' && t('settings.system.checkingUpdate')}
-                    {updateCheck.kind === 'latest' && t('settings.system.latestVersion')}
-                    {updateCheck.kind === 'available' && (
-                      <>
-                        {t('settings.system.updateAvailable', {
-                          version: updateCheck.update.version,
-                        })}
-                        <a
-                          {...stylex.props(styles.updateLink)}
-                          href={updateCheck.update.release_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {t('settings.system.viewRelease')}
-                        </a>
-                      </>
-                    )}
-                    {updateCheck.kind === 'failed' && t('settings.system.checkUpdateFailed')}
-                  </span>
-                )}
-              </span>
-            )}
-          </span>
+          <VersionDetail
+            {...{
+              info,
+              isDevelopmentBuild,
+              updateCheck,
+              updateCheckPending,
+              updateCheckTone,
+              checkForUpdate,
+            }}
+          />
         ),
       },
       {
@@ -163,4 +119,78 @@ export function SystemDefinitionRows({
       </dd>
     </div>
   ))
+}
+
+function VersionDetail({
+  info,
+  isDevelopmentBuild,
+  updateCheck,
+  updateCheckPending,
+  updateCheckTone,
+  checkForUpdate,
+}: {
+  info: SystemInfoDto
+  isDevelopmentBuild: boolean
+  updateCheck: UpdateCheckState | null
+  updateCheckPending: boolean
+  updateCheckTone: string
+  checkForUpdate: () => void
+}) {
+  const t = useT()
+  return (
+    <span {...stylex.props(styles.version)}>
+      <span {...stylex.props(styles.mono)}>{info.version}</span>
+      {!isDevelopmentBuild && (
+        <span {...stylex.props(styles.updateControls)}>
+          <Button
+            variant="secondary"
+            size="sm"
+            isLoading={updateCheckPending}
+            label={t('settings.system.checkUpdate')}
+            icon={
+              <RefreshCw
+                size={14}
+                aria-hidden
+                {...(updateCheckPending ? stylex.props(styles.refreshIcon) : {})}
+              />
+            }
+            onClick={() => void checkForUpdate()}
+          />
+          {updateCheck && (
+            <span
+              {...stylex.props(
+                styles.updateResult,
+                updateCheckTone === 'success' && styles.updateSuccess,
+                updateCheckTone === 'warning' && styles.updateWarning,
+                updateCheckTone === 'danger' && styles.updateDanger,
+                updateCheckTone === 'info' && styles.updateInfo,
+              )}
+              role={updateCheck.kind === 'failed' ? 'alert' : 'status'}
+              aria-live={updateCheck.kind === 'failed' ? 'assertive' : 'polite'}
+              aria-atomic="true"
+            >
+              {updateCheck.kind === 'checking' && t('settings.system.checkingUpdate')}
+              {updateCheck.kind === 'latest' && t('settings.system.latestVersion')}
+              {updateCheck.kind === 'available' && (
+                <>
+                  {t('settings.system.updateAvailable', {
+                    version: updateCheck.update.version,
+                  })}
+                  <a
+                    {...stylex.props(styles.updateLink)}
+                    href={updateCheck.update.release_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t('settings.system.viewRelease')}
+                  </a>
+                </>
+              )}
+              {updateCheck.kind === 'failed' && t('settings.system.checkUpdateFailed')}
+            </span>
+          )}
+        </span>
+      )}
+    </span>
+  )
 }

@@ -4,6 +4,41 @@ import { useT } from '../../../app/i18n'
 import { StickySaveBar } from '../../../components/StickySaveBar'
 import { GroupDeleteDialog } from './GroupDeleteDialog'
 
+function SaveStatus({
+  pending,
+  savedFeedback,
+  dirty,
+  t,
+}: {
+  pending: boolean
+  savedFeedback: boolean
+  dirty: boolean
+  t: ReturnType<typeof useT>
+}) {
+  return (
+    <div>
+      <strong>
+        {pending
+          ? t('group.settings.saving')
+          : savedFeedback
+            ? t('group.settings.savedFeedback')
+            : dirty
+              ? t('group.settings.unsaved')
+              : t('group.settings.saved')}
+      </strong>
+      <span>
+        {pending
+          ? t('group.settings.savingNote')
+          : savedFeedback
+            ? t('group.settings.savedFeedbackNote')
+            : dirty
+              ? t('group.settings.dirtyNote')
+              : t('group.settings.saveNote')}
+      </span>
+    </div>
+  )
+}
+
 export function GroupSettingsSaveBar({
   groupId,
   groupName,
@@ -47,26 +82,7 @@ export function GroupSettingsSaveBar({
       status={error ? 'error' : savedFeedback ? 'saved' : 'idle'}
       error={error}
       statusContent={
-        <div>
-          <strong>
-            {pending
-              ? t('group.settings.saving')
-              : savedFeedback
-                ? t('group.settings.savedFeedback')
-                : dirty
-                  ? t('group.settings.unsaved')
-                  : t('group.settings.saved')}
-          </strong>
-          <span>
-            {pending
-              ? t('group.settings.savingNote')
-              : savedFeedback
-                ? t('group.settings.savedFeedbackNote')
-                : dirty
-                  ? t('group.settings.dirtyNote')
-                  : t('group.settings.saveNote')}
-          </span>
-        </div>
+        <SaveStatus pending={pending} savedFeedback={savedFeedback} dirty={dirty} t={t} />
       }
       actions={
         <>

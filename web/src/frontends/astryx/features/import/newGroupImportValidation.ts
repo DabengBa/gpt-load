@@ -1,3 +1,4 @@
+import { visibleModelErrors, type ModelTouch } from '../models/use-model-alias-editor'
 import type { CredentialValidationData } from '@shared/control/resources/groups'
 import type { ChannelDto } from '@shared/control/resources/channels'
 import {
@@ -163,7 +164,7 @@ function paramState(
 function modelState(
   draft: ImportDraft,
   serverModelConflicts: ModelNameConflict[],
-  visibleModelInvalidIndexes: Set<number>,
+  modelTouch: ModelTouch,
   revealAllModelErrors: boolean,
   t: T,
 ) {
@@ -172,8 +173,8 @@ function modelState(
     : findModelNameConflicts(toGroupModels(draft.models))
   const modelValidity = modelDraftValidity(draft.models, modelConflicts)
   const hasVisibleModelErrors =
-    visibleModelInvalidIndexes.size > 0 ||
-    (revealAllModelErrors && modelValidity.invalidIndexes.size > 0)
+    visibleModelErrors(draft.models, modelValidity, revealAllModelErrors ? undefined : modelTouch)
+      .size > 0
   const modelValidationSummary = [
     modelConflicts.length ? t('import.models.conflictSummary') : '',
     modelValidity.emptyIDIndexes.size ? t('import.models.manualIdRequired') : '',
@@ -190,7 +191,7 @@ export function computeImportValidation(options: {
   proxyError: string
   connectionMappingBlocked: boolean
   serverModelConflicts: ModelNameConflict[]
-  visibleModelInvalidIndexes: Set<number>
+  modelTouch: ModelTouch
   revealAllModelErrors: boolean
   credentialValidation: CredentialValidationData | null
   errorKey: string
@@ -206,7 +207,7 @@ export function computeImportValidation(options: {
     proxyError,
     connectionMappingBlocked,
     serverModelConflicts,
-    visibleModelInvalidIndexes,
+    modelTouch,
     revealAllModelErrors,
     credentialValidation,
     errorKey,
@@ -217,13 +218,7 @@ export function computeImportValidation(options: {
   } = options
   const credential = credentialState(draft, selectedChannel)
   const params = paramState(draft, selectedChannel, proxyError, paramTouched, t)
-  const models = modelState(
-    draft,
-    serverModelConflicts,
-    visibleModelInvalidIndexes,
-    revealAllModelErrors,
-    t,
-  )
+  const models = modelState(draft, serverModelConflicts, modelTouch, revealAllModelErrors, t)
   const siteAccessIncomplete =
     Boolean(draft.site_user_id.trim() || siteAccessToken.trim()) &&
     !(draft.site_user_id.trim() && siteAccessToken.trim() && draft.provider_url.trim())

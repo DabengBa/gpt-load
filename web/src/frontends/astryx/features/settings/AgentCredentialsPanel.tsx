@@ -1,3 +1,4 @@
+import { withCleanup } from './async-cleanup'
 import * as stylex from '@stylexjs/stylex'
 import {
   AlertDialog,
@@ -118,16 +119,23 @@ export function AgentCredentialsPanel() {
     const target = disableTarget
     if (target === null || disableBusy) return
     setDisableBusy(true)
-    try {
-      await disableAgentCredential(apiClient, target.id)
-    } catch (error: unknown) {
-      if (!(error instanceof RequestCancelledError) && mountedRef.current) {
-        toast.show({ message: t('settings.credentials.agent.disableFailed'), tone: 'danger' })
-      }
-      return
-    } finally {
-      if (mountedRef.current) setDisableBusy(false)
-    }
+    const disabled = await withCleanup(
+      async () => {
+        try {
+          await disableAgentCredential(apiClient, target.id)
+        } catch (error: unknown) {
+          if (!(error instanceof RequestCancelledError) && mountedRef.current) {
+            toast.show({ message: t('settings.credentials.agent.disableFailed'), tone: 'danger' })
+          }
+          return false
+        }
+        return true
+      },
+      () => {
+        if (mountedRef.current) setDisableBusy(false)
+      },
+    )
+    if (!disabled) return
     setDisableTarget(null)
     try {
       await applyInvalidationPlan(queryClient, mutationInvalidationPlans.agentCredential.disable)
@@ -319,37 +327,45 @@ function AgentCredentialCreateDialog({
     setFailed(false)
     const controller = new AbortController()
     controllerRef.current = controller
-    try {
-      const result = await createAgentCredential(
-        apiClient,
-        {
-          name: name.trim(),
-          scopes: agentCredentialScopes.filter((scope) => scopes.has(scope)),
-          expires_at_ms: expirationMode === 'specified' ? expiresAt : null,
-        },
-        createUUID(),
-        controller.signal,
-      )
-      setCreated(null)
-      if (result.secret !== undefined) {
-        // One-time plaintext: keep it in dialog state only — the backend stores
-        // no recoverable copy and replays never carry it again.
-        setCreated({ name: result.name, secret: result.secret })
-      } else {
-        setDialogOpen(false)
-      }
-      try {
-        await applyInvalidationPlan(queryClient, mutationInvalidationPlans.agentCredential.create)
-      } catch {
-        void queryClient.invalidateQueries({ queryKey: agentCredentialResources.list.queryKey })
-      }
-      onCreated(result.name, result.secret !== undefined)
-    } catch (error: unknown) {
-      if (!(error instanceof RequestCancelledError)) setFailed(true)
-    } finally {
-      if (controllerRef.current === controller) controllerRef.current = null
-      setPending(false)
-    }
+    await withCleanup(
+      async () => {
+        try {
+          const result = await createAgentCredential(
+            apiClient,
+            {
+              name: name.trim(),
+              scopes: agentCredentialScopes.filter((scope) => scopes.has(scope)),
+              expires_at_ms: expirationMode === 'specified' ? expiresAt : null,
+            },
+            createUUID(),
+            controller.signal,
+          )
+          setCreated(null)
+          if (result.secret !== undefined) {
+            // One-time plaintext: keep it in dialog state only — the backend stores
+            // no recoverable copy and replays never carry it again.
+            setCreated({ name: result.name, secret: result.secret })
+          } else {
+            setDialogOpen(false)
+          }
+          try {
+            await applyInvalidationPlan(
+              queryClient,
+              mutationInvalidationPlans.agentCredential.create,
+            )
+          } catch {
+            void queryClient.invalidateQueries({ queryKey: agentCredentialResources.list.queryKey })
+          }
+          onCreated(result.name, result.secret !== undefined)
+        } catch (error: unknown) {
+          if (!(error instanceof RequestCancelledError)) setFailed(true)
+        }
+      },
+      () => {
+        if (controllerRef.current === controller) controllerRef.current = null
+        setPending(false)
+      },
+    )
   }
 
   return (

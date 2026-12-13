@@ -162,6 +162,52 @@ const ledgerDotClass: Record<SaveBarStatus | 'saving' | 'dirty', stylex.StyleXSt
   indeterminate: styles.statusLedgerIndeterminate,
 }
 
+function resolveVisualState(
+  status: SaveBarStatus,
+  pending: boolean,
+  dirty: boolean,
+  error: string,
+): SaveBarStatus | 'saving' | 'dirty' {
+  if (status === 'indeterminate') return 'indeterminate'
+  if (pending) return 'saving'
+  if (status === 'error' || error !== '') return 'error'
+  if (dirty) return 'dirty'
+  if (status === 'saved') return 'saved'
+  return 'idle'
+}
+
+function SaveBarError({
+  error,
+  placement,
+  ledger,
+  actionLabel,
+  onAction,
+}: {
+  error: string
+  placement: 'inline' | 'floating'
+  ledger: boolean
+  actionLabel: string
+  onAction?: () => void
+}) {
+  if (error === '') return null
+  return (
+    <p
+      {...stylex.props(
+        styles.error,
+        ledger && styles.errorLedger,
+        placement === 'floating' && styles.errorFloating,
+      )}
+      role="alert"
+    >
+      {placement === 'floating' && <TriangleAlert size={16} aria-hidden />}
+      <span>{error}</span>
+      {actionLabel !== '' && (
+        <Button variant="ghost" size="sm" label={actionLabel} onClick={onAction} />
+      )}
+    </p>
+  )
+}
+
 export function StickySaveBar({
   dirty,
   pending,
@@ -181,18 +227,7 @@ export function StickySaveBar({
   if (!visible) return null
 
   const ledger = appearance === 'ledger'
-  const visualState =
-    status === 'indeterminate'
-      ? 'indeterminate'
-      : pending
-        ? 'saving'
-        : status === 'error' || error !== ''
-          ? 'error'
-          : dirty
-            ? 'dirty'
-            : status === 'saved'
-              ? 'saved'
-              : 'idle'
+  const visualState = resolveVisualState(status, pending, dirty, error)
 
   return (
     <footer
@@ -215,22 +250,13 @@ export function StickySaveBar({
       >
         {statusContent}
       </div>
-      {error !== '' && (
-        <p
-          {...stylex.props(
-            styles.error,
-            ledger && styles.errorLedger,
-            errorPlacement === 'floating' && styles.errorFloating,
-          )}
-          role="alert"
-        >
-          {errorPlacement === 'floating' && <TriangleAlert size={16} aria-hidden />}
-          <span>{error}</span>
-          {errorActionLabel !== '' && (
-            <Button variant="ghost" size="sm" label={errorActionLabel} onClick={onErrorAction} />
-          )}
-        </p>
-      )}
+      <SaveBarError
+        error={error}
+        placement={errorPlacement}
+        ledger={ledger}
+        actionLabel={errorActionLabel}
+        onAction={onErrorAction}
+      />
       <div
         {...stylex.props(
           styles.actions,

@@ -1,3 +1,4 @@
+import { withCleanup } from './async-cleanup'
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { accessKeyResources, updateAccessKey } from '@shared/control/resources/access-keys'
@@ -31,37 +32,43 @@ export function useAccessKeyStatus() {
     const controller = new AbortController()
     statusControllers.set(accessKey.id, controller)
     setPendingStatusIDs((previous) => new Set(previous).add(accessKey.id))
-    try {
-      try {
-        await updateAccessKey(apiClient, accessKey.id, { status }, controller.signal)
-      } catch (error: unknown) {
-        if (!(error instanceof RequestCancelledError) && mountedRef.current) {
-          toast.show({ message: t('accessKeys.actions.updateFailed'), tone: 'danger' })
+    await withCleanup(
+      async () => {
+        try {
+          await updateAccessKey(apiClient, accessKey.id, { status }, controller.signal)
+        } catch (error: unknown) {
+          if (!(error instanceof RequestCancelledError) && mountedRef.current) {
+            toast.show({ message: t('accessKeys.actions.updateFailed'), tone: 'danger' })
+          }
+          return
         }
-        return
-      }
-      if (!mountedRef.current) return
-      try {
-        await applyInvalidationPlan(queryClient, mutationInvalidationPlans.accessKey.update)
-      } catch {
-        void queryClient.invalidateQueries({ queryKey: accessKeyResources.collection.queryKey })
-      }
-      if (!mountedRef.current) return
-      toast.show({
-        message: t(status === 'active' ? 'accessKeys.toast.enabled' : 'accessKeys.toast.disabled', {
-          name: accessKey.name,
-        }),
-      })
-    } finally {
-      if (statusControllers.get(accessKey.id) === controller) {
-        statusControllers.delete(accessKey.id)
-        setPendingStatusIDs((previous) => {
-          const next = new Set(previous)
-          next.delete(accessKey.id)
-          return next
+        if (!mountedRef.current) return
+        try {
+          await applyInvalidationPlan(queryClient, mutationInvalidationPlans.accessKey.update)
+        } catch {
+          void queryClient.invalidateQueries({ queryKey: accessKeyResources.collection.queryKey })
+        }
+        if (!mountedRef.current) return
+        toast.show({
+          message: t(
+            status === 'active' ? 'accessKeys.toast.enabled' : 'accessKeys.toast.disabled',
+            {
+              name: accessKey.name,
+            },
+          ),
         })
-      }
-    }
+      },
+      () => {
+        if (statusControllers.get(accessKey.id) === controller) {
+          statusControllers.delete(accessKey.id)
+          setPendingStatusIDs((previous) => {
+            const next = new Set(previous)
+            next.delete(accessKey.id)
+            return next
+          })
+        }
+      },
+    )
   }
 
   return { pendingStatusIDs, toggleStatus }

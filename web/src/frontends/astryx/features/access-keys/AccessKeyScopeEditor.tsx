@@ -194,6 +194,7 @@ function ScopeMultiSelect({
               return (
                 <div
                   key={String(option.value)}
+                  role="presentation"
                   onClick={(event) => {
                     if (optionDisabled || (event.target as HTMLElement).closest('input, label'))
                       return

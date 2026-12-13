@@ -1,5 +1,4 @@
 import { useCallback, type RefObject } from 'react'
-import { flushSync } from 'react-dom'
 import { useBlocker, type ShouldBlockFn } from '@tanstack/react-router'
 import {
   parseScheduleMonitorState,
@@ -13,18 +12,17 @@ import type { ScheduleNavigationPrompt } from '../ScheduleView'
 export function useScheduleNavigationGuard({
   schedulePath,
   panelRef,
-  navigationPromptRef,
+  promptStore,
   latestStateRef,
-  setSwitchError,
-  setNavigationPrompt,
   isAdmin,
 }: {
   schedulePath: string
   panelRef: RefObject<SchedulePanelHandle | null>
-  navigationPromptRef: RefObject<ScheduleNavigationPrompt | null>
+  promptStore: {
+    get(): ScheduleNavigationPrompt | null
+    set(prompt: ScheduleNavigationPrompt): void
+  }
   latestStateRef: RefObject<ScheduleMonitorState>
-  setSwitchError: (value: string) => void
-  setNavigationPrompt: (value: ScheduleNavigationPrompt | null) => void
   isAdmin: boolean
 }) {
   // This guard owns scheduling drafts only. It must not consume the price
@@ -42,7 +40,7 @@ export function useScheduleNavigationGuard({
             scheduleMonitorQuery(target).schedule_draft)
       )
         return false
-      if (panelRef.current?.pending || navigationPromptRef.current !== null) return true
+      if (panelRef.current?.pending || promptStore.get() !== null) return true
       if (Object.keys(latestStateRef.current.drafts).length === 0 && !panelRef.current?.invalid)
         return false
       return new Promise<boolean>((resolve) => {
@@ -52,23 +50,10 @@ export function useScheduleNavigationGuard({
           target: { pathname: next.pathname, state: target },
           resolve,
         }
-        navigationPromptRef.current = prompt
-        // Router navigation runs in a transition; the confirmation must commit
-        // synchronously rather than wait for the navigation it is blocking.
-        flushSync(() => {
-          setSwitchError('')
-          setNavigationPrompt(prompt)
-        })
+        promptStore.set(prompt)
       })
     },
-    [
-      schedulePath,
-      panelRef,
-      navigationPromptRef,
-      latestStateRef,
-      setSwitchError,
-      setNavigationPrompt,
-    ],
+    [schedulePath, panelRef, promptStore, latestStateRef],
   )
 
   const enableBeforeUnload = useCallback(

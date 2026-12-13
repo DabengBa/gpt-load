@@ -1,28 +1,20 @@
 import { Button, IconButton, TextInput, ToggleButton, ToggleButtonGroup } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Plus, X } from 'lucide-react'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 
 import { useT } from '../app/i18n'
 
 import type { HeaderRulesDto } from '@shared/control/types'
 import {
-  validateHeaderRuleRows,
   type HeaderRuleAction,
   type HeaderRuleValidationError,
   type HeaderRuleValidationPolicy,
 } from '@shared/domain/settings/header-rules-validation'
 
-interface RuleRow {
-  key: number
-  action: HeaderRuleAction
-  name: string
-  value: string
-}
+import { createHeaderRows, headerRowErrors, type RuleRow } from './header-rule-rows'
 
-// Module-scoped so render-phase row rebuilds (StrictMode double-invocation,
-// render-time adjustments) can burn keys freely — rows only need per-list
-// uniqueness, not per-instance sequences.
+// Loaded rows have negative keys; new rows get positive keys on insertion.
 let nextRowKey = 1
 
 const narrow = '@media (max-width: 800px)'
@@ -159,7 +151,7 @@ function rowsMatchRules(rows: readonly RuleRow[], rules: HeaderRulesDto): boolea
 /**
  * Ledger-density header rules editor — the React port of classic's
  * HeaderRulesEditor `appearance="ledger"` (the only appearance in use).
- * Local row state + `publishedRef` mirror Vue's rows/publishedRules split:
+ * Local row state + `published` mirror Vue's rows/publishedRules split:
  * invalid rows stay editable without touching the outer draft, and the outer
  * `onChange` only ever receives normalized, valid rule sets.
  */
@@ -168,7 +160,6 @@ export function HeaderRulesEditor({
   disabled = false,
   removeLabel,
   removeHint,
-  resetKey = 0,
   showAdd = true,
   validationPolicy = 'request',
   onChange,
@@ -179,7 +170,6 @@ export function HeaderRulesEditor({
   disabled?: boolean
   removeLabel?: string
   removeHint?: string
-  resetKey?: number
   showAdd?: boolean
   validationPolicy?: HeaderRuleValidationPolicy
   onChange: (value: HeaderRulesDto) => void
@@ -189,37 +179,15 @@ export function HeaderRulesEditor({
   const t = useT()
   const scope = useId()
 
-  const [published, setPublished] = useState<HeaderRulesDto>(() => normalizeRules(value))
-  const [rows, setRows] = useState<RuleRow[]>(() => createRows(published))
-
-  function createRows(source: HeaderRulesDto): RuleRow[] {
-    return [
-      ...Object.entries(source.set).map(([name, headerValue]) => ({
-        key: nextRowKey++,
-        action: 'set' as const,
-        name,
-        value: headerValue,
-      })),
-      ...source.remove.map((name) => ({
-        key: nextRowKey++,
-        action: 'remove' as const,
-        name,
-        value: '',
-      })),
-    ]
-  }
+  const [state, setState] = useState(() => {
+    const initial = normalizeRules(value)
+    return { published: initial, rows: createHeaderRows(initial) }
+  })
+  const published = state.published
+  const rows = state.rows
 
   const validationErrors = useMemo(
-    () =>
-      validateHeaderRuleRows(
-        rows.map(({ key, action, name, value: rowValue }) => ({
-          rowKey: key,
-          action,
-          name,
-          value: rowValue,
-        })),
-        validationPolicy,
-      ),
+    () => headerRowErrors(rows, validationPolicy),
     [rows, validationPolicy],
   )
   const validationErrorsByRow = useMemo(() => {
@@ -229,11 +197,6 @@ export function HeaderRulesEditor({
     }
     return map
   }, [validationErrors])
-  const valid = validationErrors.length === 0
-  const invalidEdits = validationErrors.length > 0 && !rowsMatchRules(rows, published)
-
-  useEffect(() => onValidChange?.(valid), [onValidChange, valid])
-  useEffect(() => onInvalidEditsChange?.(invalidEdits), [onInvalidEditsChange, invalidEdits])
 
   // External value changes (save responses, discard) rebuild rows unless the
   // payload merely echoes what this editor already published. Render-time
@@ -244,37 +207,24 @@ export function HeaderRulesEditor({
     setLastValueJson(valueJson)
     if (JSON.stringify(normalizeRules(published)) !== valueJson) {
       const external = normalizeRules(value)
-      setPublished(external)
-      setRows(createRows(external))
+      setState({ published: external, rows: createHeaderRows(external) })
     }
   }
 
-  const [lastResetKey, setLastResetKey] = useState(resetKey)
-  if (lastResetKey !== resetKey) {
-    setLastResetKey(resetKey)
-    setRows(createRows(published))
-  }
-
   const publish = (nextRows: RuleRow[]): void => {
-    const errors = validateHeaderRuleRows(
-      nextRows.map(({ key, action, name, value: rowValue }) => ({
-        rowKey: key,
-        action,
-        name,
-        value: rowValue,
-      })),
-      validationPolicy,
-    )
+    const errors = headerRowErrors(nextRows, validationPolicy)
+    onValidChange?.(errors.length === 0)
+    onInvalidEditsChange?.(errors.length > 0 && !rowsMatchRules(nextRows, published))
     if (errors.length > 0) return
     const next = normalizeRules(rulesFromRows(nextRows))
-    setPublished(next)
+    setState({ published: next, rows: nextRows })
     onChange(next)
   }
 
   // Side effects stay out of state updaters: compute the next rows, then set
   // state and publish in one step (StrictMode would otherwise double-publish).
   const applyRows = (nextRows: RuleRow[]): void => {
-    setRows(nextRows)
+    setState((current) => ({ ...current, rows: nextRows }))
     publish(nextRows)
   }
 
@@ -290,7 +240,9 @@ export function HeaderRulesEditor({
   }
 
   const addRow = (): void => {
-    applyRows([...rows, { key: nextRowKey++, action: 'set' as const, name: '', value: '' }])
+    const key = nextRowKey
+    nextRowKey = nextRowKey + 1
+    applyRows([...rows, { key, action: 'set' as const, name: '', value: '' }])
   }
 
   const removeRow = (key: number): void => {

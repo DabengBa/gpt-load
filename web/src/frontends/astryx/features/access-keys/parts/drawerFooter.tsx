@@ -1,0 +1,132 @@
+import * as stylex from '@stylexjs/stylex'
+import { Button } from '@astryxdesign/core'
+import { Save } from 'lucide-react'
+
+import type { MessageId } from '@shared/i18n/message-ids'
+
+import type { useT } from '../../../app/i18n'
+import { DrawerOperations } from './drawerOperations'
+import { styles } from './accessKeyDrawerStyles'
+
+export interface DrawerFooterProps {
+  t: ReturnType<typeof useT>
+  editing: boolean
+  closeBlocked: boolean
+  pending: boolean
+  valid: boolean
+  dirty: boolean
+  createOperationActive: boolean
+  editReconciliation: unknown
+  saveBlockerKey: MessageId | ''
+  blockerAnchor: 'name' | 'rpm' | 'costLimits' | 'scope' | null
+  saveLabel: string
+  formLocked: boolean
+  rotateActionDisabled: boolean
+  base: Parameters<typeof DrawerOperations>[0]['base'] | null
+  total: number
+  rotateOperation: Parameters<typeof DrawerOperations>[0]['rotateOperation']
+  rotateOpen: boolean
+  deleteOpen: boolean
+  onRotateOpenChange(open: boolean): void
+  onDeleteOpenChange(open: boolean): void
+  onRotatePendingChange(value: boolean): void
+  onRotateOperationChange: Parameters<typeof DrawerOperations>[0]['onRotateOperationChange']
+  onRotated: Parameters<typeof DrawerOperations>[0]['onRotated']
+  onDeleted(name: string): void
+  onFocusBlocker(): void
+  onCancel(): void
+  onSave(): void
+}
+
+export function DrawerFooter({
+  t,
+  editing,
+  closeBlocked,
+  pending,
+  valid,
+  dirty,
+  createOperationActive,
+  editReconciliation,
+  saveBlockerKey,
+  blockerAnchor,
+  saveLabel,
+  formLocked,
+  rotateActionDisabled,
+  base,
+  total,
+  rotateOperation,
+  rotateOpen,
+  deleteOpen,
+  onRotateOpenChange,
+  onDeleteOpenChange,
+  onRotatePendingChange,
+  onRotateOperationChange,
+  onRotated,
+  onDeleted,
+  onFocusBlocker,
+  onCancel,
+  onSave,
+}: DrawerFooterProps) {
+  return (
+    <div {...stylex.props(styles.footer)}>
+      {editing && base && (
+        <DrawerOperations
+          t={t}
+          base={base}
+          total={total}
+          formLocked={formLocked}
+          rotateActionDisabled={rotateActionDisabled}
+          rotateOperation={rotateOperation}
+          rotateOpen={rotateOpen}
+          deleteOpen={deleteOpen}
+          onRotateOpenChange={onRotateOpenChange}
+          onDeleteOpenChange={onDeleteOpenChange}
+          onRotatePendingChange={onRotatePendingChange}
+          onRotateOperationChange={onRotateOperationChange}
+          onRotated={onRotated}
+          onDeleted={onDeleted}
+        />
+      )}
+      <p
+        id="access-key-save-blocker"
+        {...stylex.props(styles.saveBlocker)}
+        role="status"
+        aria-live="polite"
+        title={saveBlockerKey ? t(saveBlockerKey) : undefined}
+      >
+        {saveBlockerKey && blockerAnchor ? (
+          <>
+            {t(saveBlockerKey)}{' '}
+            <Button
+              label={t('accessKeys.drawer.fixThisField')}
+              variant="ghost"
+              size="sm"
+              xstyle={styles.blockerAction}
+              onClick={onFocusBlocker}
+            />
+          </>
+        ) : saveBlockerKey ? (
+          t(saveBlockerKey)
+        ) : (
+          ''
+        )}
+      </p>
+      <Button
+        variant="secondary"
+        size="sm"
+        label={t('common.cancel')}
+        isDisabled={closeBlocked}
+        onClick={onCancel}
+      />
+      <Button
+        size="sm"
+        icon={<Save size={15} aria-hidden />}
+        label={saveLabel}
+        aria-describedby="access-key-save-blocker"
+        isLoading={pending}
+        isDisabled={!editReconciliation && !createOperationActive && (!valid || !dirty)}
+        onClick={onSave}
+      />
+    </div>
+  )
+}

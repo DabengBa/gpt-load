@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 import type { MessageId } from '@shared/i18n/message-ids'
+import type { MutationOutcome } from '@shared/control/mutation-outcome'
 
 import { connectionMappingBlockedFor, draftProxyFor } from './newGroupImportDraft'
 import { type DiscoveryRefs } from './newGroupImportDiscovery'
@@ -19,21 +20,8 @@ export function useNewGroupImportOperationStatus({
   const mutationPending = createSnap.pending
   const activeSnap = createSnap.operation ? createSnap : null
   const mutationOutcome = activeSnap?.outcome ?? null
-  const operationNoticeKey: MessageId | '' = !mutationOutcome
-    ? ''
-    : mutationOutcome.kind === 'reconciling'
-      ? 'import.operation.reconciling'
-      : mutationOutcome.kind === 'indeterminate'
-        ? 'import.operation.indeterminate'
-        : mutationOutcome.kind === 'failed' && mutationOutcome.reason === 'retryable-precondition'
-          ? 'import.operation.waiting'
-          : mutationOutcome.kind === 'failed' && mutationOutcome.reason === 'expired-known'
-            ? 'import.operation.expired'
-            : ''
-  const operationResourceIdentity =
-    mutationOutcome?.kind === 'failed' && mutationOutcome.reason === 'expired-known'
-      ? mutationOutcome.resource_identity
-      : ''
+  const { noticeKey: operationNoticeKey, resourceIdentity: operationResourceIdentity } =
+    mutationOutcomeNotice(mutationOutcome)
   const canRetryOperation = activeSnap?.canRetry ?? false
 
   return {
@@ -43,6 +31,26 @@ export function useNewGroupImportOperationStatus({
     operationResourceIdentity,
     canRetryOperation,
   }
+}
+
+function mutationOutcomeNotice(outcome: MutationOutcome<unknown> | null): {
+  noticeKey: MessageId | ''
+  resourceIdentity: string
+} {
+  if (!outcome) return { noticeKey: '', resourceIdentity: '' }
+  if (outcome.kind === 'reconciling') {
+    return { noticeKey: 'import.operation.reconciling', resourceIdentity: '' }
+  }
+  if (outcome.kind === 'indeterminate') {
+    return { noticeKey: 'import.operation.indeterminate', resourceIdentity: '' }
+  }
+  if (outcome.kind === 'failed' && outcome.reason === 'retryable-precondition') {
+    return { noticeKey: 'import.operation.waiting', resourceIdentity: '' }
+  }
+  if (outcome.kind === 'failed' && outcome.reason === 'expired-known') {
+    return { noticeKey: 'import.operation.expired', resourceIdentity: outcome.resource_identity }
+  }
+  return { noticeKey: '', resourceIdentity: '' }
 }
 
 export function useNewGroupDiscoveryRefs() {
@@ -73,7 +81,7 @@ export function newGroupImportPresentation({
   discoveryErrorKey,
   siteAccessToken,
   serverModelConflicts,
-  visibleModelInvalidIndexes,
+  modelTouch,
   revealAllModelErrors,
   credentialValidation,
   errorKey,
@@ -88,7 +96,7 @@ export function newGroupImportPresentation({
     | 'connectionUnsupported'
     | 'discoveryErrorKey'
     | 'serverModelConflicts'
-    | 'visibleModelInvalidIndexes'
+    | 'modelTouch'
     | 'revealAllModelErrors'
     | 'paramTouched'
   > &
@@ -110,7 +118,7 @@ export function newGroupImportPresentation({
     proxyError: proxyErrorKeyForValidation,
     connectionMappingBlocked,
     serverModelConflicts,
-    visibleModelInvalidIndexes,
+    modelTouch,
     revealAllModelErrors,
     credentialValidation,
     errorKey,

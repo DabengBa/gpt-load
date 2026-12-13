@@ -149,10 +149,93 @@ const toneStyles = {
   danger: styles.toneDanger,
 } as const
 
-function defaultGlyph(tone: InlineNoticeTone): string {
-  if (tone === 'success') return '✓'
-  if (tone === 'danger' || tone === 'warning') return '▲'
-  return 'i'
+/** Ordered stylex props for the non-default notice appearances. */
+function appearanceStyles(appearance: InlineNoticeAppearance, tone: InlineNoticeTone) {
+  return [
+    toneStyles[tone],
+    appearance === 'hint' && styles.appearanceHint,
+    appearance === 'ledger' && styles.appearanceLedger,
+    appearance === 'ledger-hint' && styles.appearanceLedgerHint,
+    appearance === 'auth' && styles.appearanceAuth,
+    appearance === 'hint' && tone === 'info' && styles.hintInfo,
+    appearance === 'hint' && tone === 'neutral' && styles.hintNeutral,
+    appearance === 'ledger' && tone === 'info' && styles.ledgerInfo,
+    appearance === 'ledger' && tone === 'warning' && styles.ledgerWarning,
+    appearance === 'ledger' && tone === 'danger' && styles.ledgerDanger,
+  ]
+}
+
+function glyphStyles(appearance: InlineNoticeAppearance) {
+  return [
+    appearance === 'hint' && styles.appearanceHintGlyph,
+    (appearance === 'ledger' || appearance === 'ledger-hint') && styles.ledgerGlyph,
+    appearance === 'auth' && styles.authGlyphHidden,
+  ]
+}
+
+const defaultGlyph: Record<InlineNoticeTone, string> = {
+  success: '✓',
+  danger: '▲',
+  warning: '▲',
+  neutral: 'i',
+  info: 'i',
+}
+
+function DefaultBanner({
+  tone,
+  soft,
+  glyph,
+  action,
+  children,
+}: {
+  tone: InlineNoticeTone
+  soft: boolean
+  glyph: string | undefined
+  action: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <Banner
+      status={tone === 'danger' ? 'error' : tone === 'neutral' ? 'info' : tone}
+      role={soft ? 'status' : 'alert'}
+      aria-live={soft ? 'polite' : 'assertive'}
+      aria-atomic="true"
+      title={children}
+      icon={<span aria-hidden="true">{glyph ?? defaultGlyph[tone]}</span>}
+      endContent={action}
+    />
+  )
+}
+
+function StyledNotice({
+  tone,
+  soft,
+  appearance,
+  glyph,
+  action,
+  children,
+}: {
+  tone: InlineNoticeTone
+  soft: boolean
+  appearance: Exclude<InlineNoticeAppearance, 'default'>
+  glyph: string | undefined
+  action: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <div
+      {...stylex.props(styles.base, ...appearanceStyles(appearance, tone))}
+      role={soft ? 'status' : 'alert'}
+      aria-live={soft ? 'polite' : 'assertive'}
+      aria-atomic="true"
+    >
+      <span {...stylex.props(styles.glyph, ...glyphStyles(appearance))} aria-hidden="true">
+        {glyph ?? defaultGlyph[tone]}
+      </span>
+      <span {...stylex.props(styles.message)}>{children}</span>
+      {action !== undefined && <span {...stylex.props(styles.action)}>{action}</span>}
+    </div>
+  )
 }
 
 /**
@@ -169,55 +252,21 @@ export function InlineNotice({
   children,
 }: InlineNoticeProps) {
   const soft = tone === 'neutral' || tone === 'info' || tone === 'success'
-  const ledgerGlyph = appearance === 'ledger' || appearance === 'ledger-hint'
-  const hintGlyph = appearance === 'hint'
 
   if (appearance === 'default') {
     return (
-      <Banner
-        status={tone === 'danger' ? 'error' : tone === 'neutral' ? 'info' : tone}
-        role={soft ? 'status' : 'alert'}
-        aria-live={soft ? 'polite' : 'assertive'}
-        aria-atomic="true"
-        title={children}
-        icon={<span aria-hidden="true">{glyph ?? defaultGlyph(tone)}</span>}
-        endContent={action}
-      />
+      <DefaultBanner tone={tone} soft={soft} glyph={glyph} action={action} children={children} />
     )
   }
 
   return (
-    <div
-      {...stylex.props(
-        styles.base,
-        toneStyles[tone],
-        appearance === 'hint' && styles.appearanceHint,
-        appearance === 'ledger' && styles.appearanceLedger,
-        appearance === 'ledger-hint' && styles.appearanceLedgerHint,
-        appearance === 'auth' && styles.appearanceAuth,
-        appearance === 'hint' && tone === 'info' && styles.hintInfo,
-        appearance === 'hint' && tone === 'neutral' && styles.hintNeutral,
-        appearance === 'ledger' && tone === 'info' && styles.ledgerInfo,
-        appearance === 'ledger' && tone === 'warning' && styles.ledgerWarning,
-        appearance === 'ledger' && tone === 'danger' && styles.ledgerDanger,
-      )}
-      role={soft ? 'status' : 'alert'}
-      aria-live={soft ? 'polite' : 'assertive'}
-      aria-atomic="true"
-    >
-      <span
-        {...stylex.props(
-          styles.glyph,
-          hintGlyph && styles.appearanceHintGlyph,
-          ledgerGlyph && styles.ledgerGlyph,
-          appearance === 'auth' && styles.authGlyphHidden,
-        )}
-        aria-hidden="true"
-      >
-        {glyph ?? defaultGlyph(tone)}
-      </span>
-      <span {...stylex.props(styles.message)}>{children}</span>
-      {action !== undefined && <span {...stylex.props(styles.action)}>{action}</span>}
-    </div>
+    <StyledNotice
+      tone={tone}
+      soft={soft}
+      appearance={appearance}
+      glyph={glyph}
+      action={action}
+      children={children}
+    />
   )
 }
