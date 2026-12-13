@@ -878,6 +878,12 @@ func TestConvertedResponsesStreamHonorsCancellationAndUpstreamError(t *testing.T
 
 	t.Run("context cancellation", func(t *testing.T) {
 		server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			// With Connection: close, net/http needs the POST body consumed before
+			// it can watch the socket for the client disconnect during streaming.
+			if _, err := io.Copy(io.Discard, request.Body); err != nil {
+				t.Error(err)
+				return
+			}
 			writer.Header().Set("Content-Type", "text/event-stream")
 			_, _ = io.WriteString(writer, "event: response.created\n"+
 				"data: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"id\":\"resp_1\",\"object\":\"response\",\"created_at\":123,\"status\":\"in_progress\",\"model\":\"gpt-upstream\",\"output\":[]}}\n\n")

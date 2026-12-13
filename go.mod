@@ -11,7 +11,7 @@ require (
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
 	github.com/joho/godotenv v1.5.1
 	github.com/klauspost/compress v1.20.3
-	github.com/maximhq/bifrost/core v1.17.0
+	github.com/maximhq/bifrost/core v1.18.0
 	github.com/nicksnyder/go-i18n/v2 v2.7.0
 	github.com/sirupsen/logrus v1.10.2
 	github.com/tidwall/gjson v1.20.0
@@ -113,4 +113,4 @@ require (
 replace github.com/maximhq/bifrost/core => ./third_party/bifrost-core
 
 // Dependency module replacements are not inherited; match Bifrost's MCP dependency.
-replace github.com/mark3labs/mcp-go => github.com/maximhq/mcp-go v0.0.0-20261102181017-b7da3bc145a1
+replace github.com/mark3labs/mcp-go => github.com/maximhq/mcp-go v0.0.0-20261201222051-03f9d89f8289

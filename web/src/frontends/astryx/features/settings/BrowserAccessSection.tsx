@@ -47,12 +47,18 @@ export function BrowserAccessSection({
     headerRulesOverridden || headerRulesPendingRestore
       ? draft.values.header_rules
       : base.settings.values.header_rules
-  const headerRuleCount = Object.keys(headerRules.set).length + headerRules.remove.length
+  const headerRuleCount =
+    Object.keys(headerRules.set).length +
+    Object.keys(headerRules.default).length +
+    headerRules.remove.length
   const responseRules =
     responseRulesOverridden || responseRulesPendingRestore
       ? draft.values.response_header_rules
       : base.settings.values.response_header_rules
-  const responseRuleCount = Object.keys(responseRules.set).length + responseRules.remove.length
+  const responseRuleCount =
+    Object.keys(responseRules.set).length +
+    Object.keys(responseRules.default).length +
+    responseRules.remove.length
 
   const [headerRevision, setHeaderRevision] = useState(0)
   const [responseRevision, setResponseRevision] = useState(0)

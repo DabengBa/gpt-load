@@ -42,16 +42,23 @@ export function projectChannelParams(value: unknown): ChannelParamsDto {
 
 function projectHeaderRules(value: unknown): HeaderRulesDto {
   const record = projectRecord(value)
-  assertNoSecretLikeFields(record, ['set', 'remove'])
-  const setRecord = projectRecord(record.set)
+  assertNoSecretLikeFields(record, ['set', 'default', 'remove'])
+  const setRecord = record.set === undefined ? {} : projectRecord(record.set)
   const set: Record<string, string> = {}
   for (const [name, headerValue] of Object.entries(setRecord)) {
     if (name.trim().length === 0) throw new InvalidResponseError()
     set[name] = projectString(headerValue, { allowEmpty: true })
   }
+  const defaultRecord = record.default === undefined ? {} : projectRecord(record.default)
+  const defaults: Record<string, string> = {}
+  for (const [name, headerValue] of Object.entries(defaultRecord)) {
+    if (name.trim().length === 0) throw new InvalidResponseError()
+    defaults[name] = projectString(headerValue, { allowEmpty: true })
+  }
   return {
     set,
-    remove: projectArray(record.remove, projectNonBlankString),
+    default: defaults,
+    remove: record.remove === undefined ? [] : projectArray(record.remove, projectNonBlankString),
   }
 }
 

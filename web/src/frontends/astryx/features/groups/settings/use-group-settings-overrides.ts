@@ -76,8 +76,8 @@ export function useGroupOverrideFlags(
     !headerRulesOverridden && saved?.overrides.header_rules !== undefined
   const displayedHeaderRules: HeaderRulesDto = (() => {
     if (draft?.overrides.header_rules !== undefined) return draft.overrides.header_rules
-    if (headerRulesPendingRestore) return { set: {}, remove: [] }
-    return saved?.effective.header_rules ?? { set: {}, remove: [] }
+    if (headerRulesPendingRestore) return { set: {}, default: {}, remove: [] }
+    return saved?.effective.header_rules ?? { set: {}, default: {}, remove: [] }
   })()
 
   const affinityOverridden = draft?.overrides.affinity_enabled !== undefined

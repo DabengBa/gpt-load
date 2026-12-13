@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"gpt-load/internal/catalog"
 	"gpt-load/internal/protocol"
 	"gpt-load/internal/state"
 )
@@ -27,10 +28,13 @@ type openAIModelList struct {
 }
 
 type openAIModel struct {
-	ID      string `json:"id"`
-	Object  string `json:"object"`
-	Created int64  `json:"created"`
-	OwnedBy string `json:"owned_by"`
+	ID                  string `json:"id"`
+	Object              string `json:"object"`
+	Created             int64  `json:"created"`
+	OwnedBy             string `json:"owned_by"`
+	ContextLength       *int64 `json:"context_length,omitempty"`
+	MaxInputTokens      *int64 `json:"max_input_tokens,omitempty"`
+	MaxCompletionTokens *int64 `json:"max_completion_tokens,omitempty"`
 }
 
 type anthropicModelList struct {
@@ -167,7 +171,12 @@ func (handler *Handler) writeVisibleModelList(
 	accessKey state.AccessKeyView,
 	value protocol.Protocol,
 ) {
-	body, err := buildVisibleModelList(snapshot, accessKey, value, handler.modelListLimit)
+	body, err := buildVisibleModelListWithLookup(snapshot, accessKey, value, handler.modelListLimit, func(ids []string) *catalog.Snapshot {
+		if handler.catalog == nil {
+			return nil
+		}
+		return handler.catalog.LimitsForCapacity(capacityIdentities(snapshot, accessKey, ids))
+	})
 	if err != nil {
 		_ = handler.writeReason(ginContext, reasonModelListTooLarge)
 		return
@@ -187,6 +196,26 @@ func buildVisibleModelList(
 	value protocol.Protocol,
 	limit int64,
 ) ([]byte, error) {
+	return buildVisibleModelListWithCatalog(snapshot, accessKey, value, limit, nil)
+}
+
+func buildVisibleModelListWithCatalog(
+	snapshot *state.ConfigSnapshot,
+	accessKey state.AccessKeyView,
+	value protocol.Protocol,
+	limit int64,
+	catalogSnapshot *catalog.Snapshot,
+) ([]byte, error) {
+	return buildVisibleModelListWithLookup(snapshot, accessKey, value, limit, func([]string) *catalog.Snapshot { return catalogSnapshot })
+}
+
+func buildVisibleModelListWithLookup(
+	snapshot *state.ConfigSnapshot,
+	accessKey state.AccessKeyView,
+	value protocol.Protocol,
+	limit int64,
+	lookup func([]string) *catalog.Snapshot,
+) ([]byte, error) {
 	if limit < 0 {
 		return nil, errModelListTooLarge
 	}
@@ -194,7 +223,23 @@ func buildVisibleModelList(
 	if err != nil {
 		return nil, err
 	}
-	body, err := marshalModelList(value, ids)
+	var catalogSnapshot *catalog.Snapshot
+	if value == protocol.OpenAICompletions && len(ids) > 0 {
+		catalogSnapshot = lookup(ids)
+	}
+	var body []byte
+	if value == protocol.OpenAICompletions && catalogSnapshot != nil {
+		data := make([]openAIModel, 0, len(ids))
+		for _, id := range ids {
+			model := openAIModel{ID: id, Object: "model", Created: modelPlaceholderUnix, OwnedBy: "gpt-load"}
+			limits := visibleModelCapacities(snapshot, accessKey, id, catalogSnapshot)
+			model.ContextLength, model.MaxInputTokens, model.MaxCompletionTokens = limits.Context, limits.Input, limits.Output
+			data = append(data, model)
+		}
+		body, err = json.Marshal(openAIModelList{Object: "list", Data: data})
+	} else {
+		body, err = marshalModelList(value, ids)
+	}
 	if err != nil {
 		return nil, err
 	}

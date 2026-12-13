@@ -36,7 +36,7 @@ export const groupTimeoutKeys: readonly GroupTimeoutKey[] = [
 export const groupPolicyCountKeys: readonly GroupPolicyCountKey[] = ['blacklist_threshold']
 
 function cloneHeaders(value: HeaderRulesDto): HeaderRulesDto {
-  return { set: { ...value.set }, remove: [...value.remove] }
+  return { set: { ...value.set }, default: { ...value.default }, remove: [...value.remove] }
 }
 
 function cloneParameterValue(value: unknown): ParameterJSONValue {
@@ -89,6 +89,9 @@ function normalizeHeaders(value: HeaderRulesDto): HeaderRulesDto {
   return {
     set: Object.fromEntries(
       Object.entries(value.set).sort(([left], [right]) => left.localeCompare(right)),
+    ),
+    default: Object.fromEntries(
+      Object.entries(value.default).sort(([left], [right]) => left.localeCompare(right)),
     ),
     remove: [...value.remove].sort(),
   }

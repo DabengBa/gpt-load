@@ -80,13 +80,18 @@ func effectiveGroupConfig(
 	for name, value := range resolved.HeaderRules.Set {
 		set[name] = value
 	}
+	defaults := make(map[string]string, len(resolved.HeaderRules.Default))
+	for name, value := range resolved.HeaderRules.Default {
+		defaults[name] = value
+	}
 	return GroupEffectiveConfigResponse{
 		FirstByteTimeout:  durationSeconds(resolved.Timeouts.FirstByte),
 		RequestTimeout:    durationSeconds(resolved.Timeouts.Request),
 		StreamIdleTimeout: durationSeconds(resolved.Timeouts.StreamIdle),
 		HeaderRules: HeaderRulesResponse{
-			Set:    set,
-			Remove: append([]string{}, resolved.HeaderRules.Remove...),
+			Set:     set,
+			Default: defaults,
+			Remove:  append([]string{}, resolved.HeaderRules.Remove...),
 		},
 		BlacklistThreshold:                    resolved.BlacklistThreshold,
 		AffinityEnabled:                       resolved.AffinityEnabled,

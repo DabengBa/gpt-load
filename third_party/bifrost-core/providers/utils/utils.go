@@ -4380,6 +4380,7 @@ type streamCloserWithError interface {
 // closeBodyStream closes bodyStream using whatever interface it supports:
 // io.Closer for net/http responses, streamCloserWithError for fasthttp.
 func closeBodyStream(bodyStream io.Reader, err error) {
+
 	if closer, ok := bodyStream.(io.Closer); ok {
 		closer.Close()
 	} else if wce, ok := bodyStream.(streamCloserWithError); ok {
@@ -4944,6 +4945,7 @@ func ProviderIsResponsesAPINative(providerName schemas.ModelProvider) bool {
 
 // ReleaseStreamingResponse releases a streaming response by draining the body stream and releasing the response.
 func ReleaseStreamingResponse(ctx *schemas.BifrostContext, resp *fasthttp.Response) {
+
 	if resp == nil {
 		return
 	}
@@ -5023,18 +5025,27 @@ func ReleaseStreamingResponse(ctx *schemas.BifrostContext, resp *fasthttp.Respon
 			state.completeIncomplete(errStreamParkedAfterFinish, TerminationClosed)
 			return
 		}
-		// The drain reads through the same request-scoped observer wrapper that the
-		// parser used (both wrap resp.BodyStream() at the raw transport layer), so
-		// bytes a parser left behind after an early [DONE]/finish_reason/error stop
-		// are captured exactly once instead of bypassing the observer. Re-wrapping
-		// the same underlying stream with the same state does not duplicate bytes:
-		// the parser already emitted the bytes it read, the drain emits only the
-		// remainder, and completion is guarded by sync.Once on the state.
-		if state := httpObserverStateFromContext(ctx); state != nil {
-			bodyStream = state.wrapBody(bodyStream)
+		// Synchronous before CloseStream by design: on well-behaved upstreams 0\r\n\r\n
+		// drains immediately so the socket is back in HostClient's pool before the
+		// caller starts its next sequential stream, and before the caller's deferred
+		// ctx cancel runs on EOS. An upstream that sends [DONE]/message_stop without
+		// closing its chunked body pays at most min(250ms, stream_idle_timeout) here
+		// before the socket is closed and discarded.
+		drainTimeout := defaultStreamDrainTimeout
+		if idleTimeout := GetStreamIdleTimeout(ctx); idleTimeout > 0 && idleTimeout < drainTimeout {
+			drainTimeout = idleTimeout
 		}
-		if _, err := io.Copy(io.Discard, bodyStream); err != nil {
-			getLogger().Warn("failed to drain streaming response body before release (may cause stale connection reuse): %v", err)
+		var stdCtx context.Context = context.Background()
+		if ctx != nil {
+			stdCtx = ctx
+		}
+		abandoned, err := drainStreamingBody(stdCtx, drainTimeout, bodyStream)
+		if err != nil {
+			httpObserverStateFromContext(ctx).completePending()
+			getLogger().Debug("failed to drain streaming response body before release (discarding connection): %v", err)
+		}
+		if abandoned {
+			return
 		}
 	}
 	// Close the body-stream wrapper exactly once HERE and detach it from resp

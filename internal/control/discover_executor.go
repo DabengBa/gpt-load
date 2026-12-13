@@ -242,6 +242,18 @@ func applyControlHeaderRules(rules state.HeaderRules, apiKey string) http.Header
 	for _, name := range rules.Remove {
 		headers.Del(name)
 	}
+	for name, value := range rules.Default {
+		hasValue := false
+		for _, existing := range headers.Values(name) {
+			if strings.TrimSpace(existing) != "" {
+				hasValue = true
+				break
+			}
+		}
+		if !hasValue {
+			headers.Set(name, strings.ReplaceAll(value, "${API_KEY}", apiKey))
+		}
+	}
 	headers.Set("Accept-Encoding", "identity")
 	return headers
 }

@@ -512,10 +512,12 @@ func probeAttemptErrorSummary(result execution.AttemptResult, rules state.Header
 	if result.Error == nil {
 		return ""
 	}
-	secrets := make([]string, 0, len(rules.Set))
-	for _, value := range rules.Set {
-		if value != "" {
-			secrets = append(secrets, value)
+	secrets := make([]string, 0, len(rules.Set)+len(rules.Default))
+	for _, values := range []map[string]string{rules.Set, rules.Default} {
+		for _, value := range values {
+			if value != "" {
+				secrets = append(secrets, value)
+			}
 		}
 	}
 	return redact.New().String(result.Error.Summary, secrets...)

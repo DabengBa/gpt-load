@@ -77,16 +77,18 @@ export default {
     },
     headerRules: {
       title: 'Header rules',
-      description: 'Set or remove upstream request headers.',
+      description: 'Set, default, or remove upstream request headers.',
       storageNotice:
         'Password masking only reduces shoulder-surfing exposure; it is not encryption at rest. Ordinary HeaderRules literals are stored in plaintext in SQLite and backups. Provider credential headers must use the {template} template.',
       add: 'Add rule',
       action: 'Action',
       set: 'Set',
+      default: 'Default',
       remove: 'Remove',
       name: 'Header name',
       value: 'Header value',
       removeHint: 'This header will be removed.',
+      defaultHint: 'This header will only be added when the client value is missing or blank.',
       delete: 'Delete rule',
       errors: {
         required: 'Enter a header name.',

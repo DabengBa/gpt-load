@@ -109,6 +109,7 @@ export interface GroupSummaryDto {
 
 export interface HeaderRulesDto {
   set: Record<string, string>
+  default: Record<string, string>
   remove: string[]
 }
 

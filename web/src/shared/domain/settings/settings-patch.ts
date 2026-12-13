@@ -39,7 +39,7 @@ const browserAccessKeys: RuntimeSettingKey[] = ['cors', 'response_header_rules']
 const modelPriceKeys: RuntimeSettingKey[] = ['models_dev_auto_sync_enabled']
 
 function cloneHeaderRules(value: HeaderRulesDto): HeaderRulesDto {
-  return { set: { ...value.set }, remove: [...value.remove] }
+  return { set: { ...value.set }, default: { ...value.default }, remove: [...value.remove] }
 }
 
 function cloneCORSConfig(value: CORSConfigDto): CORSConfigDto {
@@ -110,8 +110,9 @@ export function setSettingsOverride(
     }
   } else {
     next.overrides.delete(key)
-    if (key === 'header_rules') next.values.header_rules = { set: {}, remove: [] }
-    if (key === 'response_header_rules') next.values.response_header_rules = { set: {}, remove: [] }
+    if (key === 'header_rules') next.values.header_rules = { set: {}, default: {}, remove: [] }
+    if (key === 'response_header_rules')
+      next.values.response_header_rules = { set: {}, default: {}, remove: [] }
   }
   return next
 }
@@ -120,16 +121,22 @@ function normalizeHeaderRules(value: HeaderRulesDto): HeaderRulesDto {
   const set = Object.fromEntries(
     Object.entries(value.set).sort(([left], [right]) => left.localeCompare(right)),
   )
+  const defaults = Object.fromEntries(
+    Object.entries(value.default).sort(([left], [right]) => left.localeCompare(right)),
+  )
   const remove = [...value.remove].sort((a, b) => a.localeCompare(b))
-  return { set, remove }
+  return { set, default: defaults, remove }
 }
 
 function normalizedWireValue(
   settings: SettingsValues,
   key: RuntimeSettingKey,
-): number | boolean | RouteStrategy | HeaderRulesDto | CORSConfigDto {
-  if (key === 'header_rules' || key === 'response_header_rules')
-    return normalizeHeaderRules(settings[key])
+): number | boolean | RouteStrategy | Omit<HeaderRulesDto, 'default'> | CORSConfigDto {
+  if (key === 'header_rules') return normalizeHeaderRules(settings[key])
+  if (key === 'response_header_rules') {
+    const { set, remove } = normalizeHeaderRules(settings[key])
+    return { set, remove }
+  }
   if (key === 'cors') return normalizeCORSConfig(settings.cors)
   return settings[key]
 }
@@ -150,16 +157,21 @@ function canonicalHeaderRulesIdentity(value: HeaderRulesDto): HeaderRulesDto {
       .map(([name, headerValue]) => [asciiLower(name), headerValue] as const)
       .sort(([left], [right]) => left.localeCompare(right)),
   )
+  const defaults = Object.fromEntries(
+    Object.entries(value.default)
+      .map(([name, headerValue]) => [asciiLower(name), headerValue] as const)
+      .sort(([left], [right]) => left.localeCompare(right)),
+  )
   const remove = value.remove
     .map((name) => asciiLower(name))
     .sort((left, right) => left.localeCompare(right))
-  return { set, remove }
+  return { set, default: defaults, remove }
 }
 
 function normalizedIdentityValue(
   settings: SettingsValues,
   key: RuntimeSettingKey,
-): number | boolean | RouteStrategy | HeaderRulesDto | CORSConfigDto {
+): number | boolean | RouteStrategy | Omit<HeaderRulesDto, 'default'> | CORSConfigDto {
   if (key === 'header_rules' || key === 'response_header_rules')
     return canonicalHeaderRulesIdentity(settings[key])
   if (key === 'cors') return canonicalCORSIdentity(settings.cors)

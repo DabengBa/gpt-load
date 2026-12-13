@@ -130,6 +130,7 @@ export function useGroupSettingsOverrideMutators(args: {
       current
         ? withOverride(current, 'header_rules', true, {
             set: { ...value.set },
+            default: { ...value.default },
             remove: [...value.remove],
           })
         : current,
@@ -143,6 +144,7 @@ export function useGroupSettingsOverrideMutators(args: {
       current
         ? withOverride(current, 'header_rules', !overridden.headerRules, {
             set: { ...inherited.set },
+            default: { ...inherited.default },
             remove: [...inherited.remove],
           })
         : current,

@@ -15,6 +15,17 @@ import (
 
 func modelPointer(value string) *string { return &value }
 
+func TestCloneGroupViewCopiesHeaderDefaults(t *testing.T) {
+	group := state.GroupView{HeaderRules: state.HeaderRules{
+		Default: map[string]string{"User-Agent": "fallback"},
+	}}
+	cloned := cloneGroupView(group)
+	cloned.HeaderRules.Default["User-Agent"] = "changed"
+	if group.HeaderRules.Default["User-Agent"] != "fallback" {
+		t.Fatal("cloned group shares default header map with source")
+	}
+}
+
 type fakeCredentialSource struct {
 	keys             []state.CredentialMeta
 	configuredCounts map[uint]int
