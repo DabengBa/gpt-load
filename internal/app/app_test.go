@@ -66,6 +66,19 @@ type debugCaptureRuntimeFake struct {
 	stopCalls  atomic.Int32
 }
 
+type captureDatabaseFake struct {
+	closed    atomic.Bool
+	closeFunc func() error
+}
+
+func (fake *captureDatabaseFake) Close() error {
+	fake.closed.Store(true)
+	if fake.closeFunc == nil {
+		return nil
+	}
+	return fake.closeFunc()
+}
+
 type executionRuntimeFake struct {
 	startFunc     func(context.Context) error
 	shutdownFunc  func()
@@ -145,7 +158,8 @@ func TestAppReservesTimeForRequestLogsWhenDebugCaptureDoesNotDrain(t *testing.T)
 		logContextErr = ctx.Err()
 		return logContextErr
 	})
-	application := NewApp(AppParams{DB: db, DebugCapture: runtime, RequestLogs: logs})
+	captureDB := &captureDatabaseFake{}
+	application := NewApp(AppParams{DB: db, DebugCapture: runtime, RequestLogs: logs, CaptureDatabase: captureDB})
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
 	if err := application.Stop(ctx); !errors.Is(err, context.DeadlineExceeded) {
@@ -154,12 +168,15 @@ func TestAppReservesTimeForRequestLogsWhenDebugCaptureDoesNotDrain(t *testing.T)
 	if logContextErr != nil {
 		t.Fatalf("request logs received an expired shutdown context: %v", logContextErr)
 	}
-	if err := sqlDB.Ping(); err != nil {
-		t.Fatalf("database closed before debug capture drained: %v", err)
+	if err := sqlDB.Ping(); err == nil {
+		t.Fatal("main database remained open after debug capture drain failure")
+	}
+	if captureDB.closed.Load() {
+		t.Fatal("capture database closed before debug capture drained")
 	}
 }
 
-func TestAppKeepsDatabaseOpenWhenDebugCaptureDoesNotDrain(t *testing.T) {
+func TestAppClosesMainDatabaseWhenDebugCaptureDoesNotDrain(t *testing.T) {
 	db, err := storage.Open(":memory:")
 	if err != nil {
 		t.Fatalf("storage.Open() error = %v", err)
@@ -172,12 +189,49 @@ func TestAppKeepsDatabaseOpenWhenDebugCaptureDoesNotDrain(t *testing.T) {
 	runtime := &debugCaptureRuntimeFake{stopFunc: func(context.Context) error {
 		return context.DeadlineExceeded
 	}}
-	application := NewApp(AppParams{DB: db, DebugCapture: runtime})
+	captureDB := &captureDatabaseFake{}
+	application := NewApp(AppParams{DB: db, DebugCapture: runtime, CaptureDatabase: captureDB})
 	if err := application.Stop(context.Background()); err == nil {
 		t.Fatal("Stop() error = nil, want debug capture drain failure")
 	}
-	if err := sqlDB.Ping(); err != nil {
-		t.Fatalf("database was closed after incomplete debug capture drain: %v", err)
+	if err := sqlDB.Ping(); err == nil {
+		t.Fatal("main database remained open after incomplete debug capture drain")
+	}
+	if captureDB.closed.Load() {
+		t.Fatal("capture database closed after incomplete debug capture drain")
+	}
+}
+
+func TestAppClosesCaptureDatabaseAfterDrain(t *testing.T) {
+	db, err := storage.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	runtime := &debugCaptureRuntimeFake{stopFunc: func(context.Context) error {
+		order = append(order, "capture-drain")
+		return nil
+	}}
+	captureDB := &captureDatabaseFake{closeFunc: func() error {
+		order = append(order, "capture-close")
+		if err := sqlDB.Ping(); err != nil {
+			return fmt.Errorf("main database closed before capture database: %w", err)
+		}
+		return nil
+	}}
+	application := NewApp(AppParams{DB: db, DebugCapture: runtime, CaptureDatabase: captureDB})
+	if err := application.Stop(context.Background()); err != nil {
+		t.Fatalf("Stop() error = %v", err)
+	}
+	if !captureDB.closed.Load() {
+		t.Fatal("capture database was not closed after drain")
+	}
+	if !slices.Equal(order, []string{"capture-drain", "capture-close"}) {
+		t.Fatalf("order = %v, want capture-drain then capture-close", order)
 	}
 }
 

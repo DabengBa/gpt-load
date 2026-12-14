@@ -78,6 +78,12 @@ export const controlQueryKeys = {
     list: (search: string) => ['control', 'channels', 'list', search] as const,
   },
   health: () => ['control', 'health'] as const,
+  debugCaptures: {
+    all: ['control', 'debug-captures'] as const,
+    requests: () => ['control', 'debug-captures', 'requests'] as const,
+    request: (requestID: string) =>
+      ['control', 'debug-captures', 'request', requestID] as const,
+  },
   logs: {
     all: ['control', 'logs'] as const,
     list: (filters: RequestLogFilters) =>

@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"sync"
 	"sync/atomic"
+
+	"gpt-load/internal/platform/capturebudget"
 )
 
 const captureContextKey = "gpt-load.gateway.capture"
@@ -96,6 +98,7 @@ type dataPlaneCapture struct {
 	session          CaptureSession
 	clientAttempt    CaptureAttempt
 	factory          CaptureFactory
+	captureBudget    *capturebudget.Budget
 	initial          CaptureSessionMetadata
 	requestContext   context.Context
 	sessionReady     chan struct{}
@@ -122,11 +125,13 @@ type dataPlaneCapture struct {
 
 func newDeferredDataPlaneCapture(
 	factory CaptureFactory,
+	budget *capturebudget.Budget,
 	metadata CaptureSessionMetadata,
 	requestContext context.Context,
 ) *dataPlaneCapture {
 	capture := &dataPlaneCapture{
 		factory:        factory,
+		captureBudget:  budget,
 		initial:        metadata,
 		requestContext: requestContext,
 		sessionReady:   make(chan struct{}),
@@ -377,7 +382,7 @@ func (capture *dataPlaneCapture) startAttempt(metadata CaptureAttemptMetadata) C
 	if capture == nil || !capture.captureEnabled() {
 		return nil
 	}
-	deferred := newDeferredCaptureAttempt()
+	deferred := newDeferredCaptureAttempt(capture.captureBudget)
 	capture.attemptOrderMu.Lock()
 	if capture.attemptOrderCond == nil {
 		capture.attemptOrderCond = sync.NewCond(&capture.attemptOrderMu)

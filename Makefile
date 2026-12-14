@@ -36,10 +36,11 @@ test-deploy: ## Run deployment regression tests without Docker or SSH
 
 .PHONY: check
 check: test-deploy _web-deps ## Run source checks and build
-	@go_root="$$($(GO) env GOROOT)"; formatted_files="$$("$${go_root}/bin/gofmt" -l .)"; test -z "$${formatted_files}"
+	@set -e; go_root="$$($(GO) env GOROOT)"; formatted_files="$$("$${go_root}/bin/gofmt" -l .)"; test -z "$${formatted_files}"
 	$(GO) mod tidy -diff
 	$(GO) vet ./...
 	$(PNPM) --dir $(WEB_DIR) run lint
+	$(PNPM) --dir $(WEB_DIR) run test
 	$(PNPM) --dir $(WEB_DIR) run format
 	$(PNPM) --dir $(WEB_DIR) run build
 	$(GO) build -o $(APP) .

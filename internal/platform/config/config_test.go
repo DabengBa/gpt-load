@@ -147,6 +147,61 @@ func TestLoadDebugCaptureEnabledIsStrictBoolean(t *testing.T) {
 	}
 }
 
+func TestLoadDebugCaptureBudgetDefaults(t *testing.T) {
+	clearEnvironment(t)
+	t.Setenv("AUTH_KEY", "test-auth-key")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.DebugCaptureMaxPendingBytes != 64<<20 {
+		t.Fatalf("DebugCaptureMaxPendingBytes = %d, want %d", cfg.DebugCaptureMaxPendingBytes, 64<<20)
+	}
+	if cfg.DebugCaptureMaxStorageBytes != 2<<30 {
+		t.Fatalf("DebugCaptureMaxStorageBytes = %d, want %d", cfg.DebugCaptureMaxStorageBytes, 2<<30)
+	}
+}
+
+func TestLoadDebugCaptureBudgetOverrides(t *testing.T) {
+	clearEnvironment(t)
+	t.Setenv("AUTH_KEY", "test-auth-key")
+	t.Setenv("DEBUG_CAPTURE_MAX_PENDING_BYTES", "1024")
+	t.Setenv("DEBUG_CAPTURE_MAX_STORAGE_BYTES", "4096")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.DebugCaptureMaxPendingBytes != 1024 || cfg.DebugCaptureMaxStorageBytes != 4096 {
+		t.Fatalf("budgets = %d/%d, want 1024/4096", cfg.DebugCaptureMaxPendingBytes, cfg.DebugCaptureMaxStorageBytes)
+	}
+	t.Setenv("DEBUG_CAPTURE_MAX_PENDING_BYTES", "0")
+	t.Setenv("DEBUG_CAPTURE_MAX_STORAGE_BYTES", "0")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load() with zero budgets error = %v", err)
+	}
+	if cfg.DebugCaptureMaxPendingBytes != 0 || cfg.DebugCaptureMaxStorageBytes != 0 {
+		t.Fatalf("zero budgets = %d/%d, want 0/0 (unlimited)", cfg.DebugCaptureMaxPendingBytes, cfg.DebugCaptureMaxStorageBytes)
+	}
+}
+
+func TestLoadRejectsInvalidDebugCaptureBudgets(t *testing.T) {
+	for _, key := range []string{"DEBUG_CAPTURE_MAX_PENDING_BYTES", "DEBUG_CAPTURE_MAX_STORAGE_BYTES"} {
+		t.Run(key, func(t *testing.T) {
+			for _, value := range []string{"-1", "nope", "1.5"} {
+				clearEnvironment(t)
+				t.Setenv("AUTH_KEY", "test-auth-key")
+				t.Setenv(key, value)
+				if _, err := Load(); err == nil {
+					t.Fatalf("Load() with %s=%q error = nil, want error", key, value)
+				}
+			}
+		})
+	}
+}
+
 func TestLoadModelsDevAutoSyncOverrideIsOptionalAndStrict(t *testing.T) {
 	for _, test := range []struct {
 		name    string
@@ -472,6 +527,7 @@ func clearEnvironment(t *testing.T) {
 		"HOST", "PORT", "DATA_DIR", "DATABASE_DSN", "ENCRYPTION_KEY", "AUTH_KEY",
 		"LOG_LEVEL", "LOG_FORMAT", "GRACEFUL_SHUTDOWN_TIMEOUT",
 		"READ_TIMEOUT", "IDLE_TIMEOUT", "MODELS_DEV_AUTO_SYNC_ENABLED",
+		"DEBUG_CAPTURE_ENABLED", "DEBUG_CAPTURE_MAX_PENDING_BYTES", "DEBUG_CAPTURE_MAX_STORAGE_BYTES",
 	} {
 		t.Setenv(key, "")
 	}

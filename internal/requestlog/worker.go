@@ -27,6 +27,10 @@ func (timer *realWorkerTimer) Stop() bool {
 	return timer.timer.Stop()
 }
 
+// Wide SQLite INSERTs spend disproportionate time binding thousands of
+// parameters. Split statements, not the worker batch or its transaction.
+const insertBatchSize = 10
+
 type gormBatchWriter struct {
 	db *gorm.DB
 }
@@ -163,7 +167,7 @@ func stageUsageAggregationJournals(
 		return nil
 	}
 	if err := tx.Clauses(clause.OnConflict{DoNothing: true}).
-		CreateInBatches(journals, batchSize).Error; err != nil {
+		CreateInBatches(journals, insertBatchSize).Error; err != nil {
 		return fmt.Errorf("stage usage aggregation journals: %w", err)
 	}
 	return nil
@@ -177,7 +181,7 @@ func stageUsageAttemptAggregationJournals(
 		return nil
 	}
 	if err := tx.Clauses(clause.OnConflict{DoNothing: true}).
-		CreateInBatches(journals, batchSize).Error; err != nil {
+		CreateInBatches(journals, insertBatchSize).Error; err != nil {
 		return fmt.Errorf("stage usage attempt aggregation journals: %w", err)
 	}
 	return nil

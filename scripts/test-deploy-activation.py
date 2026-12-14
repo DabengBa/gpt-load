@@ -14,6 +14,39 @@ else:
 
 
 class RemoteActivationTests(ActivationCasesOne, ActivationCasesTwo, ActivationSupport):
+    def test_legacy_migrates_after_verified_backup_before_switch(self):
+        result, events, _, _, _ = self.run_activation(legacy=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        migrations = [e for e in events if "migrate-capture-db" in e]
+        self.assertEqual(len(migrations), 1)
+        cmd = migrations[0]
+        self.assertEqual(cmd[:2], ["docker", "run"])
+        self.assertIn("type=volume,src=gpt-load_gpt-load-data-ac7ddfe3,dst=/app/data", cmd)
+        self.assertEqual(cmd[-6:], ["sha256:" + "c" * 64, "migrate-capture-db",
+                                   "--source", "/app/data/gpt-load.db",
+                                   "--target", "/app/data/capture.db"])
+        self.assertLess(self.event_index(events, lambda e: self.is_archive(e, "t"), "tar"), events.index(cmd))
+        self.assertLess(events.index(cmd), self.event_index(events, self.is_switch, "switch"))
+
+    def test_legacy_migration_failure_keeps_backup_and_service_stopped(self):
+        result, events, compose, old, state = self.run_activation(legacy=True, fail_migration=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("pre-upgrade.", result.stderr)
+        self.assertEqual((compose, state), (old, "stop"))
+        self.assertFalse(any(map(self.is_up, events)))
+
+    def test_legacy_requires_full_backup_and_default_paths_before_stop(self):
+        for options in [dict(online_check=0), dict(fast_mode=True), dict(app_dsn="DATABASE_DSN=file:/other.db")]:
+            with self.subTest(options=options):
+                result, events, _, _, _ = self.run_activation(legacy=True, **options)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(any(map(self.is_stop, events)))
+
+    def test_split_image_does_not_repeat_migration(self):
+        result, events, _, _, _ = self.run_activation()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(any("migrate-capture-db" in e for e in events))
+
     def test_online_snapshot_required_before_stop(self):
         result, events, _, _, _ = self.run_activation(online_check=1)
         self.assertNotEqual(result.returncode, 0)

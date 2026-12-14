@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -21,13 +22,11 @@ import (
 
 func newTestStore(t *testing.T, now *time.Time) *Store {
 	t.Helper()
-	db, err := storage.Open(":memory:")
+	db, err := storage.OpenCaptureDatabase(filepath.Join(t.TempDir(), "capture.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := storage.AutoMigrate(db); err != nil {
-		t.Fatal(err)
-	}
+
 	t.Cleanup(func() {
 		sqlDB, err := db.DB()
 		if err == nil {

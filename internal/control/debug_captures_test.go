@@ -22,8 +22,9 @@ import (
 func TestDebugCaptureAdminAPIListsDetailsAndDownloadsPlaintext(t *testing.T) {
 	initControlI18n(t)
 	fixture := newServiceFixture(t)
+	captureDB := openTestCaptureDatabase(t)
 	now := time.Date(2026, time.September, 9, 10, 0, 0, 0, time.UTC)
-	store, err := debugcapture.NewWithClock(fixture.db, func() time.Time { return now })
+	store, err := debugcapture.NewWithClock(captureDB, func() time.Time { return now })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +138,8 @@ func testDebugCaptureAdminAPIRejectsPartialDownload(t *testing.T, data []byte) {
 	t.Helper()
 	initControlI18n(t)
 	fixture := newServiceFixture(t)
-	store, err := debugcapture.NewWithClock(fixture.db, time.Now)
+	captureDB := openTestCaptureDatabase(t)
+	store, err := debugcapture.NewWithClock(captureDB, time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +159,7 @@ func testDebugCaptureAdminAPIRejectsPartialDownload(t *testing.T, data []byte) {
 		CaptureID: session.ID(), AttemptID: attempt.ID(), Part: string(debugcapture.PartBody),
 		Direction: string(debugcapture.DirectionResponse), Encoding: "zstd", Data: data,
 	}
-	if err := fixture.db.Create(&bad).Error; err != nil {
+	if err := captureDB.Create(&bad).Error; err != nil {
 		t.Fatal(err)
 	}
 	if err := attempt.Complete(); err != nil {

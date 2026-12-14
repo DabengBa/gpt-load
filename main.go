@@ -37,6 +37,8 @@ const cliHelpText = "GPT-Load - self-hosted AI API key gateway\n" +
 	"  gpt-load help               Display this help message\n" +
 	"  gpt-load convert-legacy-db --source <path> --target <path>\n" +
 	"                              Convert a legacy SQLite database into a fresh one\n" +
+	"  gpt-load migrate-capture-db --source <dsn> --target <path>\n" +
+	"                              Move legacy captures while stopped\n" +
 	"\n" +
 	"Deferred Commands:\n" +
 	"  migrate-keys      Key rotation support will be available in a later release\n"
@@ -54,6 +56,12 @@ func dispatchCommand(args []string, stdout, stderr io.Writer) int {
 	case "convert-legacy-db":
 		if err := convertLegacyDatabase(args[1:], stdout, stderr); err != nil {
 			writeCLIOutput(stderr, fmt.Sprintf("convert-legacy-db: %v\n", err))
+			return 1
+		}
+		return 0
+	case "migrate-capture-db":
+		if err := migrateCaptureDatabase(args[1:], stdout, stderr); err != nil {
+			writeCLIOutput(stderr, fmt.Sprintf("migrate-capture-db: %v\n", err))
 			return 1
 		}
 		return 0
