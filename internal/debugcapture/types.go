@@ -105,8 +105,7 @@ type Health struct {
 	Error             string     `json:"error,omitempty"`
 	LastSweepAt       *time.Time `json:"last_sweep_at,omitempty"`
 	LastFailureAt     *time.Time `json:"last_failure_at,omitempty"`
-	// Internal capacity stats below are excluded from JSON so the frozen
-	// external Health wire projection (12 keys) is unchanged.
+	// Keep storage capacity stats internal.
 	StorageBytes         int64  `json:"-"`
 	FileBytes            int64  `json:"-"`
 	WALBytes             int64  `json:"-"`
@@ -116,6 +115,15 @@ type Health struct {
 	EvictableSessions    int64  `json:"-"`
 	ExpiredRemovedTotal  uint64 `json:"-"`
 	CapacityEvictedTotal uint64 `json:"-"`
+	// Snapshot budget telemetry: in-flight bytes against the shared
+	// asynchronous-capture limit, and first-rejection counters.
+	BudgetInFlightBytes   int64  `json:"budget_in_flight_bytes"`
+	BudgetTotalBytes      int64  `json:"budget_total_bytes"`
+	DroppedSessionsTotal  uint64 `json:"dropped_sessions_total"`
+	DroppedAttemptsTotal  uint64 `json:"dropped_attempts_total"`
+	DroppedBudgetTotal    uint64 `json:"dropped_budget_total"`
+	DroppedQueueFullTotal uint64 `json:"dropped_queue_full_total"`
+	DroppedBodyLimitTotal uint64 `json:"dropped_body_limit_total"`
 }
 
 type Counts struct {

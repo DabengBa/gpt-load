@@ -128,6 +128,7 @@ export const siteInfoVisibleRefetchIntervalMs = 60_000
 export const runtimeSettingFields = [
   'first_byte_timeout',
   'request_timeout',
+  'stream_total_timeout',
   'stream_idle_timeout',
   'blacklist_threshold',
   'header_rules',

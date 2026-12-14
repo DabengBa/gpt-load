@@ -8,7 +8,7 @@ import type { ProxyConfiguredMode, ProxyViewDto } from '@shared/control/types'
 import { proxyOverrideToggleMode } from '@shared/control/resources/proxy'
 import type { TimeoutSettingKey } from '@shared/control/resources/settings'
 import { formatInteger } from '@shared/lib/format'
-import { isValidTimeout } from '@shared/domain/settings/settings-patch'
+import { isValidNonNegativeInteger, isValidTimeout } from '@shared/domain/settings/settings-patch'
 import { numberText, useSettingTools, type SettingsSectionProps } from './section-tool-utils'
 import { SettingsSectionFrame } from './section-tools'
 import { SettingNumberInput } from './SettingNumberInput'
@@ -16,6 +16,7 @@ import { SettingNumberInput } from './SettingNumberInput'
 const timeoutKeys = [
   'first_byte_timeout',
   'request_timeout',
+  'stream_total_timeout',
   'stream_idle_timeout',
 ] as const satisfies readonly TimeoutSettingKey[]
 
@@ -70,8 +71,13 @@ export function ConnectionSection({
     })
   }
   const timeoutError = (key: TimeoutSettingKey): string | undefined =>
-    tools.hasOverride(key) && !isValidTimeout(draft.values[key])
-      ? t('settings.runtime.timeoutError')
+    tools.hasOverride(key) &&
+    !(key === 'stream_total_timeout'
+      ? isValidNonNegativeInteger(draft.values[key]) && draft.values[key] <= 9_223_372_036
+      : isValidTimeout(draft.values[key]))
+      ? key === 'stream_total_timeout'
+        ? t('settings.runtime.streamTotalTimeoutError')
+        : t('settings.runtime.timeoutError')
       : undefined
 
   return (
@@ -153,6 +159,7 @@ export function ConnectionSection({
               value={numberText(draft.values[key])}
               label={t('settings.runtime.valueFor', { field: t(`settings.runtime.${key}`) })}
               error={timeoutError(key)}
+              min={key === 'stream_total_timeout' ? '0' : '1'}
               unit={t('settings.runtime.seconds')}
               disabled={disabled}
               onChange={(value) =>

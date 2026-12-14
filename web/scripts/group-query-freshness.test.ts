@@ -224,6 +224,7 @@ function settingsWith(fetchedAt: number, name: string) {
     effective: {
       first_byte_timeout: 30,
       request_timeout: 60,
+      stream_total_timeout: 60,
       stream_idle_timeout: 30,
       blacklist_threshold: 3,
       header_rules: { set: {}, remove: [] },

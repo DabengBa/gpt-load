@@ -27,10 +27,24 @@ func newDebugCaptureFactory(store *debugcapture.Store, runtime *debugcapture.Run
 	return &debugCaptureFactory{store: store, runtime: runtime}
 }
 
+func (factory *debugCaptureFactory) CaptureReporter() gateway.CaptureBudgetReporter {
+	if factory == nil || factory.runtime == nil {
+		return nil
+	}
+	return factory.runtime
+}
+func (factory *debugCaptureFactory) CanStartSession() bool {
+	if factory == nil || factory.runtime == nil {
+		return true
+	}
+	return factory.runtime.CanStartSession()
+}
+
 func (factory *debugCaptureFactory) StartSession(metadata gateway.CaptureSessionMetadata) (gateway.CaptureSession, error) {
 	if factory == nil || factory.store == nil {
 		return nil, errors.New("debug capture factory is unavailable")
 	}
+
 	release, err := factory.acquireSession()
 	if err != nil {
 		return nil, err

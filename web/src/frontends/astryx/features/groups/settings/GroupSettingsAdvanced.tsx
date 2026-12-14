@@ -283,6 +283,18 @@ function TimeoutRows({
                 })}
                 isLabelHidden
                 isDisabled={pending}
+                status={
+                  key === 'stream_total_timeout' &&
+                  draft.overrides[key] !== undefined &&
+                  (!Number.isSafeInteger(draft.overrides[key]) ||
+                    draft.overrides[key] < 0 ||
+                    draft.overrides[key] > 9_223_372_036)
+                    ? {
+                        type: 'error',
+                        message: t('group.settings.runtime.streamTotalTimeoutError'),
+                      }
+                    : undefined
+                }
                 onChange={(value) => onSetTimeoutValue(key, value)}
               />
               <span aria-hidden="true" {...stylex.props(styles.runtimeUnit)}>

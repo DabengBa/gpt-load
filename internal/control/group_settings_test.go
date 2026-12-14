@@ -96,6 +96,20 @@ func TestUpdateGroupSettingsPublishesResponsesReasoningStatusFilter(t *testing.T
 	}
 }
 
+func TestUpdateGroupSettingsStreamTotal(t *testing.T) {
+	fixture := newServiceFixture(t)
+	groupID := createGroupWithCredentials(t, fixture, "sk-stream-total")
+	result, err := fixture.service.UpdateGroupSettings(t.Context(), groupID, GroupSettingsUpdateRequest{
+		Overrides: optionalField[config.Settings]{Set: true, Value: config.Settings{state.SettingStreamTotalTimeout: json.Number("0")}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Effective.StreamTotalTimeout != 0 || result.Overrides[state.SettingStreamTotalTimeout] == nil || fixture.manager.Current().Groups[groupID].Timeouts.StreamTotal != 0 {
+		t.Fatalf("result = %#v", result)
+	}
+}
+
 func TestUpdateGroupSettingsPublishesParameterOverrides(t *testing.T) {
 	t.Parallel()
 	fixture := newServiceFixture(t)

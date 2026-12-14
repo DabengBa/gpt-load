@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/buger/jsonparser"
 	"github.com/maximhq/bifrost/core/schemas"
 
 	"gpt-load/internal/channel"
@@ -41,6 +42,13 @@ func nativeMessageProvider(providerKind channel.ProviderKind, spec execution.Att
 }
 
 func sanitizeNativeChatBody(spec execution.AttemptSpec, stream ...bool) ([]byte, error) {
+	return sanitizeNativeChatBodyWithUsage(spec, false, stream...)
+}
+
+func sanitizeNativeChatBodyWithUsage(spec execution.AttemptSpec, usage bool, stream ...bool) ([]byte, error) {
+	if !usage && nativeUnchanged(spec.Body, spec.UpstreamModel, true, stream) {
+		return spec.Body, nil
+	}
 	object, err := decodeNativeJSONObject(spec.Body)
 	if err != nil {
 		return nil, err
@@ -59,8 +67,14 @@ func sanitizeNativeChatBody(spec execution.AttemptSpec, stream ...bool) ([]byte,
 			changed = true
 		}
 	}
+	if usage {
+		if err := setOpenAIStreamUsage(object); err != nil {
+			return nil, err
+		}
+		changed = true
+	}
 	if !changed {
-		return append([]byte(nil), spec.Body...), nil
+		return spec.Body, nil
 	}
 	return encodeNativeJSONObject(object)
 }
@@ -91,33 +105,29 @@ func sanitizeNativeRequestBody(spec execution.AttemptSpec, stream bool) ([]byte,
 }
 
 func sanitizeNativeChatRequest(spec execution.AttemptSpec, stream bool) ([]byte, error) {
-	body, err := sanitizeNativeChatBody(spec, stream)
-	if err != nil {
-		return nil, err
-	}
-	if spec.ClientProtocol == protocol.OpenAICompletions && stream && spec.IncludeUsage {
-		body, err = includeOpenAIStreamUsage(body)
-		if err != nil {
-			return nil, err
-		}
-	}
-	return body, nil
+	return sanitizeNativeChatBodyWithUsage(spec, spec.ClientProtocol == protocol.OpenAICompletions && stream && spec.IncludeUsage, stream)
 }
 
 func sanitizeGeminiNativeRequest(body []byte) ([]byte, error) {
+	if nativeUnchanged(body, "", false, nil) {
+		return body, nil
+	}
 	object, err := decodeNativeJSONObject(body)
 	if err != nil {
 		// Preserve malformed/opaque provider payloads for the upstream to
 		// validate, while valid JSON is scrubbed below.
-		return append([]byte(nil), body...), nil
+		return body, nil
 	}
 	if !stripNativeControlFields(object, false) {
-		return append([]byte(nil), body...), nil
+		return body, nil
 	}
 	return encodeNativeJSONObject(object)
 }
 
 func sanitizeResponsesCreateRequest(spec execution.AttemptSpec, stream bool) ([]byte, error) {
+	if nativeUnchanged(spec.Body, spec.UpstreamModel, true, []bool{stream}) {
+		return spec.Body, nil
+	}
 	object, err := decodeNativeJSONObject(spec.Body)
 	if err != nil {
 		return nil, err
@@ -135,7 +145,7 @@ func sanitizeResponsesCreateRequest(spec execution.AttemptSpec, stream bool) ([]
 		changed = true
 	}
 	if !changed {
-		return append([]byte(nil), spec.Body...), nil
+		return spec.Body, nil
 	}
 	return encodeNativeJSONObject(object)
 }
@@ -157,7 +167,7 @@ func sanitizeResponsesCompactRequest(spec execution.AttemptSpec) ([]byte, error)
 		changed = true
 	}
 	if !changed {
-		return append([]byte(nil), spec.Body...), nil
+		return spec.Body, nil
 	}
 	return encodeNativeJSONObject(object)
 }
@@ -180,7 +190,7 @@ func sanitizeResponsesPassthroughRequest(spec execution.AttemptSpec) ([]byte, er
 		}
 	}
 	if !changed {
-		return append([]byte(nil), spec.Body...), nil
+		return spec.Body, nil
 	}
 	return encodeNativeJSONObject(object)
 }
@@ -226,10 +236,25 @@ func sanitizeNativePassthroughRequest(
 	if err != nil {
 		return nil, nil, err
 	}
+	// An unchanged sanitizer result borrows the caller's body. The SDK may
+	// read it after ExecuteStream returns (notably during cancellation), so
+	// snapshot only that path; rewritten bodies already own their storage.
+	if len(body) > 0 && len(spec.Body) > 0 && &body[0] == &spec.Body[0] {
+		body = bytes.Clone(body)
+	}
 	return body, spec.Header.Clone(), nil
 }
 
 func decodeNativeJSONObject(body []byte) (map[string]json.RawMessage, error) {
+	// Unmarshal reads the input directly instead of buffering a second full copy.
+	// Keep the decoder fallback for its existing malformed/trailing error semantics.
+	if json.Valid(body) {
+		var object map[string]json.RawMessage
+		if err := json.Unmarshal(body, &object); err != nil || object == nil {
+			return nil, fmt.Errorf("decode request object")
+		}
+		return object, nil
+	}
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	var object map[string]json.RawMessage
 	if err := decoder.Decode(&object); err != nil || object == nil {
@@ -276,20 +301,52 @@ func includeOpenAIStreamUsage(body []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := setOpenAIStreamUsage(object); err != nil {
+		return nil, err
+	}
+	return encodeNativeJSONObject(object)
+}
+
+func setOpenAIStreamUsage(object map[string]json.RawMessage) error {
 	options := make(map[string]json.RawMessage)
 	if raw, exists := object["stream_options"]; exists &&
 		!bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 		if err := json.Unmarshal(raw, &options); err != nil || options == nil {
-			return nil, fmt.Errorf("stream_options must be an object or null")
+			return fmt.Errorf("stream_options must be an object or null")
 		}
 	}
 	options["include_usage"] = json.RawMessage("true")
 	encoded, err := json.Marshal(options)
 	if err != nil {
-		return nil, fmt.Errorf("encode stream_options")
+		return fmt.Errorf("encode stream_options")
 	}
 	object["stream_options"] = encoded
-	return encodeNativeJSONObject(object)
+	return nil
+}
+
+// nativeUnchanged is a conservative fast path: any gateway control or
+// ambiguous escaped value falls back to the full decoder. Values are borrowed.
+func nativeUnchanged(body []byte, model string, checkModel bool, stream []bool) bool {
+	trimmed := bytes.TrimSpace(body)
+	if len(trimmed) == 0 || trimmed[0] != '{' || !json.Valid(trimmed) {
+		return false
+	}
+	modelOK, streamOK, streamSeen, control := false, true, false, false
+	err := jsonparser.ObjectEach(trimmed, func(key, value []byte, kind jsonparser.ValueType, _ int) error {
+		switch strings.ReplaceAll(strings.ToLower(string(key)), "-", "_") {
+		case "provider", "fallback", "fallbacks", "authorization", "proxy_authorization", "api_key", "apikey", "x_api_key", "x_goog_api_key":
+			control = true
+		}
+		if string(key) == "model" && checkModel {
+			modelOK = kind == jsonparser.String && !bytes.ContainsAny(value, `\`) && string(value) == model
+		}
+		if string(key) == "stream" && len(stream) > 0 {
+			streamSeen = true
+			streamOK = kind == jsonparser.Boolean && string(value) == strconv.FormatBool(stream[0])
+		}
+		return nil
+	})
+	return err == nil && !control && (!checkModel || modelOK) && (len(stream) == 0 || (streamOK && (streamSeen || !stream[0])))
 }
 
 func forceJSONModel(object map[string]json.RawMessage, upstreamModel string) error {

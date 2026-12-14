@@ -17,6 +17,7 @@ import (
 type GroupEffectiveConfigResponse struct {
 	FirstByteTimeout                      int64               `json:"first_byte_timeout"`
 	RequestTimeout                        int64               `json:"request_timeout"`
+	StreamTotalTimeout                    int64               `json:"stream_total_timeout"`
 	StreamIdleTimeout                     int64               `json:"stream_idle_timeout"`
 	HeaderRules                           HeaderRulesResponse `json:"header_rules"`
 	BlacklistThreshold                    int                 `json:"blacklist_threshold"`
@@ -85,9 +86,10 @@ func effectiveGroupConfig(
 		defaults[name] = value
 	}
 	return GroupEffectiveConfigResponse{
-		FirstByteTimeout:  durationSeconds(resolved.Timeouts.FirstByte),
-		RequestTimeout:    durationSeconds(resolved.Timeouts.Request),
-		StreamIdleTimeout: durationSeconds(resolved.Timeouts.StreamIdle),
+		FirstByteTimeout:   durationSeconds(resolved.Timeouts.FirstByte),
+		RequestTimeout:     durationSeconds(resolved.Timeouts.Request),
+		StreamTotalTimeout: durationSeconds(resolved.Timeouts.StreamTotal),
+		StreamIdleTimeout:  durationSeconds(resolved.Timeouts.StreamIdle),
 		HeaderRules: HeaderRulesResponse{
 			Set:     set,
 			Default: defaults,

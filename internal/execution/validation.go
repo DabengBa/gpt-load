@@ -36,6 +36,9 @@ func (t AttemptTimeouts) Validate() error {
 	if t.Request < 0 {
 		return validationError("timeouts.request", "must not be negative")
 	}
+	if t.StreamTotal < 0 {
+		return validationError("timeouts.stream_total", "must not be negative")
+	}
 	if t.StreamIdle < 0 {
 		return validationError("timeouts.stream_idle", "must not be negative")
 	}

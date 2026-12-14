@@ -37,17 +37,18 @@ type Runtime struct {
 	activeSessions      int
 	preStartupSweepHook func() // test hook: runs in the worker before the first sweep
 
-	sweepTotal           atomic.Uint64
-	removedTotal         atomic.Uint64
-	sweepFailureTotal    atomic.Uint64
-	expiredRemovedTotal  atomic.Uint64
-	capacityEvictedTotal atomic.Uint64
-	capacityFull         atomic.Bool
-	maxStorageBytes      atomic.Int64
-	capacityWake         chan struct{}
-	statsMu              sync.RWMutex
-	lastSweepAt          time.Time
-	lastSweepFailure     time.Time
+	sweepTotal                                                                          atomic.Uint64
+	removedTotal                                                                        atomic.Uint64
+	sweepFailureTotal                                                                   atomic.Uint64
+	expiredRemovedTotal                                                                 atomic.Uint64
+	capacityEvictedTotal                                                                atomic.Uint64
+	capacityFull                                                                        atomic.Bool
+	maxStorageBytes                                                                     atomic.Int64
+	capacityWake                                                                        chan struct{}
+	droppedSessions, droppedAttempts, droppedBudget, droppedQueueFull, droppedBodyLimit atomic.Uint64
+	statsMu                                                                             sync.RWMutex
+	lastSweepAt                                                                         time.Time
+	lastSweepFailure                                                                    time.Time
 }
 
 // SetMaxStorageBytes sets the effective-storage quota (0 = unlimited).
@@ -215,6 +216,31 @@ func (r *Runtime) AcquireSession() (func(), bool) {
 	}, true
 }
 
+func (r *Runtime) RecordDroppedSession() { r.droppedSessions.Add(1) }
+func (r *Runtime) CanStartSession() bool {
+	if r == nil || r.store == nil {
+		return true
+	}
+	budget := r.store.budget
+	return budget.Limit() == 0 || budget.Pending() < budget.Limit()
+}
+func (r *Runtime) RecordDroppedAttempt() { r.droppedAttempts.Add(1) }
+func (r *Runtime) RecordDroppedBudget() {
+	if r != nil {
+		r.droppedBudget.Add(1)
+	}
+}
+func (r *Runtime) RecordDroppedQueueFull() {
+	if r != nil {
+		r.droppedQueueFull.Add(1)
+	}
+}
+func (r *Runtime) RecordDroppedBodyLimit() {
+	if r != nil {
+		r.droppedBodyLimit.Add(1)
+	}
+}
+
 func (r *Runtime) Stop(ctx context.Context) error {
 	if r == nil {
 		return nil
@@ -275,12 +301,17 @@ func (r *Runtime) Health() (Health, error) {
 	lastFailureAt := r.lastSweepFailure
 	r.statsMu.RUnlock()
 	result := Health{
-		Enabled:           r.enabled,
-		Running:           running,
-		RetentionSeconds:  int64(retention / time.Second),
-		SweepTotal:        r.sweepTotal.Load(),
-		RemovedTotal:      r.removedTotal.Load(),
-		SweepFailureTotal: r.sweepFailureTotal.Load(),
+		Enabled:               r.enabled,
+		Running:               running,
+		RetentionSeconds:      int64(retention / time.Second),
+		SweepTotal:            r.sweepTotal.Load(),
+		RemovedTotal:          r.removedTotal.Load(),
+		SweepFailureTotal:     r.sweepFailureTotal.Load(),
+		DroppedSessionsTotal:  r.droppedSessions.Load(),
+		DroppedAttemptsTotal:  r.droppedAttempts.Load(),
+		DroppedBudgetTotal:    r.droppedBudget.Load(),
+		DroppedQueueFullTotal: r.droppedQueueFull.Load(),
+		DroppedBodyLimitTotal: r.droppedBodyLimit.Load(),
 	}
 	if !lastSweepAt.IsZero() {
 		result.LastSweepAt = &lastSweepAt
@@ -294,6 +325,8 @@ func (r *Runtime) Health() (Health, error) {
 	if r.store == nil {
 		return result, nil
 	}
+	result.BudgetInFlightBytes = r.store.budget.Pending()
+	result.BudgetTotalBytes = r.store.budget.Limit()
 	counts, err := r.store.Counts()
 	if err != nil {
 		result.Error = "counts_unavailable"

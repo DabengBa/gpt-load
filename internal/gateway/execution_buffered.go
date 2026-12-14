@@ -242,9 +242,10 @@ func newExecutionAttemptSpec(input ForwardInput) (execution.AttemptSpec, error) 
 		ContinuityKey: input.ContinuityKey,
 		TargetConfig:  input.TargetConfig,
 		Timeouts: execution.AttemptTimeouts{
-			FirstByte:  input.Group.Timeouts.FirstByte,
-			Request:    input.Group.Timeouts.Request,
-			StreamIdle: input.Group.Timeouts.StreamIdle,
+			FirstByte:   input.Group.Timeouts.FirstByte,
+			Request:     input.Group.Timeouts.Request,
+			StreamTotal: input.Group.Timeouts.StreamTotal,
+			StreamIdle:  input.Group.Timeouts.StreamIdle,
 		},
 		Credential:       input.Credential,
 		Proxy:            input.Proxy,

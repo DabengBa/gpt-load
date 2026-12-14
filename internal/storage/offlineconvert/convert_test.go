@@ -59,6 +59,9 @@ func buildLegacyDatabase(t *testing.T, path string) *gorm.DB {
 	if err := storage.AutoMigrate(db); err != nil {
 		t.Fatalf("apply current migrations to legacy fixture: %v", err)
 	}
+	if err := db.Exec("DELETE FROM system_settings WHERE key = ?", "stream_total_timeout").Error; err != nil {
+		t.Fatal(err)
+	}
 	for _, table := range []string{"site_announcements", "group_site_configs"} {
 		if err := db.Exec("DROP TABLE IF EXISTS " + table).Error; err != nil {
 			t.Fatal(err)

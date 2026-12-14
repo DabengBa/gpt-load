@@ -91,6 +91,8 @@ Open <http://127.0.0.1:3001> and sign in to the console with that key. You can a
 
 ### Streaming responses
 
+Set a stream total timeout in seconds globally or per group. Zero disables only the total deadline, not first-response or idle timeouts. New installations use zero. Upgraded installations without this setting keep the effective request timeout, including group overrides.
+
 OpenAI Chat Completions, OpenAI Responses `create`, and Anthropic Messages SSE streams use buffered delivery: the upstream request stays streaming, but the gateway validates the complete event sequence and protocol terminal state before releasing the model payload once, in original order. Retries are allowed only before payload release and only for proven side-effect-free failures. Gemini and OpenAI Images keep live pass-through. Delivery thresholds, limits and error shapes are owned by the implementation and its tests.
 
 ## Screenshots

@@ -133,6 +133,7 @@ test('settings reads and writes explicitly request the site extension', async ()
     effective: {
       first_byte_timeout: 120,
       request_timeout: 600,
+      stream_total_timeout: 600,
       stream_idle_timeout: 300,
       blacklist_threshold: 3,
       header_rules: { set: {}, remove: [] },

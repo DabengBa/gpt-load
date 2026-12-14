@@ -30,7 +30,11 @@ export function validateGroupSettingsDraft(
   }
   const timeoutValid = timeoutKeys.every((key) => {
     const value = draft?.overrides[key]
-    return value === undefined || (Number.isSafeInteger(value) && value > 0)
+    return (
+      value === undefined ||
+      (Number.isSafeInteger(value) &&
+        (key === 'stream_total_timeout' ? value >= 0 && value <= 9_223_372_036 : value > 0))
+    )
   })
   const policyCountsValid = policyCountKeys.every((key) => {
     const value = draft?.overrides[key]

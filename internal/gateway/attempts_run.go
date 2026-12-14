@@ -61,7 +61,7 @@ func (loop *attemptLoop) run() {
 		loop.markAttempt(selection)
 		if loop.buffered && !loop.bufferedTimeoutFrozen {
 			loop.bufferedTimeoutFrozen = true
-			if timeout := selection.Group.Timeouts.Request; timeout > 0 {
+			if timeout := selection.Group.Timeouts.StreamTotal; timeout > 0 {
 				var cancel context.CancelFunc
 				loop.requestContext, cancel = context.WithTimeout(loop.requestContext, timeout)
 				defer cancel()
