@@ -51,7 +51,7 @@ test('announcement loading, error recovery, long content and keyboard controls',
   })
   await page.goto('/announcements')
   await expect(page.getByRole('status', { name: 'Loading this section…' })).toBeVisible()
-  await expect(page.getByText('Failed to load announcements')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Failed to load announcements' })).toBeVisible()
   const retry = page.getByRole('button', { name: 'Retry' })
   await retry.focus()
   await page.keyboard.press('Enter')

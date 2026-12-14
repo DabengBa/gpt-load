@@ -57,7 +57,7 @@ test('deep-linked empty site remains selected and matches the URL', async ({ pag
     await route.fulfill({ json: { code: 0, message: 'ok', data } })
   })
   await page.goto(`/announcements?site=${encodeURIComponent(empty)}`)
-  await expect(page.getByText('No announcements')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No announcements' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Site' })).toContainText(empty)
   await expect(page).toHaveURL(new RegExp(`site=${encodeURIComponent(empty)}`))
   await page.getByRole('combobox', { name: 'Site' }).click()
@@ -69,7 +69,7 @@ test('deep-linked empty site remains selected and matches the URL', async ({ pag
     dispatchEvent(new PopStateEvent('popstate'))
   }, empty)
   await expect(page.getByRole('combobox', { name: 'Site' })).toContainText(empty)
-  await expect(page.getByText('No announcements')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No announcements' })).toBeVisible()
 })
 
 test('site choices stay available while filtering and search results match the request', async ({
@@ -148,7 +148,7 @@ test('site choices stay available while filtering and search results match the r
   await expect(page.getByText('Beta release')).toHaveCount(0)
   await expect(page).toHaveURL(new RegExp(`site=${encodeURIComponent(alpha)}`))
   await page.getByRole('textbox', { name: 'Search' }).fill('release')
-  await expect(page.getByText('No announcements')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No announcements' })).toBeVisible()
   await page.getByRole('textbox', { name: 'Search' }).fill('maintenance')
   await expect(page.getByText('Alpha maintenance')).toBeVisible()
 })
