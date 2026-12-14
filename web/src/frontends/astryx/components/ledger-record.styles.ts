@@ -43,6 +43,7 @@ export const ledgerRecordStyles = stylex.create({
   },
   cell: {
     minWidth: 0,
+    paddingInline: 0,
     justifySelf: 'stretch',
     textAlign: 'start',
   },

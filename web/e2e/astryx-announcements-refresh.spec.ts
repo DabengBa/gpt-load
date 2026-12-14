@@ -61,7 +61,7 @@ test('a kept-open announcement page picks up the first background sync', async (
 
   await page.goto('/announcements', { waitUntil: 'commit' })
   await expect(page.locator('#announcements-title')).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByText('No announcements')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No announcements' })).toBeVisible()
 
   // No reload, no focus event: the open page refetches on its own.
   await expect(page.getByText('First synced announcement')).toBeVisible({ timeout: 60_000 })
