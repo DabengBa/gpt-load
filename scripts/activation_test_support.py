@@ -180,6 +180,8 @@ class ActivationSupport(unittest.TestCase):
     def run_activation(
         self,
         fail_backup=False,
+        legacy=False,
+        fail_migration=False,
         image_id=SERVER_IMAGE_ID,
         production_image=PREVIOUS_IMAGE,
         served_version=VERSION,
@@ -227,6 +229,8 @@ class ActivationSupport(unittest.TestCase):
                 real,
             ) = prepare_fixture(root, config_text)
             environment = activation_environment(locals())
+            environment["LEGACY_IMAGE"] = str(int(legacy))
+            environment["FAIL_MIGRATION"] = str(int(fail_migration))
             if online_check is not None:
                 (root / "scripts").mkdir()
                 (root / "scripts/online-backup.py").write_text(

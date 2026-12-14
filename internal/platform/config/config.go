@@ -16,12 +16,14 @@ import (
 )
 
 const (
-	defaultHost                    = "127.0.0.1"
-	defaultPort                    = 3001
-	defaultDataDir                 = "./data"
-	defaultGracefulShutdownSeconds = 10
-	defaultReadTimeoutSeconds      = 60
-	defaultIdleTimeoutSeconds      = 120
+	defaultHost                           = "127.0.0.1"
+	defaultPort                           = 3001
+	defaultDataDir                        = "./data"
+	defaultGracefulShutdownSeconds        = 10
+	defaultReadTimeoutSeconds             = 60
+	defaultIdleTimeoutSeconds             = 120
+	defaultDebugCapturePendingBytes int64 = 64 << 20
+	defaultDebugCaptureStorageBytes int64 = 2 << 30
 )
 
 // ServerConfig contains process-level HTTP server settings.
@@ -98,6 +100,9 @@ type Config struct {
 	Log                       LogConfig
 	ModelsDevAutoSyncOverride *bool
 	DebugCaptureEnabled       bool
+	// Zero means unlimited for both capture budgets.
+	DebugCaptureMaxPendingBytes int64
+	DebugCaptureMaxStorageBytes int64
 }
 
 // Settings is the dynamic settings shape shared by system and group layers.
@@ -165,6 +170,14 @@ func Load() (*Config, error) {
 	if debugCaptureOverride != nil {
 		debugCaptureEnabled = *debugCaptureOverride
 	}
+	debugCaptureMaxPendingBytes, err := parseNonNegativeInt64("DEBUG_CAPTURE_MAX_PENDING_BYTES", defaultDebugCapturePendingBytes)
+	if err != nil {
+		return nil, err
+	}
+	debugCaptureMaxStorageBytes, err := parseNonNegativeInt64("DEBUG_CAPTURE_MAX_STORAGE_BYTES", defaultDebugCaptureStorageBytes)
+	if err != nil {
+		return nil, err
+	}
 	return &Config{
 		Server: ServerConfig{
 			Host:                    valueOrDefault("HOST", defaultHost),
@@ -184,8 +197,10 @@ func Load() (*Config, error) {
 			Level:  valueOrDefault("LOG_LEVEL", "info"),
 			Format: logFormat,
 		},
-		ModelsDevAutoSyncOverride: modelsDevAutoSyncOverride,
-		DebugCaptureEnabled:       debugCaptureEnabled,
+		ModelsDevAutoSyncOverride:   modelsDevAutoSyncOverride,
+		DebugCaptureEnabled:         debugCaptureEnabled,
+		DebugCaptureMaxPendingBytes: debugCaptureMaxPendingBytes,
+		DebugCaptureMaxStorageBytes: debugCaptureMaxStorageBytes,
 	}, nil
 }
 
@@ -341,6 +356,18 @@ func parsePositiveInt(key string, defaultValue int) (int, error) {
 	parsed, err := strconv.Atoi(value)
 	if err != nil || parsed < 1 {
 		return 0, fmt.Errorf("%s must be a positive integer", key)
+	}
+	return parsed, nil
+}
+
+func parseNonNegativeInt64(key string, defaultValue int64) (int64, error) {
+	value := os.Getenv(key)
+	if value == "" {
+		return defaultValue, nil
+	}
+	parsed, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || parsed < 0 {
+		return 0, fmt.Errorf("%s must be a non-negative integer", key)
 	}
 	return parsed, nil
 }

@@ -60,6 +60,19 @@ def check_root(root):
     return root
 
 
+def migrate_capture(image, work, *, local_user=False):
+    user = ["--user", f"{os.getuid()}:{os.getgid()}"] if local_user else []
+    command(
+        [
+            "docker", "run", "--rm", "--pull", "never", "--network", "none", *user,
+            "--mount", f"type=bind,src={work},dst=/app/data", image,
+            "migrate-capture-db", "--source", "/app/data/gpt-load.db",
+            "--target", "/app/data/capture.db",
+        ],
+        timeout=1800,
+    )
+
+
 def docker_start_args(image, work, name, env_file=None):
     return [
         "docker",
@@ -371,6 +384,7 @@ def run(args):
         os.chmod(marker, 0o600)
         work.mkdir(mode=0o700)
         prepare_snapshot(args, root, token, archive, snapshot, work)
+        migrate_capture(args.image, work)
 
         def start(directory, container):
             command(

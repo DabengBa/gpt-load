@@ -43,6 +43,7 @@ export interface ApiClientWithResponse extends ApiClient {
     path: ApiPath,
     options?: ApiRequestOptions,
   ): Promise<ApiResponse<T>>
+  requestBlob(path: ApiPath, options?: ApiRequestOptions): Promise<Blob>
 }
 
 type Envelope = SuccessEnvelope<unknown> | ErrorEnvelope
@@ -324,5 +325,39 @@ export function createApiClient(deps: ApiClientDependencies): ApiClientWithRespo
       return (await requestWithResponse<T>(path, options)).data
     },
     requestWithResponse,
+    async requestBlob(path: ApiPath, options: ApiRequestOptions = {}) {
+      if (!isSafeApiPath(path)) {
+        throw new InvalidRequestPathError()
+      }
+
+      const requestGeneration = generation
+      const {
+        authKey = deps.getAuthKey(),
+        headers: callerHeaders,
+        json,
+        body,
+        handleUnauthorized = true,
+        ...requestInit
+      } = options
+      if (json !== undefined && body !== undefined && body !== null) {
+        throw new TypeError('REQUEST_BODY_CONFLICT')
+      }
+
+      const headers = createRequestHeaders(deps, authKey, callerHeaders, json)
+      const result = await fetchApiResponse(deps, path, requestInit, headers, json, body)
+      if (result.ok) {
+        handleSuccessfulResponse(requestGeneration)
+        return result.blob()
+      }
+
+      let envelope: Envelope
+      try {
+        envelope = await parseEnvelope(result)
+      } catch (error) {
+        handleUnauthorizedStatus(result.status, handleUnauthorized, requestGeneration)
+        throw error
+      }
+      return throwApiResponseError(result, envelope)
+    },
   }
 }

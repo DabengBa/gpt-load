@@ -11,6 +11,11 @@
 - 镜像版本必须是 `branch-shortsha`；切换成功后无自动回滚（DB 可能已迁移），单实例窗口非零停机。
 - optional rehearsal 不替代 pre-switch 备份。
 
+## 首次采集分库升级
+
+- 旧镜像没有 `io.gpt-load.capture-storage=separate` 时使用默认 `scripts/deploy.sh dev`。仅支持标准命名卷、`DATA_DIR=/app/data` 和空的 `DATABASE_DSN`；自定义路径、online 或 Litestream fast 会在停机前被拒绝。已分库的镜像不重复搬迁。
+- 全卷归档校验后，新镜像以独立容器在原卷执行 `migrate-capture-db`，成功才切换 Compose。迁移开始即可能改动主库，失败保持停服；保留输出的 `pre-upgrade.*/data.tar`，确认无写入者后用同一镜像、卷和容器内路径离线续迁。不要直接启动旧版或重新运行要求旧容器在运行的发布脚本。回退需先恢复完整归档及原 Compose。
+
 ## 日常发布与定时在线备份（无 sidecar）
 
 - 比较运行镜像提交到最终发布提交的全部变化。UI、协议和普通逻辑变更且确认持久化兼容，用 `DEPLOY_BACKUP_MODE=online scripts/deploy.sh dev`。涉及迁移、Schema、密钥或持久化格式变化，以及不确定时，用默认 `scripts/deploy.sh dev`，停写后归档整个 data。分步发布在 `--activate-only <完整 SHA>` 时指定模式。

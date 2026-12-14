@@ -32,6 +32,7 @@ type App struct {
 	requestLogs       RequestLogRuntime
 	executionRuntime  ExecutionRuntime
 	debugCapture      DebugCaptureRuntime
+	captureDatabase   CaptureDatabase
 	listen            func(network, address string) (net.Listener, error)
 
 	mu            sync.Mutex
@@ -81,6 +82,11 @@ type DebugCaptureRuntime interface {
 	Stop(context.Context) error
 }
 
+// CaptureDatabase owns a database opened for debug capture history.
+type CaptureDatabase interface {
+	Close() error
+}
+
 // AppParams defines dependencies injected into App.
 type AppParams struct {
 	dig.In
@@ -97,6 +103,7 @@ type AppParams struct {
 	RequestLogs       RequestLogRuntime
 	ExecutionRuntime  ExecutionRuntime    `optional:"true"`
 	DebugCapture      DebugCaptureRuntime `optional:"true"`
+	CaptureDatabase   CaptureDatabase     `optional:"true"`
 }
 
 // NewEngine creates the process HTTP engine and global middleware.
@@ -139,6 +146,7 @@ func NewApp(params AppParams) *App {
 		requestLogs:       params.RequestLogs,
 		executionRuntime:  params.ExecutionRuntime,
 		debugCapture:      params.DebugCapture,
+		captureDatabase:   params.CaptureDatabase,
 		listen:            net.Listen,
 		serveErrors:       make(chan error, 1),
 	}

@@ -126,8 +126,13 @@ def handle_inspect(args):
 
 def handle_docker(args):
     if args[:2] == ["image", "inspect"]:
+        if any("capture-storage" in arg for arg in args):
+            print("" if os.environ["LEGACY_IMAGE"] == "1" else "separate")
+            return
         if any("{{.Id}}" in arg for arg in args):
             print(os.environ["SERVER_IMAGE_ID"])
+    elif args[0] == "run" and "migrate-capture-db" in args:
+        sys.exit(int(os.environ["FAIL_MIGRATION"]))
     elif args and args[0] == "inspect":
         handle_inspect(args)
     elif args and args[0] == "exec":
