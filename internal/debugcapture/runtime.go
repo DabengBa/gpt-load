@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	defaultCleanupInterval   = time.Hour
-	maxActiveCaptureSessions = 64
+	defaultCleanupInterval       = time.Hour
+	maxActiveCaptureSessions     = 64
+	defaultCapacityCheckInterval = 30 * time.Second
 )
 
 // Runtime owns cleanup and shutdown admission for the optional capture store.
@@ -36,12 +37,35 @@ type Runtime struct {
 	activeSessions      int
 	preStartupSweepHook func() // test hook: runs in the worker before the first sweep
 
-	sweepTotal        atomic.Uint64
-	removedTotal      atomic.Uint64
-	sweepFailureTotal atomic.Uint64
-	statsMu           sync.RWMutex
-	lastSweepAt       time.Time
-	lastSweepFailure  time.Time
+	sweepTotal           atomic.Uint64
+	removedTotal         atomic.Uint64
+	sweepFailureTotal    atomic.Uint64
+	expiredRemovedTotal  atomic.Uint64
+	capacityEvictedTotal atomic.Uint64
+	capacityFull         atomic.Bool
+	maxStorageBytes      atomic.Int64
+	capacityWake         chan struct{}
+	statsMu              sync.RWMutex
+	lastSweepAt          time.Time
+	lastSweepFailure     time.Time
+}
+
+// SetMaxStorageBytes sets the effective-storage quota (0 = unlimited).
+func (r *Runtime) SetMaxStorageBytes(n int64) {
+	if r == nil {
+		return
+	}
+	if n < 0 {
+		n = 0
+	}
+	r.maxStorageBytes.Store(n)
+}
+
+func (r *Runtime) maxBytes() int64 {
+	if r == nil {
+		return 0
+	}
+	return r.maxStorageBytes.Load()
 }
 
 func NewRuntime(enabled bool, store *Store) *Runtime {
@@ -91,6 +115,7 @@ func (r *Runtime) Start() error {
 	r.workerDone = make(chan struct{})
 	r.startupDone = make(chan struct{})
 	r.sessionsDone = make(chan struct{})
+	r.capacityWake = make(chan struct{}, 1)
 	close(r.sessionsDone)
 	stop := r.stop
 	workerDone := r.workerDone
@@ -110,9 +135,15 @@ func (r *Runtime) run(ctx context.Context, stop <-chan struct{}, workerDone chan
 	close(startupDone)
 	ticker := time.NewTicker(r.interval)
 	defer ticker.Stop()
+	capTicker := time.NewTicker(defaultCapacityCheckInterval)
+	defer capTicker.Stop()
 	for {
 		select {
 		case <-ticker.C:
+			r.sweep(ctx)
+		case <-capTicker.C:
+			r.sweep(ctx)
+		case <-r.capacityWake:
 			r.sweep(ctx)
 		case <-stop:
 			return
@@ -124,9 +155,17 @@ func (r *Runtime) sweep(ctx context.Context) {
 	if r == nil || r.store == nil {
 		return
 	}
-	removed, err := r.store.cleanupContext(ctx)
+	res, err := r.store.maintainDetail(ctx, r.maxBytes())
+	removed := res.expired + res.evicted
 	r.sweepTotal.Add(1)
 	r.removedTotal.Add(uint64(maxInt(removed, 0)))
+	r.expiredRemovedTotal.Add(uint64(maxInt(res.expired, 0)))
+	if res.evicted > 0 {
+		r.capacityEvictedTotal.Add(uint64(res.evicted))
+	}
+	if full, ferr := r.store.capacityFull(ctx, r.maxBytes()); ferr == nil {
+		r.capacityFull.Store(full)
+	}
 	now := r.now().UTC()
 	r.statsMu.Lock()
 	r.lastSweepAt = now
@@ -145,7 +184,7 @@ func (r *Runtime) AcquireSession() (func(), bool) {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.stopping || r.startFailed || !r.started || r.activeSessions >= maxActiveCaptureSessions {
+	if r.stopping || r.startFailed || !r.started || r.activeSessions >= maxActiveCaptureSessions || r.capacityFull.Load() {
 		return nil, false
 	}
 	if r.activeSessions == 0 {
@@ -156,13 +195,21 @@ func (r *Runtime) AcquireSession() (func(), bool) {
 	return func() {
 		once.Do(func() {
 			r.mu.Lock()
-			defer r.mu.Unlock()
 			if r.activeSessions == 0 {
+				r.mu.Unlock()
 				return
 			}
 			r.activeSessions--
 			if r.activeSessions == 0 && r.sessionsDone != nil {
 				close(r.sessionsDone)
+			}
+			wake := r.capacityWake
+			r.mu.Unlock()
+			if r.maxBytes() > 0 && wake != nil {
+				select {
+				case wake <- struct{}{}:
+				default:
+				}
 			}
 		})
 	}, true
@@ -241,7 +288,10 @@ func (r *Runtime) Health() (Health, error) {
 	if !lastFailureAt.IsZero() {
 		result.LastFailureAt = &lastFailureAt
 	}
-	if !r.enabled || r.store == nil {
+	result.MaxStorageBytes = r.maxBytes()
+	result.ExpiredRemovedTotal = r.expiredRemovedTotal.Load()
+	result.CapacityEvictedTotal = r.capacityEvictedTotal.Load()
+	if r.store == nil {
 		return result, nil
 	}
 	counts, err := r.store.Counts()
@@ -252,8 +302,23 @@ func (r *Runtime) Health() (Health, error) {
 	result.Active = counts.Active
 	result.Completed = counts.Completed
 	result.Failed = counts.Failed
+	if st, err := r.store.maintenanceStats(context.Background()); err == nil {
+		result.StorageBytes = st.StorageBytes
+		result.FileBytes = st.FileBytes
+		result.WALBytes = st.WALBytes
+		result.FreelistBytes = st.FreelistBytes
+		result.PendingBytes = st.PendingBytes
+		result.EvictableSessions = st.EvictableSessions
+	}
+	if r.maxBytes() > 0 {
+		if full, err := r.store.capacityFull(context.Background(), r.maxBytes()); err == nil {
+			r.capacityFull.Store(full)
+		}
+	}
 	if admissionFull {
 		result.Error = "session_limit_reached"
+	} else if r.capacityFull.Load() {
+		result.Error = "capacity_full"
 	}
 	return result, nil
 }

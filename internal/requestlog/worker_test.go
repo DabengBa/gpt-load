@@ -1464,6 +1464,50 @@ func TestWriteBatchRejectsDurationSampleCountOverflowWithoutPartialWrites(t *tes
 	}
 }
 
+func TestWriteBatchRollsBackEarlierInsertsAndRetriesOnce(t *testing.T) {
+	db := openRequestLogQueryDB(t)
+	svc := NewService(db, nil, staticRetentionPolicy{days: 7})
+	rows := make([]models.RequestLog, batchSize)
+	for i := range rows {
+		row, err := mapEvent(svc.redactor, testEvent(aggregationRequestID(i)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows[i] = row
+	}
+	failure := errors.New("second attempt insert failed")
+	inserts := 0
+	err := db.Callback().Create().Before("gorm:create").Register("test:fail_second_attempt_insert", func(tx *gorm.DB) {
+		if tx.Statement.Table == "request_log_attempts" {
+			inserts++
+			if inserts == 2 {
+				tx.AddError(failure)
+			}
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.writer.WriteBatch(t.Context(), rows); !errors.Is(err, failure) {
+		t.Fatalf("second INSERT: got %v after %d statements", err, inserts)
+	}
+	assertRequestLogAndUsageStatCounts(t, db, 0, 0)
+	assertUsageJournalCount(t, db, 0)
+	for range 2 {
+		if err := svc.writer.WriteBatch(t.Context(), rows); err != nil {
+			t.Fatal(err)
+		}
+	}
+	assertRequestLogAndUsageStatCounts(t, db, batchSize, 1)
+	var stat models.UsageStat
+	if err := db.First(&stat).Error; err != nil {
+		t.Fatal(err)
+	}
+	if stat.RequestCount != batchSize {
+		t.Fatalf("charged %d requests, want %d", stat.RequestCount, batchSize)
+	}
+}
+
 func TestWriteBatchRollsBackUsageJournalWithFailedRequestLogTransaction(t *testing.T) {
 	db := openRequestLogQueryDB(t)
 	row := aggregationRow(

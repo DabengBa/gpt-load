@@ -24,6 +24,12 @@ import (
 )
 
 func (s *Store) updateSessionMetadata(id string, patch SessionMetadata) error {
+	var release func()
+	defer func() {
+		if release != nil {
+			release()
+		}
+	}()
 	err := s.write("update debug capture session metadata", func(tx *gorm.DB) error {
 		var session models.DebugCapture
 		if err := lockSession(tx, id, &session); err != nil {
@@ -62,6 +68,10 @@ func (s *Store) updateSessionMetadata(id string, patch SessionMetadata) error {
 			}
 		}
 		rawMetadata, err := encodeMetadata(metadata)
+		if err != nil {
+			return err
+		}
+		release, err = s.reserveMetadata(rawMetadata)
 		if err != nil {
 			return err
 		}
@@ -191,6 +201,8 @@ func (s *Store) write(operation string, callback func(*gorm.DB) error) error {
 }
 
 func (s *Store) writeContext(ctx context.Context, operation string, callback func(*gorm.DB) error) error {
+	done := s.beginWrite()
+	defer done()
 	return dbtx.Run(ctx, s.db, dbtx.Options{Mode: dbtx.Write, Operation: operation}, callback)
 }
 
@@ -253,6 +265,15 @@ func encodeMetadata(value any) (models.JSON, error) {
 	return models.JSON(content), nil
 }
 
+// reserveMetadata holds the encoded bytes against the budget through commit.
+func (s *Store) reserveMetadata(raw models.JSON) (func(), error) {
+	budget := s.budget
+	n := int64(len(raw))
+	if !budget.TryAcquire(n) {
+		return nil, errCaptureBudget
+	}
+	return func() { budget.Release(n) }, nil
+}
 func decodeSessionMetadata(raw models.JSON) (SessionMetadata, error) {
 	var result SessionMetadata
 	if len(raw) == 0 {
@@ -377,7 +398,12 @@ func (s *Session) UpdateMetadata(patch SessionMetadata) error {
 	}
 	return s.store.updateSessionMetadata(s.id, patch)
 }
-func (s *Session) Complete() error { return s.store.updateSession(s.id, StateCompleted, "") }
+func (s *Session) Complete() error {
+	if err := s.store.flushSession(s.id); err != nil {
+		return err
+	}
+	return s.store.updateSession(s.id, StateCompleted, "")
+}
 func (s *Session) Fail(err error) error {
 	message := "capture failed"
 	if err != nil {
@@ -387,6 +413,12 @@ func (s *Session) Fail(err error) error {
 }
 
 func (s *Store) appendAttemptEvent(sessionID, attemptID string, event EventRecord) error {
+	var release func()
+	defer func() {
+		if release != nil {
+			release()
+		}
+	}()
 	err := s.write("append debug capture attempt event", func(tx *gorm.DB) error {
 		var session models.DebugCapture
 		if err := lockSession(tx, sessionID, &session); err != nil {
@@ -412,6 +444,10 @@ func (s *Store) appendAttemptEvent(sessionID, attemptID string, event EventRecor
 		if err != nil {
 			return err
 		}
+		release, err = s.reserveMetadata(rawMetadata)
+		if err != nil {
+			return err
+		}
 		result := tx.Model(&models.DebugCaptureAttempt{}).
 			Where("id = ? AND capture_id = ? AND state = ?", attemptID, sessionID, StateActive).
 			Update("metadata", rawMetadata)
@@ -428,10 +464,22 @@ func (s *Store) appendAttemptEvent(sessionID, attemptID string, event EventRecor
 
 func (a *Attempt) ID() string { return a.id }
 func (a *Attempt) AppendHeaders(direction Direction, data []byte) error {
-	return a.session.store.appendPart(a.session.id, a.id, PartHeaders, direction, bytes.NewReader(data))
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	err := a.session.store.appendPart(a.session.id, a.id, PartHeaders, direction, bytes.NewReader(data))
+	if err != nil && a.failure == nil {
+		a.failure = err
+	}
+	return err
 }
 func (a *Attempt) AppendBodyPart(direction Direction, reader io.Reader) error {
-	return a.session.store.appendPart(a.session.id, a.id, PartBody, direction, reader)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	err := a.session.store.appendPart(a.session.id, a.id, PartBody, direction, reader)
+	if err != nil && a.failure == nil {
+		a.failure = err
+	}
+	return err
 }
 
 func (a *Attempt) RecordResponseFlush() error {
@@ -474,8 +522,14 @@ func (a *Attempt) recordEvent(event EventRecord) error {
 	if a == nil || a.session == nil || a.session.store == nil {
 		return errors.New("debug capture attempt is required")
 	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
 	event.At = a.session.store.now().UTC()
-	return a.session.store.appendAttemptEvent(a.session.id, a.id, event)
+	err := a.session.store.appendAttemptEvent(a.session.id, a.id, event)
+	if err != nil && a.failure == nil {
+		a.failure = err
+	}
+	return err
 }
 
 func errorText(err error) string {
@@ -486,9 +540,16 @@ func errorText(err error) string {
 }
 
 func (a *Attempt) Complete() error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.failure != nil {
+		return a.failure
+	}
 	return a.session.store.updateAttempt(a.session.id, a.id, StateCompleted, "")
 }
 func (a *Attempt) Fail(err error) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
 	message := "capture failed"
 	if err != nil {
 		message = err.Error()

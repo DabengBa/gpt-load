@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"sync"
+
+	"gpt-load/internal/platform/capturebudget"
 )
 
 const (
@@ -12,8 +14,9 @@ const (
 )
 
 var (
-	errCaptureQueueFull = errors.New("capture queue is full")
-	errCaptureBodyLimit = errors.New("capture body byte limit exceeded")
+	errCaptureQueueFull  = errors.New("capture queue is full")
+	errCaptureBodyLimit  = errors.New("capture body byte limit exceeded")
+	errCaptureBudgetFull = errors.New("capture pending byte budget exceeded")
 )
 
 // deferredCaptureAttempt owns caller bytes and drains them only after the
@@ -23,19 +26,22 @@ type deferredCaptureAttempt struct {
 	done        chan struct{}
 	wake        chan struct{}
 	mu          sync.Mutex
+	budget      *capturebudget.Budget
 	target      CaptureAttempt
 	queue       []func(CaptureAttempt) error
+	charged     []int64
 	bodyBytes   int64
 	open        bool
 	failure     error
 	waitOnce    sync.Once
 }
 
-func newDeferredCaptureAttempt() *deferredCaptureAttempt {
+func newDeferredCaptureAttempt(budget *capturebudget.Budget) *deferredCaptureAttempt {
 	attempt := &deferredCaptureAttempt{
 		targetReady: make(chan struct{}),
 		done:        make(chan struct{}),
 		wake:        make(chan struct{}, 1),
+		budget:      budget,
 		open:        true,
 	}
 	go attempt.run()
@@ -73,9 +79,13 @@ func (attempt *deferredCaptureAttempt) run() {
 		event := attempt.queue[0]
 		attempt.queue[0] = nil
 		attempt.queue = attempt.queue[1:]
+		charge := attempt.charged[0]
+		attempt.charged[0] = 0
+		attempt.charged = attempt.charged[1:]
 		target := attempt.target
 		attempt.mu.Unlock()
 		if target == nil {
+			attempt.budget.Release(charge)
 			continue
 		}
 		if err := runCaptureEvent(event, target); err != nil {
@@ -85,6 +95,7 @@ func (attempt *deferredCaptureAttempt) run() {
 			}
 			attempt.mu.Unlock()
 		}
+		attempt.budget.Release(charge)
 	}
 }
 
@@ -101,6 +112,7 @@ func (attempt *deferredCaptureAttempt) enqueue(event func(CaptureAttempt) error)
 		return errCaptureQueueFull
 	}
 	attempt.queue = append(attempt.queue, event)
+	attempt.charged = append(attempt.charged, 0)
 	select {
 	case attempt.wake <- struct{}{}:
 	default:
@@ -123,6 +135,9 @@ func (attempt *deferredCaptureAttempt) enqueueBytes(data []byte, countBody bool,
 	if countBody && attempt.bodyBytes+int64(len(data)) > maxCaptureBodyBytes {
 		return errCaptureBodyLimit
 	}
+	if !attempt.budget.TryAcquire(int64(len(data))) {
+		return errCaptureBudgetFull
+	}
 	snapshot := bytes.Clone(data)
 	if countBody {
 		attempt.bodyBytes += int64(len(snapshot))
@@ -130,6 +145,7 @@ func (attempt *deferredCaptureAttempt) enqueueBytes(data []byte, countBody bool,
 	attempt.queue = append(attempt.queue, func(target CaptureAttempt) error {
 		return event(target, snapshot)
 	})
+	attempt.charged = append(attempt.charged, int64(len(snapshot)))
 	select {
 	case attempt.wake <- struct{}{}:
 	default:

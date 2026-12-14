@@ -55,7 +55,7 @@ func writeRequestLogBatch(tx *gorm.DB, rows []models.RequestLog) error {
 	if len(rows) == 0 {
 		return nil
 	}
-	if err := tx.CreateInBatches(rows, batchSize).Error; err != nil {
+	if err := tx.CreateInBatches(rows, insertBatchSize).Error; err != nil {
 		return fmt.Errorf("insert request logs: %w", err)
 	}
 	attemptRows := make([]models.RequestLogAttempt, 0)
@@ -65,7 +65,7 @@ func writeRequestLogBatch(tx *gorm.DB, rows []models.RequestLog) error {
 		attemptRows = append(attemptRows, row.AttemptRows...)
 	}
 	if len(attemptRows) > 0 {
-		if err := tx.CreateInBatches(attemptRows, batchSize).Error; err != nil {
+		if err := tx.CreateInBatches(attemptRows, insertBatchSize).Error; err != nil {
 			return fmt.Errorf("insert request log attempts: %w", err)
 		}
 	}

@@ -110,6 +110,11 @@ class VerificationTests(unittest.TestCase):
                 side_effect=lambda name: events.append(("api",)),
             ),
             patch.object(
+                verification.rehearsal,
+                "migrate_capture",
+                side_effect=lambda image, work, **kw: events.append(("migrate", image)),
+            ),
+            patch.object(
                 verification,
                 "seed_capture",
                 side_effect=lambda work: events.append(("capture-seed",)),
@@ -146,6 +151,7 @@ class VerificationTests(unittest.TestCase):
                 ("api",),
                 ("stop",),
                 ("capture-seed",),
+                ("migrate", "target"),
                 ("start", "target"),
                 ("api",),
                 ("version", "dev-abc1234"),

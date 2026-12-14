@@ -167,7 +167,8 @@ func TestModelTraceRealCaptureStore(t *testing.T) {
 	for _, mode := range []string{"mixed", "cancel", "missing", "incomplete", "capture_failure"} {
 		t.Run(mode, func(t *testing.T) {
 			db := sqlitetest.OpenMigrated(t)
-			store, err := debugcapture.New(db)
+			captureDB := openTestCaptureDatabase(t)
+			store, err := debugcapture.New(captureDB)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -11,6 +11,7 @@ import (
 	"gpt-load/internal/dialect"
 	"gpt-load/internal/health"
 	"gpt-load/internal/httplifecycle"
+	"gpt-load/internal/platform/capturebudget"
 	"gpt-load/internal/platform/encryption"
 	"gpt-load/internal/platform/utils"
 	"gpt-load/internal/pricing"
@@ -116,6 +117,7 @@ type Handler struct {
 	newRandom            func() *rand.Rand
 	newRequestID         func() (string, error)
 	captureFactory       CaptureFactory
+	captureBudget        *capturebudget.Budget
 	requestNow           func() time.Time
 	now                  func() time.Time
 	writeTimeout         time.Duration

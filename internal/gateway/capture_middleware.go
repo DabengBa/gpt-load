@@ -10,11 +10,20 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"gpt-load/internal/execution"
+	"gpt-load/internal/platform/capturebudget"
 )
 
 func (handler *Handler) SetCaptureFactory(factory CaptureFactory) {
 	if handler != nil {
 		handler.captureFactory = factory
+	}
+}
+
+// SetCaptureBudget installs a shared budget for queued capture bytes. A nil
+// budget means unlimited; callers inject the same instance used by the store.
+func (handler *Handler) SetCaptureBudget(budget *capturebudget.Budget) {
+	if handler != nil {
+		handler.captureBudget = budget
 	}
 }
 func (handler *Handler) CaptureMiddleware() gin.HandlerFunc {
@@ -39,7 +48,7 @@ func captureDataPlaneRequest(handler *Handler, ginContext *gin.Context) {
 	if request.URL != nil {
 		metadata.Path = request.URL.Path
 	}
-	capture := newDeferredDataPlaneCapture(handler.captureFactory, metadata, request.Context())
+	capture := newDeferredDataPlaneCapture(handler.captureFactory, handler.captureBudget, metadata, request.Context())
 	// Install the coordinator before any asynchronous storage work so route
 	// terminal hooks cannot create a second capture after an init failure.
 	ginContext.Set(captureContextKey, capture)

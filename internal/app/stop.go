@@ -185,13 +185,21 @@ func (s stopState) observeExecutionShutdown(done <-chan struct{}) {
 }
 
 func (a *App) closeDatabase(drained bool, errs *[]error) {
-	if a.db == nil {
-		return
+	if a.captureDatabase != nil {
+		if !drained {
+			logrus.WithField("event", "shutdown.capture_database_close").Warn(
+				"capture database remains open because debug capture runtime did not drain; retry shutdown after capture work finishes",
+			)
+		} else {
+			if err := a.captureDatabase.Close(); err != nil {
+				*errs = append(*errs, fmt.Errorf("close capture database: %w", err))
+				logrus.WithError(err).WithField("event", "shutdown.capture_database_close").Warn("capture database close failed")
+			} else {
+				logrus.WithField("event", "shutdown.capture_database_close").Info("capture database closed")
+			}
+		}
 	}
-	if !drained {
-		logrus.WithField("event", "shutdown.database_close").Warn(
-			"database remains open because debug capture runtime did not drain; retry shutdown after capture work finishes",
-		)
+	if a.db == nil {
 		return
 	}
 	sqlDB, err := a.db.DB()
