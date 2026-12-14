@@ -163,6 +163,13 @@ export function AdvancedFilterAttemptSection({
           value={draft.retry_state}
           onChange={(value) => onUpdateField('retry_state', value)}
         />
+        <Selector
+          id="logs-affinity-outcome"
+          label={t('monitor.logs.filters.affinityOutcomeLabel')}
+          options={o.affinityOutcomeOptions()}
+          value={draft.affinity_outcome}
+          onChange={(value) => onUpdateField('affinity_outcome', value)}
+        />
         <FilterTextField
           id="logs-retry-min"
           label={t('monitor.logs.filters.retryMin')}

@@ -76,6 +76,9 @@ func applyListIdentityFilters(query *gorm.DB, input ListQuery) *gorm.DB {
 	if input.AffinityKey != "" {
 		query = query.Where("affinity_key = ?", input.AffinityKey)
 	}
+	if input.AffinityOutcome != "" {
+		query = query.Where("affinity_outcome = ?", input.AffinityOutcome)
+	}
 	if input.Status != "" {
 		query = query.Where("status = ?", input.Status)
 	}

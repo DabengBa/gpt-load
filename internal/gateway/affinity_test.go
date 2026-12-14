@@ -65,6 +65,9 @@ func TestHandlerLearnsAndReusesAutomaticAffinity(t *testing.T) {
 	assertAffinityAttemptKeys(t, forwarder.inputs, []string{"sk-one", "sk-one"})
 	events := sink.snapshot()
 	assertAffinityHits(t, events, []bool{false, true})
+	if events[0].AffinityOutcome != "miss" || events[1].AffinityOutcome != "hit" {
+		t.Fatalf("final affinity = %q / %q", events[0].AffinityOutcome, events[1].AffinityOutcome)
+	}
 	if events[0].AffinityKey == "" || events[0].AffinityKey != events[1].AffinityKey ||
 		!affinity.ValidDisplayKey(events[0].AffinityKey) {
 		t.Fatalf("affinity display keys = %q / %q, want equal canonical masked projections", events[0].AffinityKey, events[1].AffinityKey)

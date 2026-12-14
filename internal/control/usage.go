@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 
@@ -137,6 +138,121 @@ type usagePaginationResponse struct {
 	TotalPages int `json:"total_pages"`
 }
 
+type usageAffinityOutcomeResponse struct {
+	SampleCount                     int64   `json:"sample_count"`
+	RetriedCount                    int64   `json:"retried_count"`
+	PricedSampleCount               int64   `json:"priced_sample_count"`
+	UncachedInputTokens             int64   `json:"uncached_input_tokens"`
+	CacheReadTokens                 int64   `json:"cache_read_tokens"`
+	CacheWrite5MTokens              int64   `json:"cache_write_5m_tokens"`
+	CacheWrite1HTokens              int64   `json:"cache_write_1h_tokens"`
+	CacheWriteUnknownTokens         int64   `json:"cache_write_unknown_tokens"`
+	OutputTokens                    int64   `json:"output_tokens"`
+	NormalizedInputTokens           int64   `json:"normalized_input_tokens"`
+	EstimatedCostNanoUSD            string  `json:"estimated_cost_nano_usd"`
+	CacheReadShareBasisPoints       *int64  `json:"cache_read_share_basis_points"`
+	RequestFirstResponseSampleCount int64   `json:"request_first_response_sample_count"`
+	RequestFirstResponseLabel       string  `json:"request_first_response_label"`
+	RequestFirstResponseP50Ms       *int64  `json:"request_first_response_p50_ms"`
+	RequestFirstResponseP95Ms       *int64  `json:"request_first_response_p95_ms"`
+	FinalAttemptFirstResponseCount  int64   `json:"final_attempt_first_response_count"`
+	FinalAttemptFirstResponseLabel  string  `json:"final_attempt_first_response_label"`
+	FinalAttemptFirstResponseP50Ms  *int64  `json:"final_attempt_first_response_p50_ms"`
+	FinalAttemptFirstResponseP95Ms  *int64  `json:"final_attempt_first_response_p95_ms"`
+	CacheNetSavingsNanoUSD          *string `json:"cache_net_savings_nano_usd"`
+}
+
+type usageAffinityComparisonGroupResponse struct {
+	ClientModel                  string                       `json:"client_model"`
+	ChannelID                    string                       `json:"channel_id"`
+	UpstreamModel                string                       `json:"upstream_model"`
+	Protocol                     string                       `json:"protocol"`
+	Operation                    string                       `json:"operation"`
+	Stream                       bool                         `json:"stream"`
+	HitCount                     int64                        `json:"hit_count"`
+	MissCount                    int64                        `json:"miss_count"`
+	FallbackCount                int64                        `json:"fallback_count"`
+	Hit                          usageAffinityOutcomeResponse `json:"hit"`
+	Miss                         usageAffinityOutcomeResponse `json:"miss"`
+	Fallback                     usageAffinityOutcomeResponse `json:"fallback"`
+	RoutingReuseRateBasisPoints  *int64                       `json:"routing_reuse_rate_basis_points"`
+	RoutingBypassRateBasisPoints *int64                       `json:"routing_bypass_rate_basis_points"`
+	CacheReadDeltaBasisPoints    *int64                       `json:"cache_read_delta_basis_points"`
+}
+
+func mapUsageAffinityOutcome(source requestlog.AffinityOutcomeStats) (usageAffinityOutcomeResponse, error) {
+	// Validate non-negative before formatting; requestlog already checks
+	// integrity, but the control plane must never emit unsafe JSON numbers.
+	values := []int64{source.SampleCount, source.RetriedCount, source.PricedSampleCount,
+		source.UncachedInputTokens, source.CacheReadTokens, source.CacheWrite5MTokens,
+		source.CacheWrite1HTokens, source.CacheWriteUnknownTokens, source.OutputTokens,
+		source.NormalizedInputTokens, source.EstimatedCostNanoUSD,
+		source.RequestFirstResponseSampleCount, source.FinalAttemptFirstResponseCount}
+	for _, v := range values {
+		if v < 0 || v > maxSafeInteger {
+			return usageAffinityOutcomeResponse{}, fmt.Errorf("map usage affinity: unsafe value %d", v)
+		}
+	}
+	for _, ptr := range []*int64{source.CacheReadShareBasisPoints, source.RequestFirstResponseP50Ms,
+		source.RequestFirstResponseP95Ms, source.FinalAttemptFirstResponseP50Ms, source.FinalAttemptFirstResponseP95Ms} {
+		if ptr != nil && (*ptr < 0 || *ptr > maxSafeInteger) {
+			return usageAffinityOutcomeResponse{}, fmt.Errorf("map usage affinity: unsafe percentile")
+		}
+	}
+	var savings *string
+	if value := source.CacheNetSavingsNanoUSD; value != nil {
+		formatted := strconv.FormatInt(*value, 10)
+		savings = &formatted
+	}
+	return usageAffinityOutcomeResponse{
+		SampleCount: source.SampleCount, RetriedCount: source.RetriedCount,
+		PricedSampleCount:   source.PricedSampleCount,
+		UncachedInputTokens: source.UncachedInputTokens, CacheReadTokens: source.CacheReadTokens,
+		CacheWrite5MTokens: source.CacheWrite5MTokens, CacheWrite1HTokens: source.CacheWrite1HTokens,
+		CacheWriteUnknownTokens: source.CacheWriteUnknownTokens, OutputTokens: source.OutputTokens,
+		NormalizedInputTokens:           source.NormalizedInputTokens,
+		EstimatedCostNanoUSD:            strconv.FormatInt(source.EstimatedCostNanoUSD, 10),
+		CacheReadShareBasisPoints:       source.CacheReadShareBasisPoints,
+		RequestFirstResponseSampleCount: source.RequestFirstResponseSampleCount,
+		RequestFirstResponseLabel:       source.RequestFirstResponseLabel,
+		RequestFirstResponseP50Ms:       source.RequestFirstResponseP50Ms,
+		RequestFirstResponseP95Ms:       source.RequestFirstResponseP95Ms,
+		FinalAttemptFirstResponseCount:  source.FinalAttemptFirstResponseCount,
+		FinalAttemptFirstResponseLabel:  source.FinalAttemptFirstResponseLabel,
+		FinalAttemptFirstResponseP50Ms:  source.FinalAttemptFirstResponseP50Ms,
+		FinalAttemptFirstResponseP95Ms:  source.FinalAttemptFirstResponseP95Ms,
+		CacheNetSavingsNanoUSD:          savings,
+	}, nil
+}
+
+func mapUsageAffinityComparison(groups []requestlog.AffinityComparisonGroup) ([]usageAffinityComparisonGroupResponse, error) {
+	out := make([]usageAffinityComparisonGroupResponse, 0, len(groups))
+	for _, g := range groups {
+		hit, err := mapUsageAffinityOutcome(g.Hit)
+		if err != nil {
+			return nil, err
+		}
+		miss, err := mapUsageAffinityOutcome(g.Miss)
+		if err != nil {
+			return nil, err
+		}
+		fallback, err := mapUsageAffinityOutcome(g.Fallback)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, usageAffinityComparisonGroupResponse{
+			ClientModel: g.ClientModel, ChannelID: g.ChannelID, UpstreamModel: g.UpstreamModel,
+			Protocol: string(g.Protocol), Operation: string(g.Operation), Stream: g.Stream,
+			HitCount: g.HitCount, MissCount: g.MissCount, FallbackCount: g.FallbackCount,
+			Hit: hit, Miss: miss, Fallback: fallback,
+			RoutingReuseRateBasisPoints:  g.RoutingReuseRateBasisPoints,
+			RoutingBypassRateBasisPoints: g.RoutingBypassRateBasisPoints,
+			CacheReadDeltaBasisPoints:    g.CacheReadDeltaBasisPoints,
+		})
+	}
+	return out, nil
+}
+
 type usageResponse struct {
 	Range            string                         `json:"range"`
 	Granularity      requestlog.UsageGranularity    `json:"granularity"`
@@ -149,6 +265,10 @@ type usageResponse struct {
 	Distributions    usageDistributionViewsResponse `json:"distributions"`
 	Breakdown        usageBreakdownResponse         `json:"breakdown"`
 	CollectionHealth usageCollectionHealthResponse  `json:"collection_health"`
+	// AffinityComparison is the observational cache/affinity view over
+	// retained detail. Empty (never null) when no comparable samples exist.
+	AffinityComparison     []usageAffinityComparisonGroupResponse `json:"affinity_comparison"`
+	AffinityDetailRetained bool                                   `json:"affinity_detail_retained"`
 }
 
 func (service *Service) QueryUsage(
@@ -274,6 +394,12 @@ func (service *Service) mapUsageResponse(
 	if err := mapUsageDistributionViews(&result, report, accessKeyScoped); err != nil {
 		return usageResponse{}, err
 	}
+	affinityGroups, err := mapUsageAffinityComparison(report.AffinityComparison)
+	if err != nil {
+		return usageResponse{}, err
+	}
+	result.AffinityComparison = affinityGroups
+	result.AffinityDetailRetained = report.AffinityDetailRetained
 	return result, nil
 }
 

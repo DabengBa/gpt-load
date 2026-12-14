@@ -11,6 +11,8 @@ import (
 
 type Manager struct {
 	capacity     map[RouteEntryKey]*entryCapacity
+	nextCycle    uint64
+	recovery     map[RouteEntryKey]*recoveryState
 	publishMu    sync.RWMutex
 	current      atomic.Pointer[ConfigSnapshot]
 	reconciler   SnapshotReconciler

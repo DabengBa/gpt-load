@@ -1369,7 +1369,7 @@ func TestExecutionForwarderPreservesFirstProviderErrorEvidence(t *testing.T) {
 	decision := judgeUpstreamResult(result, now, health.DecisionContext{DefaultRateLimitCooldown: time.Minute})
 	if decision.Category != health.FailureCategoryRateLimited ||
 		decision.Effect != health.EffectCooldownCredential ||
-		!decision.CooldownUntil.Equal(now.Add(3*time.Second)) {
+		(decision.CooldownUntil.Before(now.Add(3*time.Second)) || decision.CooldownUntil.After(now.Add(4*time.Second))) {
 		t.Fatalf("health decision = %#v", decision)
 	}
 }

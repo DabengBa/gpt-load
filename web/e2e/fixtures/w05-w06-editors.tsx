@@ -73,7 +73,7 @@ function Fixture() {
   const strict = new URLSearchParams(window.location.search).has('strict')
   const [singleCredential, setSingleCredential] = useState('')
   const [structuredCredential, setStructuredCredential] = useState('')
-  const [rules, setRules] = useState<HeaderRulesDto>({ set: {}, remove: [] })
+  const [rules, setRules] = useState<HeaderRulesDto>({ set: {}, default: {}, remove: [] })
   const [valid, setValid] = useState(true)
   const [invalidEdits, setInvalidEdits] = useState(false)
 
@@ -113,7 +113,7 @@ function Fixture() {
         onClick={() => {
           setValid(true)
           setInvalidEdits(false)
-          setRules({ set: {}, remove: [] })
+          setRules({ set: {}, default: {}, remove: [] })
         }}
       >
         Reset rules

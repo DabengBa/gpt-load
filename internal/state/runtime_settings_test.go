@@ -56,6 +56,9 @@ func TestCompilePublishesDefaultRuntimeSettingsWithoutGroups(t *testing.T) {
 		},
 		ResponseHeaderRules:       HeaderRules{Set: map[string]string{}},
 		RetryCount:                5,
+		FailoverTimeoutSeconds:    30,
+		RetryBudgetPercent:        15,
+		RecoveryDurationSeconds:   60,
 		FirstProviderAttempts:     1,
 		RouteStrategy:             RouteStrategyNativeFirst,
 		BlacklistThreshold:        3,
@@ -941,5 +944,39 @@ func TestBlacklistReleaseSecondsDefaultsAndResolvesPositively(t *testing.T) {
 		config.Settings{SettingBlacklistReleaseSeconds: json.Number("60")},
 	); err == nil {
 		t.Fatal("ResolveGroupRuntimeSettings accepted system-only blacklist_release_seconds")
+	}
+}
+
+func TestResilienceRuntimeSettings(t *testing.T) {
+	for _, tc := range []struct {
+		key            string
+		valid, invalid []any
+	}{
+		{"failover_timeout_seconds", []any{1, 3601}, []any{0, -1, 1.5}},
+		{"recovery_duration_seconds", []any{1, 3601}, []any{0, -1, 1.5}},
+		{"retry_budget_percent", []any{0, 100}, []any{-1, 101, 1.5}},
+	} {
+		if !IsRuntimeSettingKey(tc.key) {
+			t.Errorf("%s not registered", tc.key)
+		}
+		for _, value := range tc.valid {
+			if err := ValidateRuntimeSetting(tc.key, value); err != nil {
+				t.Errorf("%s=%v: %v", tc.key, value, err)
+			}
+			if _, err := ResolveRuntimeSettings(config.Settings{tc.key: value}); err != nil {
+				t.Errorf("resolve %s=%v: %v", tc.key, value, err)
+			}
+			if _, err := ResolveGroupRuntimeSettings(DefaultRuntimeSettings(), config.Settings{tc.key: value}); err == nil {
+				t.Errorf("group accepted %s", tc.key)
+			}
+		}
+		for _, value := range tc.invalid {
+			if err := ValidateRuntimeSetting(tc.key, value); err == nil {
+				t.Errorf("accepted %s=%v", tc.key, value)
+			}
+			if _, err := ResolveRuntimeSettings(config.Settings{tc.key: value}); err == nil {
+				t.Errorf("resolved invalid %s=%v", tc.key, value)
+			}
+		}
 	}
 }

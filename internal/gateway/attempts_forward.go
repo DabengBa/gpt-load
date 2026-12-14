@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-func (loop *attemptLoop) forwardPreparedAttempt(selection scheduler.Selection, ref state.CredentialRef, candidate preparedCandidate, reservation *state.CapacityReservation, input ForwardInput) completedAttempt {
+func (loop *attemptLoop) forwardPreparedAttempt(selection scheduler.Selection, ref state.CredentialRef, candidate preparedCandidate, input ForwardInput) completedAttempt {
 	handler, ginContext, recorder, dispatch := loop.handler, loop.ginContext, loop.recorder, loop.dispatch
 	normalizedCredential := candidate.credential
 	attemptStarted := recorder.beforeForward()
@@ -24,14 +24,11 @@ func (loop *attemptLoop) forwardPreparedAttempt(selection scheduler.Selection, r
 		input,
 	)
 	dispatch.affinity.markBoundAttempt(selection, ref)
-	func() {
-		defer reservation.Release()
-		if loop.stream {
-			result = handler.forwarder.ForwardStream(attemptContext, input, ginContext.Writer)
-		} else {
-			result = handler.forwarder.Forward(attemptContext, input)
-		}
-	}()
+	if loop.stream {
+		result = handler.forwarder.ForwardStream(attemptContext, input, ginContext.Writer)
+	} else {
+		result = handler.forwarder.Forward(attemptContext, input)
+	}
 	result = capture.normalizeAndFinishForwardOwned(captureAttempt, captureObserver, result, captureStarted)
 	providerFeedback.complete()
 	loop.bindUnaryResponse(input, &result)
@@ -92,7 +89,12 @@ func (loop *attemptLoop) forwardPreparedAttempt(selection scheduler.Selection, r
 	}
 	dispatch.affinity.markBoundProviderFailure(selection, ref, resultForDecision.DispatchState, decision)
 
-	return completedAttempt{selection, ref, normalizedCredential, result, decision, attemptStarted, attemptCompleted, attemptNow, requestCanceled, performanceFault}
+	return completedAttempt{
+		selection: selection, ref: ref, credential: normalizedCredential,
+		result: result, decision: decision,
+		started: attemptStarted, completed: attemptCompleted, now: attemptNow,
+		canceled: requestCanceled, performanceFault: performanceFault,
+	}
 }
 
 func (loop *attemptLoop) bindUnaryResponse(input ForwardInput, result *UpstreamResult) {

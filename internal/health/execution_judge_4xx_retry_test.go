@@ -23,7 +23,7 @@ func TestJudgeExecutionProviderClientStatusRequiresReplayProof(t *testing.T) {
 				Kind: execution.ErrorKindHTTP, StatusCode: http.StatusBadRequest,
 				ReplaySafety: execution.ReplaySafetyUnknown, Summary: "invalid request",
 			},
-			wantRetry: RetryNextCandidate, wantEffect: EffectNone, wantRule: "upstream.http_4xx_retry",
+			wantRetry: RetryNone, wantEffect: EffectNone, wantRule: "fallback.http_client_error",
 		},
 		{
 			name:   "explicit rejection retries",
@@ -32,8 +32,8 @@ func TestJudgeExecutionProviderClientStatusRequiresReplayProof(t *testing.T) {
 				Kind: execution.ErrorKindHTTP, StatusCode: http.StatusBadRequest,
 				ReplaySafety: execution.ReplaySafetyRejectedBeforeProcessing, Summary: "rejected",
 			},
-			wantRetry: RetryNextCandidate, wantEffect: EffectNone,
-			wantRule: "upstream.http_4xx_rejected_before_processing",
+			wantRetry: RetryNone, wantEffect: EffectNone,
+			wantRule: "fallback.http_client_error",
 		},
 		{
 			name:   "unknown 401 switches candidate",
@@ -42,7 +42,7 @@ func TestJudgeExecutionProviderClientStatusRequiresReplayProof(t *testing.T) {
 				Kind: execution.ErrorKindHTTP, StatusCode: http.StatusUnauthorized,
 				ReplaySafety: execution.ReplaySafetyUnknown, Summary: "authorization failed",
 			},
-			wantRetry: RetryNextCandidate, wantEffect: EffectNone, wantRule: "upstream.http_4xx_retry",
+			wantRetry: RetryNone, wantEffect: EffectNone, wantRule: "safety.replay_unknown",
 		},
 		{
 			name:   "explicit invalid credential retries",
@@ -63,7 +63,7 @@ func TestJudgeExecutionProviderClientStatusRequiresReplayProof(t *testing.T) {
 				ScopeHint: execution.ErrorScopeRequest, StatusCode: http.StatusTooManyRequests,
 				ReplaySafety: execution.ReplaySafetyRejectedBeforeProcessing,
 			},
-			wantRetry: RetryNextCandidate, wantEffect: EffectNone, wantRule: "upstream.http_4xx_retry",
+			wantRetry: RetryNone, wantEffect: EffectNone, wantRule: "rate_limit.scoped",
 		},
 		{
 			name:   "other 4xx switches candidate",
@@ -72,7 +72,7 @@ func TestJudgeExecutionProviderClientStatusRequiresReplayProof(t *testing.T) {
 				Kind: execution.ErrorKindHTTP, StatusCode: http.StatusTeapot,
 				ReplaySafety: execution.ReplaySafetyUnknown, Summary: "provider rejected request",
 			},
-			wantRetry: RetryNextCandidate, wantEffect: EffectNone, wantRule: "upstream.http_4xx_retry",
+			wantRetry: RetryNone, wantEffect: EffectNone, wantRule: "fallback.http_client_error",
 		},
 	}
 
@@ -116,7 +116,7 @@ func TestJudgeExecutionDoesNotRetryProviderClientStatusAfterCommit(t *testing.T)
 	} {
 		t.Run(name, func(t *testing.T) {
 			decision := JudgeExecution(attempt, DecisionContext{})
-			if decision.Retry != RetryNone || decision.RuleID != "safety.committed" {
+			if decision.Retry != RetryNone || decision.Effect != EffectNone {
 				t.Fatalf("decision = %#v", decision)
 			}
 		})

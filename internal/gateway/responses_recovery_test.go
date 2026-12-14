@@ -69,7 +69,7 @@ func TestResponsesRecoveryHTTP(t *testing.T) {
 	}{
 		{"rejection then success", 3, "invalid_encrypted_content", false, 2},
 		{"budget exhausted", 0, "invalid_encrypted_content", false, 1},
-		{"generic error is not cleanup", 3, "invalid_parameter", false, 2},
+		{"generic error is not cleanup", 3, "invalid_parameter", false, 1},
 		{"repeated rejection stops", 4, "invalid_encrypted_content", true, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -101,7 +101,7 @@ func TestResponsesRecoveryHTTP(t *testing.T) {
 			h.manager.Current().Settings.RetryCount = tc.budget
 			useAffinityRandomValues(h, 0, 0, 0)
 			status := 200
-			if tc.budget == 0 || tc.repeat {
+			if tc.budget == 0 || tc.repeat || tc.code == "invalid_parameter" {
 				status = 400
 			}
 			serveContinuation(t, engine, "gl-client", recoveryHistory, status)
@@ -114,9 +114,6 @@ func TestResponsesRecoveryHTTP(t *testing.T) {
 				return
 			}
 			if tc.code == "invalid_parameter" {
-				if !bytes.Contains(bodies[1], []byte("opaque")) {
-					t.Fatalf("generic error cleaned history: %s", bodies[1])
-				}
 				return
 			}
 			if auth[0] != auth[1] {

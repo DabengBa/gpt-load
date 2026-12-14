@@ -36,6 +36,9 @@ export const requestLogFilterFields = [
   'cost_min_nano_usd',
   'cost_max_nano_usd',
   'affinity_key',
+  'affinity_outcome',
+  'affinity_fallback_reason',
+  'retry_stop_reason',
 ] as const
 
 type RequestLogFilterField = (typeof requestLogFilterFields)[number]

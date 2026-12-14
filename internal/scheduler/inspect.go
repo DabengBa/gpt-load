@@ -71,7 +71,14 @@ type GroupInspection struct {
 	// and availability constraints. Rows in other tiers or unavailable rows
 	// always carry share 0.
 	EffectiveShare float64
-	Credentials    []CredentialInspection
+	// Recovery and effective capacity fields expose the same calculation used
+	// for real routing, so /schedule previews mirror the active selection.
+	RecoveryPhase             state.RecoveryPhase
+	RecoveryStatus            state.RecoveryStatus
+	EffectiveWeight           int
+	ConcurrencyLimit          int
+	EffectiveConcurrencyLimit int
+	Credentials               []CredentialInspection
 }
 
 type CredentialInspection struct {
@@ -334,6 +341,19 @@ func InspectWithEntryRuntime(
 	query Query,
 	now time.Time,
 ) (Inspection, error) {
+	return InspectWithRecovery(snapshot, credentials, entryRuntime, nil, query, now)
+}
+
+// InspectWithRecovery adds optional per-entry recovery status to inspection.
+// A nil status map preserves the normal preview exactly.
+func InspectWithRecovery(
+	snapshot *state.ConfigSnapshot,
+	credentials []CredentialRuntimeView,
+	entryRuntime []state.EntryRuntimeView,
+	recovery map[state.RouteEntryKey]state.RecoveryStatus,
+	query Query,
+	now time.Time,
+) (Inspection, error) {
 	normalized := normalizeQuery(query)
 	result := Inspection{
 		ClientProtocol:   normalized.clientProtocol,
@@ -390,6 +410,11 @@ func InspectWithEntryRuntime(
 			EntryID: decision.target.EntryID,
 		}
 		entryState, entryHasRuntime := entryRuntimeByKey[entryKey]
+		recoveryStatus, recovering := recovery[entryKey]
+		if !recovering {
+			recoveryStatus.Phase = state.RecoveryPhaseNormal
+		}
+
 		groupResult := GroupInspection{
 			GroupID:                   decision.group.ID,
 			GroupName:                 decision.group.Name,
@@ -403,6 +428,11 @@ func InspectWithEntryRuntime(
 			Included:                  decision.included,
 			Reason:                    decision.reason,
 			Credentials:               []CredentialInspection{},
+			RecoveryPhase:             recoveryStatus.Phase,
+			RecoveryStatus:            recoveryStatus,
+			EffectiveWeight:           EffectiveEntryWeight(decision.target.EntryWeight, recoveryStatus.Phase),
+			ConcurrencyLimit:          decision.target.ConcurrencyLimit,
+			EffectiveConcurrencyLimit: EffectiveConcurrencyLimit(decision.target.ConcurrencyLimit, recoveryStatus.Phase),
 		}
 		if entryHasRuntime && entryState.RuntimeState(now) == state.EntryRuntimeCooldown {
 			groupResult.EntryCooldownUntil = entryState.CooldownUntil
@@ -416,7 +446,7 @@ func InspectWithEntryRuntime(
 			entryState.RuntimeState(now) != state.EntryRuntimeAvailable
 		if len(groupCredentials) == 1 {
 			credentialResult := inspectCredential(
-				decision.target.EntryWeight,
+				groupResult.EffectiveWeight,
 				groupCredentials[0],
 				normalized.allowedCredentialIDs,
 				now,

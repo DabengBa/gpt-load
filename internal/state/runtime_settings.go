@@ -22,6 +22,9 @@ const (
 	SettingCORS                                  = "cors"
 	SettingResponseHeaderRules                   = "response_header_rules"
 	SettingRetryCount                            = "retry_count"
+	SettingFailoverTimeoutSeconds                = "failover_timeout_seconds"
+	SettingRetryBudgetPercent                    = "retry_budget_percent"
+	SettingRecoveryDurationSeconds               = "recovery_duration_seconds"
 	SettingFirstProviderAttempts                 = "first_provider_attempts"
 	SettingRouteStrategy                         = "route_strategy"
 	SettingBlacklistThreshold                    = "blacklist_threshold"
@@ -66,6 +69,9 @@ type RuntimeSettings struct {
 	CORS                      CORSConfig
 	ResponseHeaderRules       HeaderRules
 	RetryCount                int
+	FailoverTimeoutSeconds    int
+	RetryBudgetPercent        int
+	RecoveryDurationSeconds   int
 	FirstProviderAttempts     int
 	RouteStrategy             RouteStrategy
 	BlacklistThreshold        int
@@ -99,7 +105,10 @@ func DefaultRuntimeSettings() RuntimeSettings {
 		// retry_count is the total attempt budget of one request and comes from
 		// the system settings only. The shipped default allows four candidate
 		// switches inside a five attempt budget.
-		RetryCount: 5,
+		RetryCount:              5,
+		FailoverTimeoutSeconds:  30,
+		RetryBudgetPercent:      15,
+		RecoveryDurationSeconds: 60,
 		// first_provider_attempts includes the first execution itself; the
 		// default of 1 means the first candidate is never replayed.
 		FirstProviderAttempts:     1,
@@ -124,6 +133,9 @@ func IsRuntimeSettingKey(key string) bool {
 		SettingCORS,
 		SettingResponseHeaderRules,
 		SettingRetryCount,
+		SettingFailoverTimeoutSeconds,
+		SettingRetryBudgetPercent,
+		SettingRecoveryDurationSeconds,
 		SettingFirstProviderAttempts,
 		SettingRouteStrategy,
 		SettingBlacklistThreshold,
@@ -226,8 +238,13 @@ func ValidateRuntimeSetting(key string, value any) error {
 	switch key {
 	case SettingFirstByteTimeout,
 		SettingRequestTimeout,
-		SettingStreamIdleTimeout:
+		SettingStreamIdleTimeout,
+		SettingFailoverTimeoutSeconds,
+		SettingRecoveryDurationSeconds:
 		_, err := positiveWholeSeconds(key, value)
+		return err
+	case SettingRetryBudgetPercent:
+		_, err := wholeNumberInRange(key, value, 0, 100)
 		return err
 	case SettingHeaderRules:
 		_, err := parseHeaderRules(value)

@@ -115,7 +115,12 @@ for (const [theme, width] of [
                   model_id: 'model-a',
                   alias: '',
                   weight: 50,
+                  effective_weight: 50,
                   priority: 1,
+                  effective_concurrency_limit: 0,
+                  recovery_state: 4,
+                  recovery_cycle: 0,
+                  recovery_occupancy: 0,
                   enabled: true,
                   circuit_breaker: {
                     configured: { blacklist_threshold: null, cooldown_seconds: null },

@@ -24,6 +24,96 @@ interface ReportShape {
   to_ms: number
   bucket_width_ms: number
   breakdown: Parameters<typeof UsageBreakdownTable>[0]['breakdown']
+  affinity_detail_retained?: boolean
+  affinity_comparison?: Array<{
+    client_model: string
+    channel_id: string
+    upstream_model: string
+    protocol: string
+    operation: string
+    stream: boolean
+    hit_count: number
+    miss_count: number
+    fallback_count: number
+    hit?: {
+      cache_read_tokens: number
+      normalized_input_tokens: number
+      priced_sample_count: number
+      sample_count: number
+      request_first_response_p50_ms: number | null
+      final_attempt_first_response_p50_ms: number | null
+    }
+    routing_reuse_rate_basis_points: number | null
+    cache_read_delta_basis_points: number | null
+  }>
+}
+
+function percent(basisPoints: number | null | undefined): string {
+  return basisPoints === null || basisPoints === undefined ? '—' : `${basisPoints / 100}%`
+}
+
+function cacheReadRatio(group: {
+  hit?: { cache_read_tokens: number; normalized_input_tokens: number }
+}): string {
+  const hit = group.hit
+  if (!hit || hit.normalized_input_tokens === 0) return '—'
+  return `${Math.round((hit.cache_read_tokens / hit.normalized_input_tokens) * 10000) / 100}%`
+}
+
+function AffinityComparison({
+  t,
+  report,
+}: {
+  t: ReturnType<typeof useT>
+  report: ReportShape
+}): JSX.Element {
+  const groups = report.affinity_comparison ?? []
+  return (
+    <section {...stylex.props(styles.section)} aria-label={t('monitor.usage.affinityTitle')}>
+      <h2>{t('monitor.usage.affinityTitle')}</h2>
+      <p>{t('monitor.usage.affinity.description')}</p>
+      {!report.affinity_detail_retained || groups.length === 0 ? (
+        <p>{t('monitor.usage.affinity.notRetained')}</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>{t('monitor.usage.affinity.hit')}</th>
+              <th>{t('monitor.usage.affinity.miss')}</th>
+              <th>{t('monitor.usage.affinity.fallback')}</th>
+              <th>{t('monitor.usage.affinity.routingReuseRate')}</th>
+              <th>{t('monitor.usage.affinity.cacheReadRatio')}</th>
+              <th>{t('monitor.usage.affinity.firstResponse')}</th>
+              <th>{t('monitor.usage.affinity.cacheReadDelta')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map((group, index) => (
+              <tr key={`${group.client_model}:${group.channel_id}:${index}`}>
+                <td>{group.hit_count}</td>
+                <td>{group.miss_count}</td>
+                <td>{group.fallback_count}</td>
+                <td>{percent(group.routing_reuse_rate_basis_points)}</td>
+                <td>{cacheReadRatio(group)}</td>
+                <td>
+                  {group.hit?.request_first_response_p50_ms ?? '—'} /{' '}
+                  {group.hit?.final_attempt_first_response_p50_ms ?? '—'}
+                </td>
+                <td>{percent(group.cache_read_delta_basis_points)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {groups.some((group) =>
+        ['hit', 'miss', 'fallback'].some(
+          (outcome) =>
+            group[outcome as 'hit'] !== undefined &&
+            group[outcome as 'hit']!.priced_sample_count < group[outcome as 'hit']!.sample_count,
+        ),
+      ) && <p>{t('monitor.usage.affinity.incompletePriceCoverage')}</p>}
+    </section>
+  )
 }
 
 export function UsageTabContent({
@@ -101,6 +191,7 @@ export function UsageTabContent({
             {optionsFailed && (
               <Banner status="warning" title={t('monitor.usage.options.partialFailed')} />
             )}
+            <AffinityComparison t={t} report={report} />
             {!hasData ? (
               <EmptyState
                 title={t('monitor.usage.empty.title')}

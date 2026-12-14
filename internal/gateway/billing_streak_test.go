@@ -130,12 +130,21 @@ func TestHandlerBillingStreakResetsOnNonBillingDecision(t *testing.T) {
 				insufficientBalanceResult(),
 				{StatusCode: http.StatusOK, Header: make(http.Header), Body: []byte(`{"ok":true}`), RequestWritten: true},
 			}}
+			if test.name == "effect-less client error" {
+				forwarder.results = append(forwarder.results[:3], forwarder.results[4:]...)
+			}
 			engine, handler, registry, _ := newStatsHandlerTestRuntime(t, forwarder, "sk-first", "sk-second")
 			handler.now = func() time.Time { return now }
 
 			// billing → 打断结果 → billing：只有一次连续 billing，不触发冷却。
 			serveBillingRequest(t, engine)
 			serveBillingRequest(t, engine)
+			// The model-scoped error cools this route. Resume on the same credential after expiry.
+			for _, entry := range registry.EntryRuntimeSnapshot() {
+				if entry.CooldownUntil.After(now) {
+					now = entry.CooldownUntil
+				}
+			}
 			serveBillingRequest(t, engine)
 
 			if until, cooling := registry.CredentialCooldownUntil(1); cooling && until.After(now) {

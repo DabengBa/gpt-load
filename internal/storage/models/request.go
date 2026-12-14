@@ -27,6 +27,9 @@ type RequestLog struct {
 	ErrorCode                    string              `gorm:"type:varchar(64);not null;default:''"`
 	ErrorSummary                 string              `gorm:"type:text;not null"`
 	AffinityHit                  bool                `gorm:"not null;default:false"`
+	AffinityOutcome              string              `gorm:"not null;default:''"`
+	AffinityFallbackReason       string              `gorm:"not null;default:''"`
+	RetryStopReason              string              `gorm:"not null;default:''"`
 	ResolvedAffinityCredentialID uint                `gorm:"not null;default:0"`
 	FirstAttemptCredentialID     uint                `gorm:"not null;default:0"`
 	AffinityHitAssignmentReached bool                `gorm:"not null;default:false"`

@@ -271,6 +271,7 @@ func TestUpdateSettingsResolvesRetryAndBlacklistPolicies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	assertSettingsPolicyJSON(t, defaults.Values, 5, 3)
 
 	updated, err := fixture.service.UpdateSettings(t.Context(), SettingsUpdateRequest{
@@ -909,4 +910,49 @@ func TestConcurrentSettingsUpdatesPublishDatabaseTruth(t *testing.T) {
 	if !reflect.DeepEqual(got.Overrides, wantOverrides) {
 		t.Fatalf("overrides = %#v, want %#v", got.Overrides, wantOverrides)
 	}
+}
+
+func TestResilienceSettingsRoundTrip(t *testing.T) {
+	t.Parallel()
+	fixture := newServiceFixture(t)
+	check := func(want map[string]float64) {
+		t.Helper()
+		response, err := fixture.service.GetSettings(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		encoded, err := json.Marshal(response.Values)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var values map[string]any
+		if err := json.Unmarshal(encoded, &values); err != nil {
+			t.Fatal(err)
+		}
+		for key, value := range want {
+			if values[key] != value {
+				t.Errorf("%s = %v, want %v", key, values[key], value)
+			}
+		}
+	}
+	check(map[string]float64{"failover_timeout_seconds": 30, "retry_budget_percent": 15, "recovery_duration_seconds": 60})
+	updates := map[string]json.RawMessage{"failover_timeout_seconds": json.RawMessage("3601"), "retry_budget_percent": json.RawMessage("0"), "recovery_duration_seconds": json.RawMessage("120")}
+	if _, err := fixture.service.UpdateSettings(t.Context(), SettingsUpdateRequest{Settings: updates}); err != nil {
+		t.Fatal(err)
+	}
+	check(map[string]float64{"failover_timeout_seconds": 3601, "retry_budget_percent": 0, "recovery_duration_seconds": 120})
+	for key, value := range map[string]string{"failover_timeout_seconds": "0", "retry_budget_percent": "101", "recovery_duration_seconds": "1.5"} {
+		if _, err := fixture.service.UpdateSettings(t.Context(), SettingsUpdateRequest{Settings: map[string]json.RawMessage{key: json.RawMessage(value)}}); err == nil {
+			t.Errorf("accepted %s=%s", key, value)
+		}
+
+	}
+	check(map[string]float64{"failover_timeout_seconds": 3601, "retry_budget_percent": 0, "recovery_duration_seconds": 120})
+	for key := range updates {
+		updates[key] = json.RawMessage("null")
+	}
+	if _, err := fixture.service.UpdateSettings(t.Context(), SettingsUpdateRequest{Settings: updates}); err != nil {
+		t.Fatal(err)
+	}
+	check(map[string]float64{"failover_timeout_seconds": 30, "retry_budget_percent": 15, "recovery_duration_seconds": 60})
 }

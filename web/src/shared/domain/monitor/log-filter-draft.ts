@@ -50,6 +50,7 @@ function emptyDraft(): LogFilterDraft {
     cost_min_usd: '',
     cost_max_usd: '',
     affinity_key: '',
+    affinity_outcome: '',
   }
 }
 
@@ -128,6 +129,7 @@ export function createLogFilterDraft(filters: RequestLogFilters = defaultRange()
     cost_min_usd: nanoUSDToUSD(filters.cost_min_nano_usd),
     cost_max_usd: nanoUSDToUSD(filters.cost_max_nano_usd),
     affinity_key: filters.affinity_key ?? '',
+    affinity_outcome: filters.affinity_outcome ?? '',
   }
 }
 
@@ -162,6 +164,9 @@ export function applyLogFilterDraft(draft: LogFilterDraft): RequestLogFilters {
   }
   if (draft.error_code) filters.error_code = draft.error_code
   if (draft.retry_state) filters.retry_state = draft.retry_state as RequestLogRetryState
+  if (draft.affinity_outcome) {
+    filters.affinity_outcome = draft.affinity_outcome as RequestLogFilters['affinity_outcome']
+  }
   for (const field of [
     'retry_count_min',
     'retry_count_max',

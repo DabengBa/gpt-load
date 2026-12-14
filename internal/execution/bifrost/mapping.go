@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"strconv"
+
 	"strings"
 	"time"
 
@@ -13,6 +13,7 @@ import (
 	"github.com/maximhq/bifrost/core/schemas"
 
 	"gpt-load/internal/execution"
+	"gpt-load/internal/health"
 	platformheader "gpt-load/internal/platform/httpheader"
 )
 
@@ -240,18 +241,9 @@ func upstreamRequestID(headers http.Header) string {
 }
 
 func retryAfter(headers http.Header) time.Duration {
-	value := strings.TrimSpace(headers.Get("Retry-After"))
-	if value == "" {
-		return 0
-	}
-	if seconds, err := strconv.ParseInt(value, 10, 64); err == nil && seconds >= 0 {
-		return time.Duration(seconds) * time.Second
-	}
-	if deadline, err := http.ParseTime(value); err == nil {
-		duration := time.Until(deadline)
-		if duration > 0 {
-			return duration
-		}
+	now := time.Now()
+	if deadline, ok := health.ParseRateLimitReset(headers, now); ok {
+		return deadline.Sub(now)
 	}
 	return 0
 }

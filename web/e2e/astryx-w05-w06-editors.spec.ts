@@ -80,7 +80,7 @@ test('W05 header rules use Astryx TextInput with hidden error linkage', async ({
   await name.fill('X-Trace-Id')
   await value.fill('abc-123')
   await expect(page.locator('#w05-value')).toHaveText(
-    '{"set":{"X-Trace-Id":"abc-123"},"remove":[]}',
+    '{"set":{"X-Trace-Id":"abc-123"},"default":{},"remove":[]}',
   )
 
   await editor.getByRole('button', { name: 'Add rule' }).click()
@@ -97,7 +97,7 @@ test('W05 header rules use Astryx TextInput with hidden error linkage', async ({
   await expect(page.locator('#w05-valid')).toHaveText('true')
   await expect(page.locator('#w05-invalid-edits')).toHaveText('false')
   await expect(page.locator('#w05-value')).toHaveText(
-    '{"set":{"X-Trace-Id":"abc-123"},"remove":[]}',
+    '{"set":{"X-Trace-Id":"abc-123"},"default":{},"remove":[]}',
   )
 })
 
@@ -145,13 +145,13 @@ test('W05 reports edits from user actions and survives external reset in StrictM
   await editor.getByRole('button', { name: 'Add rule' }).click()
   await expect(page.locator('#w05-valid')).toHaveText('false')
   await expect(page.locator('#w05-invalid-edits')).toHaveText('true')
-  await expect(page.locator('#w05-value')).toHaveText('{"set":{},"remove":[]}')
+  await expect(page.locator('#w05-value')).toHaveText('{"set":{},"default":{},"remove":[]}')
   await editor.getByLabel('Header name').first().fill('X-Trace-Id')
   await editor.getByLabel('Header value').first().fill('abc-123')
   await expect(page.locator('#w05-valid')).toHaveText('true')
   await expect(page.locator('#w05-invalid-edits')).toHaveText('false')
   await expect(page.locator('#w05-value')).toHaveText(
-    '{"set":{"X-Trace-Id":"abc-123"},"remove":[]}',
+    '{"set":{"X-Trace-Id":"abc-123"},"default":{},"remove":[]}',
   )
 
   await editor.getByRole('button', { name: 'Add rule' }).click()
@@ -162,5 +162,5 @@ test('W05 reports edits from user actions and survives external reset in StrictM
   await expect(editor.locator('.astryx-text-input')).toHaveCount(0)
   await expect(page.locator('#w05-valid')).toHaveText('true')
   await expect(page.locator('#w05-invalid-edits')).toHaveText('false')
-  await expect(page.locator('#w05-value')).toHaveText('{"set":{},"remove":[]}')
+  await expect(page.locator('#w05-value')).toHaveText('{"set":{},"default":{},"remove":[]}')
 })

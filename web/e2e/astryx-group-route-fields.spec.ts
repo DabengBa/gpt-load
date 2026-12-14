@@ -41,7 +41,7 @@ for (const width of [390, 1440]) {
     const addButtonBox = await modelPanel
       .getByRole('button', { name: 'Add model', exact: true })
       .boundingBox()
-    const recordBox = await modelPanel.locator('[role="row"]').last().boundingBox()
+    const recordBox = await modelPanel.getByTestId('model-alias-editor__record').last().boundingBox()
     expect(addButtonBox!.x + addButtonBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width)
     expect(recordBox!.x + recordBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -188,7 +188,7 @@ test('maintenance keeps the route-field validation gate', async ({ page }) => {
 
   for (const invalid of ['-1', '101', '1.5']) {
     await weight.fill(invalid)
-    await expect(weightError.first()).toBeVisible()
+    await expect(weightError.filter({ visible: true }).first()).toBeVisible()
     await expect(save).toBeDisabled()
   }
 
@@ -197,7 +197,7 @@ test('maintenance keeps the route-field validation gate', async ({ page }) => {
 
   // Weight 0 alone leaves the client name with no routable traffic.
   await weight.fill('0')
-  await expect(zeroShareError.first()).toBeVisible()
+  await expect(zeroShareError.filter({ visible: true }).first()).toBeVisible()
   await expect(save).toBeDisabled()
 
   await weight.fill('1')
@@ -205,7 +205,7 @@ test('maintenance keeps the route-field validation gate', async ({ page }) => {
 
   for (const invalid of ['0', '-1', '1.5']) {
     await priority.fill(invalid)
-    await expect(priorityError.first()).toBeVisible()
+    await expect(priorityError.filter({ visible: true }).first()).toBeVisible()
     await expect(save).toBeDisabled()
   }
 

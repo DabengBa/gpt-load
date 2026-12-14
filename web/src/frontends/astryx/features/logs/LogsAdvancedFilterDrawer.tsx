@@ -12,6 +12,7 @@ import {
   requestLogOperations,
   requestLogPricingCompleteness,
   requestLogRetryStates,
+  requestLogAffinityOutcomes,
   requestLogUsageStates,
   type LogFilterDraft,
   type LogFilterErrors,
@@ -120,6 +121,14 @@ function createFilterOptions(
       ),
     ]
   }
+  function affinityOutcomeOptions(): SelectorOption[] {
+    return [
+      option('', t('monitor.logs.filters.anyAffinityOutcome')),
+      ...requestLogAffinityOutcomes.map((value) =>
+        option(value, t(`monitor.logs.filters.affinityOutcome.${value}` as MessageId)),
+      ),
+    ]
+  }
 
   function accessKeyOptions(): SelectorOption[] {
     return [
@@ -147,6 +156,7 @@ function createFilterOptions(
     completenessOptions,
     failureOptions,
     retryOptions,
+    affinityOutcomeOptions,
     modelConsistencyOptions,
     accessKeyOptions,
     channelOptions,
@@ -204,6 +214,7 @@ export function LogsAdvancedFilterDrawer({
     draft.upstream_model,
     draft.model_consistency,
     draft.retry_state,
+    draft.affinity_outcome,
     draft.retry_count_min,
     draft.retry_count_max,
     draft.attempt_status_code,

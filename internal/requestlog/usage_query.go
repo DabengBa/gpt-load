@@ -65,8 +65,13 @@ func (service *Service) QueryUsage(ctx context.Context, input UsageQuery) (Usage
 				return err
 			}
 		}
+		affinityComparison, affinityRetained, err := service.queryAffinityComparison(ctx, connection, input)
+		if err != nil {
+			return err
+		}
 		report = UsageReport{
 			Summary: summary, Series: series, Distributions: distributions, Breakdown: breakdown,
+			AffinityComparison: affinityComparison, AffinityDetailRetained: affinityRetained,
 		}
 		return nil
 	})

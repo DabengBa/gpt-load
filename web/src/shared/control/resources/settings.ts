@@ -31,6 +31,9 @@ export const runtimeSettingKeys = [
   'first_provider_attempts',
   'blacklist_threshold',
   'blacklist_release_seconds',
+  'failover_timeout_seconds',
+  'retry_budget_percent',
+  'recovery_duration_seconds',
   'header_rules',
   'cors',
   'response_header_rules',
@@ -49,6 +52,7 @@ export type TimeoutSettingKey = Exclude<
   | 'retry_count'
   | 'first_provider_attempts'
   | 'blacklist_threshold'
+  | 'retry_budget_percent'
   | 'header_rules'
   | 'cors'
   | 'response_header_rules'
@@ -60,6 +64,7 @@ export type TimeoutSettingKey = Exclude<
 >
 export type PolicyCountSettingKey =
   'retry_count' | 'first_provider_attempts' | 'blacklist_threshold'
+export type PercentSettingKey = 'retry_budget_percent'
 
 export interface CORSConfigDto {
   enabled: boolean
@@ -80,6 +85,9 @@ export interface SettingsValues {
   first_provider_attempts: number
   blacklist_threshold: number
   blacklist_release_seconds: number
+  failover_timeout_seconds: number
+  retry_budget_percent: number
+  recovery_duration_seconds: number
   header_rules: HeaderRulesDto
   cors: CORSConfigDto
   response_header_rules: HeaderRulesDto
@@ -107,6 +115,9 @@ export type SettingsPatch = Partial<{
   first_provider_attempts: number | null
   blacklist_threshold: number | null
   blacklist_release_seconds: number | null
+  failover_timeout_seconds: number | null
+  retry_budget_percent: number | null
+  recovery_duration_seconds: number | null
   header_rules: HeaderRulesDto | null
   cors: CORSConfigDto | null
   response_header_rules: Omit<HeaderRulesDto, 'default'> | null
@@ -217,6 +228,14 @@ function projectSettings(value: unknown): SettingsDto {
       blacklist_release_seconds: projectSafeInteger(values.blacklist_release_seconds, {
         minimum: 1,
         maximum: 9_223_372_036,
+      }),
+      failover_timeout_seconds: projectSafeInteger(values.failover_timeout_seconds, { minimum: 1 }),
+      retry_budget_percent: projectSafeInteger(values.retry_budget_percent, {
+        minimum: 0,
+        maximum: 100,
+      }),
+      recovery_duration_seconds: projectSafeInteger(values.recovery_duration_seconds, {
+        minimum: 1,
       }),
       header_rules: projectHeaderRules(values.header_rules),
       cors: projectCORSConfig(values.cors),

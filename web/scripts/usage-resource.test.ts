@@ -177,6 +177,8 @@ function usageReport(summary = aggregate()) {
       last_write_failure_at_ms: null,
     },
     breakdown: { ...breakdown(summary), total: summary },
+    affinity_comparison: [],
+    affinity_detail_retained: true,
   }
 }
 

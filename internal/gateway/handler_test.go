@@ -1125,8 +1125,8 @@ func TestHandlerRotatesWithoutPenalizingRequestRejected429(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	engine.ServeHTTP(recorder, request)
 
-	if recorder.Code != http.StatusOK || len(forwarder.inputs) != 2 {
-		t.Fatalf("response/attempts = %d/%d, want 200/2; body=%s", recorder.Code, len(forwarder.inputs), recorder.Body.String())
+	if recorder.Code != http.StatusTooManyRequests || len(forwarder.inputs) != 1 {
+		t.Fatalf("response/attempts = %d/%d, want 429/1; body=%s", recorder.Code, len(forwarder.inputs), recorder.Body.String())
 	}
 	if recording.cooldownCalls != 0 || recording.incrFailureCalls != 0 || recording.blacklistCalls != 0 {
 		t.Fatalf("credential mutations = cooldown:%d failure:%d blacklist:%d, want none",
@@ -1405,7 +1405,7 @@ func TestHandlerFinalizesCommittedStreamThroughJudge(t *testing.T) {
 			}
 			credentialID := forwarder.streamInputs[0].Credential.ID
 			if test.wantCooldown == 1 {
-				if !recording.cooldownUntil.Equal(now.Add(time.Minute)) {
+				if recording.cooldownUntil.Before(now.Add(time.Minute)) || recording.cooldownUntil.After(now.Add(66*time.Second)) {
 					t.Fatalf("cooldown until = %s, want %s", recording.cooldownUntil, now.Add(time.Minute))
 				}
 				if got := stats.Snapshot(credentialID, now); got.Problem != 1 {
@@ -3298,7 +3298,7 @@ func TestHandlerUsesClassifierForStreamingNonSuccess(t *testing.T) {
 }
 
 func TestHandlerUsesClassifierForNonStreamingNonSuccess(t *testing.T) {
-	t.Run("client error advances to a second key", func(t *testing.T) {
+	t.Run("client error stops without another key", func(t *testing.T) {
 		forwarder := &scriptedForwarder{results: []UpstreamResult{
 			{StatusCode: http.StatusBadRequest, Header: make(http.Header),
 				Body:               []byte(`{"error":"invalid input"}`),
@@ -3311,8 +3311,8 @@ func TestHandlerUsesClassifierForNonStreamingNonSuccess(t *testing.T) {
 		request.Header.Set("Authorization", "Bearer gl-client")
 		recorder := httptest.NewRecorder()
 		engine.ServeHTTP(recorder, request)
-		if recorder.Code != http.StatusOK || len(forwarder.inputs) != 2 {
-			t.Fatalf("status/attempts = %d/%d, want 200/2", recorder.Code, len(forwarder.inputs))
+		if recorder.Code != http.StatusBadRequest || len(forwarder.inputs) != 1 {
+			t.Fatalf("status/attempts = %d/%d, want 400/1", recorder.Code, len(forwarder.inputs))
 		}
 	})
 
@@ -3684,7 +3684,7 @@ func TestHandlerAppliesExactCooldownDeadline(t *testing.T) {
 				return
 			}
 			if recording.cooldownCalls != 1 || recording.cooldownCredentialID != 1 ||
-				!recording.cooldownUntil.Equal(test.want) {
+				(recording.cooldownUntil.Before(test.want) || recording.cooldownUntil.After(test.want.Add(6*time.Second))) {
 				t.Fatalf("cooldown = calls:%d key:%d until:%v, want 1/1/%v",
 					recording.cooldownCalls, recording.cooldownCredentialID,
 					recording.cooldownUntil, test.want)

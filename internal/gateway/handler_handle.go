@@ -79,7 +79,7 @@ func (handler *Handler) Handle(ginContext *gin.Context) {
 		return
 	}
 	recorder.observeDispatch(dispatch)
-	iterator := scheduler.New(snapshot, handler.registry, dispatch.query, handler.newRandom())
+	iterator := scheduler.NewRecovering(snapshot, handler.registry, dispatch.query, handler.newRandom(), handler.manager, handler.now())
 	handler.executeAttempts(
 		ginContext,
 		iterator,

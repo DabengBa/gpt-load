@@ -30,8 +30,10 @@ import {
 } from './common'
 import {
   actions,
+  affinityFallbackReasonValues,
   affinitySources,
   affinityStates,
+  affinityOutcomeValues,
   attemptFields,
   costStates,
   dispatchStates,
@@ -41,6 +43,7 @@ import {
   pricingCompletenessValues,
   receiptCodes,
   receiptLineStates,
+  retryStopReasonValues,
   routeModes,
   statuses,
   usageStates,
@@ -56,6 +59,14 @@ function projectPricingMode(value: unknown): string {
 
 function projectNullableModel(value: unknown): string | null {
   return value === null ? null : projectNonBlankString(value)
+}
+
+function projectAffinityEnum<T extends readonly string[]>(
+  value: unknown,
+  allowed: T,
+): T[number] | 'none' {
+  if (value === undefined || value === null || value === '') return 'none'
+  return projectEnum(value, allowed)
 }
 
 function projectStatusCode(value: unknown): number {
@@ -340,6 +351,12 @@ export function projectRequestLogItemRecord(
     affinity_source: projectEnum(record.affinity_source, affinitySources),
     affinity_state: projectEnum(record.affinity_state, affinityStates),
     affinity_key: projectRequestLogAffinityKey(record.affinity_key),
+    affinity_outcome: projectAffinityEnum(record.affinity_outcome, affinityOutcomeValues),
+    affinity_fallback_reason: projectAffinityEnum(
+      record.affinity_fallback_reason,
+      affinityFallbackReasonValues,
+    ),
+    retry_stop_reason: projectAffinityEnum(record.retry_stop_reason, retryStopReasonValues),
     group_id: record.group_id === null ? null : projectSafeInteger(record.group_id, { minimum: 1 }),
     channel_id: record.channel_id === null ? null : projectChannelID(record.channel_id),
     credential_id:

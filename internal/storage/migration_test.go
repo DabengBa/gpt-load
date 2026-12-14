@@ -47,6 +47,7 @@ func TestMigrationRegistryContainsOrderedMigrations(t *testing.T) {
 		migrationfiles.ID0030,
 		migrationfiles.ID0031,
 		migrationfiles.ID0032,
+		migrationfiles.ID0033,
 	}
 	if len(migrations) != len(wantIDs) {
 		t.Fatalf("migration registry length = %d, want %d", len(migrations), len(wantIDs))
@@ -405,7 +406,7 @@ func TestFeedbackMigrationUpgrades0023FreshDatabaseAndRepeatStart(t *testing.T) 
 		UsageState: "not_applicable", CostState: "not_applicable",
 		PricingCompleteness: "not_applicable",
 	}
-	if err := upgrade.Omit("ResolvedAffinityCredentialID", "FirstAttemptCredentialID", "AffinityHitAssignmentReached", "ThinkingTokens").Create(&request).Error; err != nil {
+	if err := upgrade.Omit("ResolvedAffinityCredentialID", "FirstAttemptCredentialID", "AffinityHitAssignmentReached", "ThinkingTokens", "AffinityOutcome", "AffinityFallbackReason", "RetryStopReason").Create(&request).Error; err != nil {
 		t.Fatalf("create pre-feedback request: %v", err)
 	}
 	attempt := models.RequestLogAttempt{
@@ -756,7 +757,7 @@ func TestApplyMigrationRegistryChecksForeignKeysWhenMigrationsArePending(t *test
 	}
 	insertOrphanCredential(t, db)
 	pending := migration{
-		ID:           "0033_unknown",
+		ID:           "0034_unknown",
 		Up:           func(*gorm.DB) error { return nil },
 		Validate:     func(*gorm.DB) error { return nil },
 		FKValidation: nil, // unknown defaults to a full database check

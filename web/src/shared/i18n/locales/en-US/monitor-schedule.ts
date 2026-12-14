@@ -82,6 +82,18 @@ export default {
       invalidSwitch: 'Fix the invalid fields before saving, or discard the changes.',
       saveSwitchFailed:
         'Could not save changes. You are still on the current model; your draft is intact.',
+      effectiveWeight: 'Effective weight',
+      effectiveConcurrencyLimit: 'Effective concurrency limit',
+      recoveryState: 'Recovery state',
+      recoveryCycle: 'Recovery cycle',
+      recoveryOccupancy: 'Recovery occupancy',
+      recoveryPhases: {
+        half_open: 'Half open',
+        early: 'Early',
+        middle: 'Middle',
+        late: 'Late',
+        normal: 'Normal',
+      },
       concurrencyLimit: 'Concurrency limit',
       invalidConcurrencyLimit: 'Enter an integer from 0 to 2147483647.',
       concurrencyHelp:

@@ -28,7 +28,21 @@ func (h *Handler) acquireCapacity(snapshot *state.ConfigSnapshot, selection sche
 			overflow = overflow && entry.RuntimeState(h.now()) == state.EntryRuntimeAvailable
 		}
 	}
-	return h.manager.AcquireCapacityForSnapshot(snapshot, capacityKey(selection), overflow)
+	credential := state.CredentialRuntimeView{ID: ref.ID, GroupID: selection.GroupID, IdentityGeneration: ref.IdentityGeneration}
+	if source, ok := h.registry.(interface {
+		CredentialRuntime(uint) (state.CredentialRuntimeView, bool)
+	}); ok {
+		current, exists := source.CredentialRuntime(ref.ID)
+		if !exists || current.IdentityGeneration != ref.IdentityGeneration || current.GroupID != selection.GroupID {
+			return nil, state.CapacityUnavailable
+		}
+		credential = current
+	}
+	entry := state.EntryRuntimeView{Key: capacityKey(selection)}
+	if source, ok := h.registry.(state.EntryRuntimeSource); ok {
+		entry, _ = source.EntryRuntime(capacityKey(selection), h.now())
+	}
+	return h.manager.AcquireCapacityForRecovery(snapshot, capacityKey(selection), credential, entry, overflow, h.now())
 }
 
 func recordCapacityBlocked(recorder *requestRecorder) {

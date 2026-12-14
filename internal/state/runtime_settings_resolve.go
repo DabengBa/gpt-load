@@ -49,6 +49,22 @@ func applyRuntimeSettingsFirst(resolved *RuntimeSettings, key string, value any)
 			return true, err
 		}
 		resolved.RetryCount = count
+	case SettingFailoverTimeoutSeconds, SettingRecoveryDurationSeconds:
+		seconds, err := positiveWholeSeconds(key, value)
+		if err != nil {
+			return true, err
+		}
+		if key == SettingFailoverTimeoutSeconds {
+			resolved.FailoverTimeoutSeconds = int(seconds)
+		} else {
+			resolved.RecoveryDurationSeconds = int(seconds)
+		}
+	case SettingRetryBudgetPercent:
+		percent, err := wholeNumberInRange(key, value, 0, 100)
+		if err != nil {
+			return true, err
+		}
+		resolved.RetryBudgetPercent = percent
 	case SettingFirstProviderAttempts:
 		attempts, err := wholeNumberInRange(key, value, 1, maxFirstProviderAttempts)
 		if err != nil {

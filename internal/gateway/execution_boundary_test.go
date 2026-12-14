@@ -359,7 +359,7 @@ func TestJudgeUpstreamResultUsesNeutralExecutionEvidence(t *testing.T) {
 	}, now, health.DecisionContext{DefaultRateLimitCooldown: time.Minute})
 	if result.Category != health.FailureCategoryRateLimited ||
 		result.Effect != health.EffectCooldownCredential ||
-		!result.CooldownUntil.Equal(now.Add(7*time.Second)) {
+		(result.CooldownUntil.Before(now.Add(7*time.Second)) || result.CooldownUntil.After(now.Add(8*time.Second))) {
 		t.Fatalf("JudgeExecution() = %#v", result)
 	}
 

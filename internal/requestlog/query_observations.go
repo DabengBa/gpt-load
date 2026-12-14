@@ -46,7 +46,7 @@ func (service *Service) loadFinalExecutionObservations(
 	}
 	executionResolved := make(map[string]struct{}, len(records))
 	feedbackResolved := make(map[string]struct{}, len(records))
-	pricingResolved := make(map[string]struct{}, len(records))
+
 	for _, attempt := range attempts {
 		index, ok := recordIndexes[attempt.RequestID]
 		if !ok {
@@ -60,6 +60,15 @@ func (service *Service) loadFinalExecutionObservations(
 			}
 			records[index].FinalAttemptFeedback = feedback
 			records[index].FinalAttemptDurationMs = new(attempt.DurationMs)
+			if records[index].GroupID == attempt.GroupID && records[index].ChannelID == channel.ID(attempt.ChannelID) && records[index].CredentialID == attempt.CredentialID {
+				receipt, err := decodeAttemptPricingReceipt(attempt)
+				if err != nil {
+					return fmt.Errorf("query request log final execution observations: %w", err)
+				}
+				records[index].FinalAttemptPricingReceipt = receipt
+				records[index].PricingMode = pricingModeForReceipt(receipt)
+				records[index].ContextThresholdTokens = contextThresholdForReceipt(receipt)
+			}
 		}
 		record := records[index]
 		if record.GroupID != attempt.GroupID ||
@@ -80,18 +89,7 @@ func (service *Service) loadFinalExecutionObservations(
 			}
 			records[index].UpstreamProtocol = upstreamProtocol
 		}
-		if _, ok := pricingResolved[attempt.RequestID]; ok {
-			continue
-		}
-		receipt, err := decodeAttemptPricingReceipt(attempt)
-		if err != nil {
-			return fmt.Errorf("query request log final execution observations: %w", err)
-		}
-		if receipt != nil {
-			pricingResolved[attempt.RequestID] = struct{}{}
-			records[index].PricingMode = pricingModeForReceipt(receipt)
-			records[index].ContextThresholdTokens = contextThresholdForReceipt(receipt)
-		}
+
 	}
 	return nil
 }
@@ -129,12 +127,11 @@ func finalUpstreamProtocol(record Record, attempts []Attempt) protocol.Protocol 
 }
 
 func finalPricingReceipt(record Record, attempts []Attempt) *pricing.Receipt {
-	for index := len(attempts) - 1; index >= 0; index-- {
-		attempt := attempts[index]
+	if len(attempts) > 0 {
+		attempt := attempts[len(attempts)-1]
 		if attempt.GroupID == record.GroupID &&
 			attempt.ChannelID == record.ChannelID &&
-			attempt.CredentialID == record.CredentialID &&
-			attempt.PricingReceipt != nil {
+			attempt.CredentialID == record.CredentialID {
 			return attempt.PricingReceipt
 		}
 	}

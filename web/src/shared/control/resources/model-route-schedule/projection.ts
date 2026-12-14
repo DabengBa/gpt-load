@@ -68,9 +68,11 @@ const groupFields = [
 const entryFields = [
   'entry_id',
   'concurrency_limit',
+  'effective_concurrency_limit',
   'model_id',
   'alias',
   'weight',
+  'effective_weight',
   'priority',
   'enabled',
   'circuit_breaker',
@@ -81,6 +83,9 @@ const entryFields = [
   'reason_code',
   'configured_share',
   'effective_share',
+  'recovery_state',
+  'recovery_cycle',
+  'recovery_occupancy',
   'credentials',
 ] as const
 const credentialFields = ['credential_id', 'available', 'reason_code', 'cooldown_until_ms'] as const
@@ -95,6 +100,7 @@ const runtimeFields = [
   'failure_version',
 ] as const
 const runtimeStates = ['available', 'blacklisted', 'cooldown'] as const
+const recoveryPhases = [0, 1, 2, 3, 4] as const
 const breakerSources = ['default', 'entry'] as const
 export const reasoningEffortValues = [
   'none',
@@ -227,9 +233,14 @@ function projectEntry(value: unknown, observedAtMS: number): ModelRouteScheduleE
       minimum: 0,
       maximum: 2147483647,
     }),
+    effective_concurrency_limit: projectSafeInteger(record.effective_concurrency_limit, {
+      minimum: 0,
+      maximum: 2147483647,
+    }),
     model_id: projectNonBlankString(record.model_id),
     alias: projectString(record.alias, { allowEmpty: true }),
     weight: projectSafeInteger(record.weight, { minimum: 0, maximum: 100 }),
+    effective_weight: projectSafeInteger(record.effective_weight, { minimum: 0, maximum: 100 }),
     priority,
     enabled: projectBoolean(record.enabled),
     circuit_breaker: projectBreaker(record.circuit_breaker),
@@ -240,6 +251,12 @@ function projectEntry(value: unknown, observedAtMS: number): ModelRouteScheduleE
     reason_code: projectReason(record.reason_code),
     configured_share: projectFiniteNumber(record.configured_share, { minimum: 0, maximum: 1 }),
     effective_share: projectFiniteNumber(record.effective_share, { minimum: 0, maximum: 1 }),
+    recovery_state: projectEnum(record.recovery_state, recoveryPhases),
+    recovery_cycle: projectSafeInteger(record.recovery_cycle, { minimum: 0 }),
+    recovery_occupancy: projectSafeInteger(record.recovery_occupancy, {
+      minimum: 0,
+      maximum: 2147483647,
+    }),
     credentials: projectArray(record.credentials, projectCredential),
   }
 }

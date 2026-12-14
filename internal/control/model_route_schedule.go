@@ -98,23 +98,28 @@ type scheduleEntryRuntimeView struct {
 }
 
 type modelRouteScheduleEntryResponse struct {
-	EntryID  string `json:"entry_id"`
-	ModelID  string `json:"model_id"`
-	Alias    string `json:"alias"`
-	Weight   int    `json:"weight"`
-	Priority int    `json:"priority"`
+	EntryID         string `json:"entry_id"`
+	ModelID         string `json:"model_id"`
+	Alias           string `json:"alias"`
+	Weight          int    `json:"weight"`
+	EffectiveWeight int    `json:"effective_weight"`
+	Priority        int    `json:"priority"`
 	// ConcurrencyLimit is the entry's in-flight cap; 0 means unlimited.
-	ConcurrencyLimit int                              `json:"concurrency_limit"`
-	CircuitBreaker   scheduleBreakerView              `json:"circuit_breaker"`
-	Reasoning        scheduleReasoningView            `json:"reasoning"`
-	Runtime          scheduleEntryRuntimeView         `json:"runtime"`
-	Enabled          bool                             `json:"enabled"`
-	Included         bool                             `json:"included"`
-	Routable         bool                             `json:"routable"`
-	ReasonCode       *scheduler.ReasonCode            `json:"reason_code"`
-	ConfiguredShare  float64                          `json:"configured_share"`
-	EffectiveShare   float64                          `json:"effective_share"`
-	Credentials      []routeInspectCredentialResponse `json:"credentials"`
+	ConcurrencyLimit          int                              `json:"concurrency_limit"`
+	EffectiveConcurrencyLimit int                              `json:"effective_concurrency_limit"`
+	RecoveryState             state.RecoveryPhase              `json:"recovery_state"`
+	RecoveryCycle             uint64                           `json:"recovery_cycle"`
+	RecoveryOccupancy         int                              `json:"recovery_occupancy"`
+	CircuitBreaker            scheduleBreakerView              `json:"circuit_breaker"`
+	Reasoning                 scheduleReasoningView            `json:"reasoning"`
+	Runtime                   scheduleEntryRuntimeView         `json:"runtime"`
+	Enabled                   bool                             `json:"enabled"`
+	Included                  bool                             `json:"included"`
+	Routable                  bool                             `json:"routable"`
+	ReasonCode                *scheduler.ReasonCode            `json:"reason_code"`
+	ConfiguredShare           float64                          `json:"configured_share"`
+	EffectiveShare            float64                          `json:"effective_share"`
+	Credentials               []routeInspectCredentialResponse `json:"credentials"`
 }
 
 type modelRouteScheduleGroupResponse struct {

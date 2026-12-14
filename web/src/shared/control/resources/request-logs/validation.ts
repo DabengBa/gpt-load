@@ -55,6 +55,31 @@ export const pricingCompletenessValues = [
   'unavailable',
   'not_applicable',
 ] as const
+export const affinityOutcomeValues = [
+  'hit',
+  'miss',
+  'fallback',
+  'none',
+  'disabled',
+  'unavailable',
+] as const
+export const affinityFallbackReasonValues = [
+  'none',
+  'capacity',
+  'target_unavailable',
+  'binding_mismatch',
+  'affinity_key_changed',
+  'retry',
+] as const
+export const retryStopReasonValues = [
+  'none',
+  'retry_budget_exhausted',
+  'failover_timeout',
+  'same_provider_limit',
+  'no_candidate',
+  'success',
+  'client_cancel',
+] as const
 export const receiptCodes = [
   'input',
   'cache_read',
@@ -97,6 +122,9 @@ export const itemFields = [
   'affinity_source',
   'affinity_state',
   'affinity_key',
+  'affinity_outcome',
+  'affinity_fallback_reason',
+  'retry_stop_reason',
   'group_id',
   'channel_id',
   'credential_id',

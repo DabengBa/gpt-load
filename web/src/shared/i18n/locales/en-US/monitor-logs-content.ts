@@ -112,6 +112,16 @@ export default {
       result: 'Final result',
       ranges: 'Numeric ranges',
     },
+    affinityOutcomeLabel: 'Affinity outcome',
+    anyAffinityOutcome: 'Any affinity outcome',
+    affinityOutcome: {
+      hit: 'Hit',
+      miss: 'Miss',
+      fallback: 'Fallback',
+      none: 'None',
+      disabled: 'Disabled',
+      unavailable: 'Unavailable',
+    },
     retryStateLabel: 'Retry state',
     retryState: { retried: 'Retried', not_retried: 'Not retried' },
     modelConsistency: {

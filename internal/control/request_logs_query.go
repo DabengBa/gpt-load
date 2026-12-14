@@ -23,7 +23,7 @@ func parseRequestLogQuery(rawQuery string) (requestlog.ListQuery, *app_errors.AP
 		rawQuery,
 		false,
 		"from_ms", "to_ms", "group_id", "channel_id", "credential_id",
-		"client_model", "upstream_model", "model_consistency", "access_key_id", "affinity_key",
+		"client_model", "upstream_model", "model_consistency", "access_key_id", "affinity_key", "affinity_outcome",
 		"status", "request_id", "protocol", "operation", "stream", "final_status_code",
 		"usage_state", "cost_state", "pricing_completeness", "cache_present",
 		"attempt_status_code", "failure_category", "error_code",
@@ -136,6 +136,14 @@ func parseRequestLogModelFilters(values url.Values, query *requestlog.ListQuery)
 
 // parseRequestLogRoutingFilters 解析访问密钥、亲和键、协议、操作、流式与最终状态码。
 func parseRequestLogRoutingFilters(values url.Values, query *requestlog.ListQuery) *app_errors.APIError {
+	if value, ok := singleQueryValue(values, "affinity_outcome"); ok {
+		switch value {
+		case "hit", "miss", "fallback", "none", "disabled", "unavailable":
+			query.AffinityOutcome = value
+		default:
+			return app_errors.ErrValidation
+		}
+	}
 	if value, ok := singleQueryValue(values, "access_key_id"); ok {
 		parsed, apiErr := parseRequestLogID(value)
 		if apiErr != nil {

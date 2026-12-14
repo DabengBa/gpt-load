@@ -112,7 +112,7 @@ func TestProviderFeedbackRetryMeasurementIsAttemptLocal(t *testing.T) {
 	writePayload := forwarder.onStreamCall
 	forwarder.onStreamCall = func(index int, writer http.ResponseWriter) {
 		if index == 0 {
-			clock.Advance(31 * time.Second)
+			clock.Advance(21 * time.Second)
 		} else {
 			clock.Advance(2 * time.Second)
 		}
@@ -136,9 +136,9 @@ func TestProviderFeedbackRetryMeasurementIsAttemptLocal(t *testing.T) {
 		t.Fatalf("retry result = %d, logs = %#v, want successful two-attempt request", response.Code, events)
 	}
 	first, second := events[0].Attempts[0].Feedback, events[0].Attempts[1].Feedback
-	if first.Status != health.FeedbackStatusFaulty || first.Reason != "upstream_failure" || first.FirstResponseMs == nil || *first.FirstResponseMs != 31_000 ||
+	if first.Status != health.FeedbackStatusFaulty || first.Reason != "upstream_failure" || first.FirstResponseMs == nil || *first.FirstResponseMs != 21_000 ||
 		second.Status != health.FeedbackStatusNormal || second.FirstResponseMs == nil || *second.FirstResponseMs != 2_000 {
-		t.Fatalf("retry feedback = %#v then %#v, want independent 31s failure then 2s successful provider", first, second)
+		t.Fatalf("retry feedback = %#v then %#v, want independent 21s failure then 2s successful provider", first, second)
 	}
 }
 

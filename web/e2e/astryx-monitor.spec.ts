@@ -153,6 +153,8 @@ function usagePayload(options: { scope?: 'admin' | 'access_key'; thinkingTokens?
       write_failure_total: 0,
       last_write_failure_at_ms: null,
     },
+    affinity_comparison: [],
+    affinity_detail_retained: true,
     breakdown: {
       scope,
       rows: [breakdownRow('gpt-4o'), breakdownRow('gpt-4o-mini')],

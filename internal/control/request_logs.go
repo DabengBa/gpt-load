@@ -191,6 +191,7 @@ func requestLogQueryUsesInternalFields(rawQuery string) bool {
 		"model_consistency",
 		"access_key_id",
 		"affinity_key",
+		"affinity_outcome",
 		"attempt_status_code",
 		"failure_category",
 		"error_code",
@@ -211,6 +212,9 @@ func sanitizeAccessKeyRequestLog(record requestlog.Record) requestlog.Record {
 	record.ModelConsistency = telemetry.ModelConsistencyNotApplicable
 	record.AttemptCount = 0
 	record.AffinityHit = false
+	record.AffinityOutcome = ""
+	record.AffinityFallbackReason = ""
+	record.RetryStopReason = ""
 	record.ResolvedAffinityCredentialID = 0
 	record.FirstAttemptCredentialID = 0
 	record.AffinityHitAssignmentReached = false

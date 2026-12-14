@@ -17,11 +17,12 @@ func (loop *attemptLoop) prepareResponsesRecovery(prepared preparedRequest, atte
 	// fresh attempt spool on the next iteration.
 	if !requestCanceled && loop.operation == execution.OperationResponsesCreate &&
 		dispatch.dialect.Protocol() == protocol.OpenAIResponses &&
+		execution.RouteMode(selection.RouteMode) == execution.RouteNative &&
 		(!result.Committed || (loop.buffered && loop.bufferedReplayEligible && result.BufferedStream && result.HTTPCommitted && !result.PayloadReleased)) &&
 		responsesRecoverySignal(result) != "" {
 		if loop.recoveryUsed {
 			attempt.decision.Retry = health.RetryNone
-		} else if decision.Retry != health.RetryNone && decision.Effect == health.EffectNone && loop.forwardAttempts < loop.limit {
+		} else if decision.Effect == health.EffectNone && loop.forwardAttempts < loop.limit {
 			if _, _, changed := codexrecovery.Sanitize(prepared.request.Body); changed {
 				recordAttempt := recorder.recordAttempt
 				if result.Committed {

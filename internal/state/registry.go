@@ -13,6 +13,7 @@ type CredentialEntry struct {
 	Version            uint64
 	IdentityGeneration uint64
 	Fingerprint        string
+	RecoveryAfter      time.Time
 	CooldownUntil      time.Time
 	Blacklisted        bool
 	BlacklistReleaseAt time.Time
@@ -64,6 +65,7 @@ const (
 // EntryRuntimeView is a secret-free snapshot of one route-entry health state.
 type EntryRuntimeView struct {
 	Key                RouteEntryKey
+	RecoveryAfter      time.Time
 	CooldownUntil      time.Time
 	Blacklisted        bool
 	BlacklistReleaseAt time.Time
@@ -83,6 +85,7 @@ func (view EntryRuntimeView) RuntimeState(now time.Time) EntryRuntimeState {
 
 type routeEntryRuntime struct {
 	RouteEntryKey
+	RecoveryAfter      time.Time
 	CooldownUntil      time.Time
 	Blacklisted        bool
 	BlacklistReleaseAt time.Time

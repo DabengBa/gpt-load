@@ -222,6 +222,7 @@ func (r *CredentialRegistry) ReleaseExpiredBlacklists(
 				continue
 			}
 			entry.Blacklisted = false
+			entry.RecoveryAfter = entry.BlacklistReleaseAt
 			entry.BlacklistReleaseAt = time.Time{}
 			entry.FailureCount = 0
 			entry.FailureGeneration++
@@ -235,6 +236,7 @@ func (r *CredentialRegistry) ReleaseExpiredBlacklists(
 			continue
 		}
 		state.Blacklisted = false
+		state.RecoveryAfter = state.BlacklistReleaseAt
 		state.BlacklistReleaseAt = time.Time{}
 		state.FailureCount = 0
 		state.FailureVersion++

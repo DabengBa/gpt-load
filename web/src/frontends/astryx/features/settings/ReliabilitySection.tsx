@@ -5,6 +5,7 @@ import { useT } from '../../app/i18n'
 import { formatInteger } from '@shared/lib/format'
 import {
   isValidNonNegativeInteger,
+  isValidPercent,
   isValidPositiveCount,
   isValidTimeout,
 } from '@shared/domain/settings/settings-patch'
@@ -47,6 +48,57 @@ export function ReliabilitySection(props: SettingsSectionProps) {
     !isValidTimeout(draft.values.blacklist_release_seconds)
       ? t('settings.runtime.timeoutError')
       : undefined
+  const percentError = (key: 'retry_budget_percent'): string | undefined =>
+    tools.hasOverride(key) && !isValidPercent(draft.values[key])
+      ? t('settings.runtime.percentError')
+      : undefined
+  const secondsError = (
+    key: 'failover_timeout_seconds' | 'recovery_duration_seconds',
+  ): string | undefined =>
+    tools.hasOverride(key) && !isValidTimeout(draft.values[key])
+      ? t('settings.runtime.timeoutError')
+      : undefined
+  const secondsRow = (
+    key: 'failover_timeout_seconds' | 'recovery_duration_seconds',
+    divided = true,
+  ) => (
+    <SettingRow
+      label={t(`settings.runtime.${key}`)}
+      value={
+        tools.isPendingRestore(key)
+          ? t('settings.runtime.resetPending')
+          : tools.hasOverride(key)
+            ? t('settings.runtime.effectiveValue', { value: draft.values[key] })
+            : t('settings.runtime.effectiveValue', {
+                value: formatInteger(base.settings.values[key], locale),
+              })
+      }
+      help={t(`settings.runtime.${key}Help`)}
+      sourceLabel={tools.sourceLabel(key)}
+      actionLabel={tools.actionLabel(key)}
+      overridden={tools.hasOverride(key)}
+      pendingRestore={tools.isPendingRestore(key)}
+      divided={divided}
+      disabled={disabled}
+      onToggle={() => tools.toggleOverride(key)}
+      control={
+        <SettingNumberInput
+          id={`settings-value-${key}`}
+          value={numberText(draft.values[key])}
+          label={t('settings.runtime.valueFor', { field: t(`settings.runtime.${key}`) })}
+          error={secondsError(key)}
+          unit={t('settings.runtime.seconds')}
+          min="1"
+          disabled={disabled}
+          onChange={(value) =>
+            tools.update(key, (next) => {
+              next.values[key] = tools.parseCount(value)
+            })
+          }
+        />
+      }
+    />
+  )
 
   return (
     <SettingsSectionFrame
@@ -121,6 +173,47 @@ export function ReliabilitySection(props: SettingsSectionProps) {
             onChange={(value) =>
               tools.update('blacklist_release_seconds', (next) => {
                 next.values.blacklist_release_seconds = tools.parseCount(value)
+              })
+            }
+          />
+        }
+      />
+      {secondsRow('failover_timeout_seconds')}
+      {secondsRow('recovery_duration_seconds')}
+      <SettingRow
+        label={t('settings.runtime.retry_budget_percent')}
+        value={
+          tools.isPendingRestore('retry_budget_percent')
+            ? t('settings.runtime.resetPending')
+            : tools.hasOverride('retry_budget_percent')
+              ? t('settings.runtime.effectivePercent', { value: draft.values.retry_budget_percent })
+              : t('settings.runtime.effectivePercent', {
+                  value: formatInteger(base.settings.values.retry_budget_percent, locale),
+                })
+        }
+        help={t('settings.runtime.retry_budget_percentHelp')}
+        sourceLabel={tools.sourceLabel('retry_budget_percent')}
+        actionLabel={tools.actionLabel('retry_budget_percent')}
+        overridden={tools.hasOverride('retry_budget_percent')}
+        pendingRestore={tools.isPendingRestore('retry_budget_percent')}
+        divided={false}
+        disabled={disabled}
+        onToggle={() => tools.toggleOverride('retry_budget_percent')}
+        control={
+          <SettingNumberInput
+            id="settings-value-retry_budget_percent"
+            value={numberText(draft.values.retry_budget_percent)}
+            label={t('settings.runtime.valueFor', {
+              field: t('settings.runtime.retry_budget_percent'),
+            })}
+            error={percentError('retry_budget_percent')}
+            unit={t('settings.runtime.percentUnit')}
+            min="0"
+            max="100"
+            disabled={disabled}
+            onChange={(value) =>
+              tools.update('retry_budget_percent', (next) => {
+                next.values.retry_budget_percent = tools.parseCount(value)
               })
             }
           />
