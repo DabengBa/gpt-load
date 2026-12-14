@@ -1,13 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
+import { useMemo } from 'react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
+import { healthQueryOptions } from '@shared/control/resources/health'
 import { requestLogDetailQueryOptions } from '@shared/control/resources/request-logs'
+import {
+  debugCapturesQueryOptions,
+  deriveDebugCaptureStatus,
+} from '@shared/control/resources/debug-captures'
 
 import { useStableLoading } from '../../app/collection-loading'
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
 import { DetailPanel } from '../../components/DetailPanel'
+import { DebugCaptureSection } from './DebugCaptureSection'
 import { useLogDetailDrawer } from './use-log-detail-drawer'
 import {
   DrawerAttempts,
@@ -45,8 +52,40 @@ export function LogDetailDrawer({
   const { locale } = useIntl()
   const { apiClient } = useAppServices()
   const detailQuery = useQuery(requestLogDetailQueryOptions(apiClient, requestId))
+  const validAttemptSequences = useMemo(
+    () =>
+      detailQuery.data?.attempts
+        .map((attempt) => attempt.sequence)
+        .filter((sequence) => sequence > 0) ?? [],
+    [detailQuery.data],
+  )
+  const captureQuery = useQuery(
+    debugCapturesQueryOptions(
+      apiClient,
+      open ? requestId : undefined,
+      { validAttemptSequences },
+      !selfScoped,
+    ),
+  )
   const initialLoading = useStableLoading(open && detailQuery.isPending)
   const log = detailQuery.data
+  const captureSessions = captureQuery.data?.items ?? []
+  const healthQuery = useQuery(
+    healthQueryOptions(
+      apiClient,
+      undefined,
+      open &&
+        !selfScoped &&
+        captureQuery.data !== undefined &&
+        captureSessions.length === 0 &&
+        !captureQuery.isError,
+    ),
+  )
+  const captureStatus = deriveDebugCaptureStatus({
+    sessions: captureSessions,
+    captureEnabled: healthQuery.data?.debug_capture.enabled,
+    unavailable: captureQuery.isError,
+  })
   const drawer = useLogDetailDrawer({
     open,
     requestId,
@@ -105,6 +144,20 @@ export function LogDetailDrawer({
             />
           )}
           <DrawerUsage log={log} selfScoped={selfScoped} t={t} locale={locale} cost={drawer.cost} />
+          {!selfScoped && (
+            <DebugCaptureSection
+              sessions={captureSessions}
+              status={captureStatus}
+              loading={captureQuery.isFetching || healthQuery.isFetching}
+              fetchError={captureQuery.isError}
+              apiClient={apiClient}
+              t={t}
+              onRefresh={() => {
+                void captureQuery.refetch()
+                void healthQuery.refetch()
+              }}
+            />
+          )}
           {!selfScoped && (
             <DrawerAttempts
               log={log}

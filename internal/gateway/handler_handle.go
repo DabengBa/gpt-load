@@ -3,6 +3,7 @@ package gateway
 import (
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
+	"time"
 
 	"gpt-load/internal/platform/utils"
 	"gpt-load/internal/scheduler"
@@ -24,6 +25,15 @@ func (handler *Handler) Handle(ginContext *gin.Context) {
 		handler.handleWebsocket(ginContext, requestContext)
 		return
 	}
+	handler.handleHTTP(ginContext, requestContext)
+}
+
+func (handler *Handler) handleHTTP(ginContext *gin.Context, requestContext *dataPlaneRequestContext) {
+	m := sharedGatewayMetrics()
+	started := time.Now()
+	p := string(requestContext.selectedRoute.Protocol)
+	m.requestStarted(p)
+	defer func() { m.requestFinished(p, started, time.Now()) }()
 	requestStarted := requestContext.requestStarted
 	snapshot := requestContext.snapshot
 	accessKey := requestContext.accessKey
@@ -78,6 +88,10 @@ func (handler *Handler) Handle(ginContext *gin.Context) {
 		handler.writeVisibleModelList(ginContext, snapshot, accessKey, selectedRoute.Protocol)
 		return
 	}
+	if dispatch.metadata.Stream {
+		m.sseStarted()
+		defer m.sseStopped()
+	}
 	recorder.observeDispatch(dispatch)
 	iterator := scheduler.NewRecovering(snapshot, handler.registry, dispatch.query, handler.newRandom(), handler.manager, handler.now())
 	handler.executeAttempts(
@@ -108,10 +122,9 @@ func (handler *Handler) requestIDForTelemetry(ginContext *gin.Context) string {
 }
 
 func (handler *Handler) completeRequestRecording(ginContext *gin.Context, recorder *requestRecorder, dispatch **requestDispatch, accessKeyID uint) {
-	recorder.completeMissingOutcome(ginContext.Writer.Written(), ginContext.Writer.Status())
-	if *dispatch != nil && (*dispatch).quotaAdmission != nil && (*dispatch).quotaAdmission.admitted && handler.accessQuota != nil {
-		completion := handler.accessQuota.Complete((*dispatch).quotaAdmission.ticket, recorder.estimatedCostNanoUSD())
-		handler.logAccessQuotaCompletionFault(accessKeyID, completion)
+	if *dispatch != nil {
+		handler.settleQuota((*dispatch).quotaAdmission, recorder)
 	}
+	recorder.completeMissingOutcome(ginContext.Writer.Written(), ginContext.Writer.Status())
 	recorder.emit()
 }

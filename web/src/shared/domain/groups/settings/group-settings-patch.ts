@@ -11,7 +11,8 @@ import type {
   HeaderRulesDto,
 } from '@shared/control/resources/groups'
 
-export type GroupTimeoutKey = 'first_byte_timeout' | 'request_timeout' | 'stream_idle_timeout'
+export type GroupTimeoutKey =
+  'first_byte_timeout' | 'request_timeout' | 'stream_idle_timeout' | 'stream_total_timeout'
 export type GroupPolicyCountKey = 'blacklist_threshold'
 
 export interface GroupSettingsDraft {
@@ -31,6 +32,7 @@ export interface GroupSettingsDraft {
 export const groupTimeoutKeys: readonly GroupTimeoutKey[] = [
   'first_byte_timeout',
   'request_timeout',
+  'stream_total_timeout',
   'stream_idle_timeout',
 ]
 export const groupPolicyCountKeys: readonly GroupPolicyCountKey[] = ['blacklist_threshold']

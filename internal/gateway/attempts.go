@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"gpt-load/internal/accessquota"
 	"gpt-load/internal/channel"
 	"gpt-load/internal/codexrecovery"
 	"gpt-load/internal/dialect"
@@ -517,44 +516,6 @@ func (loop *attemptLoop) nextFirstProviderCandidate() (scheduler.Selection, bool
 	}
 	loop.firstProviderRemaining--
 	return selection, true
-}
-
-// admitQuota performs the deferred access-quota admission that must happen
-// after a candidate is selected but before the first forward. It returns false
-// when the request was already completed on the wire.
-func (loop *attemptLoop) admitQuota() bool {
-	handler := loop.handler
-	ginContext := loop.ginContext
-	quotaAdmission := loop.quotaAdmission
-	if quotaAdmission == nil || quotaAdmission.admitted || handler.accessQuota == nil {
-		return true
-	}
-	var ticket accessquota.Ticket
-	var decision accessquota.Decision
-	if quotaAdmission.snapshot == nil {
-		ticket, decision = handler.accessQuota.Admit(
-			quotaAdmission.accessKeyID,
-			handler.quotaNow(),
-		)
-	} else {
-		var current bool
-		ticket, decision, current = handler.admitAccessQuotaForSnapshot(
-			quotaAdmission.snapshot,
-			quotaAdmission.accessKeyID,
-			handler.quotaNow(),
-		)
-		if !current {
-			handler.completeConfigurationChanged(ginContext, loop.recorder)
-			return false
-		}
-	}
-	if !decision.Allowed {
-		handler.completeAccessQuotaReason(ginContext, loop.recorder, decision)
-		return false
-	}
-	quotaAdmission.ticket = ticket
-	quotaAdmission.admitted = true
-	return true
 }
 
 // completeExhausted resolves the terminal answer once every candidate is

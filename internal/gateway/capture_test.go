@@ -284,7 +284,7 @@ func (f *captureTestFactory) snapshot() (*captureTestSession, int) {
 
 func TestCaptureDeferredAttemptCopiesCallerBytes(t *testing.T) {
 	target := &captureTestAttempt{}
-	attempt := newDeferredCaptureAttempt()
+	attempt := newDeferredCaptureAttempt(nil)
 	attempt.setTarget(target, nil)
 	data := []byte("before mutation")
 	if err := attempt.AppendResponseBody(data); err != nil {
@@ -659,7 +659,7 @@ func TestCaptureResponseWriterSnapshotsHeadersAfterDownstreamApply(t *testing.T)
 func TestCaptureResponseWriterDoesNotBlockOnSlowAppend(t *testing.T) {
 	release := make(chan struct{})
 	entered := make(chan struct{})
-	attempt := newDeferredCaptureAttempt()
+	attempt := newDeferredCaptureAttempt(nil)
 	attempt.setTarget(&captureTestAttempt{
 		bodyBlock: release, bodyEntered: entered,
 	}, nil)
@@ -1003,7 +1003,7 @@ func TestCaptureInitializationDoesNotBlockDataPlane(t *testing.T) {
 
 func TestCaptureDeferredPreparationFinalizationDoesNotBlockDataPlane(t *testing.T) {
 	factory := &blockingCaptureFactory{started: make(chan struct{}), release: make(chan struct{})}
-	capture := newDeferredDataPlaneCapture(factory, CaptureSessionMetadata{Method: http.MethodGet, Path: "/v1/models"}, context.Background())
+	capture := newDeferredDataPlaneCapture(factory, nil, CaptureSessionMetadata{Method: http.MethodGet, Path: "/v1/models"}, context.Background())
 	finished := make(chan struct{})
 	go func() {
 		capture.finishPreparationAttempt(CaptureAttemptMetadata{
@@ -1145,7 +1145,7 @@ func TestCaptureObserverLateFailureNotifiesCoordinator(t *testing.T) {
 func TestDeferredCaptureAttemptBoundsQueuedBodyEvents(t *testing.T) {
 	release := make(chan struct{})
 	target := &captureTestAttempt{bodyBlock: release, bodyEntered: make(chan struct{})}
-	attempt := newDeferredCaptureAttempt()
+	attempt := newDeferredCaptureAttempt(nil)
 	attempt.setTarget(target, nil)
 	if err := attempt.AppendResponseBody([]byte("in-flight")); err != nil {
 		t.Fatal(err)
@@ -1164,7 +1164,7 @@ func TestDeferredCaptureAttemptBoundsQueuedBodyEvents(t *testing.T) {
 }
 
 func TestDeferredCaptureAttemptBoundsBodyBytes(t *testing.T) {
-	attempt := newDeferredCaptureAttempt()
+	attempt := newDeferredCaptureAttempt(nil)
 	attempt.setTarget(&captureTestAttempt{}, nil)
 	if err := attempt.AppendResponseBody(bytes.Repeat([]byte{'x'}, maxCaptureBodyBytes)); err != nil {
 		t.Fatal(err)

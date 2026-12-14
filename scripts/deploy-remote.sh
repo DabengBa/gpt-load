@@ -47,6 +47,14 @@ old=$(sed -n 's/^    image: gpt-load:\(.*\)$/\1/p' "$compose" | head -1)
 data=$(docker inspect "$app_container" --format '{{range .Mounts}}{{if eq .Destination "/app/data"}}{{.Source}}{{end}}{{end}}')
 volume=$(docker inspect "$app_container" --format '{{range .Mounts}}{{if eq .Destination "/app/data"}}{{.Name}}{{end}}{{end}}')
 [ -n "$data" ] && [ -n "$volume" ] || { echo '未找到运行容器的数据挂载' >&2; exit 1; }
+capture_storage=$(docker image inspect "$previous" --format '{{with .Config.Labels}}{{index . "io.gpt-load.capture-storage"}}{{end}}')
+if [ "$capture_storage" != separate ]; then
+  [ -z "$fast_mode" ] || { echo '首次采集分库升级必须使用默认全量备份' >&2; exit 1; }
+  app_env=$(docker inspect "$app_container" --format '{{range .Config.Env}}{{println .}}{{end}}')
+  if grep -qE '^DATABASE_DSN=.+$' <<< "$app_env" || ! grep -qx 'DATA_DIR=/app/data' <<< "$app_env"; then
+    echo '自动采集迁移要求 DATA_DIR=/app/data 且不设置自定义 DATABASE_DSN' >&2; exit 1
+  fi
+fi
 size=$(du -sb "$data" | cut -f1)
 avail=$(df -B1 --output=avail "$PWD" | tail -n 1)
 [ "$avail" -gt "$((size * 2))" ] || { echo '最终备份空间不足' >&2; exit 1; }
@@ -218,6 +226,16 @@ EOF
   }
   fast_restore_txid=$txid
   echo "Litestream 已验证恢复点: $restore_point"
+fi
+if [ "$capture_storage" != separate ]; then
+  # 从此处起主库可能已变化，禁止 EXIT trap 自动重启旧服务。
+  switched=true
+  docker run --rm --pull never --network none \
+    --mount "type=volume,src=$volume,dst=/app/data" "$image_id" \
+    migrate-capture-db --source /app/data/gpt-load.db --target /app/data/capture.db || {
+    echo "采集迁移失败，保持停服；使用同一镜像和路径离线续迁，或恢复完整备份：$backup" >&2
+    exit 1
+  }
 fi
 echo '最终备份完成，立即切换镜像'
 cp -- "$compose" "$compose.bak-$(date +%Y%m%d%H%M%S)-$old"

@@ -112,7 +112,7 @@ func TestBuildContainerCapturesAllowedPreflightAtOutermostBoundary(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(headers, []byte("Authorization: Bearer preflight-secret")) {
+	if !bytes.Contains(headers, []byte("Authorization: Bearer [REDACTED]")) {
 		t.Fatalf("preflight headers = %q", headers)
 	}
 }

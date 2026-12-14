@@ -33,6 +33,7 @@ export const metadataFields = [
   'filters',
   'expires_at_ms',
   'rpm_limit',
+  'concurrency_limit',
 
   'cost_limit_rules',
   'cost_limit_status',
@@ -48,6 +49,7 @@ const costLimitRuleFields = ['id', 'kind', 'limit_usd', 'period_seconds'] as con
 const costLimitRuleStatusFields = [
   ...costLimitRuleFields,
   'used_usd',
+  'reserved_usd',
   'remaining_usd',
   'status',
   'window_started_at_ms',
@@ -151,6 +153,7 @@ export function projectAccessKeyCostLimitRuleStatus(
   return {
     ...definition,
     used_usd: projectUSD(record.used_usd),
+    reserved_usd: projectUSD(record.reserved_usd ?? '0'),
     remaining_usd: projectUSD(record.remaining_usd),
     status,
     window_started_at_ms: windowStarted,
@@ -232,6 +235,7 @@ export function projectAccessKeyMetadata(value: unknown): AccessKeyDto {
     filters: projectFilters(record.filters),
     expires_at_ms: projectNullableEpochMilliseconds(record.expires_at_ms),
     rpm_limit: projectSafeInteger(record.rpm_limit, { minimum: 0 }),
+    concurrency_limit: projectSafeInteger(record.concurrency_limit ?? 0, { minimum: 0 }),
 
     cost_limit_rules: costLimitRules,
     cost_limit_status: costLimitStatus,

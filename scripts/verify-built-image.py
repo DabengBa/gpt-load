@@ -80,7 +80,7 @@ def start(image, work, name):
         env_file = rehearsal.make_env_file(work)
     args = rehearsal.docker_start_args(image, work, name, env_file)
     # Bind-mounted fixtures belong to the local operator, not root or production.
-    args[2:2] = ["--user", f"{os.getuid()}:{os.getgid()}"]
+    args[2:2] = ["--user", f"{os.getuid()}:{os.getgid()}", "-e", "DEBUG_CAPTURE_ENABLED=true"]
     rehearsal.command(args, timeout=120, stdout=subprocess.DEVNULL)
 
 
@@ -113,11 +113,16 @@ def seed(name):
         raise ValueError("fixture group/credential was not created")
 
 
+def capture_path(work):
+    separate = work / "capture.db"
+    return separate if separate.is_file() else work / "gpt-load.db"
+
+
 def seed_capture(work):
     # Only data rows are written, with the columns the old image already has. The
     # old image owns this schema; the fixture never creates or alters tables.
     now_ms = int(time.time() * 1000)
-    with closing(sqlite3.connect(work / "gpt-load.db")) as db:
+    with closing(sqlite3.connect(capture_path(work))) as db:
         columns = {
             row[1] for row in db.execute("pragma table_info(debug_capture_chunks)")
         }
@@ -305,6 +310,16 @@ def inspect(work):
         result["credentials"] = db.execute(
             "select id, data from credentials order by id"
         ).fetchall()
+        if (work / "capture.db").is_file() and db.execute(
+            "select 1 from sqlite_master where type='table' and name in "
+            "('debug_captures','debug_capture_attempts','debug_capture_chunks')"
+        ).fetchone():
+            raise ValueError("legacy capture tables remain in the main database")
+    with closing(
+        sqlite3.connect(capture_path(work).resolve().as_uri() + "?mode=ro", uri=True)
+    ) as db:
+        if db.execute("pragma integrity_check").fetchall() != [("ok",)]:
+            raise ValueError("capture integrity check failed")
         tables = {
             row[0]
             for row in db.execute("select name from sqlite_master where type='table'")
@@ -373,6 +388,7 @@ def scenario(image, previous, work, name, version, fresh_ids=None):
             "fixture debug capture chunks are missing from the old-image database"
         )
     ids = before["migration_ids"] if fresh_ids is None else fresh_ids
+    rehearsal.migrate_capture(image, work, local_user=True)
     for _ in range(2):
         try:
             start(image, work, name)

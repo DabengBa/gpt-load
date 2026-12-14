@@ -11,10 +11,12 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"gorm.io/gorm"
 
+	"gpt-load/internal/platform/capturebudget"
 	"gpt-load/internal/storage/models"
 )
 
@@ -27,8 +29,14 @@ const (
 )
 
 type Store struct {
-	db  *gorm.DB
-	now func() time.Time
+	db        *gorm.DB
+	now       func() time.Time
+	budget    *capturebudget.Budget
+	pendingMu sync.Mutex
+	pending   int
+	idle      chan struct{}
+	batchesMu sync.Mutex
+	batches   map[*BufferedAttempt]struct{}
 }
 
 type Session struct {
@@ -37,9 +45,17 @@ type Session struct {
 }
 
 type Attempt struct {
-	session *Session
-	id      string
+	session  *Session
+	id       string
+	mu       sync.Mutex
+	failure  error
+	bodyMu   sync.Mutex
+	bodies   map[Direction]*captureBody
+	finished bool
 }
+
+// SetCaptureBudget configures the shared capture memory budget before use.
+func (s *Store) SetCaptureBudget(budget *capturebudget.Budget) { s.budget = budget }
 
 func New(db *gorm.DB) (*Store, error) {
 	return NewWithClock(db, time.Now)
@@ -68,6 +84,11 @@ func (s *Store) StartSession(metadata SessionMetadata) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
+	release, err := s.reserveMetadata(rawMetadata)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	row := models.DebugCapture{
 		ID: id, RequestID: metadata.RequestID, AccessKeyID: metadata.AccessKeyID,
 		Protocol: metadata.Protocol, Operation: metadata.Operation, Metadata: rawMetadata,
@@ -199,30 +220,7 @@ func (s *Store) Cleanup() (int, error) {
 }
 
 func (s *Store) cleanupContext(ctx context.Context) (int, error) {
-	removed := 0
-	nowMS := s.now().UTC().UnixMilli()
-	for {
-		var batch []string
-		err := s.writeContext(ctx, "clean up debug captures", func(tx *gorm.DB) error {
-			return tx.Model(&models.DebugCapture{}).Where("expires_at_ms <= ?", nowMS).
-				Order("expires_at_ms ASC, id ASC").Limit(cleanupBatchSize).Pluck("id", &batch).Error
-		})
-		if err != nil {
-			return removed, fmt.Errorf("list expired debug captures: %w", err)
-		}
-		if len(batch) == 0 {
-			return removed, nil
-		}
-		var deleted int64
-		if err := s.writeContext(ctx, "delete expired debug captures", func(tx *gorm.DB) error {
-			result := tx.Where("id IN ?", batch).Delete(&models.DebugCapture{})
-			deleted = result.RowsAffected
-			return result.Error
-		}); err != nil {
-			return removed, fmt.Errorf("delete expired debug captures: %w", err)
-		}
-		removed += int(deleted)
-	}
+	return s.maintain(ctx, 0)
 }
 
 func (s *Store) ExportZIP(id string, output io.Writer) error {
@@ -320,6 +318,11 @@ func (s *Store) startAttempt(sessionID string, metadata AttemptMetadata) (*Attem
 	if err != nil {
 		return nil, err
 	}
+	release, err := s.reserveMetadata(rawMetadata)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	id, err := newID()
 	if err != nil {
 		return nil, fmt.Errorf("create debug capture attempt id: %w", err)
@@ -348,64 +351,13 @@ func (s *Store) startAttempt(sessionID string, metadata AttemptMetadata) (*Attem
 }
 
 func (s *Store) appendPart(sessionID, attemptID string, part Part, direction Direction, reader io.Reader) error {
+	done := s.beginWrite()
+	defer done()
 	if reader == nil {
 		return errors.New("debug capture part reader is required")
 	}
 	if err := validPart(part, direction); err != nil {
 		return err
 	}
-	err := s.write("append debug capture part", func(tx *gorm.DB) error {
-		var session models.DebugCapture
-		if err := lockSession(tx, sessionID, &session); err != nil {
-			return classifyLookupError(err)
-		}
-		now := s.now().UTC()
-		if err := s.requireSessionActive(tx, &session, now); err != nil {
-			return err
-		}
-		var attempt models.DebugCaptureAttempt
-		if err := lockAttempt(tx, sessionID, attemptID, &attempt); err != nil {
-			return classifyLookupError(err)
-		}
-		if attempt.State != string(StateActive) {
-			return ErrClosed
-		}
-		buffer := make([]byte, bodyChunkSize)
-		wrote := false
-		for {
-			n, readErr := reader.Read(buffer)
-			if n > 0 {
-				now = s.now().UTC()
-				if err := s.requireSessionActive(tx, &session, now); err != nil {
-					return err
-				}
-				data := append([]byte(nil), buffer[:n]...)
-				encoded, encoding, err := encodeChunk(data)
-				if err != nil {
-					return err
-				}
-				if err := tx.Create(&models.DebugCaptureChunk{
-					CaptureID: sessionID, AttemptID: attemptID, Part: string(part), Direction: string(direction), Encoding: encoding, Data: encoded, CreatedAtMS: now.UnixMilli(),
-				}).Error; err != nil {
-					return err
-				}
-				wrote = true
-			}
-			if errors.Is(readErr, io.EOF) {
-				break
-			}
-			if readErr != nil {
-				return readErr
-			}
-		}
-		now = s.now().UTC()
-		if err := s.requireSessionActive(tx, &session, now); err != nil {
-			return err
-		}
-		if !wrote && part == PartHeaders {
-			return tx.Create(&models.DebugCaptureChunk{CaptureID: sessionID, AttemptID: attemptID, Part: string(part), Direction: string(direction), Encoding: "identity", Data: []byte{}, CreatedAtMS: now.UnixMilli()}).Error
-		}
-		return nil
-	})
-	return s.markExpiryOnError(sessionID, err)
+	return s.appendChunks(sessionID, attemptID, part, direction, reader)
 }

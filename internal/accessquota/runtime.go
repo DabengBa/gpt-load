@@ -49,6 +49,7 @@ type TicketRule struct {
 type Ticket struct {
 	AccessKeyID uint
 	Rules       []TicketRule
+	hold        *reservation
 }
 
 type RuleStatus string
@@ -62,6 +63,7 @@ const (
 type RuleView struct {
 	Rule
 	UsedNanoUSD       int64
+	ReservedNanoUSD   int64
 	RemainingNanoUSD  int64
 	Status            RuleStatus
 	WindowStartedAtMS *int64
@@ -70,22 +72,26 @@ type RuleView struct {
 }
 
 type Decision struct {
-	Allowed           bool
-	Recoverable       bool
-	NextAvailableAtMS *int64
-	BlockingRules     []RuleView
+	Allowed            bool
+	Recoverable        bool
+	ConcurrencyLimited bool
+	NextAvailableAtMS  *int64
+	BlockingRules      []RuleView
 }
 
 type View struct {
 	ObservedAtMS      int64
 	Allowed           bool
 	Recoverable       bool
+	ConcurrencyUsed   int
 	NextAvailableAtMS *int64
 	Rules             []RuleView
 }
 
 type Stats struct {
-	OverflowFaultTotal uint64
+	InFlight, ReservedNanoUSD, ReservedRequests int64
+	ConcurrencyRejected, BudgetRejected         uint64
+	OverflowFaultTotal                          uint64
 }
 
 type CompletionFault string
@@ -97,6 +103,8 @@ const (
 
 type CompletionResult struct {
 	Fault CompletionFault
+	// Completed is false after a ticket has already been settled.
+	Completed bool
 }
 
 type Runtime struct {
@@ -106,18 +114,22 @@ type Runtime struct {
 	restorePending bool
 	dirtyNotifier  func()
 
-	overflowFaultTotal atomic.Uint64
+	overflowFaultTotal                   atomic.Uint64
+	inFlight, reserved, reservedRequests atomic.Int64
+	concurrencyRejected, budgetRejected  atomic.Uint64
 }
 
 type accessKeyEntry struct {
 	mu    sync.Mutex
 	rules []*runtimeRule
 	byID  map[uint]*runtimeRule
+	slots *atomic.Int64
 }
 
 type runtimeRule struct {
 	definition        Rule
 	usedNanoUSD       int64
+	reservedNanoUSD   int64
 	windowStartedAtMS *int64
 	windowEndsAtMS    *int64
 	windowGeneration  uint64
@@ -197,12 +209,10 @@ func (runtime *Runtime) Reconcile(definitions map[uint][]Rule) error {
 
 	next := make(map[uint]*accessKeyEntry, len(normalized))
 	for accessKeyID, rules := range normalized {
-		if len(rules) == 0 {
-			continue
-		}
 		entry := newAccessKeyEntry(rules)
 		if current := runtime.entries[accessKeyID]; current != nil {
 			current.mu.Lock()
+			entry.slots = current.slots
 			for _, rule := range entry.rules {
 				previous := current.byID[rule.definition.ID]
 				if previous == nil || previous.definition.Revision != rule.definition.Revision {
@@ -230,7 +240,7 @@ func (runtime *Runtime) Stats() Stats {
 	if runtime == nil {
 		return Stats{}
 	}
-	return Stats{OverflowFaultTotal: runtime.overflowFaultTotal.Load()}
+	return Stats{InFlight: runtime.inFlight.Load(), ReservedNanoUSD: runtime.reserved.Load(), ReservedRequests: runtime.reservedRequests.Load(), ConcurrencyRejected: runtime.concurrencyRejected.Load(), BudgetRejected: runtime.budgetRejected.Load(), OverflowFaultTotal: runtime.overflowFaultTotal.Load()}
 }
 
 func (runtime *Runtime) notifyDirty() {
@@ -264,9 +274,6 @@ func normalizeDefinitions(definitions map[uint][]Rule) (map[uint][]Rule, error) 
 	for accessKeyID, source := range definitions {
 		if accessKeyID == 0 {
 			return nil, fmt.Errorf("reconcile access quota runtime: access key ID is required")
-		}
-		if len(source) == 0 {
-			continue
 		}
 		rules := append([]Rule(nil), source...)
 		if err := validateRules(accessKeyID, rules, globalRuleIDs); err != nil {
@@ -329,7 +336,7 @@ func sortRules(rules []Rule) {
 }
 
 func newAccessKeyEntry(rules []Rule) *accessKeyEntry {
-	entry := &accessKeyEntry{rules: make([]*runtimeRule, 0, len(rules)), byID: make(map[uint]*runtimeRule, len(rules))}
+	entry := &accessKeyEntry{slots: new(atomic.Int64), rules: make([]*runtimeRule, 0, len(rules)), byID: make(map[uint]*runtimeRule, len(rules))}
 	for _, definition := range rules {
 		rule := &runtimeRule{definition: definition, snapshotVersion: 1}
 		entry.rules = append(entry.rules, rule)

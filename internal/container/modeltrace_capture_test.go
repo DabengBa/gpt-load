@@ -92,6 +92,7 @@ func (e *modelTraceCaptureExecutor) Execute(ctx context.Context, spec execution.
 	body := []byte(fmt.Sprintf("request-%d", index))
 	req, _ := http.NewRequestWithContext(requestCtx, http.MethodPost, fmt.Sprintf("%s/%d?mode=%s", e.url, index, e.mode), bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/octet-stream")
+	req.Header.Set("Authorization", "Bearer synthetic-outbound-secret")
 	observer := execution.HTTPObserverFromContext(ctx)
 	if observer != nil {
 		if lifecycle, ok := observer.(execution.HTTPObservationLifecycle); ok {
@@ -153,6 +154,9 @@ func (s *modelTraceCaptureSink) Emit(event telemetry.RequestEvent) {
 func TestModelTraceRealCaptureStore(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Authorization"); got != "Bearer synthetic-outbound-secret" {
+			t.Errorf("outbound authorization changed: %q", got)
+		}
 		_, _ = io.Copy(io.Discard, r.Body)
 		if r.URL.Query().Get("mode") == "cancel" || r.URL.Path == "/2" {
 			<-r.Context().Done()
@@ -167,7 +171,8 @@ func TestModelTraceRealCaptureStore(t *testing.T) {
 	for _, mode := range []string{"mixed", "cancel", "missing", "incomplete", "capture_failure"} {
 		t.Run(mode, func(t *testing.T) {
 			db := sqlitetest.OpenMigrated(t)
-			store, err := debugcapture.New(db)
+			captureDB := openTestCaptureDatabase(t)
+			store, err := debugcapture.New(captureDB)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -262,6 +267,9 @@ func TestModelTraceRealCaptureStore(t *testing.T) {
 				if attempt.Metadata.Fields["logical_attempt_id"] != call.spec.AttemptID || attempt.Sequence != 1 || record.Operation != string(execution.OperationModelTrace) {
 					t.Errorf("index %d: incorrect capture metadata", call.index)
 				}
+				if call.spec.Credential.ID != 0 && attempt.Metadata.Fields["credential_id"] != fmt.Sprint(call.spec.Credential.ID) {
+					t.Errorf("index %d: credential ID = %v, want %d", call.index, attempt.Metadata.Fields["credential_id"], call.spec.Credential.ID)
+				}
 				missing := (mode == "missing" || mode == "incomplete") && call.index == 2
 				if missing {
 					if record.State != debugcapture.StateFailed || attempt.State != debugcapture.StateFailed {
@@ -304,6 +312,9 @@ func TestModelTraceRealCaptureStore(t *testing.T) {
 				headers, err := store.ReadPart(record.ID, attempt.ID, debugcapture.PartHeaders, debugcapture.DirectionRequest)
 				if err != nil || !bytes.Contains(headers, []byte("Content-Type: application/octet-stream\r\n")) {
 					t.Errorf("index %d: observed request headers missing, err=%v", call.index, err)
+				}
+				if !bytes.Contains(headers, []byte("Authorization: Bearer [REDACTED]\r\n")) || bytes.Contains(headers, []byte("synthetic-outbound-secret")) {
+					t.Errorf("index %d: stored authorization = %q", call.index, headers)
 				}
 				if mode != "cancel" && call.index != 2 {
 					assertModelTracePart(t, store, record.ID, attempt.ID, debugcapture.DirectionResponse, []byte(fmt.Sprintf("response-%d", call.index)))

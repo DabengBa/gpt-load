@@ -16,18 +16,24 @@ import (
 )
 
 const (
-	defaultHost                    = "127.0.0.1"
-	defaultPort                    = 3001
-	defaultDataDir                 = "./data"
-	defaultGracefulShutdownSeconds = 10
-	defaultReadTimeoutSeconds      = 60
-	defaultIdleTimeoutSeconds      = 120
+	defaultHost                           = "127.0.0.1"
+	defaultPort                           = 3001
+	defaultDataDir                        = "./data"
+	defaultGracefulShutdownSeconds        = 10
+	defaultReadTimeoutSeconds             = 60
+	defaultIdleTimeoutSeconds             = 120
+	defaultDebugCapturePendingBytes int64 = 64 << 20
+	defaultDebugCaptureStorageBytes int64 = 2 << 30
+	defaultAdminHost                      = "127.0.0.1"
 )
 
 // ServerConfig contains process-level HTTP server settings.
 type ServerConfig struct {
 	Host                    string
 	Port                    int
+	AdminHost               string
+	AdminPort               int
+	MetricsEnabled          bool
 	GracefulShutdownTimeout int
 	ReadTimeout             int
 	IdleTimeout             int
@@ -98,6 +104,9 @@ type Config struct {
 	Log                       LogConfig
 	ModelsDevAutoSyncOverride *bool
 	DebugCaptureEnabled       bool
+	// Zero means unlimited for both capture budgets.
+	DebugCaptureMaxPendingBytes int64
+	DebugCaptureMaxStorageBytes int64
 }
 
 // Settings is the dynamic settings shape shared by system and group layers.
@@ -111,23 +120,7 @@ type Settings = map[string]any
 func Load() (*Config, error) {
 	_ = godotenv.Load()
 
-	port, err := parsePositiveInt("PORT", defaultPort)
-	if err != nil {
-		return nil, err
-	}
-	if port > 65535 {
-		return nil, fmt.Errorf("PORT must be between 1 and 65535")
-	}
-
-	shutdownTimeout, err := parsePositiveInt("GRACEFUL_SHUTDOWN_TIMEOUT", defaultGracefulShutdownSeconds)
-	if err != nil {
-		return nil, err
-	}
-	readTimeout, err := parsePositiveInt("READ_TIMEOUT", defaultReadTimeoutSeconds)
-	if err != nil {
-		return nil, err
-	}
-	idleTimeout, err := parsePositiveInt("IDLE_TIMEOUT", defaultIdleTimeoutSeconds)
+	server, err := loadServerConfig()
 	if err != nil {
 		return nil, err
 	}
@@ -165,14 +158,16 @@ func Load() (*Config, error) {
 	if debugCaptureOverride != nil {
 		debugCaptureEnabled = *debugCaptureOverride
 	}
+	debugCaptureMaxPendingBytes, err := parseNonNegativeInt64("DEBUG_CAPTURE_MAX_PENDING_BYTES", defaultDebugCapturePendingBytes)
+	if err != nil {
+		return nil, err
+	}
+	debugCaptureMaxStorageBytes, err := parseNonNegativeInt64("DEBUG_CAPTURE_MAX_STORAGE_BYTES", defaultDebugCaptureStorageBytes)
+	if err != nil {
+		return nil, err
+	}
 	return &Config{
-		Server: ServerConfig{
-			Host:                    valueOrDefault("HOST", defaultHost),
-			Port:                    port,
-			GracefulShutdownTimeout: shutdownTimeout,
-			ReadTimeout:             readTimeout,
-			IdleTimeout:             idleTimeout,
-		},
+		Server:                server,
 		DataDir:               dataDir,
 		DatabaseDSN:           databaseDSN,
 		DatabaseMetadata:      databaseMetadata,
@@ -184,8 +179,10 @@ func Load() (*Config, error) {
 			Level:  valueOrDefault("LOG_LEVEL", "info"),
 			Format: logFormat,
 		},
-		ModelsDevAutoSyncOverride: modelsDevAutoSyncOverride,
-		DebugCaptureEnabled:       debugCaptureEnabled,
+		ModelsDevAutoSyncOverride:   modelsDevAutoSyncOverride,
+		DebugCaptureEnabled:         debugCaptureEnabled,
+		DebugCaptureMaxPendingBytes: debugCaptureMaxPendingBytes,
+		DebugCaptureMaxStorageBytes: debugCaptureMaxStorageBytes,
 	}, nil
 }
 
@@ -345,9 +342,77 @@ func parsePositiveInt(key string, defaultValue int) (int, error) {
 	return parsed, nil
 }
 
+func parseNonNegativeInt64(key string, defaultValue int64) (int64, error) {
+	value := os.Getenv(key)
+	if value == "" {
+		return defaultValue, nil
+	}
+	parsed, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || parsed < 0 {
+		return 0, fmt.Errorf("%s must be a non-negative integer", key)
+	}
+	return parsed, nil
+}
+
+func parseOptionalPort(key string, disabledValue int) (int, error) {
+	value := strings.TrimSpace(os.Getenv(key))
+	if value == "" {
+		return disabledValue, nil
+	}
+	parsed, err := strconv.Atoi(value)
+	if err != nil || parsed < 0 || parsed > 65535 {
+		return 0, fmt.Errorf("%s must be 0 or a port between 1 and 65535", key)
+	}
+	return parsed, nil
+}
+
 func valueOrDefault(key, defaultValue string) string {
 	if value := os.Getenv(key); value != "" {
 		return value
 	}
 	return defaultValue
+}
+
+func loadServerConfig() (ServerConfig, error) {
+	port, err := parsePositiveInt("PORT", defaultPort)
+	if err != nil {
+		return ServerConfig{}, err
+	}
+	if port > 65535 {
+		return ServerConfig{}, fmt.Errorf("PORT must be between 1 and 65535")
+	}
+	adminPort, err := parseOptionalPort("ADMIN_PORT", 0)
+	if err != nil {
+		return ServerConfig{}, err
+	}
+	if adminPort != 0 && adminPort == port {
+		return ServerConfig{}, fmt.Errorf("ADMIN_PORT must not equal PORT")
+	}
+	metricsEnabled, err := parseOptionalBool("METRICS_ENABLED")
+	if err != nil {
+		return ServerConfig{}, err
+	}
+
+	shutdownTimeout, err := parsePositiveInt("GRACEFUL_SHUTDOWN_TIMEOUT", defaultGracefulShutdownSeconds)
+	if err != nil {
+		return ServerConfig{}, err
+	}
+	readTimeout, err := parsePositiveInt("READ_TIMEOUT", defaultReadTimeoutSeconds)
+	if err != nil {
+		return ServerConfig{}, err
+	}
+	idleTimeout, err := parsePositiveInt("IDLE_TIMEOUT", defaultIdleTimeoutSeconds)
+	if err != nil {
+		return ServerConfig{}, err
+	}
+	return ServerConfig{
+		Host:                    valueOrDefault("HOST", defaultHost),
+		Port:                    port,
+		AdminHost:               valueOrDefault("ADMIN_HOST", defaultAdminHost),
+		AdminPort:               adminPort,
+		MetricsEnabled:          metricsEnabled != nil && *metricsEnabled,
+		GracefulShutdownTimeout: shutdownTimeout,
+		ReadTimeout:             readTimeout,
+		IdleTimeout:             idleTimeout,
+	}, nil
 }

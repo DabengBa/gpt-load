@@ -87,7 +87,19 @@ func (a *App) startDebugCapture() {
 	logrus.WithField("event", "startup.debug_capture_start").Info("debug capture runtime started")
 }
 
-func (a *App) launchRuntime(address string, listener net.Listener) {
+func logListenerBound(address string, dualPort bool) {
+	fields := logrus.Fields{
+		"event":   "startup.server_listen",
+		"address": address,
+		"mode":    "single_port",
+	}
+	if dualPort {
+		fields["mode"] = "dual_port_data"
+	}
+	logrus.WithFields(fields).Info("HTTP listener bound")
+}
+
+func (a *App) launchRuntime(address string, listener net.Listener, adminAddress string, adminListener net.Listener) {
 	server := &http.Server{
 		Addr:              address,
 		Handler:           a.engine,
@@ -98,6 +110,23 @@ func (a *App) launchRuntime(address string, listener net.Listener) {
 	}
 	a.httpServer = server
 	a.listener = listener
+	if adminListener != nil {
+		adminServer := &http.Server{
+			Addr:              adminAddress,
+			Handler:           a.adminHandler(),
+			ReadTimeout:       time.Duration(a.config.Server.ReadTimeout) * time.Second,
+			ReadHeaderTimeout: 30 * time.Second,
+			IdleTimeout:       time.Duration(a.config.Server.IdleTimeout) * time.Second,
+			MaxHeaderBytes:    1 << 20,
+		}
+		a.adminServer = adminServer
+		a.adminListener = adminListener
+		go func() {
+			if err := adminServer.Serve(adminListener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				a.serveErrors <- fmt.Errorf("serve admin HTTP: %w", err)
+			}
+		}()
+	}
 	runtimeContext, cancelRuntime := context.WithCancel(context.Background())
 	runtimeDone := make(chan struct{})
 	a.runtimeCancel = cancelRuntime
@@ -129,4 +158,11 @@ func (a *App) launchRuntime(address string, listener net.Listener) {
 
 func serverAddress(a *App) string {
 	return net.JoinHostPort(a.config.Server.Host, strconv.Itoa(a.config.Server.Port))
+}
+
+func adminServerAddress(a *App) string {
+	if a.config.Server.AdminPort == 0 {
+		return ""
+	}
+	return net.JoinHostPort(a.config.Server.AdminHost, strconv.Itoa(a.config.Server.AdminPort))
 }

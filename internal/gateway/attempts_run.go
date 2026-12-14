@@ -2,10 +2,13 @@ package gateway
 
 import (
 	"context"
+	"time"
+
+	"gpt-load/internal/accessquota"
 	"gpt-load/internal/execution"
 	"gpt-load/internal/health"
+	"gpt-load/internal/scheduler"
 	"gpt-load/internal/state"
-	"time"
 )
 
 func (loop *attemptLoop) run() {
@@ -49,9 +52,6 @@ func (loop *attemptLoop) run() {
 		}
 		prepared, normalizedCredential := candidate.prepared, candidate.credential
 		effectiveProxy, proxyFingerprint := candidate.proxy, candidate.proxyFingerprint
-		if !loop.admitQuota() {
-			return
-		}
 		reservation, admission := handler.acquireCapacity(dispatch.snapshot, selection, ref, dispatch.affinity)
 		if admission != state.CapacityAdmitted {
 			if admission != state.CapacityFull && admission != state.CapacityRecoveryFull {
@@ -68,8 +68,6 @@ func (loop *attemptLoop) run() {
 			loop.firstProviderDisallowed = true
 			continue
 		}
-		loop.iterator.MarkAttempt(selection)
-
 		if !loop.failoverDeadline.IsZero() && !handler.now().Before(loop.failoverDeadline) {
 			recorder.setRetryStopReason("failover_timeout")
 			reservation.Release()
@@ -93,9 +91,16 @@ func (loop *attemptLoop) run() {
 			recorder.completeCanceled(loop.requestContext, 0, loop.lastAttemptIndex)
 			return
 		}
+		frozen := handler.freezeAttemptPricing(selection, prepared.observations, prepared.observationsAvailable)
+		decision, current := handler.reserveAttemptBudget(loop.quotaAdmission, frozen, prepared.request.Body, recorder)
+		if !current || !decision.Allowed {
+			reservation.Release()
+			loop.rejectBudget(decision, current)
+			return
+		}
 		if loop.firstForwardAt.IsZero() {
 			loop.firstForwardAt = handler.now()
-			if timeout := selection.Group.Timeouts.Request; timeout > 0 {
+			if timeout := selection.Group.Timeouts.Request; !loop.buffered && timeout > 0 {
 				loop.requestContext, loop.deadlineCancel = context.WithTimeout(loop.requestContext, timeout)
 			}
 			if seconds := dispatch.snapshot.Settings.FailoverTimeoutSeconds; seconds > 0 {
@@ -103,22 +108,19 @@ func (loop *attemptLoop) run() {
 			}
 		}
 
-		loop.attemptSequence++
-		loop.forwardAttempts++
-		loop.recoveryRejection = nil
-		if loop.firstProvider == nil {
-			firstProvider := selection
-			loop.firstProvider = &firstProvider
-		}
-		if loop.attemptSequence == 1 {
-			if dispatch.metadata.PreviousResponseID != "" {
-				recorder.setContinuityHit(true)
-			} else {
-				recorder.observeAffinityHitComparison(selection)
+		loop.markAttempt(selection)
+		if loop.buffered && !loop.bufferedTimeoutFrozen {
+			loop.bufferedTimeoutFrozen = true
+			if timeout := selection.Group.Timeouts.StreamTotal; timeout > 0 {
+				var cancel context.CancelFunc
+				loop.requestContext, cancel = context.WithTimeout(loop.requestContext, timeout)
+				defer cancel()
 			}
 		}
-		updateDebugHeaders(ginContext.Writer.Header(), selection.Group.Name, loop.attemptSequence)
 		input := loop.makeForwardInput(selection, ref, normalizedCredential, effectiveProxy, proxyFingerprint, prepared)
+		if recorder != nil {
+			recorder.freezeNextAttemptPricing(frozen)
+		}
 		completed := loop.forwardPreparedAttempt(selection, ref, candidate, input)
 		completed.reservation = reservation
 		if completed.result.DispatchState == execution.DispatchNotSent {
@@ -128,7 +130,9 @@ func (loop *attemptLoop) run() {
 					loop.deadlineCancel()
 					loop.deadlineCancel = nil
 				}
-				loop.requestContext = ginContext.Request.Context()
+				if !loop.bufferedTimeoutFrozen {
+					loop.requestContext = ginContext.Request.Context()
+				}
 				loop.firstForwardAt = time.Time{}
 				loop.failoverDeadline = time.Time{}
 			}
@@ -159,4 +163,38 @@ func (loop *attemptLoop) run() {
 	}
 
 	loop.completeExhausted()
+}
+
+func (loop *attemptLoop) rejectBudget(decision accessquota.Decision, current bool) {
+	handler, ginContext, recorder := loop.handler, loop.ginContext, loop.recorder
+	switch {
+	case !current:
+		loop.configurationChanged = true
+		handler.completeConfigurationChanged(ginContext, recorder)
+	case decision.ConcurrencyLimited:
+		handler.completeReason(ginContext, recorder, reasonAccessKeyRateLimited)
+	default:
+		handler.completeAccessQuotaReason(ginContext, recorder, decision)
+	}
+}
+
+func (loop *attemptLoop) markAttempt(selection scheduler.Selection) {
+	loop.iterator.MarkAttempt(selection)
+
+	loop.attemptSequence++
+	loop.forwardAttempts++
+	sharedGatewayMetrics().upstreamAttempt(loop.forwardAttempts > 1)
+	loop.recoveryRejection = nil
+	if loop.firstProvider == nil {
+		firstProvider := selection
+		loop.firstProvider = &firstProvider
+	}
+	if loop.attemptSequence == 1 {
+		if loop.dispatch.metadata.PreviousResponseID != "" {
+			loop.recorder.setContinuityHit(true)
+		} else {
+			loop.recorder.observeAffinityHitComparison(selection)
+		}
+	}
+	updateDebugHeaders(loop.ginContext.Writer.Header(), selection.Group.Name, loop.attemptSequence)
 }

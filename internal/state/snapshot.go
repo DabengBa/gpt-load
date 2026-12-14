@@ -80,6 +80,7 @@ type AccessKeyConfig struct {
 	ExpiresAtMS      *int64
 	AllowedPeerCIDRs []netip.Prefix
 	RPMLimit         int64
+	ConcurrencyLimit int
 	CostLimitRules   []accessquota.Rule
 }
 
@@ -121,9 +122,10 @@ const NoModelRouteEntryID = "resource"
 type ExecutionCandidateIndex map[protocol.Protocol]map[execution.Operation]map[string][]RouteTarget
 
 type TimeoutConfig struct {
-	FirstByte  time.Duration
-	Request    time.Duration
-	StreamIdle time.Duration
+	FirstByte   time.Duration
+	Request     time.Duration
+	StreamTotal time.Duration
+	StreamIdle  time.Duration
 }
 
 type HeaderRules struct {
@@ -178,6 +180,7 @@ type AccessKeyView struct {
 	ExpiresAtMS      *int64
 	AllowedPeerCIDRs []netip.Prefix
 	RPMLimit         int64
+	ConcurrencyLimit int
 	CostLimitRules   []accessquota.Rule
 }
 
@@ -276,6 +279,7 @@ func newAccessKeyView(input AccessKeyConfig) AccessKeyView {
 		ExpiresAtMS:      cloneAccessKeyExpiry(input.ExpiresAtMS),
 		AllowedPeerCIDRs: cloneAllowedPeerCIDRs(input.AllowedPeerCIDRs),
 		RPMLimit:         input.RPMLimit,
+		ConcurrencyLimit: input.ConcurrencyLimit,
 		CostLimitRules:   rules,
 	}
 }
@@ -301,9 +305,7 @@ func (snapshot *ConfigSnapshot) AccessQuotaDefinitions() map[uint][]accessquota.
 		return definitions
 	}
 	for accessKeyID, view := range snapshot.AccessKeysByID {
-		if len(view.CostLimitRules) == 0 {
-			continue
-		}
+
 		definitions[accessKeyID] = append([]accessquota.Rule(nil), view.CostLimitRules...)
 	}
 	return definitions

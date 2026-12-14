@@ -128,6 +128,9 @@ func openDatabase(
 		_ = sqlDB.Close()
 		return nil, fmt.Errorf("ping %s database: %w", databaseDisplayName(driver), err)
 	}
+	if err := registerSQLite(db, sqlDB); err != nil {
+		return nil, errors.Join(err, sqlDB.Close())
+	}
 	return db, nil
 }
 

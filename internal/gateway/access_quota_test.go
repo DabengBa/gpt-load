@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"gpt-load/internal/testutil/channeltest"
@@ -390,4 +391,89 @@ func prepareAuthenticatedGatewayRequest(
 		t.Fatalf("authenticated request context = %#v", requestContext)
 	}
 	return context, response
+}
+
+func TestGatewayConcurrentSlotRejectsBeforeForward(t *testing.T) {
+	f := &scriptedForwarder{}
+	_, h, m, _ := newRequestLogHandlerTestRuntime(t, f, &recordingAccessKeyRPMLimiter{}, &recordingRequestLogSink{}, "sk-first")
+	r := accessquota.NewRuntime()
+	h.accessQuota = r
+	m.SetSnapshotReconciler(gatewayAccessQuotaSnapshotReconciler{runtime: r})
+	in := gatewayAccessQuotaCompileInput(t, h, nil)
+	in.AccessKeys[0].ConcurrencyLimit = 1
+	if _, err := m.Publish(in); err != nil {
+		t.Fatal(err)
+	}
+	ticket, d := r.AdmitReserved(1, time.Now(), 1, 0)
+	if !d.Allowed {
+		t.Fatal(d)
+	}
+	defer r.Complete(ticket, 0)
+	ctx, w := prepareAuthenticatedGatewayRequest(t, h, http.MethodPost, "/v1/chat/completions", strings.NewReader(`{"model":"gpt-4o"}`))
+	h.Handle(ctx)
+	if w.Code != 429 || !strings.Contains(w.Body.String(), "access_key_rate_limited") || len(f.inputs) != 0 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+}
+
+type slotForwarder struct {
+	scriptedForwarder
+	arrivals chan struct{}
+	release  chan struct{}
+}
+
+func (f *slotForwarder) Forward(ctx context.Context, input ForwardInput) UpstreamResult {
+	f.arrivals <- struct{}{}
+	<-f.release
+	return completeScriptedUpstreamResult(UpstreamResult{StatusCode: 200, Header: make(http.Header), Body: []byte("{}"), RequestWritten: true})
+}
+func TestGatewaySlotPeak(t *testing.T) {
+	f := &slotForwarder{arrivals: make(chan struct{}, 100), release: make(chan struct{})}
+	_, h, m, _ := newRequestLogHandlerTestRuntime(t, f, &recordingAccessKeyRPMLimiter{}, nil, "sk-first")
+	h.requestNow = time.Now
+	r := accessquota.NewRuntime()
+	h.accessQuota = r
+	m.SetSnapshotReconciler(gatewayAccessQuotaSnapshotReconciler{runtime: r})
+	in := gatewayAccessQuotaCompileInput(t, h, nil)
+	in.AccessKeys[0].ConcurrencyLimit = 8
+	if _, err := m.Publish(in); err != nil {
+		t.Fatal(err)
+	}
+	results := make(chan int, 100)
+	for range 100 {
+		ctx, w := prepareAuthenticatedGatewayRequest(t, h, http.MethodPost, "/v1/chat/completions", strings.NewReader(`{"model":"gpt-4o"}`))
+		go func() { h.Handle(ctx); results <- w.Code }()
+	}
+	deadline := time.After(10 * time.Second)
+	for range 92 {
+		select {
+		case code := <-results:
+			if code != 429 {
+				t.Errorf("reject %d", code)
+			}
+		case <-deadline:
+			close(f.release)
+			t.Fatal("timeout")
+		}
+	}
+	for range 8 {
+		select {
+		case <-f.arrivals:
+		case <-deadline:
+			close(f.release)
+			t.Fatal("missing arrival")
+		}
+	}
+	if r.Stats().InFlight != 8 {
+		t.Error(r.Stats())
+	}
+	close(f.release)
+	for range 8 {
+		if code := <-results; code != 200 {
+			t.Error(code)
+		}
+	}
+	if r.Stats().InFlight != 0 {
+		t.Fatal(r.Stats())
+	}
 }

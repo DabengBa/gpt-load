@@ -3,7 +3,6 @@
 package container
 
 import (
-	"bytes"
 	"errors"
 	"net/http"
 	"sync"
@@ -28,10 +27,24 @@ func newDebugCaptureFactory(store *debugcapture.Store, runtime *debugcapture.Run
 	return &debugCaptureFactory{store: store, runtime: runtime}
 }
 
+func (factory *debugCaptureFactory) CaptureReporter() gateway.CaptureBudgetReporter {
+	if factory == nil || factory.runtime == nil {
+		return nil
+	}
+	return factory.runtime
+}
+func (factory *debugCaptureFactory) CanStartSession() bool {
+	if factory == nil || factory.runtime == nil {
+		return true
+	}
+	return factory.runtime.CanStartSession()
+}
+
 func (factory *debugCaptureFactory) StartSession(metadata gateway.CaptureSessionMetadata) (gateway.CaptureSession, error) {
 	if factory == nil || factory.store == nil {
 		return nil, errors.New("debug capture factory is unavailable")
 	}
+
 	release, err := factory.acquireSession()
 	if err != nil {
 		return nil, err
@@ -122,7 +135,7 @@ func (session *debugCaptureSession) StartAttempt(metadata gateway.CaptureAttempt
 	if err != nil {
 		return nil, err
 	}
-	return &debugCaptureAttempt{inner: attempt}, nil
+	return &debugCaptureAttempt{inner: attempt.Buffered()}, nil
 }
 
 func (session *debugCaptureSession) UpdateMetadata(metadata gateway.CaptureSessionMetadata) error {
@@ -162,7 +175,7 @@ func (session *debugCaptureSession) releaseAdmission() {
 }
 
 type debugCaptureAttempt struct {
-	inner *debugcapture.Attempt
+	inner *debugcapture.BufferedAttempt
 }
 
 type probeDebugCaptureSession struct {
@@ -220,7 +233,7 @@ func (attempt *debugCaptureAttempt) AppendRequestHeaders(data []byte) error {
 }
 
 func (attempt *debugCaptureAttempt) AppendRequestBody(data []byte) error {
-	return attempt.inner.AppendBodyPart(debugcapture.DirectionRequest, bytes.NewReader(data))
+	return attempt.inner.AppendBody(debugcapture.DirectionRequest, data)
 }
 
 func (attempt *debugCaptureAttempt) AppendResponseHeaders(data []byte) error {
@@ -228,7 +241,7 @@ func (attempt *debugCaptureAttempt) AppendResponseHeaders(data []byte) error {
 }
 
 func (attempt *debugCaptureAttempt) AppendResponseBody(data []byte) error {
-	return attempt.inner.AppendBodyPart(debugcapture.DirectionResponse, bytes.NewReader(data))
+	return attempt.inner.AppendBody(debugcapture.DirectionResponse, data)
 }
 
 func (attempt *debugCaptureAttempt) RecordResponseFlush() error {
@@ -271,7 +284,7 @@ func (attempt *debugCaptureAttempt) Fail(err error) error {
 	return attempt.inner.Fail(err)
 }
 
-func (attempt *debugCaptureAttempt) Wait() {}
+func (attempt *debugCaptureAttempt) Wait() { _ = attempt.inner.Flush() }
 
 func mapSessionMetadata(metadata gateway.CaptureSessionMetadata) debugcapture.SessionMetadata {
 	fields := make(map[string]any, len(metadata.Fields)+3)

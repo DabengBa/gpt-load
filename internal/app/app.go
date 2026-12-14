@@ -23,6 +23,8 @@ type App struct {
 	engine            *gin.Engine
 	config            *config.Config
 	db                *gorm.DB
+	adminEngine       *AdminEngine
+	adminHTTPHandler  http.Handler
 	runtimeState      RuntimeStateLoader
 	runtimeCheckpoint RuntimeStateCheckpoint
 	lifecycle         *httplifecycle.Coordinator
@@ -32,11 +34,14 @@ type App struct {
 	requestLogs       RequestLogRuntime
 	executionRuntime  ExecutionRuntime
 	debugCapture      DebugCaptureRuntime
+	captureDatabase   CaptureDatabase
 	listen            func(network, address string) (net.Listener, error)
 
 	mu            sync.Mutex
 	httpServer    *http.Server
 	listener      net.Listener
+	adminServer   *http.Server
+	adminListener net.Listener
 	serveErrors   chan error
 	runtimeCancel context.CancelFunc
 	runtimeDone   chan struct{}
@@ -81,11 +86,18 @@ type DebugCaptureRuntime interface {
 	Stop(context.Context) error
 }
 
+// CaptureDatabase owns a database opened for debug capture history.
+type CaptureDatabase interface {
+	Close() error
+}
+
 // AppParams defines dependencies injected into App.
 type AppParams struct {
 	dig.In
 
 	Engine            *gin.Engine
+	AdminEngine       *AdminEngine `optional:"true"`
+	AdminHandler      http.Handler `optional:"true"`
 	Config            *config.Config
 	DB                *gorm.DB
 	StartupBootstrap  StartupBootstrap
@@ -97,6 +109,7 @@ type AppParams struct {
 	RequestLogs       RequestLogRuntime
 	ExecutionRuntime  ExecutionRuntime    `optional:"true"`
 	DebugCapture      DebugCaptureRuntime `optional:"true"`
+	CaptureDatabase   CaptureDatabase     `optional:"true"`
 }
 
 // NewEngine creates the process HTTP engine and global middleware.
@@ -128,6 +141,8 @@ func newEngine(lifecycle *httplifecycle.Coordinator) (*gin.Engine, error) {
 func NewApp(params AppParams) *App {
 	return &App{
 		engine:            params.Engine,
+		adminEngine:       params.AdminEngine,
+		adminHTTPHandler:  params.AdminHandler,
 		config:            params.Config,
 		db:                params.DB,
 		runtimeState:      params.RuntimeState,
@@ -139,6 +154,7 @@ func NewApp(params AppParams) *App {
 		requestLogs:       params.RequestLogs,
 		executionRuntime:  params.ExecutionRuntime,
 		debugCapture:      params.DebugCapture,
+		captureDatabase:   params.CaptureDatabase,
 		listen:            net.Listen,
 		serveErrors:       make(chan error, 1),
 	}
@@ -162,16 +178,34 @@ func (a *App) Start() error {
 	if err != nil {
 		return a.startupFailure("listen", fmt.Errorf("listen on %s: %w", address, err))
 	}
-	logrus.WithFields(logrus.Fields{
-		"event":   "startup.server_listen",
-		"address": listener.Addr().String(),
-	}).Info("HTTP listener bound")
+	adminAddress := adminServerAddress(a)
+	var adminListener net.Listener
+	if adminAddress != "" {
+		adminListener, err = a.listen("tcp", adminAddress)
+		if err != nil {
+			closeErr := listener.Close()
+			return a.startupFailure("admin_listen", errors.Join(
+				fmt.Errorf("listen on admin address %s: %w", adminAddress, err),
+				wrapListenerCloseError(closeErr),
+			))
+		}
+	}
+	logListenerBound(listener.Addr().String(), adminAddress != "")
+	if adminListener != nil {
+		logrus.WithFields(logrus.Fields{
+			"event":   "startup.admin_server_listen",
+			"address": adminListener.Addr().String(),
+		}).Info("admin HTTP listener bound")
+	}
 	if err := a.startRequestLogs(); err != nil {
 		closeErr := listener.Close()
+		if adminListener != nil {
+			closeErr = errors.Join(closeErr, adminListener.Close())
+		}
 		return a.startupFailure("request_logs", errors.Join(err, wrapListenerCloseError(closeErr)))
 	}
 	a.startDebugCapture()
-	a.launchRuntime(address, listener)
+	a.launchRuntime(address, listener, adminAddress, adminListener)
 	return nil
 }
 
@@ -188,6 +222,24 @@ func (a *App) Address() string {
 		return ""
 	}
 	return a.listener.Addr().String()
+}
+
+// AdminAddress returns the bound independent admin listener address. It is
+// empty in single-port mode or before Start succeeds.
+func (a *App) AdminAddress() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.adminListener == nil {
+		return ""
+	}
+	return a.adminListener.Addr().String()
+}
+
+func (a *App) adminHandler() http.Handler {
+	if a.adminEngine != nil {
+		return a.adminEngine.Engine
+	}
+	return a.adminHTTPHandler
 }
 
 // Stop cancels active work, drains local state, and closes infrastructure.

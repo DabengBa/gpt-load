@@ -53,6 +53,7 @@ export interface AccessKeyDrawerRootProps {
     | 'onNameChange'
     | 'onStatusChange'
     | 'onRpmLimitChange'
+    | 'onConcurrencyLimitChange'
     | 'onCostLimitChange'
     | 'onExpirationModeChange'
     | 'onExpiresAtChange'
@@ -179,6 +180,7 @@ export function AccessKeyDrawerRoot({
         }}
         onStatusChange={(value) => patchDraft({ status: value })}
         onRpmLimitChange={(value) => patchDraft({ rpm_limit: value })}
+        onConcurrencyLimitChange={(value) => patchDraft({ concurrency_limit: value })}
         onCostLimitChange={(value) => patchDraft({ costLimitRules: value })}
         onExpirationModeChange={(value) =>
           patchDraft({

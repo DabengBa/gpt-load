@@ -91,6 +91,8 @@ Open <http://127.0.0.1:3001> and sign in to the console with that key. You can a
 
 ### Streaming responses
 
+Set a stream total timeout in seconds globally or per group. Zero disables only the total deadline, not first-response or idle timeouts. New installations use zero. Upgraded installations without this setting keep the effective request timeout, including group overrides.
+
 OpenAI Chat Completions, OpenAI Responses `create`, and Anthropic Messages SSE streams use buffered delivery: the upstream request stays streaming, but the gateway validates the complete event sequence and protocol terminal state before releasing the model payload once, in original order. Retries are allowed only before payload release and only for proven side-effect-free failures. Gemini and OpenAI Images keep live pass-through. Delivery thresholds, limits and error shapes are owned by the implementation and its tests.
 
 ## Screenshots
@@ -146,6 +148,8 @@ At startup, the application reads `.env` in the current directory; existing proc
 - The service listens on `127.0.0.1` only by default. For remote access, expose it through a controlled network or a TLS reverse proxy, and configure ACLs and firewall rules.
 - Manage `AUTH_KEY` and `ENCRYPTION_KEY` carefully. Never commit real keys to a repository, log, screenshot, or public issue.
 - Debug communication capture is disabled by default and opt-in; captured plaintext may contain credentials and cookies. Operating constraints and the evidence boundary are owned by [`.agents/skills/gpt-load-operations/references/debug-capture.md`](.agents/skills/gpt-load-operations/references/debug-capture.md).
+- **Upgrading a database containing captures:** stop the service, back up the main database, then run the new binary with `gpt-load migrate-capture-db --source ./data/gpt-load.db --target ./data/capture.db`. Adjust paths for your main database and `DATA_DIR`. The command copies and verifies unexpired records before removing the old capture tables. If interrupted, retry offline with the same paths. To roll back before resuming traffic, restore the backup and start the previous version.
+- Main database backups exclude `DATA_DIR/capture.db`. Captures expire after 24 hours or earlier under pressure. Disabling new captures does not erase history. `DEBUG_CAPTURE_MAX_PENDING_BYTES` defaults to 64 MiB and `DEBUG_CAPTURE_MAX_STORAGE_BYTES` to 2 GiB (configure both in bytes). The storage target counts live pages, excluding free pages and WAL, not total disk usage. Forwarding continues if capture is unavailable.
 - 2.0 is designed for a **single application instance**. Instances do not share state, so horizontal scaling is not supported.
 - Usage and cost are **estimates** derived from upstream responses. They support operational analysis and capacity planning, and do not equal a provider invoice or a financial reconciliation.
 

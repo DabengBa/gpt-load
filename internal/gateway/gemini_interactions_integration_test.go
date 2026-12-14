@@ -246,23 +246,11 @@ func TestGeminiInteractionsRegistersSSEBeforeDelivery(t *testing.T) {
 	}
 }
 
-type interactionResponseRecorder struct {
-	*httptest.ResponseRecorder
-	flushed chan struct{}
-	once    sync.Once
-}
-
-func (w *interactionResponseRecorder) Flush() {
-	w.ResponseRecorder.Flush()
-	if w.Body.Len() > 0 {
-		w.once.Do(func() { close(w.flushed) })
-	}
-}
-
 func TestGeminiInteractionsLiveStreamPausesAtCreatedBeforeGet(t *testing.T) {
 	created := "event: interaction.created\r\n" + `data: {"event_type":"interaction.created","interaction":{"id":"i-live","status":"in_progress","model":"public-model"}}` + "\r\n\r\n"
 	completed := "event: interaction.completed\r\n" + `data: {"event_type":"interaction.completed","interaction":{"id":"i-live","status":"completed","model":"public-model"}}` + "\r\n\r\n"
 	release := make(chan struct{})
+	paused := make(chan struct{})
 
 	events := []execution.StreamEvent{
 		{Sequence: 1, Kind: execution.StreamEventReady, StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"text/event-stream"}}},
@@ -285,6 +273,7 @@ func TestGeminiInteractionsLiveStreamPausesAtCreatedBeforeGet(t *testing.T) {
 					return execution.StreamResult{StatusCode: http.StatusOK, DispatchState: execution.DispatchMaybeSent, ResponseStarted: true}
 				}
 				if i == 1 {
+					close(paused) // sink has returned; the recorder is safe to inspect.
 					<-release
 				}
 			}
@@ -302,7 +291,7 @@ func TestGeminiInteractionsLiveStreamPausesAtCreatedBeforeGet(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/v1beta/interactions",
 		strings.NewReader(`{"model":"public-model","input":"hello","stream":true}`))
 	request.Header.Set("Authorization", "Bearer gl-client")
-	response := &interactionResponseRecorder{ResponseRecorder: httptest.NewRecorder(), flushed: make(chan struct{})}
+	response := httptest.NewRecorder()
 	done := make(chan struct{})
 	go func() {
 		engine.ServeHTTP(response, request)
@@ -314,9 +303,9 @@ func TestGeminiInteractionsLiveStreamPausesAtCreatedBeforeGet(t *testing.T) {
 		t.Fatal("interaction.created was not observed while upstream stream was paused")
 	}
 	select {
-	case <-response.flushed:
+	case <-paused:
 	case <-time.After(2 * time.Second):
-		t.Fatal("created event not flushed")
+		t.Fatal("stream did not pause after writing interaction.created")
 	}
 	if response.Body.String() != created {
 		t.Fatalf("body before release = %q, want created event only", response.Body.String())

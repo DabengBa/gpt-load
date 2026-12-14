@@ -26,6 +26,7 @@ export const runtimeSettingKeys = [
   'route_strategy',
   'first_byte_timeout',
   'request_timeout',
+  'stream_total_timeout',
   'stream_idle_timeout',
   'retry_count',
   'first_provider_attempts',
@@ -80,6 +81,7 @@ export interface SettingsValues {
   route_strategy: RouteStrategy
   first_byte_timeout: number
   request_timeout: number
+  stream_total_timeout: number
   stream_idle_timeout: number
   retry_count: number
   first_provider_attempts: number
@@ -110,6 +112,7 @@ export type SettingsPatch = Partial<{
   route_strategy: RouteStrategy | null
   first_byte_timeout: number | null
   request_timeout: number | null
+  stream_total_timeout: number | null
   stream_idle_timeout: number | null
   retry_count: number | null
   first_provider_attempts: number | null
@@ -221,6 +224,10 @@ function projectSettings(value: unknown): SettingsDto {
       route_strategy: projectEnum(values.route_strategy, routeStrategies),
       first_byte_timeout: projectSafeInteger(values.first_byte_timeout, { minimum: 1 }),
       request_timeout: projectSafeInteger(values.request_timeout, { minimum: 1 }),
+      stream_total_timeout: projectSafeInteger(values.stream_total_timeout, {
+        minimum: 0,
+        maximum: 9_223_372_036,
+      }),
       stream_idle_timeout: projectSafeInteger(values.stream_idle_timeout, { minimum: 1 }),
       retry_count: projectSafeInteger(values.retry_count, { minimum: 0 }),
       first_provider_attempts: projectSafeInteger(values.first_provider_attempts, { minimum: 1 }),

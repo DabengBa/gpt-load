@@ -4,11 +4,27 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	"gpt-load/internal/execution"
+	"gpt-load/internal/state"
 )
+
+func TestProbeCaptureTemplateHeader(t *testing.T) {
+	attempt := &probeCaptureTestAttempt{}
+	observer := newProbeCaptureHTTPObserver("attempt", attempt)
+	observer.credentialHeaders = state.CaptureCredentialHeaders(state.HeaderRules{Default: map[string]string{"X-Custom": "prefix-${API_KEY}"}})
+	request, _ := http.NewRequest(http.MethodGet, "http://example.test", nil)
+	request.Header.Set("X-Custom", "prefix-secret")
+	request.Header.Set("X-Ordinary", "kept")
+	observer.ObserveRequest("attempt", request)
+	if strings.Contains(string(attempt.requestHeaders), "secret") || !strings.Contains(string(attempt.requestHeaders), "X-Ordinary: kept") || request.Header.Get("X-Custom") != "prefix-secret" {
+		t.Fatalf("captured headers %q, original %q", attempt.requestHeaders, request.Header.Get("X-Custom"))
+	}
+}
 
 func TestCredentialProbeCaptureReturnsWhenObserverNeverStarts(t *testing.T) {
 	t.Parallel()
@@ -46,6 +62,9 @@ func TestCredentialProbeCaptureReturnsWhenObserverNeverStarts(t *testing.T) {
 		t.Fatalf("capture sessions/attempts = %d/%d, want 1/1", len(capture.sessions), len(capture.sessions[0].attempts))
 	}
 	attempt := capture.sessions[0].attempts[0]
+	if got, want := attempt.metadata.Fields["credential_id"], strconv.FormatUint(uint64(credential.ID), 10); got != want {
+		t.Fatalf("capture credential_id = %q, want %q", got, want)
+	}
 	if !capture.sessions[0].completed || !attempt.completed {
 		t.Fatalf("capture session/attempt completed = %t/%t, want true/true", capture.sessions[0].completed, attempt.completed)
 	}

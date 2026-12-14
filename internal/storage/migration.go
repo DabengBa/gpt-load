@@ -200,13 +200,25 @@ var migrations = []migration{
 	{ID: migrationfiles.ID0031, Up: migrationfiles.Up0031, Validate: migrationfiles.Validate0031},
 	{ID: migrationfiles.ID0032, Up: migrationfiles.Up0032, Validate: migrationfiles.Validate0032, FKValidation: fkValidationSkip()},
 	{ID: migrationfiles.ID0033, Up: migrationfiles.Up0033, Validate: migrationfiles.Validate0033, FKValidation: fkValidationSkip()},
+	{ID: migrationfiles.ID0034, Up: migrationfiles.Up0034, Validate: migrationfiles.Validate0034, FKValidation: fkValidationSkip()},
 }
 
 func applyMigrations(db *gorm.DB) error {
-	return applyMigrationRegistry(db, migrations)
+	entries := append([]migration(nil), migrations...)
+	for i := range entries {
+		if entries[i].ID == migrationfiles.ID0012 || entries[i].ID == migrationfiles.ID0026 {
+			entries[i].Up = func(*gorm.DB) error { return nil }
+			entries[i].Validate = func(*gorm.DB) error { return nil }
+		}
+	}
+	return applyMigrationRegistryWithCaptureSplit(db, entries, true)
 }
 
 func applyMigrationRegistry(db *gorm.DB, entries []migration) error {
+	return applyMigrationRegistryWithCaptureSplit(db, entries, false)
+}
+
+func applyMigrationRegistryWithCaptureSplit(db *gorm.DB, entries []migration, split bool) error {
 	if db == nil {
 		return fmt.Errorf("apply migrations: db is nil")
 	}
@@ -224,6 +236,11 @@ func applyMigrationRegistry(db *gorm.DB, entries []migration) error {
 		Mode:      dbtx.Write,
 		Operation: "database migration",
 	}, func(transaction *gorm.DB) error {
+		if split {
+			if err := removeEmptyCaptureTables(transaction); err != nil {
+				return err
+			}
+		}
 		return applyMigrationsLocked(transaction, entries)
 	})
 }
@@ -247,6 +264,29 @@ func validateMigrationRegistry(entries []migration) error {
 		previousNumber = number
 		if entry.Up == nil || entry.Validate == nil {
 			return fmt.Errorf("migration registry entry %d (%s) is incomplete", position, entry.ID)
+		}
+	}
+	return nil
+}
+
+func removeEmptyCaptureTables(db *gorm.DB) error {
+	for _, table := range []string{"debug_capture_chunks", "debug_capture_attempts", "debug_captures"} {
+		if !db.Migrator().HasTable(table) {
+			continue
+		}
+		var count int64
+		if err := db.Table(table).Count(&count).Error; err != nil {
+			return err
+		}
+		if count != 0 {
+			return fmt.Errorf("main database contains unmigrated capture data in %s; run offline migration", table)
+		}
+	}
+	for _, table := range []string{"debug_capture_chunks", "debug_capture_attempts", "debug_captures"} {
+		if db.Migrator().HasTable(table) {
+			if err := db.Migrator().DropTable(table); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -299,6 +339,11 @@ func applyMigrationsLocked(db *gorm.DB, entries []migration) error {
 	for _, entry := range pending {
 		if err := applyMigration(db, entry); err != nil {
 			return err
+		}
+	}
+	if len(applied) == 0 && len(pending) > 0 && pending[0].ID == migrations[0].ID {
+		if err := db.Exec("INSERT INTO system_settings (key, value, updated_at_ms) VALUES (?, ?, ?)", "stream_total_timeout", "0", 0).Error; err != nil {
+			return fmt.Errorf("initialize stream timeout: %w", err)
 		}
 	}
 	full, tables, err := mergeFKValidations(db, pending)

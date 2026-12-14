@@ -40,6 +40,7 @@ type CORSConfigResponse struct {
 type SettingsValuesResponse struct {
 	FirstByteTimeout          int64               `json:"first_byte_timeout"`
 	RequestTimeout            int64               `json:"request_timeout"`
+	StreamTotalTimeout        int64               `json:"stream_total_timeout"`
 	StreamIdleTimeout         int64               `json:"stream_idle_timeout"`
 	HeaderRules               HeaderRulesResponse `json:"header_rules"`
 	CORS                      CORSConfigResponse  `json:"cors"`
@@ -66,6 +67,13 @@ type SettingsResponse struct {
 	Values    SettingsValuesResponse `json:"values"`
 	Overrides []string               `json:"overrides"`
 	ReadOnly  []string               `json:"read_only,omitempty"`
+}
+
+func streamTotalValue(settings state.RuntimeSettings) time.Duration {
+	if settings.StreamTotalTimeout != nil {
+		return *settings.StreamTotalTimeout
+	}
+	return settings.RequestTimeout
 }
 
 type SettingsUpdateRequest struct {
@@ -341,9 +349,10 @@ func mapSettingsResponse(
 	return SettingsResponse{
 		Revision: snapshot.Revision,
 		Values: SettingsValuesResponse{
-			FirstByteTimeout:  durationSeconds(settings.FirstByteTimeout),
-			RequestTimeout:    durationSeconds(settings.RequestTimeout),
-			StreamIdleTimeout: durationSeconds(settings.StreamIdleTimeout),
+			FirstByteTimeout:   durationSeconds(settings.FirstByteTimeout),
+			RequestTimeout:     durationSeconds(settings.RequestTimeout),
+			StreamTotalTimeout: durationSeconds(streamTotalValue(settings)),
+			StreamIdleTimeout:  durationSeconds(settings.StreamIdleTimeout),
 			HeaderRules: HeaderRulesResponse{
 				Set:     set,
 				Default: defaults,

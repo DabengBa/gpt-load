@@ -3,6 +3,7 @@ package utils
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
 	"errors"
 	"io"
 	"net"
@@ -97,7 +98,55 @@ func NewContextTransport() fasthttp.RoundTripper {
 	return &contextTransport{}
 }
 
-type contextTransport struct{}
+type contextTransport struct {
+	deferredTLS  bool
+	writeTimeout time.Duration
+	slots        chan struct{}
+}
+
+// AcquireConn has no cancellation hook. Queue before entering its pool, with
+// one slot per HTTP/1 connection, including bodies still being streamed.
+func (t *contextTransport) enter(ctx context.Context, abort *AttemptAbort, wait time.Duration) error {
+	select {
+	case t.slots <- struct{}{}:
+		return nil
+	default:
+	}
+	budget := connectionBudget(ctx)
+	timer := time.NewTimer(min(wait, budget))
+	defer timer.Stop()
+	select {
+	case t.slots <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-abort.Done():
+		return ErrStreamFirstTokenTimeout
+	case <-timer.C:
+		if wait <= budget {
+			return fasthttp.ErrNoFreeConns
+		}
+		return fasthttp.ErrTimeout
+	}
+}
+
+// connectBudget is the initial DNS+TCP budget for a provider request. It is an
+// internal default: no admin configuration is added. A parent context with a
+// shorter deadline always wins.
+const connectBudget = 10 * time.Second
+
+// connectionBudget returns the timeout handed to fasthttp's AcquireConn. It
+// bounds both the wait for a pooled connection and the dial that fasthttp may
+// start underneath, and never exceeds the parent context's remaining time.
+func connectionBudget(ctx context.Context) time.Duration {
+	budget := connectBudget
+	if deadline, ok := ctx.Deadline(); ok {
+		if remaining := time.Until(deadline); remaining > 0 && remaining < budget {
+			budget = remaining
+		}
+	}
+	return budget
+}
 
 // maxInterimResponses mirrors fasthttp's unexported cap on 1xx responses parsed
 // before the final status line.
@@ -132,7 +181,24 @@ func (t *contextTransport) RoundTrip(hc *fasthttp.HostClient, req *fasthttp.Requ
 
 	customSkipBody := resp.SkipBody
 
-	cc, err := hc.AcquireConn(0, req.ConnectionClose())
+	streaming := false
+	if t.slots != nil {
+		if err := t.enter(ctx, abort, hc.MaxConnWaitTimeout); err != nil {
+			return false, err
+		}
+		defer func() {
+			if !streaming {
+				<-t.slots
+			}
+		}()
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		if abort.Fired() {
+			return false, ErrStreamFirstTokenTimeout
+		}
+	}
+	cc, err := hc.AcquireConn(connectionBudget(ctx), req.ConnectionClose())
 	if err != nil {
 		return false, err
 	}
@@ -147,8 +213,23 @@ func (t *contextTransport) RoundTrip(hc *fasthttp.HostClient, req *fasthttp.Requ
 
 	watcher := startCancelWatcher(ctx, abort, conn)
 	defer watcher.stop()
+	if t.deferredTLS && !reused {
+		if tlsConn, ok := conn.(*tls.Conn); ok {
+			handshakeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			err = tlsConn.HandshakeContext(handshakeCtx)
+			cancel()
+			if err != nil {
+				hc.CloseConn(cc)
+				return false, watcher.classify(err)
+			}
+		}
+	}
 
-	if err = conn.SetWriteDeadline(deadlineFor(hc.WriteTimeout, ctx)); err != nil {
+	writeTimeout := hc.WriteTimeout
+	if t.deferredTLS {
+		writeTimeout = t.writeTimeout
+	}
+	if err = conn.SetWriteDeadline(deadlineFor(writeTimeout, ctx)); err != nil {
 		hc.CloseConn(cc)
 		return retryOn(err), watcher.classify(err)
 	}
@@ -268,8 +349,12 @@ func (t *contextTransport) RoundTrip(hc *fasthttp.HostClient, req *fasthttp.Requ
 			} else {
 				hc.ReleaseConn(cc)
 			}
+			if t.slots != nil {
+				<-t.slots
+			}
 		},
 	}
+	streaming = true
 	resp.SetBodyStream(body, resp.Header.ContentLength())
 	return false, nil
 }

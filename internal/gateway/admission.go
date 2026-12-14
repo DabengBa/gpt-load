@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"errors"
+	"gpt-load/internal/metrics"
 	"net/http"
 	"slices"
 	"strings"
@@ -100,8 +101,8 @@ func (handler *Handler) admitRequest(
 	selectedRoute := in.route
 	recorder := in.recorder
 
-	quotaAdmission := &requestAccessQuotaAdmission{accessKeyID: accessKey.ID}
-	if quotaAdmission != nil && len(accessKey.CostLimitRules) > 0 {
+	quotaAdmission := &requestAccessQuotaAdmission{accessKeyID: accessKey.ID, concurrencyLimit: accessKey.ConcurrencyLimit}
+	if handler.accessQuota != nil {
 		quotaAdmission.snapshot = snapshot
 	}
 	if quotaAdmission != nil && handler.accessQuota != nil {
@@ -120,6 +121,7 @@ func (handler *Handler) admitRequest(
 			}
 		}
 		if !quotaDecision.Allowed {
+			metrics.IncQuotaRejection("budget")
 			return admissionOutcome{rejection: &admissionRejection{
 				reason:        reasonAccessKeyCostLimitExceeded,
 				quotaDecision: &quotaDecision,

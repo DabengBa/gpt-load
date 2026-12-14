@@ -19,6 +19,13 @@ func applyRuntimeSettingsFirst(resolved *RuntimeSettings, key string, value any)
 			return true, err
 		}
 		resolved.RequestTimeout = time.Duration(seconds) * time.Second
+	case SettingStreamTotalTimeout:
+		seconds, err := nonNegativeWholeSeconds(key, value)
+		if err != nil {
+			return true, err
+		}
+		duration := time.Duration(seconds) * time.Second
+		resolved.StreamTotalTimeout = &duration
 	case SettingStreamIdleTimeout:
 		seconds, err := positiveWholeSeconds(key, value)
 		if err != nil {

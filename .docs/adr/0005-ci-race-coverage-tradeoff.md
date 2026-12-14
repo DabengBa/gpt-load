@@ -3,13 +3,15 @@ description: Race detection scope and its third-party SQLite coverage trade-off 
 kind: adr
 topic: ci-race-testing
 id: ADR-0005
-status: active
+status: retired
 supersedes: null
 created_at: 2026-11-02
-affects_symbols:
-  - internal/webui/workflow_test.go#TestBranchAndReleaseWorkflowsRunRaceInParallelGates
+
 ---
 # ADR-0005: Keep the pull-request race exception for third-party SQLite code while release stays fully instrumented
+
+Retired: GitHub Actions workflows were removed in `e692303b`. Local testing
+does not distinguish pull-request and release jobs. The decision below is historical.
 
 ## Context
 

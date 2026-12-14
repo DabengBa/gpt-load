@@ -114,14 +114,18 @@ func (service *Service) ProbeGroupModels(
 	results := make([]ModelProbeResultResponse, len(deduped))
 	// Acquire before launching so the bound also caps live goroutines, and wait
 	// so results can be assembled in deduped input order.
-	semaphore := make(chan struct{}, modelProbeConcurrency)
 	var waitGroup sync.WaitGroup
 	for index, target := range deduped {
-		semaphore <- struct{}{}
+		select {
+		case <-ctx.Done():
+			waitGroup.Wait()
+			return ModelProbeResponse{}, ctx.Err()
+		case service.modelProbeSlots <- struct{}{}:
+		}
 		waitGroup.Add(1)
 		go func(index int, target ModelProbeTargetRequest) {
 			defer waitGroup.Done()
-			defer func() { <-semaphore }()
+			defer func() { <-service.modelProbeSlots }()
 			results[index] = service.probeModelTarget(ctx, probe, observation, target)
 		}(index, target)
 	}

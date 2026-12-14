@@ -12,6 +12,7 @@ import type {
 import type { AccessKeyCostLimitRuleDraft } from '@shared/domain/access-keys/access-key-patch'
 import type { MessageId } from '@shared/i18n/message-ids'
 import { quotaProgressTone } from '@shared/lib/quota-progress'
+import { formatUSD } from '@shared/lib/format'
 import { createUUID } from '@shared/lib/uuid'
 
 import { useT } from '../../app/i18n'
@@ -179,20 +180,29 @@ function RuleRuntime({
     value: intl.formatNumber(percent),
   })
   return (
-    <div {...stylex.props(styles.runtime)}>
-      <ProgressBar
-        value={percent}
-        variant={quotaProgressVariants[tone]}
-        label={label}
-        formatValueLabel={() => valueText}
-        isLabelHidden
-        style={quotaProgressTokens[tone]}
-        xstyle={quotaProgressStyles.root}
-      />
-      <strong {...stylex.props(styles.runtimeValue, tail === undefined && styles.runtimeTail)}>
-        {valueText}
-      </strong>
-      {tail !== undefined && <span {...stylex.props(styles.runtimeTail)}>{tail}</span>}
+    <div>
+      <div {...stylex.props(styles.runtime)}>
+        <ProgressBar
+          value={percent}
+          variant={quotaProgressVariants[tone]}
+          label={label}
+          formatValueLabel={() => valueText}
+          isLabelHidden
+          style={quotaProgressTokens[tone]}
+          xstyle={quotaProgressStyles.root}
+        />
+        <strong {...stylex.props(styles.runtimeValue, tail === undefined && styles.runtimeTail)}>
+          {valueText}
+        </strong>
+        {tail !== undefined && <span {...stylex.props(styles.runtimeTail)}>{tail}</span>}
+      </div>
+      <div>
+        {t('accessKeys.costLimits.amounts', {
+          used: formatUSD(runtime.used_usd, intl.locale),
+          reserved: formatUSD(runtime.reserved_usd, intl.locale),
+          remaining: formatUSD(runtime.remaining_usd, intl.locale),
+        })}
+      </div>
     </div>
   )
 }

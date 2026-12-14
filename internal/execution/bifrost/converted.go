@@ -431,34 +431,6 @@ func encodeConvertedResponsesResponse(
 	return body, usageEvidence, nil
 }
 
-func marshalClientWire(clientProtocol protocol.Protocol, value any) ([]byte, error) {
-	body, err := json.Marshal(value)
-	if err != nil {
-		return nil, fmt.Errorf("marshal converted response")
-	}
-	if clientProtocol != protocol.OpenAIResponses {
-		return body, nil
-	}
-	var object map[string]json.RawMessage
-	if err := json.Unmarshal(body, &object); err != nil {
-		return nil, fmt.Errorf("sanitize converted OpenAI response")
-	}
-	delete(object, "extra_fields")
-	delete(object, "provider_extra_fields")
-	if rawUsage := object["usage"]; len(rawUsage) > 0 {
-		var usageObject map[string]json.RawMessage
-		if json.Unmarshal(rawUsage, &usageObject) == nil {
-			delete(usageObject, "cost")
-			object["usage"], _ = json.Marshal(usageObject)
-		}
-	}
-	body, err = json.Marshal(object)
-	if err != nil {
-		return nil, fmt.Errorf("marshal sanitized OpenAI response")
-	}
-	return body, nil
-}
-
 func (r *Runtime) executeConvertedResponsesStream(
 	parent context.Context,
 	spec execution.AttemptSpec,
@@ -470,7 +442,7 @@ func (r *Runtime) executeConvertedResponsesStream(
 		result.AppliedReasoning = appliedReasoning
 	}()
 
-	requestContext, requestCancel := boundedRequestContext(parent, spec.Timeouts.Request)
+	requestContext, requestCancel := streamRequestContext(parent, spec.Timeouts.StreamTotal)
 	defer requestCancel()
 	callContext, callCancel := context.WithCancel(requestContext)
 	defer callCancel()
@@ -516,8 +488,8 @@ func (r *Runtime) executeConvertedResponsesStream(
 	case <-callContext.Done():
 		return streamContextFailure(requestContext, preResponse.expired(), false, nil, "", "", nil)
 	}
-	preResponse.stop()
 	if outcome.err != nil {
+		preResponse.stop()
 		wireUsage.discardErrorRaw(outcome.err)
 		captureAppliedReasoning(&outcome.err.ExtraFields.RawRequest, &appliedReasoning)
 		result := convertedStreamErrorResult(outcome.err, bifrostContext, prepared.secrets, false, 0, nil, "", nil)
@@ -551,6 +523,8 @@ func (r *Runtime) executeConvertedResponsesStream(
 
 	for {
 		select {
+		case <-callContext.Done():
+			return streamContextFailure(requestContext, preResponse.expired(), true, headers, requestID, model, usageEvidence)
 		case <-requestContext.Done():
 			callCancel()
 			return streamContextFailure(requestContext, false, true, headers, requestID, model, usageEvidence)
@@ -559,6 +533,9 @@ func (r *Runtime) executeConvertedResponsesStream(
 			return streamContextFailure(requestContext, true, true, headers, requestID, model, usageEvidence)
 		case chunk, open := <-outcome.stream:
 			idleTimer.pause()
+			if preResponse.expired() {
+				return streamContextFailure(requestContext, true, true, headers, requestID, model, usageEvidence)
+			}
 			if chunk != nil && chunk.BifrostResponsesStreamResponse != nil && chunk.Response != nil {
 				if reported := chunk.Response.Usage; reported != nil {
 					if evidence, err := billedUsageEvidence(reported.ToBifrostLLMUsage()); err == nil {
@@ -571,6 +548,9 @@ func (r *Runtime) executeConvertedResponsesStream(
 				return streamContextFailure(requestContext, false, true, headers, requestID, model, usageEvidence)
 			}
 			if !open {
+				if streamDeadlineExceeded(requestContext) {
+					return streamContextFailure(requestContext, false, true, headers, requestID, model, usageEvidence)
+				}
 				if !sdkStreamEndedNormally(bifrostContext) {
 					return terminatedStreamFailure(headers, requestID, model, usageEvidence)
 				}
@@ -631,6 +611,7 @@ func (r *Runtime) executeConvertedResponsesStream(
 				return streamErrorResult(nil, bifrostContext, prepared.secrets, true, http.StatusOK, headers, model, usageEvidence)
 			}
 			for _, frame := range frames {
+				preResponse.stop()
 				if needsClientModelAlias(spec) {
 					frame, err = rewriteClientSSEEvent(frame, spec.ClientProtocol, spec.ClientModel)
 					if err != nil {

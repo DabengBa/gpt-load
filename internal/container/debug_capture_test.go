@@ -16,22 +16,10 @@ import (
 	"gpt-load/internal/control"
 	"gpt-load/internal/debugcapture"
 	"gpt-load/internal/gateway"
-	"gpt-load/internal/storage"
 )
 
 func TestDebugCaptureFactoryPanicReleasesRuntimeAdmission(t *testing.T) {
-	db, err := storage.Open(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := storage.AutoMigrate(db); err != nil {
-		t.Fatal(err)
-	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = sqlDB.Close() })
+	db := openTestCaptureDatabase(t)
 	var panicNow atomic.Bool
 	factoryStore, err := debugcapture.NewWithClock(db, func() time.Time {
 		if panicNow.Load() {
@@ -73,18 +61,7 @@ func TestDebugCaptureFactoryPanicReleasesRuntimeAdmission(t *testing.T) {
 }
 
 func TestDebugCaptureFailurePanicReleasesRuntimeAdmission(t *testing.T) {
-	db, err := storage.Open(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := storage.AutoMigrate(db); err != nil {
-		t.Fatal(err)
-	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = sqlDB.Close() })
+	db := openTestCaptureDatabase(t)
 	var panicNow atomic.Bool
 	factoryStore, err := debugcapture.NewWithClock(db, func() time.Time {
 		if panicNow.Load() {
@@ -130,18 +107,7 @@ func TestDebugCaptureFailurePanicReleasesRuntimeAdmission(t *testing.T) {
 }
 
 func TestDebugCaptureSessionRetainsAdmissionAfterTerminalFailure(t *testing.T) {
-	db, err := storage.Open(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := storage.AutoMigrate(db); err != nil {
-		t.Fatal(err)
-	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = sqlDB.Close() })
+	db := openTestCaptureDatabase(t)
 	store, err := debugcapture.New(db)
 	if err != nil {
 		t.Fatal(err)
@@ -179,24 +145,8 @@ func TestDebugCaptureSessionRetainsAdmissionAfterTerminalFailure(t *testing.T) {
 }
 
 func TestDebugCaptureFactoryPreservesRawGatewayAndProbeCommunication(t *testing.T) {
-	db, err := storage.Open(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	t.Run("probe raw communication", func(t *testing.T) {
-		db, err := storage.Open(":memory:")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := storage.AutoMigrate(db); err != nil {
-			t.Fatal(err)
-		}
-		sqlDB, err := db.DB()
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = sqlDB.Close() })
+		db := openTestCaptureDatabase(t)
 		store, err := debugcapture.New(db)
 		if err != nil {
 			t.Fatal(err)
@@ -286,15 +236,7 @@ func TestDebugCaptureFactoryPreservesRawGatewayAndProbeCommunication(t *testing.
 			}
 		}
 	})
-	if err := storage.AutoMigrate(db); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		sqlDB, err := db.DB()
-		if err == nil {
-			_ = sqlDB.Close()
-		}
-	})
+	db := openTestCaptureDatabase(t)
 	now := time.Date(2026, time.September, 9, 10, 0, 0, 0, time.UTC)
 	store, err := debugcapture.NewWithClock(db, func() time.Time { return now })
 	if err != nil {

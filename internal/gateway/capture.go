@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"sync"
 	"sync/atomic"
+
+	"gpt-load/internal/platform/capturebudget"
 )
 
 const captureContextKey = "gpt-load.gateway.capture"
@@ -96,6 +98,8 @@ type dataPlaneCapture struct {
 	session          CaptureSession
 	clientAttempt    CaptureAttempt
 	factory          CaptureFactory
+	captureBudget    *capturebudget.Budget
+	reporter         CaptureBudgetReporter
 	initial          CaptureSessionMetadata
 	requestContext   context.Context
 	sessionReady     chan struct{}
@@ -122,14 +126,21 @@ type dataPlaneCapture struct {
 
 func newDeferredDataPlaneCapture(
 	factory CaptureFactory,
+	budget *capturebudget.Budget,
 	metadata CaptureSessionMetadata,
 	requestContext context.Context,
 ) *dataPlaneCapture {
 	capture := &dataPlaneCapture{
 		factory:        factory,
+		captureBudget:  budget,
 		initial:        metadata,
 		requestContext: requestContext,
 		sessionReady:   make(chan struct{}),
+	}
+	if provider, ok := factory.(interface {
+		CaptureReporter() CaptureBudgetReporter
+	}); ok {
+		capture.reporter = provider.CaptureReporter()
 	}
 	capture.clientAttempt = capture.startAttempt(CaptureAttemptMetadata{
 		AttemptID: "client",
@@ -377,7 +388,8 @@ func (capture *dataPlaneCapture) startAttempt(metadata CaptureAttemptMetadata) C
 	if capture == nil || !capture.captureEnabled() {
 		return nil
 	}
-	deferred := newDeferredCaptureAttempt()
+	deferred := newDeferredCaptureAttempt(capture.captureBudget)
+	deferred.reporter = capture.reporter
 	capture.attemptOrderMu.Lock()
 	if capture.attemptOrderCond == nil {
 		capture.attemptOrderCond = sync.NewCond(&capture.attemptOrderMu)
@@ -448,7 +460,9 @@ func (capture *dataPlaneCapture) finishAttempt(attempt CaptureAttempt, err error
 		capture.recordFailure(waitErr)
 	}
 	if failed, ok := attempt.(interface{ captureFailure() error }); ok {
-		capture.recordFailure(failed.captureFailure())
+		if captureFailure := failed.captureFailure(); captureFailure != nil {
+			capture.recordFailure(captureFailure)
+		}
 	}
 	if err == nil {
 		err = capture.failureValue()

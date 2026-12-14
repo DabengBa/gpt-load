@@ -128,6 +128,12 @@ export function projectRuntimeConfig(
     if (complete || Object.prototype.hasOwnProperty.call(record, field)) {
       result[field] = projectSafeInteger(record[field], { minimum: 1 })
     }
+    if (complete || Object.prototype.hasOwnProperty.call(record, 'stream_total_timeout')) {
+      result.stream_total_timeout = projectSafeInteger(record.stream_total_timeout, {
+        minimum: 0,
+        maximum: 9_223_372_036,
+      })
+    }
   }
   if (complete || Object.prototype.hasOwnProperty.call(record, 'blacklist_threshold')) {
     result.blacklist_threshold = projectSafeInteger(record.blacklist_threshold, { minimum: 0 })

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"gpt-load/internal/dialect"
 	"gpt-load/internal/execution"
+	"gpt-load/internal/metrics"
 	"gpt-load/internal/platform/redact"
 	"gpt-load/internal/protocol"
 	"gpt-load/internal/usage"
@@ -157,11 +158,14 @@ func (forwarder *ExecutionForwarder) forwardStream(
 	if input.APIKey != "" {
 		credentialSecrets = append(credentialSecrets, input.APIKey)
 	}
+	started := time.Now()
+	var generated, received bool
 	streamBuffer := newSSEEventObservationBuffer(execution.SSEEventLimit(input.ClientProtocol), func(
 		event dialect.StreamEvent,
 		genericProviderError bool,
 	) (bool, error) {
 		input.providerFeedback.observeProviderPayload()
+
 		if input.ClientProtocol == protocol.OpenAIImages &&
 			imagesCredentialLiteralsRemain(event.Payload, credentialSecrets) {
 			return false, fmt.Errorf("%w: credential remains in response event", ErrUpstreamProtocol)
@@ -170,6 +174,10 @@ func (forwarder *ExecutionForwarder) forwardStream(
 		providerError, err := streamEvents.classify(event, genericProviderError)
 		if err != nil {
 			return false, err
+		}
+		if !wasTerminal && !providerError && !generated && metrics.IsGenerationEvent(event.Name, event.Payload) {
+			generated = true
+			sharedGatewayMetrics().streamGenerationEvent(started, time.Now())
 		}
 		if !wasTerminal && !providerError && input.OnResponse != nil {
 			observed := event.Payload
@@ -261,6 +269,10 @@ func (forwarder *ExecutionForwarder) forwardStream(
 			}
 			return nil
 		case execution.StreamEventData:
+			if !received && len(event.Data) > 0 {
+				received = true
+				sharedGatewayMetrics().streamFirstByte(started, time.Now())
+			}
 			if ready == nil {
 				downstreamErr = fmt.Errorf("%w: execution data arrived before response metadata", ErrUpstreamProtocol)
 				return downstreamErr

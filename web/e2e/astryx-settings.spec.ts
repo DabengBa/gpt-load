@@ -22,6 +22,7 @@ function baseSettingsDto(): MockSettingsDto {
       first_byte_timeout: 30,
       request_timeout: 600,
       stream_idle_timeout: 60,
+      stream_total_timeout: 600,
       retry_count: 2,
       first_provider_attempts: 1,
       blacklist_threshold: 3,

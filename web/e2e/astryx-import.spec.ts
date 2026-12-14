@@ -152,6 +152,7 @@ const RUNTIME = {
   first_byte_timeout: 30,
   request_timeout: 60,
   stream_idle_timeout: 30,
+  stream_total_timeout: 600,
   blacklist_threshold: 3,
   header_rules: { set: {}, remove: [] },
   affinity_enabled: false,

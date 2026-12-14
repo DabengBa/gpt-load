@@ -17,6 +17,7 @@ import (
 const (
 	SettingFirstByteTimeout                      = "first_byte_timeout"
 	SettingRequestTimeout                        = "request_timeout"
+	SettingStreamTotalTimeout                    = "stream_total_timeout"
 	SettingStreamIdleTimeout                     = "stream_idle_timeout"
 	SettingHeaderRules                           = "header_rules"
 	SettingCORS                                  = "cors"
@@ -64,6 +65,7 @@ const (
 type RuntimeSettings struct {
 	FirstByteTimeout          time.Duration
 	RequestTimeout            time.Duration
+	StreamTotalTimeout        *time.Duration
 	StreamIdleTimeout         time.Duration
 	HeaderRules               HeaderRules
 	CORS                      CORSConfig
@@ -128,6 +130,7 @@ func IsRuntimeSettingKey(key string) bool {
 	switch key {
 	case SettingFirstByteTimeout,
 		SettingRequestTimeout,
+		SettingStreamTotalTimeout,
 		SettingStreamIdleTimeout,
 		SettingHeaderRules,
 		SettingCORS,
@@ -182,6 +185,12 @@ func ResolveGroupRuntimeSettings(
 				return ResolvedGroupSettings{}, err
 			}
 			resolved.Timeouts.Request = time.Duration(seconds) * time.Second
+		case SettingStreamTotalTimeout:
+			seconds, err := nonNegativeWholeSeconds(key, value)
+			if err != nil {
+				return ResolvedGroupSettings{}, err
+			}
+			resolved.Timeouts.StreamTotal = time.Duration(seconds) * time.Second
 		case SettingStreamIdleTimeout:
 			seconds, err := positiveWholeSeconds(key, value)
 			if err != nil {
@@ -231,11 +240,21 @@ func ResolveGroupRuntimeSettings(
 			return ResolvedGroupSettings{}, fmt.Errorf("unknown group setting %q", key)
 		}
 	}
+	if _, present := settings[SettingStreamTotalTimeout]; !present {
+		if base.StreamTotalTimeout != nil {
+			resolved.Timeouts.StreamTotal = *base.StreamTotalTimeout
+		} else {
+			resolved.Timeouts.StreamTotal = resolved.Timeouts.Request
+		}
+	}
 	return resolved, nil
 }
 
 func ValidateRuntimeSetting(key string, value any) error {
 	switch key {
+	case SettingStreamTotalTimeout:
+		_, err := nonNegativeWholeSeconds(key, value)
+		return err
 	case SettingFirstByteTimeout,
 		SettingRequestTimeout,
 		SettingStreamIdleTimeout,
@@ -290,6 +309,13 @@ func ValidateRuntimeSetting(key string, value any) error {
 	default:
 		return fmt.Errorf("unknown runtime setting %q", key)
 	}
+}
+
+func nonNegativeWholeSeconds(path string, value any) (int64, error) {
+	if n, err := nonNegativeWholeNumber(path, value); err == nil && n == 0 {
+		return 0, nil
+	}
+	return positiveWholeSeconds(path, value)
 }
 
 func parseRouteStrategy(value any) (RouteStrategy, error) {

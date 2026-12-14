@@ -5,15 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"strconv"
+
 	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
 
-	"gpt-load/internal/accessquota"
 	"gpt-load/internal/codexrecovery"
-	"gpt-load/internal/dialect"
+
 	"gpt-load/internal/execution"
 	"gpt-load/internal/health"
 	"gpt-load/internal/outboundproxy"
@@ -261,21 +260,6 @@ func (st *websocketTurnAttemptState) buildAndAdmitAttempt(candidate websocketCan
 		st.conn.cancel()
 		return prepared, websocketAttemptReturnFromTurn
 	}
-	if !st.access.admitted && st.h.accessQuota != nil {
-		var decision accessquota.Decision
-		var current bool
-		st.access.ticket, decision, current = st.h.admitAccessQuotaForSnapshot(st.snapshot, st.key.ID, st.h.quotaNow())
-		if !current {
-			st.reject(reasonConfigurationChanged)
-			return prepared, websocketAttemptReturnFromTurn
-		}
-		if !decision.Allowed {
-			st.recorder.completeReason(reasonAccessKeyCostLimitExceeded)
-			st.conn.emitAccessQuotaReason(st.turn.lane, decision)
-			return prepared, websocketAttemptReturnFromTurn
-		}
-		st.access.admitted = true
-	}
 	reservation, admission := st.h.acquireCapacity(st.snapshot, candidate.selection, candidate.ref, st.affinity)
 	if admission != state.CapacityAdmitted {
 		releaseInput()
@@ -294,6 +278,32 @@ func (st *websocketTurnAttemptState) buildAndAdmitAttempt(candidate websocketCan
 		st.iterator.SkipEntry(capacityKey(candidate.selection))
 		return prepared, websocketAttemptContinueLoop
 	}
+	frozen := st.h.freezeAttemptPricing(candidate.selection, candidate.effective.metadata, true)
+	body := input.Request.Body
+	if len(body) == 0 {
+		if raw, err := json.Marshal(st.original.fields); err == nil {
+			body = raw
+		}
+	}
+	decision, current := st.h.reserveAttemptBudget(st.access, frozen, body, st.recorder)
+	if !current {
+		reservation.Release()
+		releaseInput()
+		st.reject(reasonConfigurationChanged)
+		return prepared, websocketAttemptReturnFromTurn
+	}
+	if !decision.Allowed {
+		reservation.Release()
+		releaseInput()
+		if decision.ConcurrencyLimited {
+			st.reject(reasonAccessKeyRateLimited)
+		} else {
+			st.recorder.completeReason(reasonAccessKeyCostLimitExceeded)
+			st.conn.emitAccessQuotaReason(st.turn.lane, decision)
+		}
+		return prepared, websocketAttemptReturnFromTurn
+	}
+	st.recorder.freezeNextAttemptPricing(frozen)
 	prepared = websocketPreparedAttempt{candidate: candidate, credential: credential, fingerprint: fingerprint, input: input, spec: spec, sequence: sequence, headerHash: headerHash, reservation: reservation}
 	return prepared, websocketAttemptProceed
 }
@@ -303,7 +313,6 @@ func (st *websocketTurnAttemptState) markAttemptCandidate(candidate websocketCan
 	st.recorder.setUsageApplicable(candidate.effective.metadata.ObserveUsage)
 	st.recorder.setPricingMode(candidate.effective.metadata.PricingMode)
 	st.recorder.setUsageDiagnostics(candidate.effective.metadata.UsageDiagnostics)
-	st.recorder.freezeNextAttemptPricing(st.h.freezeAttemptPricing(candidate.selection, candidate.effective.metadata, true))
 }
 func (st *websocketTurnAttemptState) openForwardContext(candidate websocketCandidate, attempt *websocketPreparedAttempt) (time.Time, context.Context, context.CancelFunc, time.Time, bool, bool) {
 	started := st.recorder.beforeForward()
@@ -579,6 +588,7 @@ func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared webso
 		if attemptStage == websocketAttemptReturnFromTurn {
 			return
 		}
+		sharedGatewayMetrics().upstreamAttempt(attempt.sequence > 1)
 		st.markAttemptCandidate(candidate)
 		if st.firstForwardAt.IsZero() {
 			now := st.h.now()
@@ -687,59 +697,4 @@ func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared webso
 		}
 		return
 	}
-}
-
-type websocketAttemptInputOptions struct {
-	selection           scheduler.Selection
-	ref                 state.CredentialRef
-	credential          normalizedCredential
-	proxy               outboundproxy.Effective
-	fingerprint         string
-	payload             []byte
-	model               string
-	original, effective websocketRequest
-	id                  string
-	sequence            int
-}
-
-func (s *websocketConnection) buildWebsocketAttemptInput(options websocketAttemptInputOptions) ForwardInput {
-	selection, ref, credential := options.selection, options.ref, options.credential
-	proxy, fingerprint, payload := options.proxy, options.fingerprint, options.payload
-	model, original, effective := options.model, options.original, options.effective
-	id, sequence := options.id, options.sequence
-	parsed := &dialect.ParsedRequest{Method: http.MethodPost, Path: "/v1/responses", RawQuery: s.request.URL.RawQuery, Header: s.request.Header.Clone(), Body: payload}
-	// 来源校验属于客户端连接；显式上游 HeaderRules 随后照常应用。
-	parsed.Header.Del("Origin")
-	input := ForwardInput{
-		attemptTarget: attemptTarget{
-			Group:             selection.Group,
-			APIKey:            credential.apiKey,
-			CredentialSecrets: credential.secrets,
-			ChannelID:         string(selection.ChannelID),
-			UpstreamModelID:   optionalModelValue(selection.UpstreamModelID),
-			TargetConfig:      selection.ResolvedTarget.TargetConfig,
-			Credential:        execution.NewCredentialSnapshot(ref.ID, ref.Version, ref.IdentityGeneration, credential.payload),
-			Proxy:             proxy,
-			ProxyFingerprint:  fingerprint,
-		},
-		attemptIdentity: attemptIdentity{
-			RequestID:       id,
-			AttemptID:       id + ":" + strconv.Itoa(sequence),
-			AttemptSequence: uint32(sequence),
-		},
-		preparedRoute: preparedRoute{
-			Request:                  parsed,
-			ExternalModel:            model,
-			Operation:                execution.OperationResponsesCreate,
-			RouteRequirement:         execution.RouteRequirementNative,
-			ResponsesStorePreference: original.metadata.ResponsesStorePreference,
-			RouteMode:                execution.RouteNative,
-		},
-		attemptEffects: attemptEffects{
-			Dialect:        dialect.NewOpenAIResponses(),
-			ClientProtocol: protocol.OpenAIResponses,
-			ObserveUsage:   effective.metadata.ObserveUsage,
-		},
-	}
-	return input
 }

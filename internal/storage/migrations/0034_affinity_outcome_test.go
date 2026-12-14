@@ -15,7 +15,7 @@ func TestAffinityOutcomeMigrationPreservesHistoricalUnknown(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if err := migrations.Up0033(db); err != nil {
+		if err := migrations.Up0034(db); err != nil {
 			t.Fatal(err)
 		}
 	}

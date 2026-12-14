@@ -10,6 +10,7 @@ export interface CreateAccessKeyRequest {
   filters: AccessKeyFiltersDto
   expires_at_ms: number | null
   rpm_limit: number
+  concurrency_limit: number
 
   cost_limit_rules: AccessKeyCostLimitRuleInput[]
 }
@@ -27,6 +28,7 @@ export type UpdateAccessKeyRequest = Partial<{
   filters: AccessKeyFiltersDto
   expires_at_ms: number | null
   rpm_limit: number
+  concurrency_limit: number
 
   cost_limit_rules: AccessKeyCostLimitRuleInput[]
 }>
