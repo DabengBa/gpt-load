@@ -224,9 +224,10 @@ func (c CredentialSnapshot) MarshalJSON() ([]byte, error) {
 
 // AttemptTimeouts contains per-attempt timeout overrides. Zero inherits the caller default.
 type AttemptTimeouts struct {
-	FirstByte  time.Duration `json:"first_byte,omitempty"`
-	Request    time.Duration `json:"request,omitempty"`
-	StreamIdle time.Duration `json:"stream_idle,omitempty"`
+	FirstByte   time.Duration `json:"first_byte,omitempty"`
+	Request     time.Duration `json:"request,omitempty"`
+	StreamTotal time.Duration `json:"stream_total,omitempty"`
+	StreamIdle  time.Duration `json:"stream_idle,omitempty"`
 }
 
 // AttemptSpec is a fully selected, provider-neutral upstream attempt.

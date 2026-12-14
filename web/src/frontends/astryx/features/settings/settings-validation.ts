@@ -68,6 +68,8 @@ export function collectInvalidSettingsKeys(
   if (draft === null) return []
   return runtimeSettingKeys.filter((key) => {
     if (!draft.overrides.has(key)) return false
+    if (key === 'stream_total_timeout')
+      return !isValidNonNegativeInteger(draft.values[key]) || draft.values[key] > 9_223_372_036
     if ((timeoutKeys as readonly string[]).includes(key))
       return !isValidTimeout(draft.values[key as (typeof timeoutKeys)[number]])
     if (key === 'header_rules') return !validity.headerRules
@@ -99,6 +101,7 @@ function sectionForKey(key: RuntimeSettingKey): SettingsRouteSection {
   if (
     key === 'first_byte_timeout' ||
     key === 'request_timeout' ||
+    key === 'stream_total_timeout' ||
     key === 'stream_idle_timeout' ||
     key === 'responses_websocket_enabled'
   )

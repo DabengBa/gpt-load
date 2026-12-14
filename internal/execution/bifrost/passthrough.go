@@ -368,7 +368,7 @@ func (r *Runtime) executeNativeStream(
 	prepared preparedAttempt,
 	sink execution.StreamSink,
 ) execution.StreamResult {
-	requestContext, requestCancel := boundedRequestContext(parent, spec.Timeouts.Request)
+	requestContext, requestCancel := streamRequestContext(parent, spec.Timeouts.StreamTotal)
 	defer requestCancel()
 	callContext, callCancel := context.WithCancel(requestContext)
 	bifrostContext := r.newStreamingSDKContext(callContext, spec, prepared.directKey)
@@ -447,6 +447,9 @@ func (r *Runtime) executeNativeStream(
 				return nativeStreamContextFailure(requestContext, preResponse.expired(), started, status, headers, requestID, model, usageEvidence)
 			}
 			if !open {
+				if streamDeadlineExceeded(requestContext) {
+					return nativeStreamContextFailure(requestContext, false, started, status, headers, requestID, model, usageEvidence)
+				}
 				if !responseObserved {
 					return attemptedStreamFailure(execution.ErrorKindInternal, "execution runtime returned an empty stream")
 				}

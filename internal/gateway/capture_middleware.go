@@ -43,6 +43,18 @@ func captureDataPlaneRequest(handler *Handler, ginContext *gin.Context) {
 	if _, exists := ginContext.Get(captureContextKey); exists {
 		return
 	}
+	if admission, ok := handler.captureFactory.(captureSessionAdmission); ok && !admission.CanStartSession() {
+		ginContext.Set(captureContextKey, nil)
+		if provider, ok := handler.captureFactory.(interface {
+			CaptureReporter() CaptureBudgetReporter
+		}); ok {
+			reporter := provider.CaptureReporter()
+			if reporter != nil {
+				reporter.RecordDroppedSession()
+			}
+		}
+		return
+	}
 	request := ginContext.Request
 	metadata := CaptureSessionMetadata{Method: request.Method, Headers: request.Header.Clone()}
 	if request.URL != nil {

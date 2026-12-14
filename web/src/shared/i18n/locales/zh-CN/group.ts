@@ -175,6 +175,8 @@ export default {
         first_byte_timeout: '原生响应 / 流式首事件超时',
         request_timeout: '请求超时',
         stream_idle_timeout: '流空闲超时',
+        stream_total_timeout: '流总时限（0 为禁用）',
+        streamTotalTimeoutError: '请输入 0 到 9,223,372,036 之间的整数。',
         blacklist_threshold: '连续失败拉黑阈值',
         blacklistThresholdHelp: '凭据达到该连续失败次数后自动拉黑；0 表示关闭自动拉黑。',
         effective: '{value} 秒',

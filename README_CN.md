@@ -91,6 +91,8 @@ docker compose exec gpt-load sh -c 'cat /app/data/auth.key'
 
 ### 流式响应
 
+流式总时限可在系统或分组中按秒设置。设为 0 只关闭总时限，首响应和空闲超时仍生效。新安装默认设为 0；升级后未设置此项时，沿用原有请求总时限，包括分组覆盖值。
+
 OpenAI Chat Completions、OpenAI Responses `create` 与 Anthropic Messages SSE 流采用缓冲交付：上游请求保持流式，但网关先校验完整事件序列与协议终态，再按原顺序一次性释放模型载荷。仅在载荷释放前且为已证实无副作用的失败时允许重试。Gemini 与 OpenAI Images 保持实时透传。交付阈值、限制与错误形状由实现及其测试拥有。
 
 ## 界面截图

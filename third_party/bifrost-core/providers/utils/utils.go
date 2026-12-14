@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/textproto"
 	"net/url"
+	"reflect"
 	"regexp"
 	"runtime"
 	"runtime/debug"
@@ -757,7 +758,7 @@ func checkDialIP(ip net.IP, allowPrivateNetwork bool) error {
 // ConfigureDialer, which skips its checks when a proxy dialer is configured: the proxy is
 // operator configuration, and it is the proxy that connects to the target.
 func ConfigureNetHTTPDialer(transport *http.Transport, allowPrivateNetwork bool) {
-	dialer := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
+	dialer := &net.Dialer{KeepAlive: 30 * time.Second}
 	configureNetHTTPDialer(transport, allowPrivateNetwork, net.DefaultResolver.LookupIP, dialer.DialContext)
 }
 
@@ -784,6 +785,8 @@ func configureNetHTTPDialer(
 		}
 	}
 	transport.DialContext = func(ctx context.Context, netw, addr string) (net.Conn, error) {
+		ctx, cancel := context.WithTimeout(ctx, connectBudget)
+		defer cancel()
 		if _, isProxy := proxyAddrs.Load(addr); isProxy {
 			return dial(ctx, netw, addr)
 		}
@@ -859,6 +862,34 @@ func configureDialer(
 
 	existingDial := client.Dial
 	existingDialTimeout := client.DialTimeout
+	// Only legacy callbacks without context need workers. Isolate their bounded
+	// capacity per client so a stuck callback cannot block other providers.
+	dialWorkers := make(chan struct{}, 128)
+
+	configureClient := client.ConfigureClient
+	client.ConfigureClient = func(hc *fasthttp.HostClient) error {
+		if configureClient != nil {
+			if err := configureClient(hc); err != nil {
+				return err
+			}
+		}
+		if _, ok := hc.Transport.(*contextTransport); !ok {
+			return nil
+		}
+		transport := &contextTransport{deferredTLS: hc.IsTLS, writeTimeout: hc.WriteTimeout}
+		if hc.MaxConnWaitTimeout > 0 {
+			limit := hc.MaxConns
+			if limit <= 0 {
+				limit = fasthttp.DefaultMaxConnsPerHost
+			}
+			transport.slots = make(chan struct{}, limit)
+		}
+		hc.Transport = transport
+		if hc.IsTLS {
+			hc.WriteTimeout = 0
+		}
+		return nil
+	}
 
 	keepAliveCfg := net.KeepAliveConfig{
 		Enable:   true,
@@ -867,7 +898,7 @@ func configureDialer(
 		Count:    3,
 	}
 
-	client.Dial = func(addr string) (net.Conn, error) {
+	dialWithBudget := func(addr string, budget time.Duration) (net.Conn, error) {
 		var conn net.Conn
 		var err error
 
@@ -890,7 +921,11 @@ func configureDialer(
 		case existingDialTimeout != nil && !bypassed:
 			// A bypassed target never takes this callback: it has no IP checks.
 			// Preserve dial-timeout behavior
-			conn, err = existingDialTimeout(addr, client.ReadTimeout)
+			timeout := budget
+			if client.ReadTimeout > 0 && client.ReadTimeout < timeout {
+				timeout = client.ReadTimeout
+			}
+			conn, err = existingDialTimeout(addr, timeout)
 		default:
 			// resolve DNS ourselves, reject private IPs, then dial
 			// the IP literal directly — closes the DNS rebinding window that exists
@@ -900,18 +935,15 @@ func configureDialer(
 				return nil, splitErr
 			}
 			// Bound DNS resolution with the same timeout that governs the TCP
-			resolveCtx := context.Background()
-			if client.ReadTimeout > 0 {
-				var cancel context.CancelFunc
-				resolveCtx, cancel = context.WithTimeout(resolveCtx, client.ReadTimeout)
-				defer cancel()
-			}
+			deadline := time.Now().Add(budget)
+			resolveCtx, cancel := context.WithDeadline(context.Background(), deadline)
+			defer cancel()
 			ips, resolveErr := lookupIP(resolveCtx, "ip", host)
 			if resolveErr != nil {
 				return nil, resolveErr
 			}
 			dialer := &net.Dialer{
-				Timeout:         client.ReadTimeout,
+				Deadline:        deadline,
 				KeepAliveConfig: keepAliveCfg,
 			}
 			var lastErr error
@@ -941,6 +973,77 @@ func configureDialer(
 			_ = tcpConn.SetKeepAliveConfig(keepAliveCfg)
 		}
 		return conn, nil
+	}
+
+	configuredDial := func(addr string) (net.Conn, error) {
+		return dialWithBudget(addr, connectBudget)
+	}
+	client.Dial = configuredDial
+	client.DialTimeout = func(addr string, timeout time.Duration) (net.Conn, error) {
+		if timeout <= 0 || timeout > connectBudget {
+			timeout = connectBudget
+		}
+		outerDial := client.Dial
+		wrapped := outerDial != nil && reflect.ValueOf(outerDial).Pointer() != reflect.ValueOf(configuredDial).Pointer()
+		if existingDial == nil && existingDialTimeout == nil && !wrapped {
+			conn, err := dialWithBudget(addr, timeout)
+			var netErr net.Error
+			if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout()) {
+				return nil, fmt.Errorf("dial to %s: %w", addr, fasthttp.ErrTimeout)
+			}
+			return conn, err
+		}
+		deadline := time.Now().Add(timeout)
+		timer := time.NewTimer(timeout)
+		defer timer.Stop()
+		select {
+		case dialWorkers <- struct{}{}:
+		case <-timer.C:
+			return nil, fmt.Errorf("dial to %s waiting for a dial worker: %w", addr, fasthttp.ErrTimeout)
+		}
+		result := make(chan struct {
+			conn net.Conn
+			err  error
+		})
+		done := make(chan struct{})
+		defer close(done)
+		go func() {
+			defer func() { <-dialWorkers }()
+			var conn net.Conn
+			var err error
+			if wrapped {
+				// A later wrapper around client.Dial must not be bypassed: it
+				// may instrument or restrict the connection. Calling it here
+				// still goes through dialWithBudget, and the timeout below
+				// bounds how long we wait for it.
+				conn, err = outerDial(addr)
+			} else {
+				conn, err = dialWithBudget(addr, time.Until(deadline))
+			}
+			select {
+			case result <- struct {
+				conn net.Conn
+				err  error
+			}{conn: conn, err: err}:
+			case <-done:
+				if conn != nil {
+					_ = conn.Close()
+				}
+			}
+		}()
+		select {
+		case r := <-result:
+			var netErr net.Error
+			if errors.Is(r.err, context.DeadlineExceeded) || (errors.As(r.err, &netErr) && netErr.Timeout()) {
+				if r.conn != nil {
+					_ = r.conn.Close()
+				}
+				return nil, fmt.Errorf("dial to %s: %w", addr, fasthttp.ErrTimeout)
+			}
+			return r.conn, r.err
+		case <-timer.C:
+			return nil, fmt.Errorf("dial to %s after %v: %w", addr, timeout, fasthttp.ErrTimeout)
+		}
 	}
 
 	return client
@@ -1581,7 +1684,7 @@ func proxyURLWithScheme(rawURL, defaultScheme string) string {
 
 // proxyHandshakeTimeout bounds the dial and handshake of provider proxy dialers. A
 // variable so tests can shorten it.
-var proxyHandshakeTimeout = network.ProxyHandshakeTimeout
+var proxyHandshakeTimeout = connectBudget
 
 // envProxyDialFunc is the fasthttp dialer for proxy_config type "environment". It
 // reads HTTP_PROXY, HTTPS_PROXY and NO_PROXY (either case) once, when the client is

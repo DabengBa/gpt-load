@@ -280,7 +280,10 @@ func (observer *captureHTTPObserver) ObserveRequestBody(id string, data []byte) 
 	defer observer.leave()
 	defer observer.recoverCallback()
 	if len(data) > 0 {
-		if err := observer.attempt.AppendRequestBody(bytes.Clone(data)); err != nil {
+		if _, deferred := observer.attempt.(*deferredCaptureAttempt); !deferred {
+			data = bytes.Clone(data)
+		}
+		if err := observer.attempt.AppendRequestBody(data); err != nil {
 			observer.recordFailure(err)
 		}
 	}
@@ -303,7 +306,10 @@ func (observer *captureHTTPObserver) ObserveResponseBody(id string, data []byte)
 	defer observer.leave()
 	defer observer.recoverCallback()
 	if len(data) > 0 {
-		if err := observer.attempt.AppendResponseBody(bytes.Clone(data)); err != nil {
+		if _, deferred := observer.attempt.(*deferredCaptureAttempt); !deferred {
+			data = bytes.Clone(data)
+		}
+		if err := observer.attempt.AppendResponseBody(data); err != nil {
 			observer.recordFailure(err)
 		}
 	}

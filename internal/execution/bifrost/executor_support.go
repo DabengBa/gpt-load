@@ -379,6 +379,16 @@ func boundedRequestContext(parent context.Context, budget time.Duration) (contex
 	return context.WithTimeout(parent, defaultRequestBudget)
 }
 
+func streamRequestContext(parent context.Context, budget time.Duration) (context.Context, context.CancelFunc) {
+	if parent == nil {
+		parent = context.Background()
+	}
+	if budget > 0 {
+		return context.WithTimeout(parent, budget)
+	}
+	return context.WithCancel(parent)
+}
+
 type responseGate struct {
 	timer   *time.Timer
 	fired   chan struct{}
@@ -528,10 +538,20 @@ func streamContextFailure(
 }
 
 func contextFailure(ctx context.Context, preResponseExpired bool) (execution.ErrorKind, string) {
-	if preResponseExpired || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+	if preResponseExpired || streamDeadlineExceeded(ctx) {
 		return execution.ErrorKindTimeout, "upstream request timed out"
 	}
 	return execution.ErrorKindCanceled, "upstream request canceled"
+}
+
+func streamDeadlineExceeded(ctx context.Context) bool {
+	if err := ctx.Err(); err != nil {
+		return errors.Is(err, context.DeadlineExceeded)
+	}
+	// The SDK watches the same deadline with its own timer and can close its
+	// stream before the parent context timer has published DeadlineExceeded.
+	deadline, ok := ctx.Deadline()
+	return ok && !time.Now().Before(deadline)
 }
 
 func sdkStreamEndedNormally(ctx *schemas.BifrostContext) bool {

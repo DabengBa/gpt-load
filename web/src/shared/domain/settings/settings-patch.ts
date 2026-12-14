@@ -26,6 +26,7 @@ const requestForwardingKeys: RuntimeSettingKey[] = [
   'route_strategy',
   'first_byte_timeout',
   'request_timeout',
+  'stream_total_timeout',
   'stream_idle_timeout',
   'retry_count',
   'first_provider_attempts',
@@ -370,6 +371,9 @@ export function validateSettingsSection(draft: SettingsDraft, section: SettingsS
   ]
   return (
     timeouts.every((key) => !draft.overrides.has(key) || isValidTimeout(draft.values[key])) &&
+    (!draft.overrides.has('stream_total_timeout') ||
+      (isValidNonNegativeInteger(draft.values.stream_total_timeout) &&
+        draft.values.stream_total_timeout <= 9_223_372_036)) &&
     policyCounts.every(
       (key) =>
         !draft.overrides.has(key) ||

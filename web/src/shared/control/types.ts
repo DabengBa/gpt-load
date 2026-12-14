@@ -130,6 +130,7 @@ export interface ParameterOverrideRuleDto {
 export interface GroupRuntimeConfigDto {
   first_byte_timeout?: number
   request_timeout?: number
+  stream_total_timeout?: number
   stream_idle_timeout?: number
   blacklist_threshold?: number
   header_rules?: HeaderRulesDto
@@ -144,6 +145,7 @@ export type ReasoningEffortDto = 'none' | 'minimal' | 'low' | 'medium' | 'high' 
 export interface GroupEffectiveConfigDto {
   first_byte_timeout: number
   request_timeout: number
+  stream_total_timeout: number
   stream_idle_timeout: number
   blacklist_threshold: number
   header_rules: HeaderRulesDto
@@ -349,6 +351,13 @@ export interface RuntimeDebugCaptureHealthDto {
   sweep_total: number
   removed_total: number
   sweep_failure_total: number
+  budget_in_flight_bytes: number
+  budget_total_bytes: number
+  dropped_sessions_total: number
+  dropped_attempts_total: number
+  dropped_budget_total: number
+  dropped_queue_full_total: number
+  dropped_body_limit_total: number
   error: string
   last_sweep_at_ms: number | null
   last_failure_at_ms: number | null

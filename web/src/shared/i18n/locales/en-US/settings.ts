@@ -130,6 +130,7 @@ export default {
       first_byte_timeout: 'Native response / stream first-event timeout',
       request_timeout: 'Total request timeout',
       stream_idle_timeout: 'Stream idle timeout',
+      stream_total_timeout: 'Stream total timeout (0 disables)',
       retry_count: 'Maximum attempts',
       retryCountHelp:
         'Total upstream attempts allowed for one request; shared across groups and not reset when switching group; 0 or 1 means a single attempt without retry, 2 allows switching candidate once.',
@@ -151,6 +152,7 @@ export default {
       seconds: 'seconds',
       countUnit: 'times',
       timeoutError: 'Enter a positive safe integer no greater than 9,223,372,036.',
+      streamTotalTimeoutError: 'Enter an integer from 0 to 9,223,372,036.',
       nonNegativeIntegerError: 'Enter 0 or a positive whole number.',
       positiveCountError: 'Enter a whole number of at least 1.',
       valueFor: 'Value for {field}',

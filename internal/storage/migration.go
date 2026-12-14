@@ -339,6 +339,11 @@ func applyMigrationsLocked(db *gorm.DB, entries []migration) error {
 			return err
 		}
 	}
+	if len(applied) == 0 && len(pending) > 0 && pending[0].ID == migrations[0].ID {
+		if err := db.Exec("INSERT INTO system_settings (key, value, updated_at_ms) VALUES (?, ?, ?)", "stream_total_timeout", "0", 0).Error; err != nil {
+			return fmt.Errorf("initialize stream timeout: %w", err)
+		}
+	}
 	full, tables, err := mergeFKValidations(db, pending)
 	if err != nil {
 		return err

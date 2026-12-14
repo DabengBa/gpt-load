@@ -1199,6 +1199,49 @@ func TestRuntimeMarksPromotedFirstChatStreamCapacityErrorReplaySafe(t *testing.T
 	}
 }
 
+type expiredDeadlineContext struct{ context.Context }
+
+func (expiredDeadlineContext) Deadline() (time.Time, bool) {
+	return time.Now().Add(-time.Second), true
+}
+
+func TestStreamDeadlineClassificationBeforeParentTimerFires(t *testing.T) {
+	ctx := expiredDeadlineContext{Context: context.Background()}
+	kind, _ := contextFailure(ctx, false)
+	if kind != execution.ErrorKindTimeout {
+		t.Fatalf("expired deadline classified as %v, want timeout", kind)
+	}
+}
+
+func TestStreamTotalBudgetIndependentOfUnaryRequest(t *testing.T) {
+	server := slowStreamServer(t, 120*time.Millisecond)
+	defer server.Close()
+	for _, test := range []struct {
+		name        string
+		total       time.Duration
+		wantTimeout bool
+	}{
+		{name: "disabled"},
+		{name: "positive", total: 40 * time.Millisecond, wantTimeout: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			spec := compatibleSpec(t, server.URL)
+			spec.Timeouts.Request = 20 * time.Millisecond
+			spec.Timeouts.StreamTotal = test.total
+			spec.Timeouts.FirstByte = time.Second
+			spec.Timeouts.StreamIdle = time.Second
+			result := newTestRuntime(t).ExecuteStream(t.Context(), spec, func(execution.StreamEvent) error { return nil })
+			if test.wantTimeout {
+				if result.Error == nil || result.Error.Kind != execution.ErrorKindTimeout {
+					t.Fatalf("result = %+v, want stream total timeout", result)
+				}
+			} else if result.Error != nil {
+				t.Fatalf("disabled stream total result = %+v", result)
+			}
+		})
+	}
+}
+
 func TestRuntimeFirstByteAndStreamIdleTimeouts(t *testing.T) {
 	t.Parallel()
 

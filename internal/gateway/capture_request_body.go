@@ -24,7 +24,7 @@ type captureRequestBody struct {
 func (body *captureRequestBody) Read(p []byte) (int, error) {
 	n, err := body.ReadCloser.Read(p)
 	if n > 0 && body.observe != nil {
-		body.observe(append([]byte(nil), p[:n]...))
+		body.observe(p[:n])
 	}
 	if err != nil && !errors.Is(err, io.EOF) {
 		body.readOnce.Do(func() {

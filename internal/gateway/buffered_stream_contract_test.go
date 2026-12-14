@@ -323,10 +323,11 @@ func (writer *failAfterFirstWriteResponseWriter) Write(data []byte) (int, error)
 
 func TestHandlerBufferedStreamUsesOneTotalDeadlineAcrossAttempts(t *testing.T) {
 	forwarder := &totalDeadlineStreamForwarder{}
+
 	engine, _ := newConvertedFallbackHandlerTestRuntimeWithSystemSettings(
 		t, forwarder,
 		config.Settings{state.SettingRetryCount: json.Number("2")},
-		config.Settings{state.SettingRequestTimeout: json.Number("1")},
+		config.Settings{state.SettingRequestTimeout: json.Number("1"), state.SettingStreamTotalTimeout: json.Number("2")},
 	)
 	request := httptest.NewRequest(http.MethodPost, "/v1/messages", bytes.NewBufferString(`{"model":"claude-client","max_tokens":64,"messages":[{"role":"user","content":"hello"}],"stream":true}`))
 	request.Header.Set("Authorization", "Bearer gl-client")
@@ -341,11 +342,30 @@ func TestHandlerBufferedStreamUsesOneTotalDeadlineAcrossAttempts(t *testing.T) {
 	if len(forwarder.deadlines) != 2 || !forwarder.deadlines[0].Equal(forwarder.deadlines[1]) {
 		t.Fatalf("attempt deadlines = %#v, want one shared deadline", forwarder.deadlines)
 	}
-	if elapsed >= 1500*time.Millisecond {
+	if elapsed < 1500*time.Millisecond || elapsed >= 2500*time.Millisecond {
 		t.Fatalf("total buffered deadline was reset across attempts: elapsed=%s", elapsed)
 	}
 	if recorder.Body.Len() != 0 {
 		t.Fatalf("deadline path exposed a body: %s", recorder.Body.String())
+	}
+}
+
+func TestHandlerBufferedStreamZeroTotalInheritsParentCancellation(t *testing.T) {
+	forwarder := &totalDeadlineStreamForwarder{}
+	engine, _ := newConvertedFallbackHandlerTestRuntimeWithSystemSettings(t, forwarder,
+		config.Settings{state.SettingRetryCount: json.Number("2")},
+		config.Settings{state.SettingRequestTimeout: json.Number("1"), state.SettingStreamTotalTimeout: json.Number("0")})
+	ctx, cancel := context.WithTimeout(t.Context(), 1500*time.Millisecond)
+	defer cancel()
+	deadline, _ := ctx.Deadline()
+	request := httptest.NewRequest(http.MethodPost, "/v1/messages", bytes.NewBufferString(`{"model":"claude-client","max_tokens":64,"messages":[{"role":"user","content":"hello"}],"stream":true}`)).WithContext(ctx)
+	request.Header.Set("Authorization", "Bearer gl-client")
+	engine.ServeHTTP(httptest.NewRecorder(), request)
+	if len(forwarder.deadlines) != 2 || !forwarder.deadlines[0].Equal(deadline) || !forwarder.deadlines[1].Equal(deadline) {
+		t.Fatalf("attempt deadlines = %v, want parent deadline %v", forwarder.deadlines, deadline)
+	}
+	if !errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		t.Fatalf("parent context error = %v, want deadline exceeded", ctx.Err())
 	}
 }
 
