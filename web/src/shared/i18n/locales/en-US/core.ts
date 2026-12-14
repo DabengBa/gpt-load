@@ -254,7 +254,7 @@ export default {
           periodHours: '{count} hours',
           periodMinutes: '{count} minutes',
           periodSeconds: '{count} seconds',
-          usage: '{used} / {limit} used, {remaining} remaining',
+          usage: '{used} / {limit} used, {reserved} reserved, {remaining} available',
           previewEndsAt: 'Preview period ends:',
           availableAgain: 'Available again:',
           resetsAt: 'Current period ends:',

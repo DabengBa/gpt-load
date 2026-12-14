@@ -16,6 +16,8 @@ import (
 type stopState struct {
 	server            *http.Server
 	listener          net.Listener
+	adminServer       *http.Server
+	adminListener     net.Listener
 	cancelRuntime     context.CancelFunc
 	runtimeDone       <-chan struct{}
 	requestLogs       RequestLogRuntime
@@ -31,6 +33,8 @@ func (a *App) stopState() stopState {
 	return stopState{
 		server:            a.httpServer,
 		listener:          a.listener,
+		adminServer:       a.adminServer,
+		adminListener:     a.adminListener,
 		cancelRuntime:     a.runtimeCancel,
 		runtimeDone:       a.runtimeDone,
 		requestLogs:       a.requestLogs,
@@ -56,32 +60,44 @@ func (s stopState) beginShutdown() <-chan struct{} {
 }
 
 func (s stopState) drainHTTP(ctx context.Context, errs *[]error) {
-	if s.server == nil {
+	s.drainServer(ctx, errs, "data", s.server)
+	s.drainServer(ctx, errs, "admin", s.adminServer)
+}
+
+func (s stopState) drainServer(ctx context.Context, errs *[]error, name string, server *http.Server) {
+	if server == nil {
 		return
 	}
-	if err := s.server.Shutdown(ctx); err != nil {
-		*errs = append(*errs, fmt.Errorf("shut down HTTP server: %w", err))
+	if err := server.Shutdown(ctx); err != nil {
+		*errs = append(*errs, fmt.Errorf("shut down %s HTTP server: %w", name, err))
 		logrus.WithError(err).WithFields(logrus.Fields{
 			"event":   "shutdown.http_drain",
+			"plane":   name,
 			"outcome": "forced",
 		}).Warn("HTTP server graceful drain timed out")
-		if closeErr := s.server.Close(); closeErr != nil {
-			*errs = append(*errs, fmt.Errorf("force close HTTP server: %w", closeErr))
+		if closeErr := server.Close(); closeErr != nil {
+			*errs = append(*errs, fmt.Errorf("force close %s HTTP server: %w", name, closeErr))
 		}
 		return
 	}
 	logrus.WithFields(logrus.Fields{
 		"event":   "shutdown.http_drain",
+		"plane":   name,
 		"outcome": "graceful",
 	}).Info("HTTP server drain completed")
 }
 
 func (s stopState) closeListener(errs *[]error) {
-	if s.listener == nil {
+	s.closeOneListener(errs, "data", s.listener)
+	s.closeOneListener(errs, "admin", s.adminListener)
+}
+
+func (s stopState) closeOneListener(errs *[]error, name string, listener net.Listener) {
+	if listener == nil {
 		return
 	}
-	if err := s.listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
-		*errs = append(*errs, fmt.Errorf("close HTTP listener: %w", err))
+	if err := listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+		*errs = append(*errs, fmt.Errorf("close %s HTTP listener: %w", name, err))
 	}
 }
 

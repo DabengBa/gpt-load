@@ -32,6 +32,16 @@ func (service *Service) QueryUsage(ctx context.Context, input UsageQuery) (Usage
 	if err != nil {
 		return UsageReport{}, err
 	}
+	// Reports over a day scan and aggregate multiple dimensions across many
+	// hourly buckets. Short reports and request-log detail bypass this gate.
+	if input.ToMS-input.FromMS > epochms.MillisecondsPerDay {
+		select {
+		case <-ctx.Done():
+			return UsageReport{}, ctx.Err()
+		case service.usageHeavySlots <- struct{}{}:
+		}
+		defer func() { <-service.usageHeavySlots }()
+	}
 
 	var report UsageReport
 	err = dbtx.Run(ctx, service.db, dbtx.Options{

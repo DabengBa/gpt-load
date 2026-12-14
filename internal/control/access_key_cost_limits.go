@@ -413,6 +413,7 @@ func mapAccessKeyCostLimitStatus(view accessquota.View) AccessKeyCostLimitStatus
 			ID: rule.ID, Kind: rule.Kind,
 			LimitUSD:     pricing.FormatUSD(pricing.NanoUSD(rule.LimitNanoUSD)),
 			UsedUSD:      pricing.FormatUSD(pricing.NanoUSD(rule.UsedNanoUSD)),
+			ReservedUSD:  pricing.FormatUSD(pricing.NanoUSD(rule.ReservedNanoUSD)),
 			RemainingUSD: pricing.FormatUSD(pricing.NanoUSD(rule.RemainingNanoUSD)),
 			Status:       rule.Status, PeriodSeconds: rule.PeriodSeconds,
 			WindowStartedAtMS: cloneCostLimitMilliseconds(rule.WindowStartedAtMS),

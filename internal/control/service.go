@@ -77,6 +77,7 @@ type Service struct {
 		operationStage,
 	) error
 	operationRecoveryWake chan struct{}
+	modelProbeSlots       chan struct{}
 	writeMu               sync.RWMutex
 }
 
@@ -157,6 +158,7 @@ func NewService(
 		operationRandom:       rand.Reader,
 		now:                   time.Now,
 		operationRecoveryWake: make(chan struct{}, 1),
+		modelProbeSlots:       make(chan struct{}, modelProbeConcurrency),
 	}
 	if cfg != nil {
 		service.environmentProxy = outboundproxy.Environment()

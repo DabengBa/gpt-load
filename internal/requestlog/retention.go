@@ -28,6 +28,10 @@ func (service *Service) Sweep(ctx context.Context, now time.Time) {
 	if ctx.Err() != nil {
 		return
 	}
+	if !service.retentionActive.CompareAndSwap(false, true) {
+		return
+	}
+	defer service.retentionActive.Store(false)
 
 	days := service.retentionPolicy.RequestLogRetentionDays()
 	nowMS, err := epochms.FromTime(now)
@@ -112,6 +116,9 @@ func (service *Service) deleteExpiredRequestLogs(
 		if len(ids) < retentionBatchSize {
 			return true
 		}
+		if !service.retentionYield(ctx) {
+			return false
+		}
 	}
 }
 
@@ -154,6 +161,26 @@ func (service *Service) deleteExpiredUsageJournals(
 		}
 		if len(requestIDs) < retentionBatchSize {
 			return true
+		}
+		if !service.retentionYield(ctx) {
+			return false
+		}
+	}
+}
+
+// Yield outside the delete transaction so queued log and checkpoint writes can
+// acquire the database before the next retention batch.
+func (service *Service) retentionYield(ctx context.Context) bool {
+	for {
+		timer := time.NewTimer(10 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return false
+		case <-timer.C:
+		}
+		if len(service.queue) == 0 && len(service.quotaWake) == 0 {
+			return ctx.Err() == nil
 		}
 	}
 }

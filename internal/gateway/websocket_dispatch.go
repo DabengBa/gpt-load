@@ -2,10 +2,12 @@ package gateway
 
 import (
 	"gpt-load/internal/execution"
+	"gpt-load/internal/metrics"
 	"gpt-load/internal/protocol"
 	"gpt-load/internal/scheduler"
 	"gpt-load/internal/state"
 	"sync"
+	"time"
 )
 
 type websocketTurnPreparation struct {
@@ -108,6 +110,7 @@ func (s *websocketConnection) authorizeTurn(turn websocketTurn, recorder *reques
 			return nil, state.AccessKeyView{}, false
 		}
 		if !decision.Allowed {
+			metrics.IncQuotaRejection("budget")
 			recorder.completeReason(reasonAccessKeyCostLimitExceeded)
 			s.emitAccessQuotaReason(turn.lane, decision)
 			return nil, state.AccessKeyView{}, false
@@ -185,15 +188,17 @@ func (s *websocketConnection) prepareTurnCandidates(turn websocketTurn, recorder
 
 func (s *websocketConnection) executeTurn(turn websocketTurn) {
 	h := s.handler
+	m := sharedGatewayMetrics()
+	started := time.Now()
+	m.requestStarted("websocket")
+	defer func() { m.requestFinished("websocket", started, time.Now()) }()
 	recorder := s.newTurnRecorder(turn)
 
 	admission := requestAccessQuotaAdmission{accessKeyID: s.keyID}
 	var finishOnce sync.Once
 	finish := func() {
 		finishOnce.Do(func() {
-			if admission.admitted && h.accessQuota != nil {
-				h.logAccessQuotaCompletionFault(s.keyID, h.accessQuota.Complete(admission.ticket, recorder.estimatedCostNanoUSD()))
-			}
+			h.settleQuota(&admission, recorder)
 			recorder.emit()
 		})
 	}
@@ -221,5 +226,7 @@ func (s *websocketConnection) executeTurn(turn websocketTurn) {
 	if !ok {
 		return
 	}
+	admission.concurrencyLimit = prepared.key.ConcurrencyLimit
+	admission.snapshot = prepared.snapshot
 	s.runTurnAttempts(turn, prepared, websocketTurnExecution{recorder: recorder, admission: &admission, finish: finish, unlock: unlock})
 }

@@ -225,7 +225,7 @@ func (probe *credentialProbeExecutor) Probe(
 		)
 	}
 	attemptStartedAt := probe.now()
-	executionContext, finishCapture := probe.startCapture(ctx, spec)
+	executionContext, finishCapture := probe.startCapture(ctx, spec, group.HeaderRules)
 	result := probe.executor.Execute(executionContext, spec)
 	finishCapture(result)
 	if err := ctx.Err(); err != nil {

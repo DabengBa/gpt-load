@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"sync"
 
 	"gpt-load/internal/channel"
 	"gpt-load/internal/execution"
+	"gpt-load/internal/state"
 )
 
 // ProbeCaptureSessionMetadata identifies one manually executed provider probe.
@@ -56,7 +58,7 @@ func (service *Service) SetProbeCaptureFactory(factory ProbeCaptureFactory) {
 	}
 }
 
-func (probe *credentialProbeExecutor) startCapture(parent context.Context, spec execution.AttemptSpec) (context.Context, func(execution.AttemptResult)) {
+func (probe *credentialProbeExecutor) startCapture(parent context.Context, spec execution.AttemptSpec, rules state.HeaderRules) (context.Context, func(execution.AttemptResult)) {
 	ctx := parent
 	if ctx == nil {
 		ctx = context.Background()
@@ -78,20 +80,25 @@ func (probe *credentialProbeExecutor) startCapture(parent context.Context, spec 
 	if err != nil || session == nil {
 		return ctx, func(execution.AttemptResult) {}
 	}
+	fields := map[string]string{
+		"provider": string(provider), "channel_id": spec.ChannelID,
+		"model": spec.UpstreamModel, "route_mode": string(spec.RouteMode),
+		"retry": "false", "fallback": "false",
+	}
+	if spec.Credential.ID != 0 {
+		fields["credential_id"] = strconv.FormatUint(uint64(spec.Credential.ID), 10)
+	}
 	attempt, err := session.StartProbeAttempt(ProbeCaptureAttemptMetadata{
 		AttemptID: spec.AttemptID,
 		Sequence:  spec.Sequence,
-		Fields: map[string]string{
-			"provider": string(provider), "channel_id": spec.ChannelID,
-			"model": spec.UpstreamModel, "route_mode": string(spec.RouteMode),
-			"retry": "false", "fallback": "false",
-		},
+		Fields:    fields,
 	})
 	if err != nil || attempt == nil {
 		_ = session.Fail(err)
 		return ctx, func(execution.AttemptResult) {}
 	}
 	observer := newProbeCaptureHTTPObserver(spec.AttemptID, attempt)
+	observer.credentialHeaders = state.CaptureCredentialHeaders(rules)
 	ctx = execution.WithHTTPAttemptID(ctx, spec.AttemptID)
 	ctx = execution.WithHTTPObserver(ctx, observer)
 	return ctx, func(execution.AttemptResult) {
@@ -123,17 +130,18 @@ func (probe *credentialProbeExecutor) startCapture(parent context.Context, spec 
 }
 
 type probeCaptureHTTPObserver struct {
-	mu            sync.Mutex
-	cond          *sync.Cond
-	attemptID     string
-	attempt       ProbeCaptureAttempt
-	sealed        bool
-	inFlight      int
-	observations  int
-	writeErr      error
-	terminated    bool
-	completed     bool
-	sourceStarted bool
+	credentialHeaders map[string]bool
+	mu                sync.Mutex
+	cond              *sync.Cond
+	attemptID         string
+	attempt           ProbeCaptureAttempt
+	sealed            bool
+	inFlight          int
+	observations      int
+	writeErr          error
+	terminated        bool
+	completed         bool
+	sourceStarted     bool
 }
 
 func newProbeCaptureHTTPObserver(attemptID string, attempt ProbeCaptureAttempt) *probeCaptureHTTPObserver {
@@ -152,7 +160,7 @@ func (observer *probeCaptureHTTPObserver) ObserveRequest(id string, request *htt
 		_, _ = fmt.Fprintf(&headers, "Host: %s\r\n", request.Host)
 	}
 	_ = request.Header.Write(&headers)
-	observer.recordError(observer.attempt.AppendRequestHeaders(headers.Bytes()))
+	observer.recordError(observer.attempt.AppendRequestHeaders(state.RedactCaptureHeaders(headers.Bytes(), observer.credentialHeaders)))
 }
 
 func (observer *probeCaptureHTTPObserver) ObserveRequestBody(id string, body []byte) {

@@ -9,8 +9,8 @@ import (
 )
 
 func (loop *attemptLoop) makeForwardInput(selection scheduler.Selection, ref state.CredentialRef, normalizedCredential normalizedCredential, effectiveProxy outboundproxy.Effective, proxyFingerprint string, prepared preparedRequest) ForwardInput {
-	handler, recorder, dispatch := loop.handler, loop.recorder, loop.dispatch
-	attemptObservations, attemptObservationsAvailable := prepared.observations, prepared.observationsAvailable
+	recorder, dispatch := loop.recorder, loop.dispatch
+	attemptObservations := prepared.observations
 	executionRequestID := "untracked"
 	if recorder != nil && recorder.requestID != "" {
 		executionRequestID = recorder.requestID
@@ -54,20 +54,11 @@ func (loop *attemptLoop) makeForwardInput(selection scheduler.Selection, ref sta
 			ObserveUsage:   attemptObservations.ObserveUsage,
 			BufferedStream: loop.buffered,
 			ContinuityKey:  dispatch.affinity.continuityKey,
-			OnResponse:     handler.responseBindingObserver(recorder.accessKeyID, selection, ref, prepared.request, dispatch.originalModel, loop.stream),
+			OnResponse:     loop.handler.responseBindingObserver(recorder.accessKeyID, selection, ref, prepared.request, dispatch.originalModel, loop.stream),
 			OnFirstResponse: func() {
 				recorder.recordFirstResponse()
 			},
 		},
-	}
-	if recorder != nil {
-		recorder.freezeNextAttemptPricing(
-			handler.freezeAttemptPricing(
-				selection,
-				attemptObservations,
-				attemptObservationsAvailable,
-			),
-		)
 	}
 	return input
 }

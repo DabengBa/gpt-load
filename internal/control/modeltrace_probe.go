@@ -393,7 +393,7 @@ func (s *Service) executeModelTraceRequest(
 		return modelTraceRequestResult{}, app_errors.ErrInternalServer
 	}
 	probe := &credentialProbeExecutor{channels: s.channelRegistry, captureFactory: s.probeCaptures}
-	executionContext, finishCapture := probe.startCapture(ctx, spec)
+	executionContext, finishCapture := probe.startCapture(ctx, spec, run.group.HeaderRules)
 	startedAt := s.now()
 	attempt := s.executor.Execute(executionContext, spec)
 	completedAt := s.now().UTC()

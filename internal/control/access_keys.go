@@ -69,12 +69,13 @@ func (s *Service) generateAccessKeyCredential() (generatedAccessKeyCredential, e
 }
 
 type normalizedAccessKeyCreate struct {
-	name           string
-	filters        AccessKeyFilters
-	rpmLimit       int64
-	costLimitRules []normalizedAccessKeyCostLimitRule
-	status         state.AccessKeyStatus
-	expiresAtMS    *int64
+	name             string
+	filters          AccessKeyFilters
+	rpmLimit         int64
+	concurrencyLimit int
+	costLimitRules   []normalizedAccessKeyCostLimitRule
+	status           state.AccessKeyStatus
+	expiresAtMS      *int64
 }
 
 func normalizeAccessKeyCreateRequest(
@@ -92,6 +93,9 @@ func normalizeAccessKeyCreateRequest(
 	if err != nil {
 		return normalizedAccessKeyCreate{}, err
 	}
+	if request.ConcurrencyLimit.Value < 0 {
+		return normalizedAccessKeyCreate{}, app_errors.ErrValidation
+	}
 	costLimitRules, err := normalizeAccessKeyCostLimitRules(request.CostLimitRules, false)
 	if err != nil {
 		return normalizedAccessKeyCreate{}, err
@@ -108,7 +112,7 @@ func normalizeAccessKeyCreateRequest(
 	}
 
 	return normalizedAccessKeyCreate{
-		name: name, filters: filters, rpmLimit: rpmLimit,
+		name: name, filters: filters, rpmLimit: rpmLimit, concurrencyLimit: request.ConcurrencyLimit.Value,
 		costLimitRules: costLimitRules, status: status,
 		expiresAtMS: request.ExpiresAtMS,
 	}, nil
@@ -141,6 +145,7 @@ func (s *Service) mutateCreateAccessKey(
 	}
 
 	row.Status = string(normalized.status)
+	row.ConcurrencyLimit = normalized.concurrencyLimit
 	row.ExpiresAtMS = cloneOptionalInt64(normalized.expiresAtMS)
 	if err := tx.Create(&row).Error; err != nil {
 		return accessKeyCreateMutation{}, app_errors.ParseDBError(err)
@@ -154,7 +159,7 @@ func (s *Service) mutateCreateAccessKey(
 	metadata, err := mapAccessKeyMetadataRow(accessKeyMetadataRow{
 		ID: row.ID, Name: row.Name, KeySuffix: row.KeySuffix,
 
-		Status: row.Status, Filters: row.Filters, RPMLimit: row.RPMLimit,
+		Status: row.Status, Filters: row.Filters, RPMLimit: row.RPMLimit, ConcurrencyLimit: row.ConcurrencyLimit,
 		ExpiresAtMS: row.ExpiresAtMS,
 		CreatedAtMS: row.CreatedAtMS, UpdatedAtMS: row.UpdatedAtMS,
 	})
@@ -197,11 +202,14 @@ func (s *Service) UpdateAccessKey(
 	request AccessKeyUpdateRequest,
 ) (AccessKeyMetadata, error) {
 	if id == 0 || (request.Name == nil && request.Status == nil && request.Filters == nil &&
-		!request.RPMLimit.Set && !request.CostLimitRules.Set && !request.ExpiresAtMS.Set) {
+		!request.RPMLimit.Set && !request.ConcurrencyLimit.Set && !request.CostLimitRules.Set && !request.ExpiresAtMS.Set) {
 		return AccessKeyMetadata{}, app_errors.ErrBadRequest
 	}
 	if _, err := normalizeRPMLimit(request.RPMLimit, 0); err != nil {
 		return AccessKeyMetadata{}, err
+	}
+	if request.ConcurrencyLimit.Value < 0 {
+		return AccessKeyMetadata{}, app_errors.ErrValidation
 	}
 	if request.ExpiresAtMS.Set {
 		if err := validateOptionalExpiresAtMS(request.ExpiresAtMS.Value); err != nil {
@@ -257,7 +265,7 @@ func (s *Service) UpdateAccessKey(
 		var row accessKeyMetadataRow
 		if err := tx.Model(&models.AccessKey{}).
 			Select(
-				"id", "name", "key_suffix", "status", "filters", "rpm_limit", "expires_at_ms",
+				"id", "name", "key_suffix", "status", "filters", "rpm_limit", "concurrency_limit", "expires_at_ms",
 				"created_at_ms", "updated_at_ms",
 			).
 			Where("id = ?", id).
@@ -307,6 +315,10 @@ func (s *Service) UpdateAccessKey(
 			row.RPMLimit = request.RPMLimit.Value
 			updates["rpm_limit"] = row.RPMLimit
 		}
+		if request.ConcurrencyLimit.Set {
+			row.ConcurrencyLimit = request.ConcurrencyLimit.Value
+			updates["concurrency_limit"] = row.ConcurrencyLimit
+		}
 		if request.ExpiresAtMS.Set {
 			row.ExpiresAtMS = cloneOptionalInt64(request.ExpiresAtMS.Value)
 			updates["expires_at_ms"] = row.ExpiresAtMS
@@ -329,7 +341,7 @@ func (s *Service) UpdateAccessKey(
 		}
 		if err := tx.Model(&models.AccessKey{}).
 			Select(
-				"id", "name", "key_suffix", "status", "filters", "rpm_limit", "expires_at_ms",
+				"id", "name", "key_suffix", "status", "filters", "rpm_limit", "concurrency_limit", "expires_at_ms",
 				"created_at_ms", "updated_at_ms",
 			).
 			Where("id = ?", row.ID).
@@ -456,7 +468,7 @@ func mapAccessKeyMetadataRow(row accessKeyMetadataRow) (AccessKeyMetadata, error
 
 		ID: row.ID, Name: row.Name,
 		MaskedKey: maskedAccessKey(row.KeySuffix),
-		Status:    status, Filters: filters, RPMLimit: row.RPMLimit,
+		Status:    status, Filters: filters, RPMLimit: row.RPMLimit, ConcurrencyLimit: row.ConcurrencyLimit,
 		ExpiresAtMS:    cloneOptionalInt64(row.ExpiresAtMS),
 		CostLimitRules: []AccessKeyCostLimitRule{},
 		CreatedAtMS:    row.CreatedAtMS, UpdatedAtMS: row.UpdatedAtMS,

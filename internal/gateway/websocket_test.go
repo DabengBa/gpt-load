@@ -117,7 +117,7 @@ func TestWebsocketIdleUpstreamDisconnectClosesClient(t *testing.T) {
 	}
 }
 
-func TestWebsocketQuotaCountsConcurrentTurnsOnceWithoutReservation(t *testing.T) {
+func TestWebsocketQuotaSettlesConcurrentTurnsOnce(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		conn, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
 		if err != nil {
@@ -149,9 +149,11 @@ func TestWebsocketQuotaCountsConcurrentTurnsOnceWithoutReservation(t *testing.T)
 	h.limiter = limiter
 	runtime := accessquota.NewRuntime()
 	h.accessQuota = runtime
-	if err := runtime.Reconcile(map[uint][]accessquota.Rule{1: {{ID: 1, Revision: 1, Kind: accessquota.KindTotal, LimitNanoUSD: 4}}}); err != nil {
+	if err := runtime.Reconcile(map[uint][]accessquota.Rule{1: {{ID: 1, Revision: 1, Kind: accessquota.KindTotal, LimitNanoUSD: 100000}}}); err != nil {
 		t.Fatal(err)
 	}
+	quotaRuntime := runtime
+
 	table, err := pricing.NewTable([]pricing.Rule{{Identity: pricing.Identity{ChannelID: "openai", ModelID: "upstream"}, Prices: pricing.Prices{Input: pricing.Price{NanoUSDPerMillion: 1_000_000, Set: true}, Output: pricing.Price{NanoUSDPerMillion: 1_000_000, Set: true}}}})
 	if err != nil {
 		t.Fatal(err)
@@ -182,12 +184,20 @@ func TestWebsocketQuotaCountsConcurrentTurnsOnceWithoutReservation(t *testing.T)
 			t.Fatalf("wrong per-turn frozen receipt: %+v", receipt)
 		}
 	}
-	if got := runtime.Snapshot(1, time.Now()).Rules[0].UsedNanoUSD; got != 6 {
-		t.Fatalf("used=%d want 6 (existing in-flight overspend)", got)
+	if got := quotaRuntime.Snapshot(1, time.Now()).Rules[0].UsedNanoUSD; got != 6 {
+		t.Fatalf("used=%d want 6", got)
+	}
+	if got := quotaRuntime.Stats(); got.InFlight != 0 || got.ReservedNanoUSD != 0 {
+		t.Fatalf("quota stats=%+v want no in-flight reservation", got)
 	}
 	if len(limiter.snapshot()) != 2 {
 		t.Fatal("RPM counted handshake or missed a turn")
 	}
+	lowBudget := accessquota.NewRuntime()
+	if err := lowBudget.Reconcile(map[uint][]accessquota.Rule{1: {{ID: 1, Revision: 1, Kind: accessquota.KindTotal, LimitNanoUSD: 4}}}); err != nil {
+		t.Fatal(err)
+	}
+	h.accessQuota = lowBudget
 	_ = conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"response.create","stream_id":"a","model":"public","input":"over quota"}`))
 	var rejected struct {
 		Error struct {

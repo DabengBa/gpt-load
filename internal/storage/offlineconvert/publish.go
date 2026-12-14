@@ -207,7 +207,7 @@ func copyRows(ctx context.Context, source, target *gorm.DB, plan stage) (map[str
 			if !ok {
 				return fmt.Errorf("offline conversion: target table %q is missing", table)
 			}
-			columns, ok := currentColumns[table]
+			columns, ok := legacyColumns(table)
 			if !ok {
 				return fmt.Errorf("offline conversion: table %q has no expected column set", table)
 			}

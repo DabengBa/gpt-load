@@ -35,6 +35,7 @@ func (runtime *Runtime) Snapshot(accessKeyID uint, now time.Time) View {
 	view.Allowed = decision.Allowed
 	view.Recoverable = decision.Recoverable
 	view.NextAvailableAtMS = cloneInt64(decision.NextAvailableAtMS)
+	view.ConcurrencyUsed = int(entry.slots.Load())
 	return view
 }
 
@@ -88,16 +89,22 @@ func (runtime *Runtime) Ack(accessKeyID, ruleID uint, revision, snapshotVersion 
 }
 
 func decisionLocked(entry *accessKeyEntry, nowMS int64) Decision {
+	return budgetDecision(entry.rules, nowMS, 0)
+}
+func budgetDecision(rules []*runtimeRule, nowMS, delta int64) Decision {
+	if delta < 0 {
+		return Decision{}
+	}
 	decision := allowedDecision()
 	var next int64
-	for _, rule := range entry.rules {
+	for _, rule := range rules {
 		view := ruleViewLocked(rule, nowMS)
-		if view.Status != RuleStatusExhausted {
+		if view.Status != RuleStatusExhausted && delta <= view.RemainingNanoUSD {
 			continue
 		}
 		decision.Allowed = false
 		decision.BlockingRules = append(decision.BlockingRules, view)
-		if rule.definition.Kind == KindTotal {
+		if rule.definition.Kind == KindTotal || delta > view.LimitNanoUSD {
 			decision.Recoverable = false
 			decision.NextAvailableAtMS = nil
 			continue
@@ -125,11 +132,12 @@ func ruleViewLocked(rule *runtimeRule, nowMS int64) RuleView {
 		view.Status = RuleStatusInactive
 		return view
 	}
+	view.ReservedNanoUSD = rule.reservedNanoUSD
 	view.UsedNanoUSD = rule.usedNanoUSD
-	view.RemainingNanoUSD = remaining(rule.definition.LimitNanoUSD, rule.usedNanoUSD)
+	view.RemainingNanoUSD = remaining(remaining(rule.definition.LimitNanoUSD, rule.usedNanoUSD), rule.reservedNanoUSD)
 	view.WindowStartedAtMS = cloneInt64(rule.windowStartedAtMS)
 	view.WindowEndsAtMS = cloneInt64(rule.windowEndsAtMS)
-	if rule.usedNanoUSD >= rule.definition.LimitNanoUSD {
+	if view.RemainingNanoUSD == 0 {
 		view.Status = RuleStatusExhausted
 	}
 	return view

@@ -34,6 +34,7 @@ export default {
     allModels: 'All models',
     unlimited: 'Unlimited',
     costLimits: {
+      amounts: 'Used {used}, reserved {reserved}, available {remaining}',
       ruleCount: '{count} cost rules',
       exhausted: 'Quota exhausted',
       notAutomatic: 'Does not recover automatically',
@@ -104,6 +105,7 @@ export default {
       filters: 'Filters',
       scope: 'Scope',
       rpm: 'RPM limit',
+
       limits: 'Limits',
       lastRequest: 'Last request',
       actions: 'Actions',
@@ -200,6 +202,8 @@ export default {
       addModel: 'Add model',
       removeModel: 'Remove model {model}',
       rpm: 'Requests per minute',
+      concurrency: 'Concurrency limit',
+      concurrencyDescription: '0 means unlimited',
       rpmPlaceholder: 'Leave blank for unlimited',
       rpmDescription: 'Use a non-negative whole number. 0 means unlimited.',
       costLimits: {

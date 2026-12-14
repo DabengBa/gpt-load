@@ -1,6 +1,6 @@
 ---
 name: gpt-load-request-log-analysis
-description: "在 DabengBa/gpt-load 项目内下载、校验并分析 request logs 与 Debug Communication Capture；要求所有 Provider、所有 attempt 都有未经修改的原始请求/响应证据。"
+description: "在 DabengBa/gpt-load 项目内下载、校验并分析 request logs 与 Debug Communication Capture；覆盖所有 Provider、所有 attempt，认证凭据替换除外。"
 ---
 
 # GPT-Load Request Log Analysis
@@ -12,13 +12,13 @@ description: "在 DabengBa/gpt-load 项目内下载、校验并分析 request lo
 - 下载或分析 Hostinger 上 GPT-Load 的请求日志；
 - 解释 Provider retry、fallback、protocol error、SSE 错误或 token/cost 结果；
 - 检查某个 request ID 的所有 Provider attempt；
-- 验证一次运行是否满足「所有 Provider、所有 attempt 都有未经修改的原始请求/响应证据」的证据要求；
+- 验证一次运行是否满足所有 Provider、所有 attempt 的通信证据要求（认证凭据替换除外）；
 - 设计或评审 raw request/response capture 功能。
 
 ## 证据要求
 
-1. 所有 Provider、所有 attempt（首次、retry、fallback、credential refresh、最终失败）都要有 raw evidence：原始 request headers/body、原始 response status/headers/body（以 transport reader 观察点为准，不把 TLS/socket 或已被 transport 移除的 framing 冒充 raw）、SSE 原始 framing、终止信息（EOF/close/timeout/cancellation/read error）。
-2. 非流式响应也保存原始 JSON/body。解析后的 JSON/事件/错误分类只是分析索引，不能替代 raw bytes。
+1. 所有 Provider、所有 attempt（首次、retry、fallback、credential refresh、最终失败）都要有 raw evidence：request headers/body、response status/headers/body（以 transport reader 观察点为准，不把 TLS/socket 或已被 transport 移除的 framing 冒充 raw）、SSE 原始 framing、终止信息（EOF/close/timeout/cancellation/read error）。认证字段的凭据值在存储前替换是例外，不能把替换后的凭据称为原始字节；普通业务正文不保证全面脱敏。
+2. 非流式响应也保存 JSON/body，认证字段替换除外。解析后的 JSON/事件/错误分类只是分析索引，不能替代其余 raw bytes。
 3. 任一 attempt 缺 raw evidence，结论必须是「证据不完整」，不能把 metadata-only attempt 或最终成功 attempt 当作完成。
 4. 运行时事实：raw capture 是 opt-in（Unix 环境 `DEBUG_CAPTURE_ENABLED=true` 才启用，默认关闭），session 24 小时过期、异步清理；retention 不等于物理删除（DB pages/backups/exports 不做安全擦除）。capture 缺失时先区分「未启用采集」与「采集失败/过期」，两者都不能冒充证据。深度约束见 `references/capture-runtime.md`。
 5. evidence 边界：只能证明 captured bytes；`no_observation_source` 表示排空后无 completion，不能据 executor result 断言 wire 交换。

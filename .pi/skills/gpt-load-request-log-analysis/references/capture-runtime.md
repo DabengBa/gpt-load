@@ -7,6 +7,7 @@
 - 上限 64 sessions / 8 MiB body / 128 pending events；超限只让 capture 失败，不改数据面响应。chunk zstd/identity、64 KiB body chunk、per-row `encoding` 列；compression migration 后不得把旧 binary 回滚到该 DB。
 - health `debug_capture` 计数是未过期 DB 行非内存 slot；`running=false` 不等于 cleanup 停止；`last_sweep_at_ms` 是尝试非成功，`last_failure_at_ms` 是最近失败；禁新 session 不撤销未过期 session 读权限。
 - capture boundary 从 Gateway data-plane `/v1`、`/v1beta` 认证前起；可能含 Authorization/Cookie/API key/prompt/body；必须保护 AUTH_KEY、DB、backup、export；禁止不可信共享部署。
+- 新 Capture 的认证字段值替换是 raw evidence 的例外，不代表任意业务正文已脱敏；历史 Capture 和备份不被追溯处理，清理操作见 `docs/analysis/capture-upgrade.md`。
 - 空完成排错顺序：先 structured log 找 `error_code=upstream_empty_completion`，再 raw capture 按 attempt 配对。
 
 ## 管理 API（仅管理员）

@@ -133,6 +133,7 @@ async function mockAccessKeys(
     principalType?: 'admin' | 'access_key'
     empty?: boolean
     quota?: boolean
+    reservedQuota?: boolean
     groups?: Record<string, unknown>[]
     channelsError?: boolean
   } = {},
@@ -156,7 +157,7 @@ async function mockAccessKeys(
         accessKey(
           1,
           'prod key',
-          options.quota
+          options.quota || options.reservedQuota
             ? {
                 cost_limit_rules: [total],
                 cost_limit_status: {
@@ -168,7 +169,8 @@ async function mockAccessKeys(
                     {
                       ...total,
                       used_usd: '2',
-                      remaining_usd: '8',
+                      reserved_usd: options.reservedQuota ? '3' : '0',
+                      remaining_usd: options.reservedQuota ? '5' : '8',
                       status: 'available',
                       window_started_at_ms: null,
                       window_ends_at_ms: null,
@@ -757,6 +759,29 @@ test('scope option entire row activates at the right edge on mobile', async ({ p
     disabledBox.y + disabledBox.height / 2,
   )
   await expect(disabled).not.toBeChecked()
+})
+
+test('concurrency and reserved amounts are editable and visible', async ({ page }) => {
+  const requests = await mockAccessKeys(page, { reservedQuota: true })
+  await page.goto(credentialsPath, { waitUntil: 'commit' })
+  await expectAstryxDocument(page)
+
+  const quotaDrawer = await openEditDrawer(page, 'prod key')
+  await expect(quotaDrawer.getByText('Used $2.00, reserved $3.00, available $5.00')).toBeVisible()
+  await expect(quotaDrawer.getByRole('progressbar', { name: 'Total limit' })).toHaveAttribute(
+    'aria-valuenow',
+    '50',
+  )
+  await quotaDrawer.getByRole('button', { name: 'Close' }).click()
+
+  const drawer = await openEditDrawer(page, 'dev key')
+  await drawer.getByRole('textbox', { name: 'Concurrency limit' }).fill('8')
+  await drawer.getByRole('button', { name: 'Save changes' }).click()
+  await expect.poll(() => requests.puts.length).toBe(1)
+  expect(requests.puts[0]).toMatchObject({ id: 2, body: { concurrency_limit: 8 } })
+  await expect(drawer).not.toBeVisible()
+  const reopened = await openEditDrawer(page, 'dev key')
+  await expect(reopened.getByRole('textbox', { name: 'Concurrency limit' })).toHaveValue('8')
 })
 
 test('the total cost limit uses the theme success tokens for remaining quota', async ({ page }) => {

@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 
 	"gpt-load/internal/execution"
 	"gpt-load/internal/platform/capturebudget"
+	"gpt-load/internal/state"
 )
 
 func (handler *Handler) SetCaptureFactory(factory CaptureFactory) {
@@ -113,20 +115,58 @@ func (capture *dataPlaneCapture) beginForward(ctx context.Context, input Forward
 	if !capture.beginForwardCapture() {
 		return nil, nil, attemptContext, false
 	}
+	fields := map[string]string{"kind": "forward"}
+	if input.Credential.ID != 0 {
+		fields["credential_id"] = strconv.FormatUint(uint64(input.Credential.ID), 10)
+	}
 	attempt := capture.startAttempt(CaptureAttemptMetadata{
 		AttemptID: input.AttemptID,
 		Sequence:  input.AttemptSequence,
-		Fields:    map[string]string{"kind": "forward"},
+		Fields:    fields,
 	})
 	if attempt == nil {
 		return nil, nil, attemptContext, true
 	}
-	observer := newCaptureHTTPObserver(attempt, input.AttemptID)
+	observer := newCaptureHTTPObserver(&credentialHeaderCaptureAttempt{CaptureAttempt: attempt, names: state.CaptureCredentialHeaders(input.Group.HeaderRules)}, input.AttemptID)
 	observer.setFailureSink(capture.recordObserverFailure)
 	if !captureObserverSourceAvailable(input) {
 		return attempt, nil, attemptContext, true
 	}
 	return attempt, observer, execution.WithHTTPObserver(attemptContext, observer), true
+}
+
+type credentialHeaderCaptureAttempt struct {
+	CaptureAttempt
+	names map[string]bool
+}
+
+func (a *credentialHeaderCaptureAttempt) AppendRequestHeaders(data []byte) error {
+	return a.CaptureAttempt.AppendRequestHeaders(state.RedactCaptureHeaders(data, a.names))
+}
+
+func (a *credentialHeaderCaptureAttempt) RecordResponseTermination(kind, detail string) error {
+	if events, ok := a.CaptureAttempt.(captureResponseTerminationEvents); ok {
+		return events.RecordResponseTermination(kind, detail)
+	}
+	return fmt.Errorf("capture attempt cannot record response termination")
+}
+func (a *credentialHeaderCaptureAttempt) RecordResponseError(err error) error {
+	if events, ok := a.CaptureAttempt.(captureResponseEvents); ok {
+		return events.RecordResponseError(err)
+	}
+	return nil
+}
+func (a *credentialHeaderCaptureAttempt) RecordResponseFlush() error {
+	if events, ok := a.CaptureAttempt.(captureResponseEvents); ok {
+		return events.RecordResponseFlush()
+	}
+	return nil
+}
+func (a *credentialHeaderCaptureAttempt) RecordResponseShortWrite(written, requested int) error {
+	if events, ok := a.CaptureAttempt.(captureResponseEvents); ok {
+		return events.RecordResponseShortWrite(written, requested)
+	}
+	return nil
 }
 func captureObserverSourceAvailable(input ForwardInput) bool {
 	// Every registered channel that reaches beginForward uses an HTTP provider

@@ -45,10 +45,13 @@ type Session struct {
 }
 
 type Attempt struct {
-	session *Session
-	id      string
-	mu      sync.Mutex
-	failure error
+	session  *Session
+	id       string
+	mu       sync.Mutex
+	failure  error
+	bodyMu   sync.Mutex
+	bodies   map[Direction]*captureBody
+	finished bool
 }
 
 // SetCaptureBudget configures the shared capture memory budget before use.

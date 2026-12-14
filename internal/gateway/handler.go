@@ -3,6 +3,10 @@ package gateway
 import (
 	"context"
 	"errors"
+	"os"
+	"strconv"
+	"strings"
+
 	"github.com/sirupsen/logrus"
 	"gpt-load/internal/accessquota"
 	"gpt-load/internal/affinity"
@@ -29,7 +33,11 @@ const (
 	maxRequestBodyBytes    = int64(128 << 20)
 	maxDataPlaneModelBytes = 255
 	fixedCooldown          = time.Minute
-	debugHeaderGroup       = "X-GPTLoad-Group"
+	// accessQuotaReserveOutputTokensEnv caps the server-side output-token
+	// assumption used to reserve budget before an upstream call.
+	accessQuotaReserveOutputTokensEnv = "ACCESS_QUOTA_RESERVE_OUTPUT_TOKENS"
+	defaultReserveOutputTokens        = 4096
+	debugHeaderGroup                  = "X-GPTLoad-Group"
 	// debugHeaderKey remains reserved so an upstream cannot inject it downstream.
 	debugHeaderKey      = "X-GPTLoad-Key"
 	debugHeaderAttempts = "X-GPTLoad-Attempts"
@@ -134,6 +142,7 @@ type Handler struct {
 	interactionBindings  interactionRouteBindings
 	websocketLimits      websocketLimits
 	websocketBudget      websocketBudget
+	reserveOutputTokens  int64
 }
 
 func (handler *Handler) freezeAttemptPricing(
@@ -185,6 +194,7 @@ func NewHandler(
 		responseBindings:    state.NewResponseBindings(),
 		interactionBindings: state.NewGeminiInteractionBindings(),
 		websocketLimits:     defaultWebsocketLimits(),
+		reserveOutputTokens: reserveOutputTokensFromEnv(),
 		newRandom:           func() *rand.Rand { return rand.New(rand.NewSource(rand.Int63())) },
 		newRequestID:        newRequestID,
 		requestNow:          time.Now,
@@ -267,8 +277,21 @@ func (unlimitedAccessKeyRPMLimiter) Allow(uint, int64) ratelimit.LimitDecision {
 }
 
 type requestAccessQuotaAdmission struct {
-	accessKeyID uint
-	snapshot    *state.ConfigSnapshot
-	ticket      accessquota.Ticket
-	admitted    bool
+	accessKeyID       uint
+	concurrencyLimit  int
+	snapshot          *state.ConfigSnapshot
+	ticket            accessquota.Ticket
+	admitted          bool
+	reservedNanoUSD   int64
+	estimateAvailable bool
+}
+
+// reserveOutputTokensFromEnv reads the server-side output budget once at
+// construction. Invalid or non-positive values use the conservative default.
+func reserveOutputTokensFromEnv() int64 {
+	value, err := strconv.ParseInt(strings.TrimSpace(os.Getenv(accessQuotaReserveOutputTokensEnv)), 10, 64)
+	if err != nil || value <= 0 {
+		return defaultReserveOutputTokens
+	}
+	return value
 }

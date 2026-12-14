@@ -25,6 +25,15 @@ func TestLoadUsesDefaultConfiguration(t *testing.T) {
 	if cfg.Server.Port != 3001 {
 		t.Fatalf("Port = %d, want 3001", cfg.Server.Port)
 	}
+	if cfg.Server.AdminHost != "127.0.0.1" {
+		t.Fatalf("AdminHost = %q, want 127.0.0.1", cfg.Server.AdminHost)
+	}
+	if cfg.Server.AdminPort != 0 {
+		t.Fatalf("AdminPort = %d, want 0", cfg.Server.AdminPort)
+	}
+	if cfg.Server.MetricsEnabled {
+		t.Fatal("MetricsEnabled = true, want disabled by default")
+	}
 	if cfg.Server.GracefulShutdownTimeout != 10 {
 		t.Fatalf("GracefulShutdownTimeout = %d, want 10", cfg.Server.GracefulShutdownTimeout)
 	}
@@ -62,6 +71,49 @@ func TestLoadPreservesExplicitAllInterfacesHost(t *testing.T) {
 	}
 	if cfg.Server.Host != "0.0.0.0" {
 		t.Fatalf("Host = %q, want explicit 0.0.0.0", cfg.Server.Host)
+	}
+}
+
+func TestLoadDualPortAndMetricsConfiguration(t *testing.T) {
+	clearEnvironment(t)
+	t.Setenv("AUTH_KEY", "test-auth-key")
+	t.Setenv("ADMIN_HOST", "10.0.0.2")
+	t.Setenv("ADMIN_PORT", "9101")
+	t.Setenv("METRICS_ENABLED", "true")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.Server.AdminHost != "10.0.0.2" || cfg.Server.AdminPort != 9101 {
+		t.Fatalf("admin listener = %s:%d, want 10.0.0.2:9101", cfg.Server.AdminHost, cfg.Server.AdminPort)
+	}
+	if !cfg.Server.MetricsEnabled {
+		t.Fatal("MetricsEnabled = false, want true")
+	}
+}
+
+func TestLoadRejectsInvalidAdminConfiguration(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		envs     map[string]string
+		contains string
+	}{
+		{name: "same port", envs: map[string]string{"PORT": "3001", "ADMIN_PORT": "3001"}, contains: "ADMIN_PORT"},
+		{name: "negative port", envs: map[string]string{"ADMIN_PORT": "-1"}, contains: "ADMIN_PORT"},
+		{name: "invalid metrics boolean", envs: map[string]string{"METRICS_ENABLED": "on"}, contains: "METRICS_ENABLED"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			clearEnvironment(t)
+			t.Setenv("AUTH_KEY", "test-auth-key")
+			for key, value := range test.envs {
+				t.Setenv(key, value)
+			}
+			_, err := Load()
+			if err == nil || !strings.Contains(err.Error(), test.contains) {
+				t.Fatalf("Load() error = %v, want %q error", err, test.contains)
+			}
+		})
 	}
 }
 
@@ -524,7 +576,7 @@ func clearEnvironment(t *testing.T) {
 	t.Helper()
 	t.Chdir(t.TempDir())
 	for _, key := range []string{
-		"HOST", "PORT", "DATA_DIR", "DATABASE_DSN", "ENCRYPTION_KEY", "AUTH_KEY",
+		"HOST", "PORT", "ADMIN_HOST", "ADMIN_PORT", "METRICS_ENABLED", "DATA_DIR", "DATABASE_DSN", "ENCRYPTION_KEY", "AUTH_KEY",
 		"LOG_LEVEL", "LOG_FORMAT", "GRACEFUL_SHUTDOWN_TIMEOUT",
 		"READ_TIMEOUT", "IDLE_TIMEOUT", "MODELS_DEV_AUTO_SYNC_ENABLED",
 		"DEBUG_CAPTURE_ENABLED", "DEBUG_CAPTURE_MAX_PENDING_BYTES", "DEBUG_CAPTURE_MAX_STORAGE_BYTES",

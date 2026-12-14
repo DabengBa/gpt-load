@@ -23,6 +23,7 @@ import (
 	"gpt-load/internal/gateway"
 	"gpt-load/internal/health"
 	"gpt-load/internal/httplifecycle"
+
 	"gpt-load/internal/outboundproxy"
 	"gpt-load/internal/platform/config"
 	"gpt-load/internal/platform/encryption"
@@ -58,6 +59,7 @@ func coreProviders() []any {
 		},
 		httplifecycle.NewCoordinator,
 		app.NewEngineWithLifecycle,
+		app.NewAdminEngineWithLifecycle,
 		webui.NewServer,
 		state.NewCredentialRegistry,
 		state.NewResponseBindings,
@@ -269,8 +271,40 @@ func executionProviders() []any {
 				quotaRuntime,
 			)
 		},
-		app.NewApp,
+		newApplication,
 	}
+}
+
+func newApplication(
+	engine *gin.Engine,
+	adminEngine *app.AdminEngine,
+	cfg *config.Config,
+	db *gorm.DB,
+	startupBootstrap app.StartupBootstrap,
+	startupRecovery app.StartupRecovery,
+	runtimeState app.RuntimeStateLoader,
+	runtimeCheckpoint app.RuntimeStateCheckpoint,
+	lifecycle *httplifecycle.Coordinator,
+	controlRuntime app.ControlRuntime,
+	requestLogs app.RequestLogRuntime,
+	executionRuntime app.ExecutionRuntime,
+	debugCapture app.DebugCaptureRuntime,
+) *app.App {
+	return app.NewApp(app.AppParams{
+		Engine:            engine,
+		AdminEngine:       adminEngine,
+		Config:            cfg,
+		DB:                db,
+		StartupBootstrap:  startupBootstrap,
+		StartupRecovery:   startupRecovery,
+		RuntimeState:      runtimeState,
+		RuntimeCheckpoint: runtimeCheckpoint,
+		Lifecycle:         lifecycle,
+		ControlRuntime:    controlRuntime,
+		RequestLogs:       requestLogs,
+		ExecutionRuntime:  executionRuntime,
+		DebugCapture:      debugCapture,
+	})
 }
 
 // BuildContainer creates the 2.0 runtime foundation dependency graph.
@@ -308,12 +342,54 @@ func BuildContainer() (*dig.Container, error) {
 func registerHTTPRoutes(dependencyContainer *dig.Container) error {
 	return dependencyContainer.Invoke(func(
 		engine *gin.Engine,
-		registry *httproute.Registry,
+		adminEngine *app.AdminEngine,
+		cfg *config.Config,
+		controlServer *control.Server,
+		agentServer *agent.Server,
+		webUIServer *webui.Server,
 		gatewayHandler *gateway.Handler,
 	) error {
-		engine.Use(gatewayHandler.DownstreamHeadersMiddleware())
-		return registry.Bind(engine)
+		modules := httpModules(gatewayHandler, controlServer, agentServer, webUIServer)
+		if cfg.Server.MetricsEnabled {
+			modules = append(modules, controlServer.MetricsModule(true))
+		}
+		return registerHTTPRoutesWithEngines(engine, adminEngine.Engine, cfg, modules, gatewayHandler)
 	})
+}
+
+func registerHTTPRoutesWithEngines(
+	engine *gin.Engine,
+	adminEngine *gin.Engine,
+	cfg *config.Config,
+	modules []httproute.Module,
+	gatewayHandler *gateway.Handler,
+) error {
+	engine.Use(gatewayHandler.DownstreamHeadersMiddleware())
+	if cfg.Server.AdminPort == 0 {
+		registry, err := httproute.NewRegistry(modules...)
+		if err != nil {
+			return err
+		}
+		return registry.Bind(engine)
+	}
+
+	dataModules, err := httproute.DataSelfServiceModules(modules)
+	if err != nil {
+		return err
+	}
+	dataRegistry, err := httproute.NewRegistry(dataModules...)
+	if err != nil {
+		return err
+	}
+	adminRegistry, err := httproute.NewRegistry(modules...)
+	if err != nil {
+		return err
+	}
+	adminEngine.Use(gatewayHandler.DownstreamHeadersMiddleware())
+	if err := dataRegistry.Bind(engine); err != nil {
+		return err
+	}
+	return adminRegistry.Bind(adminEngine)
 }
 
 func newSystemOutboundProxyProvider(manager *state.Manager) httpclient.OutboundProxyProvider {
@@ -383,19 +459,28 @@ func (reconciler runtimeSnapshotReconciler) ReconcileConfigSnapshot(snapshot *st
 	return reconciler.accessQuota.Reconcile(snapshot.AccessQuotaDefinitions())
 }
 
+func httpModules(
+	gatewayHandler *gateway.Handler,
+	controlServer *control.Server,
+	agentServer *agent.Server,
+	webUIServer *webui.Server,
+) []httproute.Module {
+	return []httproute.Module{
+		app.HTTPModule(),
+		controlServer.HTTPModule(),
+		agentServer.Module(),
+		gatewayHandler.HTTPModule(),
+		webUIServer.HTTPModule(),
+	}
+}
+
 func newHTTPRegistry(
 	gatewayHandler *gateway.Handler,
 	controlServer *control.Server,
 	agentServer *agent.Server,
 	webUIServer *webui.Server,
 ) (*httproute.Registry, error) {
-	return httproute.NewRegistry(
-		app.HTTPModule(),
-		controlServer.HTTPModule(),
-		agentServer.Module(),
-		gatewayHandler.HTTPModule(),
-		webUIServer.HTTPModule(),
-	)
+	return httproute.NewRegistry(httpModules(gatewayHandler, controlServer, agentServer, webUIServer)...)
 }
 
 type priceRuntimeProvider struct {
