@@ -83,18 +83,25 @@ type requestLogHealthResponse struct {
 }
 
 type debugCaptureHealthResponse struct {
-	Enabled           bool   `json:"enabled"`
-	Running           bool   `json:"running"`
-	RetentionSeconds  int64  `json:"retention_seconds"`
-	Active            int64  `json:"active"`
-	Completed         int64  `json:"completed"`
-	Failed            int64  `json:"failed"`
-	SweepTotal        uint64 `json:"sweep_total"`
-	RemovedTotal      uint64 `json:"removed_total"`
-	SweepFailureTotal uint64 `json:"sweep_failure_total"`
-	Error             string `json:"error"`
-	LastSweepAtMS     *int64 `json:"last_sweep_at_ms"`
-	LastFailureAtMS   *int64 `json:"last_failure_at_ms"`
+	Enabled               bool   `json:"enabled"`
+	Running               bool   `json:"running"`
+	RetentionSeconds      int64  `json:"retention_seconds"`
+	Active                int64  `json:"active"`
+	Completed             int64  `json:"completed"`
+	Failed                int64  `json:"failed"`
+	SweepTotal            uint64 `json:"sweep_total"`
+	RemovedTotal          uint64 `json:"removed_total"`
+	SweepFailureTotal     uint64 `json:"sweep_failure_total"`
+	BudgetInFlightBytes   int64  `json:"budget_in_flight_bytes"`
+	BudgetTotalBytes      int64  `json:"budget_total_bytes"`
+	DroppedSessionsTotal  uint64 `json:"dropped_sessions_total"`
+	DroppedAttemptsTotal  uint64 `json:"dropped_attempts_total"`
+	DroppedBudgetTotal    uint64 `json:"dropped_budget_total"`
+	DroppedQueueFullTotal uint64 `json:"dropped_queue_full_total"`
+	DroppedBodyLimitTotal uint64 `json:"dropped_body_limit_total"`
+	Error                 string `json:"error"`
+	LastSweepAtMS         *int64 `json:"last_sweep_at_ms"`
+	LastFailureAtMS       *int64 `json:"last_failure_at_ms"`
 }
 
 type runtimeHealthResponse struct {
@@ -497,13 +504,22 @@ func mapRequestLogHealth(stats requestlog.Stats) (requestLogHealthResponse, erro
 }
 
 // mapDebugCaptureHealth 把内部 debugcapture.Health 投影到管理面 wire 契约：
-// 时间字段改用 _at_ms（epoch 毫秒且可空），12 个键恒定出现（无 omitempty），
-// 三个 uint64 累加计数器受 maxSafeInteger 守卫，与 mapRequestLogHealth 一致。
+// 时间字段改用 _at_ms（epoch 毫秒且可空），所有键恒定出现（无 omitempty），
+// uint64 累加计数器受 maxSafeInteger 守卫，与 mapRequestLogHealth 一致。
 func mapDebugCaptureHealth(health debugcapture.Health) (debugCaptureHealthResponse, error) {
+	budgetInFlightBytes := health.BudgetInFlightBytes
+	if budgetInFlightBytes < 0 {
+		budgetInFlightBytes = 0
+	}
 	for _, value := range []uint64{
 		health.SweepTotal,
 		health.RemovedTotal,
 		health.SweepFailureTotal,
+		health.DroppedSessionsTotal,
+		health.DroppedAttemptsTotal,
+		health.DroppedBudgetTotal,
+		health.DroppedQueueFullTotal,
+		health.DroppedBodyLimitTotal,
 	} {
 		if value > uint64(maxSafeInteger) {
 			return debugCaptureHealthResponse{}, fmt.Errorf("map debug capture health: unsafe counter")
@@ -526,18 +542,25 @@ func mapDebugCaptureHealth(health debugcapture.Health) (debugCaptureHealthRespon
 		lastFailureAtMS = milliseconds
 	}
 	return debugCaptureHealthResponse{
-		Enabled:           health.Enabled,
-		Running:           health.Running,
-		RetentionSeconds:  health.RetentionSeconds,
-		Active:            health.Active,
-		Completed:         health.Completed,
-		Failed:            health.Failed,
-		SweepTotal:        health.SweepTotal,
-		RemovedTotal:      health.RemovedTotal,
-		SweepFailureTotal: health.SweepFailureTotal,
-		Error:             health.Error,
-		LastSweepAtMS:     lastSweepAtMS,
-		LastFailureAtMS:   lastFailureAtMS,
+		Enabled:               health.Enabled,
+		Running:               health.Running,
+		RetentionSeconds:      health.RetentionSeconds,
+		Active:                health.Active,
+		Completed:             health.Completed,
+		Failed:                health.Failed,
+		SweepTotal:            health.SweepTotal,
+		RemovedTotal:          health.RemovedTotal,
+		SweepFailureTotal:     health.SweepFailureTotal,
+		BudgetInFlightBytes:   budgetInFlightBytes,
+		BudgetTotalBytes:      health.BudgetTotalBytes,
+		DroppedSessionsTotal:  health.DroppedSessionsTotal,
+		DroppedAttemptsTotal:  health.DroppedAttemptsTotal,
+		DroppedBudgetTotal:    health.DroppedBudgetTotal,
+		DroppedQueueFullTotal: health.DroppedQueueFullTotal,
+		DroppedBodyLimitTotal: health.DroppedBodyLimitTotal,
+		Error:                 health.Error,
+		LastSweepAtMS:         lastSweepAtMS,
+		LastFailureAtMS:       lastFailureAtMS,
 	}, nil
 }
 

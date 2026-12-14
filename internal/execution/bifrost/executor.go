@@ -276,7 +276,7 @@ func (r *Runtime) ExecuteStream(
 		return r.executeConvertedResponsesStream(parent, spec, prepared, sink)
 	}
 
-	requestContext, requestCancel := boundedRequestContext(parent, spec.Timeouts.Request)
+	requestContext, requestCancel := streamRequestContext(parent, spec.Timeouts.StreamTotal)
 	defer requestCancel()
 	callContext, callCancel := context.WithCancel(requestContext)
 	defer callCancel()
@@ -301,8 +301,8 @@ func (r *Runtime) ExecuteStream(
 	case <-callContext.Done():
 		return streamContextFailure(requestContext, preResponse.expired(), false, nil, "", "", nil)
 	}
-	preResponse.stop()
 	if outcome.err != nil {
+		preResponse.stop()
 		captureAppliedReasoning(&outcome.err.ExtraFields.RawRequest, &appliedReasoning)
 		var result execution.StreamResult
 		if prepared.mode == channel.RouteConverted {
@@ -340,6 +340,8 @@ func (r *Runtime) ExecuteStream(
 
 	for {
 		select {
+		case <-callContext.Done():
+			return streamContextFailure(requestContext, preResponse.expired(), true, headers, requestID, model, usageEvidence)
 		case <-requestContext.Done():
 			callCancel()
 			return streamContextFailure(requestContext, false, true, headers, requestID, model, usageEvidence)
@@ -348,11 +350,17 @@ func (r *Runtime) ExecuteStream(
 			return streamContextFailure(requestContext, true, true, headers, requestID, model, usageEvidence)
 		case chunk, open := <-outcome.stream:
 			idleTimer.pause()
+			if preResponse.expired() {
+				return streamContextFailure(requestContext, true, true, headers, requestID, model, usageEvidence)
+			}
 			if requestContext.Err() != nil {
 				callCancel()
 				return streamContextFailure(requestContext, false, true, headers, requestID, model, usageEvidence)
 			}
 			if !open {
+				if streamDeadlineExceeded(requestContext) {
+					return streamContextFailure(requestContext, false, true, headers, requestID, model, usageEvidence)
+				}
 				if !sdkStreamEndedNormally(bifrostContext) {
 					return terminatedStreamFailure(headers, requestID, model, usageEvidence)
 				}
@@ -408,6 +416,7 @@ func (r *Runtime) ExecuteStream(
 					return streamAliasFailure(http.StatusOK, headers, requestID, model, usageEvidence)
 				}
 			}
+			preResponse.stop()
 			sequence++
 			if err := sink(execution.StreamEvent{
 				Sequence: sequence,

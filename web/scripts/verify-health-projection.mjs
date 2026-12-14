@@ -86,6 +86,12 @@ for (const c of CASES) {
       actual = 'success'
       detail = `error mismatch: expected "${c.expectError}" got "${result.debug_capture.error}"`
     } else if (
+      result.debug_capture.budget_total_bytes !== payload.debug_capture.budget_total_bytes ||
+      result.debug_capture.dropped_attempts_total !== payload.debug_capture.dropped_attempts_total
+    ) {
+      actual = 'success'
+      detail = 'debug capture budget health mismatch'
+    } else if (
       c.expectRecovery !== undefined &&
       JSON.stringify(outputRecovery) !== JSON.stringify(c.expectRecovery)
     ) {

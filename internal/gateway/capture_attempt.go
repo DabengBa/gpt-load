@@ -28,12 +28,18 @@ type deferredCaptureAttempt struct {
 	mu          sync.Mutex
 	budget      *capturebudget.Budget
 	target      CaptureAttempt
-	queue       []func(CaptureAttempt) error
+	queue       []captureQueuedEvent
 	charged     []int64
 	bodyBytes   int64
 	open        bool
-	failure     error
-	waitOnce    sync.Once
+
+	failure  error
+	waitOnce sync.Once
+	reporter CaptureBudgetReporter
+}
+
+type captureQueuedEvent struct {
+	event func(CaptureAttempt) error
 }
 
 func newDeferredCaptureAttempt(budget *capturebudget.Budget) *deferredCaptureAttempt {
@@ -76,8 +82,8 @@ func (attempt *deferredCaptureAttempt) run() {
 			<-attempt.wake
 			continue
 		}
-		event := attempt.queue[0]
-		attempt.queue[0] = nil
+		queued := attempt.queue[0]
+		attempt.queue[0] = captureQueuedEvent{}
 		attempt.queue = attempt.queue[1:]
 		charge := attempt.charged[0]
 		attempt.charged[0] = 0
@@ -88,14 +94,24 @@ func (attempt *deferredCaptureAttempt) run() {
 			attempt.budget.Release(charge)
 			continue
 		}
-		if err := runCaptureEvent(event, target); err != nil {
+		err := runCaptureEvent(queued.event, target)
+
+		if err != nil {
 			attempt.mu.Lock()
-			if attempt.failure == nil {
-				attempt.failure = err
-			}
+			attempt.markFailedLocked(err)
 			attempt.mu.Unlock()
 		}
 		attempt.budget.Release(charge)
+	}
+}
+
+func (attempt *deferredCaptureAttempt) markFailedLocked(err error) {
+	if attempt == nil || err == nil || attempt.failure != nil {
+		return
+	}
+	attempt.failure = err
+	if attempt.reporter != nil {
+		attempt.reporter.RecordDroppedAttempt()
 	}
 }
 
@@ -105,13 +121,17 @@ func (attempt *deferredCaptureAttempt) enqueue(event func(CaptureAttempt) error)
 	}
 	attempt.mu.Lock()
 	defer attempt.mu.Unlock()
-	if !attempt.open {
+	if !attempt.open || attempt.failure != nil {
 		return errors.New("capture attempt is closed")
 	}
 	if len(attempt.queue) >= maxCaptureQueueEvents {
+		if attempt.reporter != nil {
+			attempt.reporter.RecordDroppedQueueFull()
+		}
+		attempt.markFailedLocked(errCaptureQueueFull)
 		return errCaptureQueueFull
 	}
-	attempt.queue = append(attempt.queue, event)
+	attempt.queue = append(attempt.queue, captureQueuedEvent{event: event})
 	attempt.charged = append(attempt.charged, 0)
 	select {
 	case attempt.wake <- struct{}{}:
@@ -126,24 +146,40 @@ func (attempt *deferredCaptureAttempt) enqueueBytes(data []byte, countBody bool,
 	}
 	attempt.mu.Lock()
 	defer attempt.mu.Unlock()
-	if !attempt.open {
+	if !attempt.open || attempt.failure != nil {
 		return errors.New("capture attempt is closed")
 	}
+	reporter := attempt.reporter
 	if len(attempt.queue) >= maxCaptureQueueEvents {
+		if reporter != nil {
+			reporter.RecordDroppedQueueFull()
+		}
+		attempt.markFailedLocked(errCaptureQueueFull)
 		return errCaptureQueueFull
 	}
 	if countBody && attempt.bodyBytes+int64(len(data)) > maxCaptureBodyBytes {
+		if reporter != nil {
+			reporter.RecordDroppedBodyLimit()
+		}
+		attempt.markFailedLocked(errCaptureBodyLimit)
 		return errCaptureBodyLimit
 	}
 	if !attempt.budget.TryAcquire(int64(len(data))) {
+		if reporter != nil {
+			reporter.RecordDroppedBudget()
+		}
+		attempt.markFailedLocked(errCaptureBudgetFull)
 		return errCaptureBudgetFull
 	}
 	snapshot := bytes.Clone(data)
 	if countBody {
 		attempt.bodyBytes += int64(len(snapshot))
 	}
-	attempt.queue = append(attempt.queue, func(target CaptureAttempt) error {
-		return event(target, snapshot)
+	attempt.queue = append(attempt.queue, captureQueuedEvent{
+
+		event: func(target CaptureAttempt) error {
+			return event(target, snapshot)
+		},
 	})
 	attempt.charged = append(attempt.charged, int64(len(snapshot)))
 	select {

@@ -281,7 +281,7 @@ func assertNoLegacyManagementWireKeys(t *testing.T, value any, encoded []byte) {
 	visit(value)
 }
 
-func TestDebugCaptureHealthWireHasExactlyTwelveKeys(t *testing.T) {
+func TestDebugCaptureHealthWireHasExactContractKeys(t *testing.T) {
 	t.Parallel()
 	expectedKeys := []string{
 		"enabled",
@@ -293,17 +293,24 @@ func TestDebugCaptureHealthWireHasExactlyTwelveKeys(t *testing.T) {
 		"sweep_total",
 		"removed_total",
 		"sweep_failure_total",
+		"budget_in_flight_bytes",
+		"budget_total_bytes",
+		"dropped_sessions_total",
+		"dropped_attempts_total",
+		"dropped_budget_total",
+		"dropped_queue_full_total",
+		"dropped_body_limit_total",
 		"error",
 		"last_sweep_at_ms",
 		"last_failure_at_ms",
 	}
-	// 1) 零值 debugcapture.Health：功能未启用时经真实映射路径得到的契约对象必须恒定 12 键。
+	// 1) 零值 debugcapture.Health：功能未启用时经真实映射路径得到固定契约键集合。
 	assertDebugCaptureExactWireKeys(t, mustMapDebugCaptureHealth(t, debugcapture.Health{}), expectedKeys)
-	// 2) Error: "counts_unavailable"（store 计数失败降级场景）同样恒定 12 键。
+	// 2) Error: "counts_unavailable"（store 计数失败降级场景）同样保持固定键集合。
 	assertDebugCaptureExactWireKeys(t, mustMapDebugCaptureHealth(t, debugcapture.Health{Error: "counts_unavailable"}), expectedKeys)
 	// 3) 直接序列化零值响应对象：service.debugCaptureHealth == nil 时的序列化路径。
 	assertDebugCaptureExactWireKeys(t, debugCaptureHealthResponse{}, expectedKeys)
-	// 真实 marshal 证据：零值响应对象恰好 12 键且时间位为显式 null。
+	// 真实 marshal 证据：零值响应对象包含全部契约键且时间位为显式 null。
 	if dump, err := json.Marshal(debugCaptureHealthResponse{}); err != nil {
 		t.Fatalf("json.Marshal(zero debug_capture) error = %v", err)
 	} else {

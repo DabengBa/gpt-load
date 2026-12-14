@@ -121,9 +121,10 @@ const NoModelRouteEntryID = "resource"
 type ExecutionCandidateIndex map[protocol.Protocol]map[execution.Operation]map[string][]RouteTarget
 
 type TimeoutConfig struct {
-	FirstByte  time.Duration
-	Request    time.Duration
-	StreamIdle time.Duration
+	FirstByte   time.Duration
+	Request     time.Duration
+	StreamTotal time.Duration
+	StreamIdle  time.Duration
 }
 
 type HeaderRules struct {

@@ -99,6 +99,7 @@ type dataPlaneCapture struct {
 	clientAttempt    CaptureAttempt
 	factory          CaptureFactory
 	captureBudget    *capturebudget.Budget
+	reporter         CaptureBudgetReporter
 	initial          CaptureSessionMetadata
 	requestContext   context.Context
 	sessionReady     chan struct{}
@@ -135,6 +136,11 @@ func newDeferredDataPlaneCapture(
 		initial:        metadata,
 		requestContext: requestContext,
 		sessionReady:   make(chan struct{}),
+	}
+	if provider, ok := factory.(interface {
+		CaptureReporter() CaptureBudgetReporter
+	}); ok {
+		capture.reporter = provider.CaptureReporter()
 	}
 	capture.clientAttempt = capture.startAttempt(CaptureAttemptMetadata{
 		AttemptID: "client",
@@ -383,6 +389,7 @@ func (capture *dataPlaneCapture) startAttempt(metadata CaptureAttemptMetadata) C
 		return nil
 	}
 	deferred := newDeferredCaptureAttempt(capture.captureBudget)
+	deferred.reporter = capture.reporter
 	capture.attemptOrderMu.Lock()
 	if capture.attemptOrderCond == nil {
 		capture.attemptOrderCond = sync.NewCond(&capture.attemptOrderMu)
@@ -453,7 +460,9 @@ func (capture *dataPlaneCapture) finishAttempt(attempt CaptureAttempt, err error
 		capture.recordFailure(waitErr)
 	}
 	if failed, ok := attempt.(interface{ captureFailure() error }); ok {
-		capture.recordFailure(failed.captureFailure())
+		if captureFailure := failed.captureFailure(); captureFailure != nil {
+			capture.recordFailure(captureFailure)
+		}
 	}
 	if err == nil {
 		err = capture.failureValue()

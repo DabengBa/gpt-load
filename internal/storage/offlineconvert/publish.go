@@ -132,6 +132,10 @@ func materialize(ctx context.Context, workingPath string, plan stage) (Result, e
 	if err := storage.AutoMigrate(target); err != nil {
 		return Result{}, fmt.Errorf("offline conversion: initialize target schema: %w", err)
 	}
+	// Converted installations retain their source settings, including absence.
+	if err := target.Exec("DELETE FROM system_settings WHERE key = ?", "stream_total_timeout").Error; err != nil {
+		return Result{}, fmt.Errorf("offline conversion: clear fresh installation setting: %w", err)
+	}
 	result := Result{
 		Tables:         make(map[string]int64, len(plan.retainedTables)),
 		RetiredColumns: plan.retiredColumns,

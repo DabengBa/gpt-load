@@ -25,7 +25,6 @@
   ],
   "cooldown_credentials": [],
   "blacklisted_credentials": [],
-
   "blocked_access_keys": [],
   "request_log": {
     "enqueued_total": 42,
@@ -47,6 +46,13 @@
     "last_retention_failure_at_ms": null
   },
   "debug_capture": {
+    "budget_in_flight_bytes": 12345,
+    "budget_total_bytes": 67108864,
+    "dropped_sessions_total": 1,
+    "dropped_attempts_total": 2,
+    "dropped_budget_total": 3,
+    "dropped_queue_full_total": 4,
+    "dropped_body_limit_total": 5,
     "enabled": true,
     "running": true,
     "retention_seconds": 3600,

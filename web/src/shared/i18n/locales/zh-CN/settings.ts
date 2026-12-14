@@ -126,6 +126,7 @@ export default {
       first_byte_timeout: '原生响应 / 流式首事件超时',
       request_timeout: '请求总时长',
       stream_idle_timeout: '流空闲超时',
+      stream_total_timeout: '流总时限（0 为禁用）',
       retry_count: '最大尝试次数',
       retryCountHelp:
         '单次请求允许的上游尝试总次数；跨分组共享，切换分组不会重置；0 或 1 表示只尝试一次（不重试），2 表示首次失败后可换一次候选。',
@@ -143,6 +144,7 @@ export default {
       seconds: '秒',
       countUnit: '次',
       timeoutError: '请输入不超过 9,223,372,036 的正安全整数。',
+      streamTotalTimeoutError: '请输入 0 到 9,223,372,036 之间的整数。',
       nonNegativeIntegerError: '请输入 0 或正整数。',
       positiveCountError: '请输入不小于 1 的整数。',
       valueFor: '{field}的值',

@@ -83,7 +83,7 @@ func (writer *captureResponseWriter) Write(data []byte) (int, error) {
 		if written > len(data) {
 			written = len(data)
 		}
-		if appendErr := writer.attempt.AppendResponseBody(append([]byte(nil), data[:written]...)); appendErr != nil {
+		if appendErr := writer.attempt.AppendResponseBody(data[:written]); appendErr != nil {
 			writer.captureError(fmt.Errorf("capture response body: %w", appendErr))
 		}
 	}

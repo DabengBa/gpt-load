@@ -49,3 +49,11 @@ func (budget *Budget) Pending() int64 {
 	}
 	return budget.pending.Load()
 }
+
+// Limit reports the configured byte cap, or zero for unlimited.
+func (budget *Budget) Limit() int64 {
+	if budget == nil || !budget.bounded {
+		return 0
+	}
+	return budget.limit
+}
