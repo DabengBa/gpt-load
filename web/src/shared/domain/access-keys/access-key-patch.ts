@@ -23,6 +23,7 @@ export interface AccessKeyDraft {
   expirationMode: 'never' | 'specified'
   expires_at_ms: number | null
   rpm_limit: number
+  concurrency_limit: number
 
   costLimitRules: AccessKeyCostLimitRuleDraft[]
 }
@@ -76,6 +77,7 @@ export function createAccessKeyDraft(accessKey?: AccessKeyDto | null): AccessKey
     expirationMode: accessKey?.expires_at_ms == null ? 'never' : 'specified',
     expires_at_ms: accessKey?.expires_at_ms ?? null,
     rpm_limit: accessKey?.rpm_limit ?? 0,
+    concurrency_limit: accessKey?.concurrency_limit ?? 0,
 
     costLimitRules: (accessKey?.cost_limit_rules ?? []).map(costLimitRuleDraft),
   }
@@ -92,6 +94,7 @@ export function createAccessKeyDraftFromCreateInput(input: CreateAccessKeyReques
     expirationMode: input.expires_at_ms === null ? 'never' : 'specified',
     expires_at_ms: input.expires_at_ms,
     rpm_limit: input.rpm_limit,
+    concurrency_limit: input.concurrency_limit ?? 0,
 
     costLimitRules: input.cost_limit_rules.map(costLimitRuleDraft),
   }
@@ -112,6 +115,7 @@ export function createAccessKeyDraftFromUpdate(
     expirationMode: expiresAt === null ? 'never' : 'specified',
     expires_at_ms: expiresAt,
     rpm_limit: patch.rpm_limit ?? base.rpm_limit,
+    concurrency_limit: patch.concurrency_limit ?? base.concurrency_limit,
 
     costLimitRules: (patch.cost_limit_rules ?? base.cost_limit_rules).map(costLimitRuleDraft),
   }
@@ -138,6 +142,8 @@ export function isAccessKeyDraftValid(
     draft.name.trim().length > 0 &&
     Number.isSafeInteger(draft.rpm_limit) &&
     draft.rpm_limit >= 0 &&
+    Number.isSafeInteger(draft.concurrency_limit) &&
+    draft.concurrency_limit >= 0 &&
     expirationValid &&
     (draft.sourceMode === 'all' || (allowedCIDRs.length > 0 && allowedCIDRs.length <= 64)) &&
     areAccessKeyCostLimitRulesValid(draft.costLimitRules) &&
@@ -157,6 +163,7 @@ export function buildCreateAccessKeyInput(draft: AccessKeyDraft): CreateAccessKe
     filters: materializeDraftFilters(draft),
     expires_at_ms: expirationValue(draft),
     rpm_limit: draft.rpm_limit,
+    concurrency_limit: draft.concurrency_limit,
 
     cost_limit_rules: costLimitInputs(draft.costLimitRules, false),
   }
@@ -278,6 +285,7 @@ export function isAccessKeyDraftDirty(draft: AccessKeyDraft, base?: AccessKeyDto
     draft.status !== initial.status ||
     draft.expires_at_ms !== initial.expires_at_ms ||
     draft.rpm_limit !== initial.rpm_limit ||
+    draft.concurrency_limit !== initial.concurrency_limit ||
     !equalFilters(draft.filters, initial.filters) ||
     !equalCostLimitRules(
       costLimitInputs(draft.costLimitRules, false),
@@ -297,6 +305,8 @@ export function accessKeyMatchesUpdatePatch(
     (patch.filters === undefined || equalFilters(patch.filters, accessKey.filters)) &&
     (patch.expires_at_ms === undefined || patch.expires_at_ms === accessKey.expires_at_ms) &&
     (patch.rpm_limit === undefined || patch.rpm_limit === accessKey.rpm_limit) &&
+    (patch.concurrency_limit === undefined ||
+      patch.concurrency_limit === accessKey.concurrency_limit) &&
     (patch.cost_limit_rules === undefined ||
       costLimitRulesMatchReconciliation(
         accessKey.cost_limit_rules,
@@ -371,6 +381,8 @@ export function buildAccessKeyUpdatePatch(
   if (!equalFilters(filters, base.filters)) patch.filters = filters
   if (expiresAt !== base.expires_at_ms) patch.expires_at_ms = expiresAt
   if (draft.rpm_limit !== base.rpm_limit) patch.rpm_limit = draft.rpm_limit
+  if (draft.concurrency_limit !== base.concurrency_limit)
+    patch.concurrency_limit = draft.concurrency_limit
 
   const desiredCostLimits = costLimitInputs(draft.costLimitRules, true)
   if (!equalCostLimitRules(desiredCostLimits, base.cost_limit_rules)) {

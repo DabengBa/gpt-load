@@ -24,22 +24,26 @@ export function AccessKeyFormFields({
   name,
   status,
   rpmLimit,
+  concurrencyLimit,
 
   disabled,
   onNameChange,
   onStatusChange,
   onRpmLimitChange,
+  onConcurrencyLimitChange,
 
   ref,
 }: {
   name: string
   status: AccessKeyDto['status']
   rpmLimit: number
+  concurrencyLimit: number
 
   disabled: boolean
   onNameChange(value: string): void
   onStatusChange(value: AccessKeyDto['status']): void
   onRpmLimitChange(value: number): void
+  onConcurrencyLimitChange(value: number): void
 
   ref?: Ref<AccessKeyFormFieldsHandle>
 }) {
@@ -88,6 +92,18 @@ export function AccessKeyFormFields({
         inputMode="numeric"
         hasAutoCorrect={false}
         hasSpellCheck={false}
+      />
+      <TextInput
+        htmlName="access-key-concurrency-input"
+        label={t('accessKeys.drawer.concurrency')}
+        isOptional
+        size="sm"
+        value={concurrencyLimit === 0 ? '' : String(concurrencyLimit)}
+        description={t('accessKeys.drawer.concurrencyDescription')}
+        isDisabled={disabled}
+        onChange={(value) => onConcurrencyLimitChange(value === '' ? 0 : Number(value))}
+        inputMode="numeric"
+        autoComplete="off"
       />
     </div>
   )

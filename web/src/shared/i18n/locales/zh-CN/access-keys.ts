@@ -34,6 +34,7 @@ export default {
     allModels: '全部模型',
     unlimited: '不限',
     costLimits: {
+      amounts: '已用 {used}，在途预占 {reserved}，可用 {remaining}',
       ruleCount: '{count} 条费用规则',
       exhausted: '额度已用尽',
       notAutomatic: '不会自动恢复',
@@ -98,6 +99,7 @@ export default {
       filters: '过滤条件',
       scope: '范围',
       rpm: 'RPM 限制',
+
       limits: '限制',
       lastRequest: '上次请求',
       actions: '操作',
@@ -188,6 +190,8 @@ export default {
       addModel: '添加模型',
       removeModel: '移除模型 {model}',
       rpm: '每分钟请求数',
+      concurrency: '并发限制',
+      concurrencyDescription: '0 表示不限',
       rpmPlaceholder: '留空表示不限制',
       rpmDescription: '请输入非负整数；0 表示不限。',
       costLimits: {

@@ -67,7 +67,7 @@ func buildLegacyDatabase(t *testing.T, path string) *gorm.DB {
 			t.Fatal(err)
 		}
 	}
-	if err := db.Exec("DELETE FROM schema_migrations WHERE id IN ?", []string{migrations.ID0026, migrations.ID0027, migrations.ID0028, migrations.ID0029, migrations.ID0030, migrations.ID0031, migrations.ID0032}).Error; err != nil {
+	if err := db.Exec("DELETE FROM schema_migrations WHERE id IN ?", []string{migrations.ID0026, migrations.ID0027, migrations.ID0028, migrations.ID0029, migrations.ID0030, migrations.ID0031, migrations.ID0032, migrations.ID0033}).Error; err != nil {
 		t.Fatalf("remove post-legacy migrations from fixture ledger: %v", err)
 	}
 	// Reconstruct the pre-refactor ledger: every active migration plus the
@@ -88,6 +88,7 @@ func buildLegacyDatabase(t *testing.T, path string) *gorm.DB {
 	}
 
 	for _, statement := range []string{
+		`ALTER TABLE access_keys DROP COLUMN concurrency_limit`,
 		`ALTER TABLE groups ADD COLUMN connection_type varchar(32) NOT NULL DEFAULT 'api_key'`,
 		`ALTER TABLE credentials ADD COLUMN auth_state varchar(32) NOT NULL DEFAULT 'ready'`,
 		`ALTER TABLE credentials ADD COLUMN auth_error_code varchar(64) NOT NULL DEFAULT ''`,
@@ -117,7 +118,7 @@ func TestLegacyFixtureExcludesPostLegacyMigrations(t *testing.T) {
 	if err := db.Table("schema_migrations").Pluck("id", &ledger).Error; err != nil {
 		t.Fatalf("read fixture ledger: %v", err)
 	}
-	for _, id := range []string{migrations.ID0026, migrations.ID0027, migrations.ID0028, migrations.ID0029, migrations.ID0030, migrations.ID0031, migrations.ID0032} {
+	for _, id := range []string{migrations.ID0026, migrations.ID0027, migrations.ID0028, migrations.ID0029, migrations.ID0030, migrations.ID0031, migrations.ID0032, migrations.ID0033} {
 		if slices.Contains(ledger, id) {
 			t.Errorf("legacy fixture contains post-legacy migration %s", id)
 		}
@@ -207,7 +208,7 @@ func buildLegacyFixture(t *testing.T, path string, cipher encryption.Service) fi
 		Filters:     models.JSON(`{"groups":[1]}`),
 		CreatedAtMS: 1_700_000_002_000, UpdatedAtMS: 1_700_000_003_000,
 	}
-	if err := db.Create(&accessKey).Error; err != nil {
+	if err := db.Omit("ConcurrencyLimit").Create(&accessKey).Error; err != nil {
 		t.Fatalf("create legacy access key: %v", err)
 	}
 	want.accessKeys = append(want.accessKeys, accessKey.ID)

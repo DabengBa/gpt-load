@@ -47,6 +47,7 @@ export interface DrawerContentProps {
   onNameChange(value: string): void
   onStatusChange(value: DrawerSnapshot['draft']['status']): void
   onRpmLimitChange(value: number): void
+  onConcurrencyLimitChange(value: number): void
   onCostLimitChange(value: DrawerSnapshot['draft']['costLimitRules']): void
   onExpirationModeChange(value: DrawerSnapshot['draft']['expirationMode']): void
   onExpiresAtChange(value: DrawerSnapshot['draft']['expires_at_ms']): void
@@ -77,6 +78,7 @@ export function DrawerContent({
   onNameChange,
   onStatusChange,
   onRpmLimitChange,
+  onConcurrencyLimitChange,
   onCostLimitChange,
   onExpirationModeChange,
   onExpiresAtChange,
@@ -125,10 +127,12 @@ export function DrawerContent({
           name={draft.name}
           status={draft.status}
           rpmLimit={draft.rpm_limit}
+          concurrencyLimit={draft.concurrency_limit}
           disabled={formLocked}
           onNameChange={onNameChange}
           onStatusChange={onStatusChange}
           onRpmLimitChange={onRpmLimitChange}
+          onConcurrencyLimitChange={onConcurrencyLimitChange}
         />
       </section>
 

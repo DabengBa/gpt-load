@@ -276,7 +276,7 @@ func requireExactLegacyColumns(source *gorm.DB, tables []string) error {
 		if !slices.Contains(migratedTables, table) {
 			continue
 		}
-		current, known := currentColumns[table]
+		current, known := legacyColumns(table)
 		if !known {
 			return fmt.Errorf("offline conversion: table %q has no recorded current columns", table)
 		}
@@ -348,6 +348,15 @@ func retiredColumnPairs() []string {
 	return pairs
 }
 
+// Legacy keys predate concurrency limits; the target defaults them to unlimited.
+func legacyColumns(table string) ([]string, bool) {
+	columns, ok := currentColumns[table]
+	if table == "access_keys" {
+		columns = slices.DeleteFunc(slices.Clone(columns), func(c string) bool { return c == "concurrency_limit" })
+	}
+	return columns, ok
+}
+
 // currentColumns records the columns the current schema declares for every
 // migrated table. It is the allowlist that makes column loss impossible: a
 // stored column outside this list (and outside retiredColumns) stops the
@@ -363,7 +372,7 @@ var currentColumns = map[string][]string{
 		"status", "weight_manual", "proxy_config", "created_at_ms", "updated_at_ms",
 	},
 	"access_keys": {
-		"id", "name", "key_value", "key_hash", "key_suffix", "status", "filters", "rpm_limit",
+		"id", "name", "key_value", "key_hash", "key_suffix", "status", "filters", "rpm_limit", "concurrency_limit",
 		"daily_cost_limit_nano_usd", "monthly_cost_limit_nano_usd", "expires_at_ms",
 		"created_at_ms", "updated_at_ms",
 	},

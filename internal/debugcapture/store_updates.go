@@ -94,6 +94,7 @@ func patchValue(patch, current string) string {
 	return current
 }
 func (s *Store) updateSession(id string, state State, message string) error {
+	message = redactCaptureText(message)
 	err := s.write("finish debug capture session", func(tx *gorm.DB) error {
 		var session models.DebugCapture
 		if err := lockSession(tx, id, &session); err != nil {
@@ -118,6 +119,7 @@ func (s *Store) updateSession(id string, state State, message string) error {
 }
 
 func (s *Store) updateAttempt(sessionID, attemptID string, state State, message string) error {
+	message = redactCaptureText(message)
 	err := s.write("finish debug capture attempt", func(tx *gorm.DB) error {
 		var session models.DebugCapture
 		if err := lockSession(tx, sessionID, &session); err != nil {
@@ -261,6 +263,10 @@ func encodeMetadata(value any) (models.JSON, error) {
 	content, err := json.Marshal(value)
 	if err != nil {
 		return nil, fmt.Errorf("encode debug capture metadata: %w", err)
+	}
+	content, err = redactCaptureMetadata(content)
+	if err != nil {
+		return nil, fmt.Errorf("redact debug capture metadata: %w", err)
 	}
 	return models.JSON(content), nil
 }
@@ -460,101 +466,6 @@ func (s *Store) appendAttemptEvent(sessionID, attemptID string, event EventRecor
 		return nil
 	})
 	return s.markExpiryOnError(sessionID, err)
-}
-
-func (a *Attempt) ID() string { return a.id }
-func (a *Attempt) AppendHeaders(direction Direction, data []byte) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	err := a.session.store.appendPart(a.session.id, a.id, PartHeaders, direction, bytes.NewReader(data))
-	if err != nil && a.failure == nil {
-		a.failure = err
-	}
-	return err
-}
-func (a *Attempt) AppendBodyPart(direction Direction, reader io.Reader) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	err := a.session.store.appendPart(a.session.id, a.id, PartBody, direction, reader)
-	if err != nil && a.failure == nil {
-		a.failure = err
-	}
-	return err
-}
-
-func (a *Attempt) RecordResponseFlush() error {
-	return a.recordEvent(EventRecord{Kind: "response_flush"})
-}
-
-func (a *Attempt) RecordResponseShortWrite(written, requested int) error {
-	return a.recordEvent(EventRecord{
-		Kind: "response_short_write", Written: written, Requested: requested,
-	})
-}
-
-func (a *Attempt) RecordResponseError(err error) error {
-	return a.recordEvent(EventRecord{Kind: "response_error", Error: errorText(err)})
-}
-
-func (a *Attempt) RecordResponseTermination(termination, detail string) error {
-	return a.recordEvent(EventRecord{Kind: "response_termination", Outcome: termination, Error: detail})
-}
-
-func (a *Attempt) RecordResponseHijack(err error) error {
-	return a.recordEvent(EventRecord{Kind: "response_hijack", Error: errorText(err)})
-}
-
-func (a *Attempt) RecordRequestError(err error) error {
-	return a.recordEvent(EventRecord{Kind: "request_error", Error: errorText(err)})
-}
-
-func (a *Attempt) RecordRequestClose(err error) error {
-	return a.recordEvent(EventRecord{Kind: "request_close", Error: errorText(err)})
-}
-
-func (a *Attempt) RecordRequestOutcome(kind string, err error) error {
-	return a.recordEvent(EventRecord{
-		Kind: "request_outcome", Outcome: kind, Error: errorText(err),
-	})
-}
-
-func (a *Attempt) recordEvent(event EventRecord) error {
-	if a == nil || a.session == nil || a.session.store == nil {
-		return errors.New("debug capture attempt is required")
-	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	event.At = a.session.store.now().UTC()
-	err := a.session.store.appendAttemptEvent(a.session.id, a.id, event)
-	if err != nil && a.failure == nil {
-		a.failure = err
-	}
-	return err
-}
-
-func errorText(err error) string {
-	if err == nil {
-		return ""
-	}
-	return err.Error()
-}
-
-func (a *Attempt) Complete() error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.failure != nil {
-		return a.failure
-	}
-	return a.session.store.updateAttempt(a.session.id, a.id, StateCompleted, "")
-}
-func (a *Attempt) Fail(err error) error {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	message := "capture failed"
-	if err != nil {
-		message = err.Error()
-	}
-	return a.session.store.updateAttempt(a.session.id, a.id, StateFailed, message)
 }
 
 func validPart(part Part, direction Direction) error {

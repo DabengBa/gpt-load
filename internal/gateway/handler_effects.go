@@ -8,6 +8,7 @@ import (
 	"gpt-load/internal/accessquota"
 	"gpt-load/internal/execution"
 	"gpt-load/internal/health"
+	"gpt-load/internal/metrics"
 	"gpt-load/internal/platform/contentcoding"
 	"gpt-load/internal/platform/utils"
 	"gpt-load/internal/scheduler"
@@ -381,10 +382,12 @@ func (handler *Handler) checkAccessQuotaForSnapshot(
 	return decision, current
 }
 
-func (handler *Handler) admitAccessQuotaForSnapshot(
+func (handler *Handler) admitAccessQuotaReservedForSnapshot(
 	snapshot *state.ConfigSnapshot,
 	accessKeyID uint,
 	now time.Time,
+	concurrencyLimit int,
+	amount int64,
 ) (accessquota.Ticket, accessquota.Decision, bool) {
 	var ticket accessquota.Ticket
 	var decision accessquota.Decision
@@ -395,7 +398,7 @@ func (handler *Handler) admitAccessQuotaForSnapshot(
 		if currentSnapshot != snapshot {
 			return false
 		}
-		ticket, decision = handler.accessQuota.Admit(accessKeyID, now)
+		ticket, decision = handler.accessQuota.AdmitReserved(accessKeyID, now, concurrencyLimit, amount)
 		return true
 	})
 	return ticket, decision, current
@@ -408,6 +411,7 @@ func (handler *Handler) logAccessQuotaCompletionFault(
 	if completion.Fault == "" {
 		return
 	}
+	metrics.IncQuotaSettlementFault()
 	utils.LogPlaneBestEffort(
 		handler.logger,
 		logrus.ErrorLevel,

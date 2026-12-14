@@ -2,6 +2,7 @@ package requestlog
 
 import (
 	"context"
+	"time"
 
 	"gpt-load/internal/storage/models"
 )
@@ -116,7 +117,10 @@ func (service *Service) writeBatch(ctx context.Context, events []queuedEvent) er
 		service.recordPersistFailure("projection_failure", projectionFailures)
 	}
 	if len(rows) > 0 {
-		if err := service.writer.WriteBatch(ctx, rows); err != nil {
+		started := time.Now()
+		err := service.writer.WriteBatch(ctx, rows)
+		batchDuration.Observe(time.Since(started).Seconds())
+		if err != nil {
 			service.recordPersistFailure("write_failure", len(rows))
 		} else {
 			service.persistedTotal.Add(uint64(len(rows)))

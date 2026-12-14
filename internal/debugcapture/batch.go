@@ -181,6 +181,11 @@ type BufferedAttempt struct {
 	timer      *time.Timer
 	err        error
 	closed     bool
+	// bodies holds the shared redaction state machines, mirroring the sync
+	// Attempt. Buffered writes reuse them, so a JSON document or compressed
+	// stream is never persisted before it is redacted.
+	bodies   map[Direction]*captureBody
+	finished bool
 }
 
 func (a *Attempt) Buffered() *BufferedAttempt {
@@ -198,7 +203,7 @@ func (a *Attempt) Buffered() *BufferedAttempt {
 func (b *BufferedAttempt) queue(part Part, direction Direction, data []byte, event *EventRecord) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.closed {
+	if b.closed || b.finished {
 		return ErrClosed
 	}
 	if b.err != nil {
@@ -233,28 +238,81 @@ func (b *BufferedAttempt) AppendHeaders(direction Direction, data []byte) error 
 	if err := validPart(PartHeaders, direction); err != nil {
 		return err
 	}
-	for len(data) > bodyChunkSize {
-		if err := b.queue(PartHeaders, direction, data[:bodyChunkSize], nil); err != nil {
-			return err
+	encoding, encodingErr := captureContentEncoding(data)
+	if encodingErr != nil || encoding != "identity" {
+		b.mu.Lock()
+		if b.bodies == nil {
+			b.bodies = make(map[Direction]*captureBody)
 		}
-		data = data[bodyChunkSize:]
+		if b.bodies[direction] == nil {
+			b.bodies[direction] = &captureBody{}
+		}
+		body := b.bodies[direction]
+		body.encoded = true
+		body.encoding = encoding
+		body.invalid = encodingErr != nil
+		b.mu.Unlock()
 	}
-	return b.queue(PartHeaders, direction, data, nil)
+	return b.queueSized(PartHeaders, direction, redactCaptureHeaders(data), nil)
 }
 func (b *BufferedAttempt) AppendBody(direction Direction, data []byte) error {
 	if err := validPart(PartBody, direction); err != nil {
 		return err
 	}
+	if len(data) == 0 {
+		return nil
+	}
+	redacted, err := b.redactBody(direction, data)
+	if err != nil {
+		return err
+	}
+	if len(redacted) == 0 {
+		return nil
+	}
+	return b.queueSized(PartBody, direction, redacted, nil)
+}
+
+// redactBody runs the shared captureBody state machine. Held-back JSON and
+// compressed input is returned only once a complete redacted document is
+// available, so no unredacted prefix reaches the database.
+func (b *BufferedAttempt) redactBody(direction Direction, data []byte) ([]byte, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed || b.finished {
+		return nil, ErrClosed
+	}
+	if b.err != nil {
+		return nil, b.err
+	}
+	if b.bodies == nil {
+		b.bodies = make(map[Direction]*captureBody)
+	}
+	body := b.bodies[direction]
+	if body == nil {
+		body = &captureBody{}
+		b.bodies[direction] = body
+	}
+	budget := b.attempt.session.store.budget
+	if !budget.TryAcquire(int64(len(data))) {
+		b.err = errCaptureBudget
+		return nil, b.err
+	}
+	charged := int64(len(body.pending)) + int64(len(data))
+	out := body.append(data)
+	budget.Release(charged - int64(len(body.pending)))
+	return out, nil
+}
+
+// queueSized splits already-redacted data at bodyChunkSize boundaries and
+// queues each slice under the same budget accounting as queue.
+func (b *BufferedAttempt) queueSized(part Part, direction Direction, data []byte, event *EventRecord) error {
 	for len(data) > bodyChunkSize {
-		if err := b.queue(PartBody, direction, data[:bodyChunkSize], nil); err != nil {
+		if err := b.queue(part, direction, data[:bodyChunkSize], event); err != nil {
 			return err
 		}
 		data = data[bodyChunkSize:]
 	}
-	if len(data) == 0 {
-		return nil
-	}
-	return b.queue(PartBody, direction, data, nil)
+	return b.queue(part, direction, data, event)
 }
 func (b *BufferedAttempt) RecordEvent(event EventRecord) error {
 	event.At = b.attempt.session.store.now().UTC()
@@ -374,12 +432,48 @@ func (b *BufferedAttempt) flushLocked() error {
 	return b.err
 }
 
+// flushBodiesLocked drains every pending captureBody through the same
+// redaction applied by the synchronous Attempt.finish, queueing the redacted
+// remainder (if any) under the current budget lock. The caller holds b.mu.
+func (b *BufferedAttempt) flushBodiesLocked() error {
+	for direction, body := range b.bodies {
+		data := body.finish()
+		if len(data) == 0 {
+			continue
+		}
+		charge := int64(len(data))
+		if !b.attempt.session.store.budget.TryAcquire(charge) {
+			return errCaptureBudget
+		}
+		b.bytes += charge
+		b.operations++
+		for len(data) > bodyChunkSize {
+			b.chunks = append(b.chunks, bufferedChunk{part: PartBody, direction: direction, data: bytes.Clone(data[:bodyChunkSize])})
+			data = data[bodyChunkSize:]
+		}
+		b.chunks = append(b.chunks, bufferedChunk{part: PartBody, direction: direction, data: bytes.Clone(data)})
+	}
+	return nil
+}
+
 func (b *BufferedAttempt) finish(state State, cause error) error {
 	b.mu.Lock()
 	if b.closed {
 		b.mu.Unlock()
 		return ErrClosed
 	}
+	if b.finished {
+		b.mu.Unlock()
+		return ErrClosed
+	}
+	b.finished = true
+	for _, body := range b.bodies {
+		b.attempt.session.store.budget.Release(int64(len(body.pending)))
+	}
+	if b.err == nil {
+		b.err = b.flushBodiesLocked()
+	}
+	b.bodies = nil
 	err := b.flushLocked()
 	b.closed = true
 	b.mu.Unlock()

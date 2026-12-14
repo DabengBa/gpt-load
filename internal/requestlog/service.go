@@ -51,6 +51,8 @@ type Service struct {
 	accessQuota     *accessquota.Runtime
 	quotaWriter     accessQuotaCheckpointWriter
 	quotaWake       chan struct{}
+	usageHeavySlots chan struct{}
+	retentionActive atomic.Bool
 
 	stateMu       sync.Mutex
 	state         lifecycleState
@@ -110,6 +112,9 @@ func NewService(
 	} else if retentionPolicy == nil {
 		service.startErr = fmt.Errorf("request log retention policy provider is nil")
 	}
+	if service.startErr == nil {
+		registerPersistence(service)
+	}
 	return service
 }
 
@@ -132,14 +137,15 @@ func newService(
 		redactor = redact.New()
 	}
 	return &Service{
-		queue:         make(chan queuedEvent, queueCapacity),
-		writer:        writer,
-		redactor:      redactor,
-		timerFactory:  timerFactory,
-		logger:        logrus.StandardLogger(),
-		now:           time.Now,
-		state:         lifecycleNew,
-		stopRequested: make(chan struct{}),
+		queue:           make(chan queuedEvent, queueCapacity),
+		usageHeavySlots: make(chan struct{}, 1),
+		writer:          writer,
+		redactor:        redactor,
+		timerFactory:    timerFactory,
+		logger:          logrus.StandardLogger(),
+		now:             time.Now,
+		state:           lifecycleNew,
+		stopRequested:   make(chan struct{}),
 	}
 }
 

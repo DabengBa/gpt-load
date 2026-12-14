@@ -244,7 +244,7 @@ export default {
           periodHours: '{count} 小时',
           periodMinutes: '{count} 分钟',
           periodSeconds: '{count} 秒',
-          usage: '已用 {used} / {limit}，剩余 {remaining}',
+          usage: '已用 {used} / {limit}，在途预占 {reserved}，可用 {remaining}',
           previewEndsAt: '预览周期结束：',
           availableAgain: '可再次请求：',
           resetsAt: '当前周期结束：',

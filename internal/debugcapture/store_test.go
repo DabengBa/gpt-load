@@ -6,6 +6,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
@@ -55,6 +56,7 @@ func TestDBStoreCapturesSensitiveBytesChunksQueriesAndStreamingZIP(t *testing.T)
 		t.Fatal(err)
 	}
 	rawHeaders := []byte("Authorization: Bearer secret\r\nX-Bytes: \x00\xff\r\n")
+	redactedHeaders := []byte("Authorization: Bearer [REDACTED]\r\nX-Bytes: \x00\xff\r\n")
 	rawBody := bytes.Repeat([]byte{0, 1, 2, 255}, 10000)
 	if err := attempt.AppendHeaders(DirectionRequest, rawHeaders); err != nil {
 		t.Fatal(err)
@@ -99,7 +101,7 @@ func TestDBStoreCapturesSensitiveBytesChunksQueriesAndStreamingZIP(t *testing.T)
 		t.Fatalf("lifecycle record = %#v", record)
 	}
 	gotHeaders, err := store.ReadPart(session.ID(), attempt.ID(), PartHeaders, DirectionRequest)
-	if err != nil || !bytes.Equal(gotHeaders, rawHeaders) {
+	if err != nil || !bytes.Equal(gotHeaders, redactedHeaders) {
 		t.Fatalf("headers = %x, err = %v", gotHeaders, err)
 	}
 	gotBody, err := store.ReadPart(session.ID(), attempt.ID(), PartBody, DirectionRequest)
@@ -132,9 +134,196 @@ func TestDBStoreCapturesSensitiveBytesChunksQueriesAndStreamingZIP(t *testing.T)
 		}
 		files[file.Name] = content
 	}
-	if !bytes.Equal(files[archivePartName(attempt.ID(), PartHeaders, DirectionRequest)], rawHeaders) ||
+	if !bytes.Equal(files[archivePartName(attempt.ID(), PartHeaders, DirectionRequest)], redactedHeaders) ||
 		!bytes.Equal(files[archivePartName(attempt.ID(), PartBody, DirectionRequest)], rawBody) {
 		t.Fatal("ZIP did not preserve raw bytes")
+	}
+}
+
+func TestDBStoreRedactsCredentialsBeforePersisting(t *testing.T) {
+	now := time.Date(2026, time.September, 9, 10, 0, 0, 0, time.UTC)
+	store := newTestStore(t, &now)
+	session, err := store.StartSession(SessionMetadata{
+		RequestID: "redact", AccessKeyID: 7, Protocol: "openai",
+		Fields: map[string]any{
+			"authorization":   "Bearer access-key-secret-999",
+			"client_headers":  map[string][]string{"X-Api-Key": {"client-api-secret"}},
+			"upstream_detail": "request failed at https://user:upstream-secret@example.test/v1?api_key=query-secret",
+			"tenant":          "ordinary",
+			"large_number":    uint64(9007199254740993),
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row models.DebugCapture
+	if err := store.db.First(&row, "id = ?", session.ID()).Error; err != nil || !bytes.Contains(row.Metadata, []byte("9007199254740993")) {
+		t.Fatalf("stored large integer changed: %s, err=%v", row.Metadata, err)
+	}
+	if err := session.UpdateMetadata(SessionMetadata{Fields: map[string]any{
+		"x-goog-api-key": "google-secret",
+		"proxy_auth":     "Basic cHJveHk6c2VjcmV0",
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	attempt, err := session.StartAttempt(AttemptMetadata{Fields: map[string]any{
+		"kind":       "forward",
+		"credential": "upstream-secret-777",
+		"proxy-key":  "proxy-secret-888",
+		"provider":   "openai",
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requestHeaders := []byte(strings.Join([]string{
+		"Authorization: Bearer access-key-secret-999",
+		"authorization: Token upstream-secret-777",
+		"PROXY-AUTHORIZATION: Basic cHJveHk6c2VjcmV0",
+		"X-API-Key: client-api-secret",
+		"x-goog-api-key: google-secret",
+		"Api-Key: api-secret",
+		"x-amz-security-token: amz-secret",
+		"Authorization: Bearer folded-secret",
+		" continuation-secret",
+		"Location: https://example.test/?api_key=location-secret",
+		"Location: https://example.test/?x-goog-api-key=goog-query-secret",
+		"Location: https://example.test/?%61pi_key=encoded-query-secret",
+		"Authorization malformed-secret",
+		"X-Request-ID: ordinary-request",
+		"", "",
+	}, "\r\n"))
+	requestBody := []byte(`{"input":"ordinary","api_key":"body-secret","authorization":"Bearer body-bearer-secret"}`)
+	if err := attempt.AppendHeaders(DirectionRequest, requestHeaders); err != nil {
+		t.Fatal(err)
+	}
+	if err := attempt.AppendBodyPart(DirectionRequest, bytes.NewReader(requestBody[:24])); err != nil {
+		t.Fatal(err)
+	}
+	var earlyChunks []models.DebugCaptureChunk
+	if err := store.db.Where("attempt_id = ? AND part = ?", attempt.ID(), PartBody).Find(&earlyChunks).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(earlyChunks) != 0 {
+		t.Fatal("unredacted JSON was persisted before completion")
+	}
+	if err := attempt.AppendBodyPart(DirectionRequest, bytes.NewReader(requestBody[24:])); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(requestBody, []byte("body-secret")) {
+		t.Fatal("capture mutated the forwarded request body")
+	}
+	sse := []byte("data: {\"content\":\"hello\"}\n\ndata: [DONE]\n\n")
+	if err := attempt.AppendBodyPart(DirectionResponse, bytes.NewReader(sse)); err != nil {
+		t.Fatal(err)
+	}
+	if err := attempt.RecordResponseError(errors.New("upstream https://user:error-secret@example.test/v1?key=error-query-secret failed: Bearer error-bearer-secret")); err != nil {
+		t.Fatal(err)
+	}
+	if err := attempt.RecordResponseTermination("eof", "done https://example.test/?api_key=term-secret"); err != nil {
+		t.Fatal(err)
+	}
+	if err := attempt.Complete(); err != nil {
+		t.Fatal(err)
+	}
+	if err := session.Complete(); err != nil {
+		t.Fatal(err)
+	}
+
+	record, err := store.ReadSession(session.ID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	metadataText, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, secret := range []string{
+		"access-key-secret-999", "client-api-secret", "upstream-secret", "query-secret",
+		"google-secret", "cHJveHk6c2VjcmV0", "upstream-secret-777", "proxy-secret-888",
+		"error-bearer-secret", "error-query-secret", "term-secret",
+	} {
+		if bytes.Contains(metadataText, []byte(secret)) {
+			t.Fatalf("persisted metadata contains secret %q: %s", secret, metadataText)
+		}
+	}
+	if record.Metadata.Fields["tenant"] != "ordinary" {
+		t.Fatalf("ordinary session field changed: %#v", record.Metadata.Fields)
+	}
+
+	if record.Attempts[0].Metadata.Fields["provider"] != "openai" {
+		t.Fatalf("ordinary attempt field changed: %#v", record.Attempts[0].Metadata.Fields)
+	}
+	storedHeaders, err := store.ReadPart(session.ID(), attempt.ID(), PartHeaders, DirectionRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, secret := range []string{"access-key-secret-999", "upstream-secret-777", "client-api-secret", "google-secret", "api-secret", "amz-secret", "cHJveHk6c2VjcmV0", "folded-secret", "continuation-secret", "location-secret", "goog-query-secret", "encoded-query-secret", "malformed-secret"} {
+		if bytes.Contains(storedHeaders, []byte(secret)) {
+			t.Fatalf("persisted headers contain secret %q: %q", secret, storedHeaders)
+		}
+	}
+	for _, want := range []string{
+		"Authorization: Bearer [REDACTED]", "authorization: Token [REDACTED]",
+		"PROXY-AUTHORIZATION: Basic [REDACTED]", "X-API-Key: [REDACTED]",
+		"x-goog-api-key: [REDACTED]", "Api-Key: [REDACTED]", "x-amz-security-token: [REDACTED]",
+		"X-Request-ID: ordinary-request",
+	} {
+		if !bytes.Contains(storedHeaders, []byte(want)) {
+			t.Fatalf("persisted headers missing %q: %q", want, storedHeaders)
+		}
+	}
+	storedBody, err := store.ReadPart(session.ID(), attempt.ID(), PartBody, DirectionRequest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(storedBody, []byte(`{"input":"ordinary","api_key":"[REDACTED]","authorization":"Bearer [REDACTED]"}`)) {
+		t.Fatalf("persisted body = %s", storedBody)
+	}
+	storedSSE, err := store.ReadPart(session.ID(), attempt.ID(), PartBody, DirectionResponse)
+	if err != nil || !bytes.Equal(storedSSE, sse) {
+		t.Fatalf("persisted SSE = %q, err = %v", storedSSE, err)
+	}
+	events := record.Attempts[0].Metadata.Events
+	if len(events) != 2 || strings.Contains(events[0].Error, "error-secret") ||
+		strings.Contains(events[0].Error, "error-bearer-secret") ||
+		strings.Contains(events[1].Error, "term-secret") {
+		t.Fatalf("persisted events = %#v", events)
+	}
+}
+
+func TestCaptureBodyMalformed(t *testing.T) {
+	for _, tc := range []struct{ input, want string }{
+		{`{"ordinary":`, `{"ordinary":`},
+		{`{"authorization":"unfinished-secret`, `[REDACTED]`},
+		{`{"credential":{"secret":"object-secret"}}`, `[REDACTED]`},
+	} {
+		var body captureBody
+		result := body.append([]byte(tc.input))
+		result = append(result, body.finish()...)
+		if got := string(result); got != tc.want {
+			t.Errorf("body %q: got %q, want %q", tc.input, got, tc.want)
+		}
+	}
+}
+
+func TestCaptureOrdinaryJSONReadableDuringActiveAttempt(t *testing.T) {
+	now := time.Now()
+	store := newTestStore(t, &now)
+	session, err := store.StartSession(SessionMetadata{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt, err := session.StartAttempt(AttemptMetadata{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := []byte(`{"message":"ordinary"}`)
+	if err := attempt.AppendBodyPart(DirectionRequest, bytes.NewReader(body)); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.ReadPart(session.ID(), attempt.ID(), PartBody, DirectionRequest)
+	if err != nil || !bytes.Equal(got, body) {
+		t.Fatalf("active body = %q, err = %v", got, err)
 	}
 }
 

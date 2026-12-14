@@ -89,6 +89,9 @@ func validateCompileAccessKeys(accessKeys []AccessKeyConfig) error {
 		if accessKey.RPMLimit < 0 {
 			return fmt.Errorf("access key %d rpm limit must not be negative", accessKey.ID)
 		}
+		if accessKey.ConcurrencyLimit < 0 {
+			return fmt.Errorf("access key %d concurrency limit must not be negative", accessKey.ID)
+		}
 		if accessKey.ExpiresAtMS != nil &&
 			(*accessKey.ExpiresAtMS < 0 || *accessKey.ExpiresAtMS > maxSafeAccessKeyEpochMS) {
 			return fmt.Errorf("access key %d expiry must be a safe millisecond value", accessKey.ID)

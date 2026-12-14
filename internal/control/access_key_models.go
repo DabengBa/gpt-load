@@ -63,6 +63,7 @@ type AccessKeyCostLimitRuleStatus struct {
 	Kind              accessquota.Kind       `json:"kind"`
 	LimitUSD          string                 `json:"limit_usd"`
 	UsedUSD           string                 `json:"used_usd"`
+	ReservedUSD       string                 `json:"reserved_usd"`
 	RemainingUSD      string                 `json:"remaining_usd"`
 	Status            accessquota.RuleStatus `json:"status"`
 	PeriodSeconds     int64                  `json:"period_seconds,omitempty"`
@@ -92,21 +93,23 @@ func (value *OptionalRPMLimit) UnmarshalJSON(data []byte) error {
 }
 
 type AccessKeyCreateRequest struct {
-	Name           string                          `json:"name"`
-	Status         *state.AccessKeyStatus          `json:"status"`
-	Filters        *AccessKeyFilters               `json:"filters"`
-	RPMLimit       OptionalRPMLimit                `json:"rpm_limit"`
-	CostLimitRules OptionalAccessKeyCostLimitRules `json:"cost_limit_rules"`
-	ExpiresAtMS    *int64                          `json:"expires_at_ms"`
+	Name             string                          `json:"name"`
+	Status           *state.AccessKeyStatus          `json:"status"`
+	Filters          *AccessKeyFilters               `json:"filters"`
+	RPMLimit         OptionalRPMLimit                `json:"rpm_limit"`
+	ConcurrencyLimit OptionalConcurrencyLimit        `json:"concurrency_limit"`
+	CostLimitRules   OptionalAccessKeyCostLimitRules `json:"cost_limit_rules"`
+	ExpiresAtMS      *int64                          `json:"expires_at_ms"`
 }
 
 type AccessKeyUpdateRequest struct {
-	Name           *string                         `json:"name"`
-	Status         *state.AccessKeyStatus          `json:"status"`
-	Filters        *AccessKeyFilters               `json:"filters"`
-	RPMLimit       OptionalRPMLimit                `json:"rpm_limit"`
-	CostLimitRules OptionalAccessKeyCostLimitRules `json:"cost_limit_rules"`
-	ExpiresAtMS    OptionalNullableEpochMS         `json:"expires_at_ms"`
+	Name             *string                         `json:"name"`
+	Status           *state.AccessKeyStatus          `json:"status"`
+	Filters          *AccessKeyFilters               `json:"filters"`
+	RPMLimit         OptionalRPMLimit                `json:"rpm_limit"`
+	ConcurrencyLimit OptionalConcurrencyLimit        `json:"concurrency_limit"`
+	CostLimitRules   OptionalAccessKeyCostLimitRules `json:"cost_limit_rules"`
+	ExpiresAtMS      OptionalNullableEpochMS         `json:"expires_at_ms"`
 }
 
 type AccessKeyCostLimitResetRequest struct {
@@ -227,6 +230,22 @@ type OptionalRPMLimit struct {
 	Value int64
 }
 
+type OptionalConcurrencyLimit struct {
+	Set   bool
+	Value int
+}
+
+func (value *OptionalConcurrencyLimit) UnmarshalJSON(data []byte) error {
+	if value == nil || bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		return app_errors.ErrValidation
+	}
+	if err := json.Unmarshal(data, &value.Value); err != nil {
+		return err
+	}
+	value.Set = true
+	return nil
+}
+
 type OptionalNullableEpochMS struct {
 	Set   bool
 	Value *int64
@@ -250,17 +269,18 @@ func (value *OptionalNullableEpochMS) UnmarshalJSON(data []byte) error {
 }
 
 type AccessKeyMetadata struct {
-	ID              uint                      `json:"id"`
-	Name            string                    `json:"name"`
-	MaskedKey       string                    `json:"masked_key"`
-	Status          state.AccessKeyStatus     `json:"status"`
-	Filters         AccessKeyFilters          `json:"filters"`
-	RPMLimit        int64                     `json:"rpm_limit"`
-	CostLimitRules  []AccessKeyCostLimitRule  `json:"cost_limit_rules"`
-	CostLimitStatus *AccessKeyCostLimitStatus `json:"cost_limit_status,omitempty"`
-	ExpiresAtMS     *int64                    `json:"expires_at_ms"`
-	CreatedAtMS     int64                     `json:"created_at_ms"`
-	UpdatedAtMS     int64                     `json:"updated_at_ms"`
+	ID               uint                      `json:"id"`
+	Name             string                    `json:"name"`
+	MaskedKey        string                    `json:"masked_key"`
+	Status           state.AccessKeyStatus     `json:"status"`
+	Filters          AccessKeyFilters          `json:"filters"`
+	RPMLimit         int64                     `json:"rpm_limit"`
+	ConcurrencyLimit int                       `json:"concurrency_limit"`
+	CostLimitRules   []AccessKeyCostLimitRule  `json:"cost_limit_rules"`
+	CostLimitStatus  *AccessKeyCostLimitStatus `json:"cost_limit_status,omitempty"`
+	ExpiresAtMS      *int64                    `json:"expires_at_ms"`
+	CreatedAtMS      int64                     `json:"created_at_ms"`
+	UpdatedAtMS      int64                     `json:"updated_at_ms"`
 }
 
 type AccessKeyCreateResult struct {
@@ -282,15 +302,16 @@ type AccessKeyRevealResult struct {
 }
 
 type accessKeyMetadataRow struct {
-	ID          uint
-	Name        string
-	KeySuffix   string
-	Status      string
-	Filters     models.JSON
-	RPMLimit    int64
-	ExpiresAtMS *int64
-	CreatedAtMS int64
-	UpdatedAtMS int64
+	ID               uint
+	Name             string
+	KeySuffix        string
+	Status           string
+	Filters          models.JSON
+	RPMLimit         int64
+	ConcurrencyLimit int
+	ExpiresAtMS      *int64
+	CreatedAtMS      int64
+	UpdatedAtMS      int64
 }
 
 type generatedAccessKeyCredential struct {

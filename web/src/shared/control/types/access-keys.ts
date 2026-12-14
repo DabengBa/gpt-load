@@ -19,6 +19,7 @@ export interface AccessKeyCostLimitRuleDto {
 
 export interface AccessKeyCostLimitRuleStatusDto extends AccessKeyCostLimitRuleDto {
   used_usd: string
+  reserved_usd: string
   remaining_usd: string
   status: AccessKeyCostLimitRuleState
   window_started_at_ms: number | null
@@ -50,6 +51,7 @@ export interface AccessKeyDto {
   filters: AccessKeyFiltersDto
   expires_at_ms: number | null
   rpm_limit: number
+  concurrency_limit: number
   cost_limit_rules: AccessKeyCostLimitRuleDto[]
   cost_limit_status: AccessKeyCostLimitStatusDto | null
   created_at_ms: number

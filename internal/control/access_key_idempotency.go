@@ -24,12 +24,13 @@ type accessKeyFilterDigestBody struct {
 }
 
 type accessKeyCreateDigestBody struct {
-	Name           string                          `json:"name"`
-	Status         *state.AccessKeyStatus          `json:"status,omitempty"`
-	Filters        accessKeyFilterDigestBody       `json:"filters"`
-	RPMLimit       int64                           `json:"rpm_limit"`
-	CostLimitRules []AccessKeyCostLimitRuleRequest `json:"cost_limit_rules,omitempty"`
-	ExpiresAtMS    *int64                          `json:"expires_at_ms,omitempty"`
+	Name             string                          `json:"name"`
+	Status           *state.AccessKeyStatus          `json:"status,omitempty"`
+	Filters          accessKeyFilterDigestBody       `json:"filters"`
+	RPMLimit         int64                           `json:"rpm_limit"`
+	ConcurrencyLimit int                             `json:"concurrency_limit,omitempty"`
+	CostLimitRules   []AccessKeyCostLimitRuleRequest `json:"cost_limit_rules,omitempty"`
+	ExpiresAtMS      *int64                          `json:"expires_at_ms,omitempty"`
 }
 
 func (s *Service) CreateAccessKeyIdempotent(
@@ -48,10 +49,11 @@ func (s *Service) CreateAccessKeyIdempotent(
 	canonicalBody, err := canonicalIdempotencyBody(accessKeyCreateDigestBody{
 
 		Name: normalized.name, Status: digestStatus,
-		Filters:        canonicalAccessKeyFilterSet(normalized.filters),
-		RPMLimit:       normalized.rpmLimit,
-		CostLimitRules: costLimitRuleRequestsForDigest(normalized.costLimitRules),
-		ExpiresAtMS:    normalized.expiresAtMS,
+		Filters:          canonicalAccessKeyFilterSet(normalized.filters),
+		RPMLimit:         normalized.rpmLimit,
+		ConcurrencyLimit: normalized.concurrencyLimit,
+		CostLimitRules:   costLimitRuleRequestsForDigest(normalized.costLimitRules),
+		ExpiresAtMS:      normalized.expiresAtMS,
 	})
 	if err != nil {
 		return AccessKeyCreateResult{}, app_errors.ErrInternalServer

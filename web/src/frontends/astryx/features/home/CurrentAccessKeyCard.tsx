@@ -440,6 +440,7 @@ function CurrentAccessKeyCostLimits({
   function ruleUsageLabel(rule: AccessKeyCostLimitRuleStatusDto): string {
     return t('home.ledger.currentAccessKey.costLimits.usage', {
       used: formatUSD(rule.used_usd, intl.locale),
+      reserved: formatUSD(rule.reserved_usd, intl.locale),
       limit: formatUSD(rule.limit_usd, intl.locale),
       remaining: formatUSD(rule.remaining_usd, intl.locale),
     })
