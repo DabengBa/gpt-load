@@ -32,6 +32,9 @@ const requestForwardingKeys: RuntimeSettingKey[] = [
   'first_provider_attempts',
   'blacklist_threshold',
   'blacklist_release_seconds',
+  'failover_timeout_seconds',
+  'retry_budget_percent',
+  'recovery_duration_seconds',
   'header_rules',
 ]
 const logsMaintenanceKeys: RuntimeSettingKey[] = ['request_log_retention_days']
@@ -260,6 +263,10 @@ export function isValidNonNegativeInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 0
 }
 
+export function isValidPercent(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0 && value <= 100
+}
+
 export function isValidPositiveCount(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 1
 }
@@ -363,6 +370,8 @@ export function validateSettingsSection(draft: SettingsDraft, section: SettingsS
     'request_timeout',
     'stream_idle_timeout',
     'blacklist_release_seconds',
+    'failover_timeout_seconds',
+    'recovery_duration_seconds',
   ]
   const policyCounts: PolicyCountSettingKey[] = [
     'retry_count',
@@ -371,6 +380,8 @@ export function validateSettingsSection(draft: SettingsDraft, section: SettingsS
   ]
   return (
     timeouts.every((key) => !draft.overrides.has(key) || isValidTimeout(draft.values[key])) &&
+    (!draft.overrides.has('retry_budget_percent') ||
+      isValidPercent(draft.values.retry_budget_percent)) &&
     (!draft.overrides.has('stream_total_timeout') ||
       (isValidNonNegativeInteger(draft.values.stream_total_timeout) &&
         draft.values.stream_total_timeout <= 9_223_372_036)) &&

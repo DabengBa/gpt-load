@@ -10,6 +10,7 @@ import { isValidMonitorText, maxSignedInt64 } from './filter-validation'
 import { parseRequestLogAffinityKey } from './request-log-affinity'
 import {
   canonicalNonNegativeInteger,
+  requestLogAffinityOutcomes,
   channelIDPattern,
   defaultRange,
   requestIDPattern,
@@ -118,6 +119,8 @@ export function parseAppliedLogFilterState(query: Record<string, unknown>): Appl
   if (failure) filters.failure_category = failure
   const retryState = parseEnum(query.retry_state, requestLogRetryStates)
   if (retryState) filters.retry_state = retryState
+  const affinityOutcome = parseEnum(query.affinity_outcome, requestLogAffinityOutcomes)
+  if (affinityOutcome) filters.affinity_outcome = affinityOutcome
   const modelConsistency = parseEnum(query.model_consistency, requestLogModelConsistencies)
   if (modelConsistency) filters.model_consistency = modelConsistency
   const operation = parseEnum(query.operation, requestLogOperationValues)

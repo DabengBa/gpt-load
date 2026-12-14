@@ -93,7 +93,7 @@ func (handler *Handler) handleHTTP(ginContext *gin.Context, requestContext *data
 		defer m.sseStopped()
 	}
 	recorder.observeDispatch(dispatch)
-	iterator := scheduler.New(snapshot, handler.registry, dispatch.query, handler.newRandom())
+	iterator := scheduler.NewRecovering(snapshot, handler.registry, dispatch.query, handler.newRandom(), handler.manager, handler.now())
 	handler.executeAttempts(
 		ginContext,
 		iterator,

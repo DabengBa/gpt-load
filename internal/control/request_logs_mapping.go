@@ -152,6 +152,9 @@ func mapRequestLogItemResponse(
 		ErrorCode:                    record.ErrorCode,
 		ErrorSummary:                 record.ErrorSummary,
 		AffinityHit:                  record.AffinityHit,
+		AffinityOutcome:              record.AffinityOutcome,
+		AffinityFallbackReason:       record.AffinityFallbackReason,
+		RetryStopReason:              record.RetryStopReason,
 		ResolvedAffinityCredentialID: record.ResolvedAffinityCredentialID,
 		FirstAttemptCredentialID:     record.FirstAttemptCredentialID,
 		AffinityHitAssignmentReached: record.AffinityHitAssignmentReached,
@@ -217,16 +220,13 @@ func mapRequestLogFeedback(feedback health.Feedback) (requestLogFeedbackResponse
 
 func nullableRequestLogPricingMode(record requestlog.Record) (*pricing.Mode, error) {
 	mode := record.PricingMode
-	if mode == "" {
-		for index := len(record.Attempts) - 1; index >= 0; index-- {
-			attempt := record.Attempts[index]
-			if attempt.GroupID == record.GroupID &&
-				attempt.ChannelID == record.ChannelID &&
-				attempt.CredentialID == record.CredentialID &&
-				attempt.PricingReceipt != nil {
-				mode = attempt.PricingReceipt.PricingMode
-				break
-			}
+	if mode == "" && len(record.Attempts) > 0 {
+		attempt := record.Attempts[len(record.Attempts)-1]
+		if attempt.GroupID == record.GroupID &&
+			attempt.ChannelID == record.ChannelID &&
+			attempt.CredentialID == record.CredentialID &&
+			attempt.PricingReceipt != nil {
+			mode = attempt.PricingReceipt.PricingMode
 		}
 	}
 	if mode == "" {

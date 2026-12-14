@@ -59,10 +59,11 @@ func (s *Service) GetModelRouteScheduleDetail(
 	}
 	if accessKey.ExpiresAtMS == nil ||
 		observation.observedAt.UnixMilli() < *accessKey.ExpiresAtMS {
-		explanation, err = scheduler.InspectWithEntryRuntime(
+		explanation, err = scheduler.InspectWithRecovery(
 			observation.snapshot,
 			observation.keys,
 			entryRuntime,
+			scheduler.RecoveryStatusesForSnapshot(s.manager, observation.snapshot, observation.observedAt),
 			scheduler.Query{
 				ClientProtocol:   request.Protocol,
 				Operation:        operation,
@@ -171,23 +172,28 @@ func mapModelRouteScheduleDetail(
 			return modelRouteScheduleDetailResponse{}, err
 		}
 		entry := modelRouteScheduleEntryResponse{
-			EntryID:  group.EntryID,
-			ModelID:  upstreamModel,
-			Alias:    configuration.alias,
-			Enabled:  configuration.enabled,
-			Weight:   group.EntryWeight,
-			Priority: group.Priority,
+			EntryID:         group.EntryID,
+			ModelID:         upstreamModel,
+			Alias:           configuration.alias,
+			Enabled:         configuration.enabled,
+			Weight:          group.EntryWeight,
+			EffectiveWeight: group.EffectiveWeight,
+			Priority:        group.Priority,
 			CircuitBreaker: scheduleBreakerViewFromConfiguration(
 				configuration.circuitBreaker,
 			),
-			ConcurrencyLimit: configuration.concurrencyLimit,
-			Runtime:          runtimeView,
-			Included:         group.Included,
-			Routable:         group.Routable,
-			ReasonCode:       optionalReason(group.Reason),
-			ConfiguredShare:  configuredShares[index],
-			EffectiveShare:   group.EffectiveShare,
-			Credentials:      credentials,
+			ConcurrencyLimit:          configuration.concurrencyLimit,
+			EffectiveConcurrencyLimit: group.EffectiveConcurrencyLimit,
+			RecoveryState:             group.RecoveryPhase,
+			RecoveryCycle:             group.RecoveryStatus.Cycle,
+			RecoveryOccupancy:         group.RecoveryStatus.CurrentOccupancy,
+			Runtime:                   runtimeView,
+			Included:                  group.Included,
+			Routable:                  group.Routable,
+			ReasonCode:                optionalReason(group.Reason),
+			ConfiguredShare:           configuredShares[index],
+			EffectiveShare:            group.EffectiveShare,
+			Credentials:               credentials,
 		}
 		entry.Reasoning, err = scheduleReasoningProjection(configuration)
 		if err != nil {

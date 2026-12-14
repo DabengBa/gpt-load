@@ -69,11 +69,13 @@ export function ScheduleStatusCell({
   enabled,
   reason,
   eligibility,
+  labels,
 }: Pick<SchedulePanelDetailViewProps, 't' | 'text'> & {
   entry: SchedulePanelDetailViewProps['rows'][number]['entry']
   enabled: boolean
   reason: SchedulePanelDetailViewProps['rows'][number]['entry']['reason_code']
   eligibility: string | null
+  labels: Partial<SchedulePanelDetailViewProps['labels']>
 }): JSX.Element {
   return (
     <td {...stylex.props(styles.cell, styles.statusCell)}>
@@ -104,6 +106,25 @@ export function ScheduleStatusCell({
       {entry.runtime.failure_count > 0 && (
         <span {...stylex.props(styles.cellSmall)}>
           {entry.runtime.failure_count} {text('failures')}
+        </span>
+      )}
+      {(entry.effective_weight !== entry.weight ||
+        entry.effective_concurrency_limit !== entry.concurrency_limit) && (
+        <span {...stylex.props(styles.cellSmall)}>
+          {labels.effectiveWeight ?? 'Effective weight'}: {entry.effective_weight}
+        </span>
+      )}
+      {entry.effective_concurrency_limit !== entry.concurrency_limit && (
+        <span {...stylex.props(styles.cellSmall)}>
+          {labels.effectiveConcurrencyLimit ?? 'Effective concurrency limit'}:{' '}
+          {entry.effective_concurrency_limit}
+        </span>
+      )}
+      {entry.recovery_state !== 4 && (
+        <span {...stylex.props(styles.cellSmall)}>
+          {labels.recoveryState ?? 'Recovery state'}:{' '}
+          {labels.recoveryPhases?.[entry.recovery_state] ?? entry.recovery_state}
+          {` · ${entry.recovery_cycle} · ${entry.recovery_occupancy}`}
         </span>
       )}
     </td>

@@ -436,21 +436,28 @@ func testWebsocketBoundRetryableErrorRequestsClientReconnect(t *testing.T, paylo
 	if err := conn.WriteJSON(map[string]any{"type": "response.create", "model": "public", "input": "two", "previous_response_id": "resp_prior", "store": false}); err != nil {
 		t.Fatal(err)
 	}
-	if _, body, err := conn.ReadMessage(); !websocket.IsCloseError(err, websocket.CloseTryAgainLater) || !strings.Contains(err.Error(), "Reconnect to retry the request.") {
-		t.Fatalf("second turn body=%s err=%v, want close 1013", body, err)
+	_, body, readErr := conn.ReadMessage()
+	if strings.Contains(string(payload), "invalid_parameter") || evidence.ReplaySafety == execution.ReplaySafetyUnknown {
+		if readErr != nil || !bytes.Equal(body, payload) {
+			t.Fatalf("second turn body=%s err=%v, want original error", body, readErr)
+		}
+		return
+	}
+	if !websocket.IsCloseError(readErr, websocket.CloseTryAgainLater) || !strings.Contains(readErr.Error(), "Reconnect to retry the request.") {
+		t.Fatalf("second turn body=%s err=%v, want close 1013", body, readErr)
 	}
 	events := sink.snapshot()
 	if len(events) != 2 {
 		t.Fatalf("request log was not submitted before close: events=%d", len(events))
 	}
 	attempts := events[1].Attempts
-	if len(attempts) != 1 || attempts[0].RetryDirective != "next_candidate" ||
+	if len(attempts) != 1 || (attempts[0].RetryDirective != "next_candidate" && !strings.Contains(string(payload), "invalid_encrypted_content")) ||
 		string(attempts[0].Effect) != wantEffect || attempts[0].WillRetry || attempts[0].Committed {
 		t.Fatalf("second turn attempts=%+v", attempts)
 	}
 	logged := waitWebsocketProcessLog(t, &processLogs, `"event":"ws_reconnect_requested"`)
 	for _, field := range []string{`"event":"ws_reconnect_requested"`, `"close_code":1013`,
-		`"retry_directive":"next_candidate"`, `"write_result":"sent"`} {
+		`"write_result":"sent"`} {
 		if !strings.Contains(logged, field) {
 			t.Fatalf("reconnect log missing %s: %s", field, logged)
 		}

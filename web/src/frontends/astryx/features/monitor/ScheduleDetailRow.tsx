@@ -139,6 +139,7 @@ export function ScheduleRow({
         <ScheduleStatusCell
           t={t}
           text={text}
+          labels={config.labels}
           entry={entry}
           enabled={enabled}
           reason={reason}

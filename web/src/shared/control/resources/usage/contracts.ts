@@ -99,6 +99,48 @@ export interface UsageDistributionAggregateDto {
   estimated_cost_nano_usd: string
 }
 
+export interface UsageAffinityOutcomeDto {
+  sample_count: number
+  retried_count: number
+  priced_sample_count: number
+  uncached_input_tokens: number
+  cache_read_tokens: number
+  cache_write_5m_tokens: number
+  cache_write_1h_tokens: number
+  cache_write_unknown_tokens: number
+  output_tokens: number
+  normalized_input_tokens: number
+  estimated_cost_nano_usd: string
+  cache_read_share_basis_points: number | null
+  request_first_response_sample_count: number
+  request_first_response_label: string
+  request_first_response_p50_ms: number | null
+  request_first_response_p95_ms: number | null
+  final_attempt_first_response_count: number
+  final_attempt_first_response_label: string
+  final_attempt_first_response_p50_ms: number | null
+  final_attempt_first_response_p95_ms: number | null
+  cache_net_savings_nano_usd: string | null
+}
+
+export interface UsageAffinityComparisonGroupDto {
+  client_model: string
+  channel_id: string
+  upstream_model: string
+  protocol: string
+  operation: string
+  stream: boolean
+  hit_count: number
+  miss_count: number
+  fallback_count: number
+  hit: UsageAffinityOutcomeDto
+  miss: UsageAffinityOutcomeDto
+  fallback: UsageAffinityOutcomeDto
+  routing_reuse_rate_basis_points: number | null
+  routing_bypass_rate_basis_points: number | null
+  cache_read_delta_basis_points: number | null
+}
+
 export interface UsageReportDto {
   range: UsageRange
   granularity: 'hour' | 'day'
@@ -120,6 +162,8 @@ export interface UsageReportDto {
     last_write_failure_at_ms: number | null
   }
   breakdown: UsageBreakdownDto
+  affinity_comparison: UsageAffinityComparisonGroupDto[]
+  affinity_detail_retained: boolean
 }
 
 type UsageBreakdownScope = 'admin' | 'access_key'

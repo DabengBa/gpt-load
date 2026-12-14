@@ -223,6 +223,9 @@ type RequestEvent struct {
 	FirstResponseMs              *int64
 	DurationMs                   int64
 	AffinityHit                  bool
+	AffinityOutcome              string
+	AffinityFallbackReason       string
+	RetryStopReason              string
 	ResolvedAffinityCredentialID uint
 	FirstAttemptCredentialID     uint
 	AffinityHitAssignmentReached bool

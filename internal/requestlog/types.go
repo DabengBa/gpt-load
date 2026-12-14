@@ -97,6 +97,7 @@ type ListQuery struct {
 	AttemptErrorCode    string
 	RetryState          RetryState
 	AffinityKey         string
+	AffinityOutcome     string
 	RetryCountMin       *int
 	RetryCountMax       *int
 	FirstResponseMinMS  *int64
@@ -140,6 +141,9 @@ type Record struct {
 	ErrorCode                    string
 	ErrorSummary                 string
 	AffinityHit                  bool
+	AffinityOutcome              string
+	AffinityFallbackReason       string
+	RetryStopReason              string
 	ResolvedAffinityCredentialID uint
 	FirstAttemptCredentialID     uint
 	AffinityHitAssignmentReached bool
@@ -150,6 +154,7 @@ type Record struct {
 	Reasoning                    reasoning.Config
 	Attempts                     []Attempt
 	FinalAttemptFeedback         health.Feedback
+	FinalAttemptPricingReceipt   *pricing.Receipt
 	GroupID                      uint
 	ChannelID                    channel.ID
 	CredentialID                 uint
@@ -348,6 +353,13 @@ type UsageReport struct {
 	Series        []UsageSeriesPoint
 	Distributions UsageDistributions
 	Breakdown     UsageBreakdown
+	// AffinityComparison holds observational hit/miss/fallback groups built
+	// from retained request detail (final-attempt receipts). Empty when the
+	// requested range precedes the detail retention cutoff.
+	AffinityComparison []AffinityComparisonGroup
+	// AffinityDetailRetained reports whether the requested range is fully
+	// within detail retention. False means no reliable comparison exists.
+	AffinityDetailRetained bool
 }
 
 type UsageBreakdown struct {

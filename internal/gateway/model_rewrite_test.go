@@ -171,14 +171,15 @@ func TestHandlerRetriesProvider4xxWithCandidateReasoningEffortOverrides(t *testi
 	forwarder := &scriptedForwarder{results: []UpstreamResult{
 		{
 			DispatchState:  execution.DispatchMaybeSent,
-			StatusCode:     http.StatusBadRequest,
+			StatusCode:     http.StatusNotFound,
 			Header:         make(http.Header),
 			RequestWritten: true,
 			ExecutionError: &execution.ErrorEvidence{
 				Kind:         execution.ErrorKindHTTP,
-				StatusCode:   http.StatusBadRequest,
+				StatusCode:   http.StatusNotFound,
 				ReplaySafety: execution.ReplaySafetyRejectedBeforeProcessing,
-				Summary:      "rejected before processing",
+				Code:         "model_not_found",
+				Summary:      "model not found",
 			},
 		},
 		successScriptedResult(),

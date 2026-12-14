@@ -112,6 +112,16 @@ export default {
       result: '最终结果',
       ranges: '数值范围',
     },
+    affinityOutcomeLabel: '亲和结果',
+    anyAffinityOutcome: '全部亲和结果',
+    affinityOutcome: {
+      hit: '命中',
+      miss: '未命中',
+      fallback: '回退',
+      none: '无',
+      disabled: '已停用',
+      unavailable: '不可用',
+    },
     retryStateLabel: '重试状态',
     retryState: {
       retried: '发生过重试',

@@ -91,7 +91,7 @@ func evidenceHeaders(headers http.Header) http.Header {
 	for name, values := range headers {
 		canonical := http.CanonicalHeaderKey(name)
 		if canonical == "Request-Id" || canonical == "X-Request-Id" || canonical == "Retry-After" ||
-			canonical == "Traceparent" || strings.HasPrefix(canonical, "Ratelimit-") || strings.HasPrefix(canonical, "X-Ratelimit-") {
+			canonical == "Traceparent" || strings.HasPrefix(canonical, "Ratelimit-") || strings.HasPrefix(canonical, "X-Ratelimit-") || strings.HasPrefix(canonical, "Anthropic-Ratelimit-") {
 			result[canonical] = append([]string(nil), values...)
 		}
 	}

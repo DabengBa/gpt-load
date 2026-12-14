@@ -16,6 +16,7 @@ import (
 	"gpt-load/internal/health"
 	"gpt-load/internal/parameteroverride/prepare"
 	"gpt-load/internal/protocol"
+	"gpt-load/internal/ratelimit"
 
 	"gpt-load/internal/scheduler"
 	"gpt-load/internal/state"
@@ -244,6 +245,13 @@ type attemptLoop struct {
 	parameterOverrideFailure *reason
 	capacityBlocked          bool
 	configurationChanged     bool
+	retryBudgetPercent       int
+	retryToken               *ratelimit.RetryToken
+	retryBudgetExhausted     bool
+	firstForwardAt           time.Time
+	totalDeadline            time.Time
+	deadlineCancel           context.CancelFunc
+	failoverDeadline         time.Time
 }
 
 func newAttemptLoop(
@@ -272,6 +280,7 @@ func newAttemptLoop(
 		firstProviderRemaining: firstProviderAttempts,
 		lastAttemptIndex:       -1,
 		loggedOverrideFailures: make(map[uint]struct{}),
+		retryBudgetPercent:     dispatch.snapshot.Settings.RetryBudgetPercent,
 	}
 	if buffered {
 		loop.bufferedReplayEligible = bufferedStreamReplayEligible(dispatch.parsed, dispatch.dialect)

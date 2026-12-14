@@ -252,6 +252,13 @@ func (recorder *requestRecorder) retryIfAnotherForward(index int) {
 	}
 }
 
+func (recorder *requestRecorder) setRetryStopReason(value string) {
+	if recorder == nil {
+		return
+	}
+	recorder.retryStopReason = value
+}
+
 func (recorder *requestRecorder) completeReason(value reason) {
 	if recorder == nil {
 		return

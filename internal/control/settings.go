@@ -46,6 +46,9 @@ type SettingsValuesResponse struct {
 	CORS                      CORSConfigResponse  `json:"cors"`
 	ResponseHeaderRules       HeaderRulesResponse `json:"response_header_rules"`
 	RetryCount                int                 `json:"retry_count"`
+	FailoverTimeoutSeconds    int                 `json:"failover_timeout_seconds"`
+	RetryBudgetPercent        int                 `json:"retry_budget_percent"`
+	RecoveryDurationSeconds   int                 `json:"recovery_duration_seconds"`
 	FirstProviderAttempts     int                 `json:"first_provider_attempts"`
 	RouteStrategy             state.RouteStrategy `json:"route_strategy"`
 	BlacklistThreshold        int                 `json:"blacklist_threshold"`
@@ -369,6 +372,9 @@ func mapSettingsResponse(
 				Remove: responseRemove,
 			},
 			RetryCount:                settings.RetryCount,
+			FailoverTimeoutSeconds:    settings.FailoverTimeoutSeconds,
+			RetryBudgetPercent:        settings.RetryBudgetPercent,
+			RecoveryDurationSeconds:   settings.RecoveryDurationSeconds,
 			FirstProviderAttempts:     settings.FirstProviderAttempts,
 			RouteStrategy:             settings.RouteStrategy,
 			BlacklistThreshold:        settings.BlacklistThreshold,

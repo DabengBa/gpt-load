@@ -21,6 +21,18 @@ type RequestLogFeedbackReason =
 export type RequestLogPricingCompleteness =
   'complete' | 'partial' | 'unavailable' | 'not_applicable'
 export type RequestLogRetryState = 'retried' | 'not_retried'
+export type RequestLogAffinityOutcome =
+  'hit' | 'miss' | 'fallback' | 'none' | 'disabled' | 'unavailable'
+export type RequestLogAffinityFallbackReason =
+  'none' | 'capacity' | 'target_unavailable' | 'binding_mismatch' | 'affinity_key_changed' | 'retry'
+export type RequestLogRetryStopReason =
+  | 'none'
+  | 'retry_budget_exhausted'
+  | 'failover_timeout'
+  | 'same_provider_limit'
+  | 'no_candidate'
+  | 'success'
+  | 'client_cancel'
 type RequestLogReceiptLineState = 'priced' | 'unpriced'
 export type RequestLogPageSize = 20 | 50 | 100
 export type RequestLogOperation = (typeof requestLogOperationValues)[number]
@@ -67,6 +79,9 @@ export interface RequestLogFilters {
   cost_min_nano_usd?: string
   cost_max_nano_usd?: string
   affinity_key?: string
+  affinity_outcome?: RequestLogAffinityOutcome
+  affinity_fallback_reason?: RequestLogAffinityFallbackReason
+  retry_stop_reason?: RequestLogRetryStopReason
 }
 
 export interface RequestLogPricingLineDto {
@@ -166,6 +181,9 @@ export interface RequestLogItemDto extends RequestLogFeedbackDto {
   affinity_source: RequestLogAffinitySource
   affinity_state: RequestLogAffinityState
   affinity_key: string | null
+  affinity_outcome: RequestLogAffinityOutcome
+  affinity_fallback_reason: RequestLogAffinityFallbackReason
+  retry_stop_reason: RequestLogRetryStopReason
   group_id: number | null
   channel_id: string | null
   credential_id: number | null

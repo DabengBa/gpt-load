@@ -22,9 +22,13 @@ function baseSettingsDto(): MockSettingsDto {
       first_byte_timeout: 30,
       request_timeout: 600,
       stream_idle_timeout: 60,
+      stream_total_timeout: 600,
       retry_count: 2,
       first_provider_attempts: 1,
       blacklist_threshold: 3,
+      failover_timeout_seconds: 30,
+      retry_budget_percent: 15,
+      recovery_duration_seconds: 60,
       blacklist_release_seconds: 30,
       header_rules: { set: {}, remove: [] },
       cors: {

@@ -141,7 +141,7 @@ func TestJudgeExecutionUsesNeutralEvidenceAndReplayBoundary(t *testing.T) {
 					Summary:    "usage credits are required for fast mode",
 				},
 			},
-			want: Result{Category: FailureCategoryClientError, Action: ActionRetry},
+			want: Result{Category: FailureCategoryClientError, Action: ActionTerminate},
 		},
 		{
 			name: "candidate rejection retries without credential penalty",
@@ -213,7 +213,7 @@ func TestJudgeExecutionUsesNeutralEvidenceAndReplayBoundary(t *testing.T) {
 					ReplaySafety: execution.ReplaySafetyUnknown,
 				},
 			},
-			want: Result{Category: FailureCategoryAmbiguous, Action: ActionRetry},
+			want: Result{Category: FailureCategoryAmbiguous, Action: ActionTerminate},
 		},
 		{
 			name: "payment required cools the credential as billing",
@@ -256,7 +256,7 @@ func TestJudgeExecutionUsesNeutralEvidenceAndReplayBoundary(t *testing.T) {
 				StatusCode:    http.StatusForbidden,
 				Evidence:      evidence(execution.ErrorKindHTTP, http.StatusForbidden, "permission denied"),
 			},
-			want: Result{Category: FailureCategoryClientError, Action: ActionRetry},
+			want: Result{Category: FailureCategoryClientError, Action: ActionTerminate},
 		},
 		{
 			name: "forbidden model marker cools credential",
@@ -322,7 +322,7 @@ func TestJudgeExecutionUsesNeutralEvidenceAndReplayBoundary(t *testing.T) {
 					Summary:    "authorization expired",
 				},
 			},
-			want: Result{Category: FailureCategoryAuthenticationRequired, Action: ActionRetry},
+			want: Result{Category: FailureCategoryAuthenticationRequired, Action: ActionTerminate},
 		},
 		{
 			name: "model not found cools credential",
@@ -350,7 +350,7 @@ func TestJudgeExecutionUsesNeutralEvidenceAndReplayBoundary(t *testing.T) {
 				StatusCode:    http.StatusNotFound,
 				Evidence:      evidence(execution.ErrorKindHTTP, http.StatusNotFound, "endpoint not found"),
 			},
-			want: Result{Category: FailureCategoryClientError, Action: ActionRetry},
+			want: Result{Category: FailureCategoryClientError, Action: ActionTerminate},
 		},
 		{
 			name: "provider rate limit under success status still cools credential",
@@ -404,6 +404,7 @@ func TestJudgeExecutionUsesNeutralEvidenceAndReplayBoundary(t *testing.T) {
 			attempt: ExecutionAttempt{
 				DispatchState: execution.DispatchMaybeSent,
 				StatusCode:    http.StatusBadRequest,
+				Now:           now,
 				Evidence: &execution.ErrorEvidence{
 					Kind:       execution.ErrorKindHTTP,
 					Hint:       execution.FailureHintModelUnavailable,
@@ -412,7 +413,7 @@ func TestJudgeExecutionUsesNeutralEvidenceAndReplayBoundary(t *testing.T) {
 					Summary:    "request capability is unavailable",
 				},
 			},
-			want: Result{Category: FailureCategoryClientError, Action: ActionRetry},
+			want: Result{Category: FailureCategoryModelUnavailable, Action: ActionCooldownCredential, CooldownUntil: now.Add(time.Hour)},
 		},
 		{
 			name: "clean success terminates",
@@ -436,9 +437,13 @@ func TestJudgeExecutionUsesNeutralEvidenceAndReplayBoundary(t *testing.T) {
 				t.Fatalf("JudgeExecution() returned invalid decision %#v: %v", got, err)
 			}
 			wantCooldown := test.want.CooldownUntil
+			cooldownOK := got.CooldownUntil.Equal(wantCooldown)
+			if test.want.Category == FailureCategoryRateLimited && !wantCooldown.IsZero() {
+				cooldownOK = got.CooldownUntil.After(wantCooldown) && !got.CooldownUntil.After(wantCooldown.Add(wantCooldown.Sub(now)/10))
+			}
 			if got.Category != test.want.Category ||
 				got.LegacyAction() != test.want.Action ||
-				!got.CooldownUntil.Equal(wantCooldown) {
+				!cooldownOK {
 				t.Fatalf(
 					"JudgeExecution() = %#v action=%d, want category=%q action=%d cooldown=%s",
 					got,

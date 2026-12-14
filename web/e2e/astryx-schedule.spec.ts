@@ -539,8 +539,13 @@ function entry(entryID: string, modelID: string, weight: number, priority = 1, o
     model_id: modelID,
     alias: '',
     weight,
+    effective_weight: weight,
     priority,
     concurrency_limit: 0,
+    effective_concurrency_limit: 0,
+    recovery_state: 4,
+    recovery_cycle: 0,
+    recovery_occupancy: 0,
     enabled: true,
     circuit_breaker: {
       configured: { blacklist_threshold: null, cooldown_seconds: null },

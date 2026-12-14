@@ -50,6 +50,7 @@ func (service *Service) Get(ctx context.Context, requestID string) (Record, erro
 		records[0].RouteMode = finalRouteMode(records[0], attempts)
 		records[0].UpstreamProtocol = finalUpstreamProtocol(records[0], attempts)
 		receipt := finalPricingReceipt(records[0], attempts)
+		records[0].FinalAttemptPricingReceipt = receipt
 		records[0].PricingMode = pricingModeForReceipt(receipt)
 		records[0].ContextThresholdTokens = contextThresholdForReceipt(receipt)
 		record = records[0]

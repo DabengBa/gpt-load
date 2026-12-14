@@ -313,7 +313,8 @@ test('unpriced confirmation exposes write failure and retries preserved draft wh
   const alert = confirm.getByRole('alert')
   await expect(alert).toHaveText('Unable to save model prices; your input is preserved')
   await expect(alert).toBeVisible()
-  await expect(page.locator('[role="alert"]')).toHaveCount(1)
+  // Astryx also mounts an empty assertive live region for announcements.
+  await expect(page.locator('[role="alert"]').filter({ hasText: /\S/ })).toHaveCount(1)
   const warning = confirm
     .locator('[role="status"]')
     .filter({ hasText: 'Future requests still record tokens' })

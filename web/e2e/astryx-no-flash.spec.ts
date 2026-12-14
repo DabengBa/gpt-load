@@ -45,7 +45,7 @@ test('light theme is applied during initial document parse', async ({ page }) =>
   const main = page.getByTestId('astryx-shell')
   await expect
     .poll(async () => main.evaluate((el) => getComputedStyle(el).backgroundColor))
-    .toBe('rgb(238, 237, 233)')
+    .toBe('rgb(247, 248, 250)')
 })
 
 test('dark theme is applied during initial document parse', async ({ page }) => {

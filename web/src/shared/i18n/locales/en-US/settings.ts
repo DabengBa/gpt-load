@@ -149,6 +149,18 @@ export default {
       environmentSource: 'Locked by environment',
       environmentManaged:
         'This setting is managed by an environment variable and cannot be changed here.',
+      failover_timeout_seconds: 'Failover timeout',
+      failover_timeout_secondsHelp:
+        'Maximum local wait when moving a failed request to another route candidate; a positive whole number of seconds.',
+      retry_budget_percent: 'Retry traffic budget',
+      retry_budget_percentHelp:
+        'Percentage of traffic allowed to use retry capacity; whole number from 0 to 100.',
+      recovery_duration_seconds: 'Credential recovery duration',
+      recovery_duration_secondsHelp:
+        'Duration of the staged recovery window after a credential is released; a positive whole number of seconds.',
+      percentUnit: '%',
+      effectivePercent: '{value}%',
+      percentError: 'Enter a whole number from 0 to 100.',
       seconds: 'seconds',
       countUnit: 'times',
       timeoutError: 'Enter a positive safe integer no greater than 9,223,372,036.',

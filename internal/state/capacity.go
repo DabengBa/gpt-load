@@ -17,14 +17,21 @@ const (
 	CapacityFull
 	CapacityUnavailable
 	CapacitySnapshotChanged
+	CapacityRecoveryFull
 )
 
 // CapacityReservation owns one execution slot. Release is safe to repeat and
 // retains its original record even if the entry is removed during execution.
 type CapacityReservation struct {
-	once    sync.Once
-	manager *Manager
-	entry   *entryCapacity
+	once               sync.Once
+	manager            *Manager
+	entry              *entryCapacity
+	recoveryKey        RouteEntryKey
+	recoveryCycle      uint64
+	recoveryCredential uint
+	recoveryGeneration uint64
+	recoveryEntryVer   uint64
+	recoverySlots      [2]*recoveryState
 }
 
 func (r *CapacityReservation) Release() {
@@ -34,6 +41,7 @@ func (r *CapacityReservation) Release() {
 	r.once.Do(func() {
 		r.manager.publishMu.Lock()
 		r.entry.inUse--
+		r.releaseRecoveryLocked()
 		if !r.entry.present && r.entry.inUse == 0 && r.manager.capacity[r.entry.key] == r.entry {
 			delete(r.manager.capacity, r.entry.key)
 		}

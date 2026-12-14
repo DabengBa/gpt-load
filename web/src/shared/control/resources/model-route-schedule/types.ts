@@ -22,6 +22,7 @@ export interface ModelRouteScheduleIndexDto {
 
 type ModelRouteScheduleRuntimeState = 'available' | 'blacklisted' | 'cooldown'
 type ModelRouteScheduleBreakerSource = 'default' | 'entry'
+type ModelRouteScheduleRecoveryPhase = 0 | 1 | 2 | 3 | 4
 
 export interface ModelRouteScheduleBreakerParametersDto {
   blacklist_threshold: number | null
@@ -58,9 +59,11 @@ export interface ModelRouteScheduleReasoningDto {
 export interface ModelRouteScheduleEntryDto {
   entry_id: string
   concurrency_limit: number
+  effective_concurrency_limit: number
   model_id: string
   alias: string
   weight: number
+  effective_weight: number
   priority: number
   enabled: boolean
   circuit_breaker: ModelRouteScheduleBreakerDto
@@ -71,6 +74,9 @@ export interface ModelRouteScheduleEntryDto {
   reason_code: RouteInspectReasonCode | null
   configured_share: number
   effective_share: number
+  recovery_state: ModelRouteScheduleRecoveryPhase
+  recovery_cycle: number
+  recovery_occupancy: number
   credentials: RouteInspectCredentialDto[]
 }
 

@@ -6,6 +6,7 @@ import {
 import {
   isValidAffinityCapacity,
   isValidNonNegativeInteger,
+  isValidPercent,
   isValidPositiveCount,
   isValidRetention,
   isValidTimeout,
@@ -19,6 +20,8 @@ const timeoutKeys = [
   'request_timeout',
   'stream_idle_timeout',
   'blacklist_release_seconds',
+  'failover_timeout_seconds',
+  'recovery_duration_seconds',
   'affinity_ttl',
 ] as const
 
@@ -78,6 +81,7 @@ export function collectInvalidSettingsKeys(
     if (key === 'request_log_retention_days')
       return !isValidRetention(draft.values.request_log_retention_days)
     if (key === 'affinity_capacity') return !isValidAffinityCapacity(draft.values.affinity_capacity)
+    if (key === 'retry_budget_percent') return !isValidPercent(draft.values.retry_budget_percent)
     if (key === 'first_provider_attempts') return !isValidPositiveCount(draft.values[key])
     if (key === 'retry_count' || key === 'blacklist_threshold')
       return !isValidNonNegativeInteger(draft.values[key])
@@ -110,7 +114,10 @@ function sectionForKey(key: RuntimeSettingKey): SettingsRouteSection {
     key === 'retry_count' ||
     key === 'first_provider_attempts' ||
     key === 'blacklist_threshold' ||
-    key === 'blacklist_release_seconds'
+    key === 'blacklist_release_seconds' ||
+    key === 'failover_timeout_seconds' ||
+    key === 'retry_budget_percent' ||
+    key === 'recovery_duration_seconds'
   )
     return 'reliability'
   return 'data-maintenance'

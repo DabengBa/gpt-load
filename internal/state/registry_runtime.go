@@ -274,8 +274,8 @@ func (r *CredentialRegistry) EntryRuntime(key RouteEntryKey, now time.Time) (Ent
 		return EntryRuntimeView{Key: key}, false
 	}
 	view := EntryRuntimeView{
-		Key:                state.RouteEntryKey,
-		CooldownUntil:      state.CooldownUntil,
+		Key:           state.RouteEntryKey,
+		RecoveryAfter: state.RecoveryAfter, CooldownUntil: state.CooldownUntil,
 		Blacklisted:        state.Blacklisted,
 		BlacklistReleaseAt: state.BlacklistReleaseAt,
 		FailureCount:       state.FailureCount,
@@ -291,8 +291,8 @@ func (r *CredentialRegistry) EntryRuntimeSnapshot() []EntryRuntimeView {
 	views := make([]EntryRuntimeView, 0, len(r.entryRuntime))
 	for _, state := range r.entryRuntime {
 		views = append(views, EntryRuntimeView{
-			Key:                state.RouteEntryKey,
-			CooldownUntil:      state.CooldownUntil,
+			Key:           state.RouteEntryKey,
+			RecoveryAfter: state.RecoveryAfter, CooldownUntil: state.CooldownUntil,
 			Blacklisted:        state.Blacklisted,
 			BlacklistReleaseAt: state.BlacklistReleaseAt,
 			FailureCount:       state.FailureCount,

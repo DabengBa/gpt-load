@@ -88,9 +88,7 @@ func classifyExecutionEvidence(attempt ExecutionAttempt) FailureCategory {
 			attempt.Evidence.Hint == "" {
 			return FailureCategoryAmbiguous
 		}
-		if structuredUnsupportedModelClientError(statusCode, attempt.Evidence) {
-			return FailureCategoryClientError
-		}
+
 		switch attempt.Evidence.Hint {
 		case execution.FailureHintInsufficientBalance:
 			return FailureCategoryBilling
@@ -150,24 +148,36 @@ func classifyExecutionEvidence(attempt ExecutionAttempt) FailureCategory {
 	}
 }
 
-func structuredUnsupportedModelClientError(statusCode int, evidence *execution.ErrorEvidence) bool {
-	if evidence == nil || statusCode != http.StatusBadRequest {
-		return false
-	}
-	for _, value := range []string{evidence.Type, evidence.Code} {
-		normalized := strings.ToLower(strings.TrimSpace(value))
-		if normalized == "unsupported_model" || normalized == "unsupported-model" {
-			return true
-		}
-	}
-	return false
-}
-
 func decisionForExecutionCategory(
 	category FailureCategory,
 	attempt ExecutionAttempt,
 	decisionContext DecisionContext,
 ) Decision {
+	result := baseExecutionDecision(category, attempt, decisionContext)
+	// A cooldown hint changes health, never replay permission.
+	if category == FailureCategoryUpstreamHostError && attempt.statusCode() == http.StatusServiceUnavailable {
+		scope := attempt.Evidence.ScopeHint
+		origin := originForEvidence(attempt.Evidence)
+		if origin == execution.ErrorOriginUpstream && (scope == execution.ErrorScopeGroup || scope == execution.ErrorScopeModel || scope == execution.ErrorScopeCredential) {
+			header := attempt.Header
+			if len(header) == 0 {
+				header = attempt.Evidence.Header
+			}
+			if until, ok := ParseRateLimitReset(header, attempt.Now); ok {
+				result.Effect = EffectCooldownCredential
+				result.Scope = scope
+				if result.Retry == RetryNextCandidate {
+					result.RuleID = "upstream.503.cooldown"
+				}
+				result.CooldownUntil = jitterCooldown(attempt.Now, until)
+				return result
+			}
+		}
+	}
+	return result
+}
+
+func baseExecutionDecision(category FailureCategory, attempt ExecutionAttempt, decisionContext DecisionContext) Decision {
 	if transientCapacity, ok := transientCapacityDecision(attempt); ok {
 		return transientCapacity
 	}
@@ -251,6 +261,7 @@ func decisionForExecutionCategory(
 				"upstream.host_error.local_failure",
 			)
 		}
+
 		if decisionContext.WebSocket &&
 			attempt.Evidence.ReplaySafety != execution.ReplaySafetyRejectedBeforeProcessing {
 			return decision(
@@ -303,16 +314,6 @@ func decisionForExecutionCategory(
 			"conversion.unsupported",
 		)
 	case FailureCategoryClientError:
-		if attempt.Evidence.ReplaySafety == execution.ReplaySafetyRejectedBeforeProcessing {
-			return decision(
-				category,
-				origin,
-				execution.ErrorScopeRequest,
-				RetryNextCandidate,
-				EffectNone,
-				"upstream.http_4xx_rejected_before_processing",
-			)
-		}
 		return decision(
 			category,
 			origin,
@@ -326,19 +327,6 @@ func decisionForExecutionCategory(
 	default:
 		return decision(category, origin, scope, RetryNone, EffectNone, ambiguousRuleID(attempt.Evidence))
 	}
-}
-
-func retryUpstreamClientStatus(result Decision, attempt ExecutionAttempt) Decision {
-	statusCode := attempt.statusCode()
-	if statusCode < http.StatusBadRequest || statusCode >= http.StatusInternalServerError ||
-		attempt.DownstreamCommitted || attempt.PayloadReleased || result.Retry != RetryNone {
-		return result
-	}
-	result.Retry = RetryNextCandidate
-	if result.Effect == EffectNone {
-		result.RuleID = "upstream.http_4xx_retry"
-	}
-	return result
 }
 
 func transientCapacityDecision(attempt ExecutionAttempt) (Decision, bool) {
@@ -416,9 +404,9 @@ func bufferedStreamRetryDecision(
 	// 上游以 2xx 状态开始流但未释放任何 payload 就失败（SSE 错误事件、连接中断等）：
 	// 心跳已提交、payload 未释放，换候选是安全的。这类证据没有可重试的状态码，
 	// 只能靠证据码识别（run finding: upstream 200 后无内容被误判为终局）。
-	// 实际上游 4xx 已在判定阶段按安全门限授予候选切换；此处仅处理
+	// 普通上游 4xx 不换源；此处仅处理
 	// 2xx 流式响应在未释放 payload 前中断的证据。
-	if isSuccessStatus(attempt.statusCode()) {
+	if isSuccessStatus(attempt.statusCode()) && result.Category != FailureCategoryClientError {
 		switch attempt.Evidence.Code {
 		case "upstream_error", "upstream_sse_error":
 			return decision(

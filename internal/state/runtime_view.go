@@ -10,6 +10,7 @@ type CredentialRuntimeView struct {
 	GroupID            uint
 	Version            uint64
 	IdentityGeneration uint64
+	RecoveryAfter      time.Time
 	CooldownUntil      time.Time
 	Blacklisted        bool
 	BlacklistReleaseAt time.Time
@@ -41,7 +42,7 @@ func runtimeView(entry *CredentialEntry) CredentialRuntimeView {
 		GroupID:            entry.GroupID,
 		Version:            entry.Version,
 		IdentityGeneration: entry.IdentityGeneration,
-		CooldownUntil:      entry.CooldownUntil,
+		RecoveryAfter:      entry.RecoveryAfter, CooldownUntil: entry.CooldownUntil,
 		Blacklisted:        entry.Blacklisted,
 		BlacklistReleaseAt: entry.BlacklistReleaseAt,
 		FailureCount:       entry.FailureCount,
@@ -69,4 +70,14 @@ func (r *CredentialRegistry) Snapshot() []CredentialRuntimeView {
 	r.mu.RUnlock()
 	sortRuntimeViews(views)
 	return views
+}
+
+func (r *CredentialRegistry) CredentialRuntime(id uint) (CredentialRuntimeView, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	c, ok := r.entryLocked(id)
+	if !ok {
+		return CredentialRuntimeView{}, false
+	}
+	return runtimeView(c), true
 }

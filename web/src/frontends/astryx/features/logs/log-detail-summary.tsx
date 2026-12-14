@@ -63,6 +63,35 @@ export function LogDetailSummary(props: LogDetailSummaryProps) {
             {formatLogDuration(log.duration_ms)}
           </dd>
         </div>
+        {log.affinity_outcome !== undefined && log.affinity_outcome !== 'none' && (
+          <div {...stylex.props(styles.gridCell)}>
+            <dt {...stylex.props(styles.term)}>{t('monitor.logs.affinityOutcomeTitle')}</dt>
+            <dd {...stylex.props(styles.description)}>
+              {t(`monitor.logs.affinityOutcome.${log.affinity_outcome}` as MessageId)}
+            </dd>
+          </div>
+        )}
+        {log.affinity_fallback_reason !== undefined &&
+          log.affinity_fallback_reason !== 'none' && (
+            <div {...stylex.props(styles.gridCell)}>
+              <dt {...stylex.props(styles.term)}>
+                {t('monitor.logs.affinityFallbackReasonTitle')}
+              </dt>
+              <dd {...stylex.props(styles.description)}>
+                {t(
+                  `monitor.logs.affinityFallbackReason.${log.affinity_fallback_reason}` as MessageId,
+                )}
+              </dd>
+            </div>
+          )}
+        {log.retry_stop_reason !== undefined && log.retry_stop_reason !== 'none' && (
+          <div {...stylex.props(styles.gridCell)}>
+            <dt {...stylex.props(styles.term)}>{t('monitor.logs.retryStopReasonTitle')}</dt>
+            <dd {...stylex.props(styles.description)}>
+              {t(`monitor.logs.retryStopReason.${log.retry_stop_reason}` as MessageId)}
+            </dd>
+          </div>
+        )}
       </dl>
       {keyReasonText !== '' && (
         <div {...stylex.props(styles.errorMessage)}>

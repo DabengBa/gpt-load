@@ -40,6 +40,10 @@ func TestJudgeExecutionProducesIndependentRetryAndEffect(t *testing.T) {
 		CooldownUntil: now.Add(10 * time.Minute),
 		RuleID:        RuleID("rate_limit.credential.default_cooldown"),
 	}
+	if !decision.CooldownUntil.After(want.CooldownUntil) || decision.CooldownUntil.After(want.CooldownUntil.Add(time.Minute)) {
+		t.Fatalf("cooldown = %v", decision.CooldownUntil)
+	}
+	want.CooldownUntil = decision.CooldownUntil
 	if decision != want {
 		t.Fatalf("JudgeExecution() = %#v, want %#v", decision, want)
 	}
@@ -205,7 +209,7 @@ func TestJudgeExecutionDoesNotRotateScopedRateLimitWithoutReplayProof(t *testing
 					Summary:    "scoped rate limit",
 				},
 			}, DecisionContext{})
-			if decision.Scope != scope || decision.Retry != RetryNextCandidate || decision.Effect != EffectNone {
+			if decision.Scope != scope || decision.Retry != RetryNone || decision.Effect != EffectNone {
 				t.Fatalf("JudgeExecution() = %#v", decision)
 			}
 			if err := decision.Validate(); err != nil {
@@ -315,8 +319,8 @@ func TestJudgeExecutionPreservesReplayCompatibilityRules(t *testing.T) {
 					ReplaySafety: execution.ReplaySafetyUnknown, Summary: "authorization failed",
 				},
 			},
-			wantRetry: RetryNextCandidate,
-			wantRule:  RuleID("upstream.http_4xx_retry"),
+			wantRetry: RetryNone,
+			wantRule:  RuleID("safety.replay_unknown"),
 		},
 		{
 			name: "read only host error retries",
@@ -536,7 +540,7 @@ func TestJudgeExecutionStableFallbackRuleMatrix(t *testing.T) {
 					Summary: "authentication failed",
 				},
 			},
-			want: "upstream.http_4xx_retry",
+			want: "auth.replay_unsafe",
 		},
 	}
 
@@ -701,7 +705,7 @@ func TestJudgeExecutionCompatibilityRuleMatrix(t *testing.T) {
 				Summary: "permission denied",
 			},
 			category: FailureCategoryClientError, scope: execution.ErrorScopeRequest,
-			retry: RetryNextCandidate, effect: EffectNone, ruleID: "upstream.http_4xx_retry",
+			retry: RetryNone, effect: EffectNone, ruleID: "fallback.http_client_error",
 		},
 		{
 			name: "candidate scoped 403", status: http.StatusForbidden,
@@ -722,7 +726,7 @@ func TestJudgeExecutionCompatibilityRuleMatrix(t *testing.T) {
 				Summary: "request credits unavailable",
 			},
 			category: FailureCategoryClientError, scope: execution.ErrorScopeRequest,
-			retry: RetryNextCandidate, effect: EffectNone, ruleID: "upstream.http_4xx_retry",
+			retry: RetryNone, effect: EffectNone, ruleID: "fallback.http_client_error",
 		},
 		{
 			name: "model unavailable retains credential cooldown", status: http.StatusNotFound,
@@ -745,9 +749,13 @@ func TestJudgeExecutionCompatibilityRuleMatrix(t *testing.T) {
 				Evidence:      &test.evidence,
 				Now:           now,
 			}, test.context)
+			cooldownOK := decision.CooldownUntil.Equal(test.cooldownAt)
+			if test.category == FailureCategoryRateLimited && !test.cooldownAt.IsZero() {
+				cooldownOK = decision.CooldownUntil.After(test.cooldownAt) && !decision.CooldownUntil.After(test.cooldownAt.Add(test.cooldownAt.Sub(now)/10))
+			}
 			if decision.Category != test.category || decision.Scope != test.scope ||
 				decision.Retry != test.retry || decision.Effect != test.effect ||
-				decision.RuleID != test.ruleID || !decision.CooldownUntil.Equal(test.cooldownAt) {
+				decision.RuleID != test.ruleID || !cooldownOK {
 				t.Fatalf("JudgeExecution() = %#v", decision)
 			}
 			if err := decision.Validate(); err != nil {

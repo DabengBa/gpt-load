@@ -7,8 +7,7 @@ import (
 	"gpt-load/internal/execution"
 )
 
-// 上游以可重试状态（408/429/5xx）失败、且下游只收到心跳时，网关必须换候选。
-// Host error 使用通用重试规则；408 仍由 buffered 合同授予重放许可。
+// 上游以可重试状态（429/5xx）失败、且下游只收到心跳时，保留受限重放。
 func TestJudgeExecutionSwitchesCandidateOnTransientUpstreamStatusBeforeRelease(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -31,13 +30,7 @@ func TestJudgeExecutionSwitchesCandidateOnTransientUpstreamStatusBeforeRelease(t
 			wantRule:   "buffered_stream.retry_before_release_upstream_status",
 			wantEffect: EffectSkipGroup,
 		},
-		{
-			name:       "request timeout preserves buffered retry rule",
-			status:     http.StatusRequestTimeout,
-			scope:      execution.ErrorScopeRequest,
-			wantRule:   "buffered_stream.retry_before_release_upstream_status",
-			wantEffect: EffectNone,
-		},
+
 		{
 			name:       "rate limit keeps its credential cooldown",
 			status:     http.StatusTooManyRequests,
@@ -63,7 +56,7 @@ func TestJudgeExecutionSwitchesCandidateOnTransientUpstreamStatusBeforeRelease(t
 }
 
 // buffered 合同只在「心跳已提交、payload 未释放」这一种已提交状态下放宽重放；
-// 只有真实 payload 已释放或已提交的实时流才保持终局；未释放的 provider 4xx 应切换候选。
+// 真实 payload 已释放或已提交的实时流保持终局，普通 provider 4xx 也不换源。
 func TestJudgeExecutionKeepsTransientUpstreamStatusFinalOutsideBufferedReleaseWindow(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -171,14 +164,14 @@ func TestJudgeExecutionRetriesBufferedStreamOnSuccessStatusWithoutPayload(t *tes
 		t.Fatalf("released payload JudgeExecution() = %#v, want no retry", decision)
 	}
 
-	// Provider 4xx with no released payload switches to the next candidate.
+	// A heartbeat does not make an ordinary provider 4xx retryable.
 	attempt = base
 	attempt.StatusCode = http.StatusNotFound
 	attempt.Evidence.StatusCode = http.StatusNotFound
 	attempt.Evidence.Hint = ""
 	decision = JudgeExecution(attempt, DecisionContext{BufferedReplayEligible: true})
-	if decision.Retry != RetryNextCandidate || decision.Effect != EffectNone {
-		t.Fatalf("client error JudgeExecution() = %#v, want candidate retry", decision)
+	if decision.Retry != RetryNone || decision.Effect != EffectNone {
+		t.Fatalf("client error JudgeExecution() = %#v, want no retry", decision)
 	}
 }
 

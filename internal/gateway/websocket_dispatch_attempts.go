@@ -17,6 +17,7 @@ import (
 	"gpt-load/internal/health"
 	"gpt-load/internal/outboundproxy"
 	"gpt-load/internal/protocol"
+	"gpt-load/internal/ratelimit"
 	"gpt-load/internal/scheduler"
 	"gpt-load/internal/state"
 	"gpt-load/internal/telemetry"
@@ -68,6 +69,11 @@ type websocketTurnAttemptState struct {
 	rejectAttempt, fail        func()
 	paramFailure               *reason
 	capacityBlocked            bool
+	firstForwardAt             time.Time
+	totalDeadline              time.Time
+	failoverDeadline           time.Time
+	retryToken                 *ratelimit.RetryToken
+	retryBudgetExhausted       bool
 }
 type websocketPreparedAttempt struct {
 	candidate   websocketCandidate
@@ -91,7 +97,7 @@ type websocketAttemptInvocation struct {
 }
 
 func newWebsocketTurnAttemptState(s *websocketConnection, turn websocketTurn, prepared websocketTurnPreparation, turnExecution websocketTurnExecution) *websocketTurnAttemptState {
-	return &websocketTurnAttemptState{h: s.handler, conn: s, turn: turn, access: turnExecution.admission, allowed: prepared.allowedCredentialRefs, recorder: turnExecution.recorder, finish: turnExecution.finish, unlock: turnExecution.unlock, requestID: turnExecution.recorder.requestID, snapshot: prepared.snapshot, key: prepared.key, original: prepared.original, binding: prepared.binding, startedBound: prepared.startedBound, requiredRef: prepared.requiredRef, query: prepared.query, affinity: prepared.affinity, model: *prepared.original.metadata.Model, iterator: scheduler.New(prepared.snapshot, s.handler.registry, prepared.query, s.handler.newRandom()), limit: retryAttemptLimit(prepared.snapshot.Settings.RetryCount)}
+	return &websocketTurnAttemptState{h: s.handler, conn: s, turn: turn, access: turnExecution.admission, allowed: prepared.allowedCredentialRefs, recorder: turnExecution.recorder, finish: turnExecution.finish, unlock: turnExecution.unlock, requestID: turnExecution.recorder.requestID, snapshot: prepared.snapshot, key: prepared.key, original: prepared.original, binding: prepared.binding, startedBound: prepared.startedBound, requiredRef: prepared.requiredRef, query: prepared.query, affinity: prepared.affinity, model: *prepared.original.metadata.Model, iterator: scheduler.NewRecovering(prepared.snapshot, s.handler.registry, prepared.query, s.handler.newRandom(), s.handler.manager, s.handler.now()), limit: retryAttemptLimit(prepared.snapshot.Settings.RetryCount)}
 }
 func (st *websocketTurnAttemptState) reject(value reason) {
 	st.recorder.completeReason(value)
@@ -257,11 +263,14 @@ func (st *websocketTurnAttemptState) buildAndAdmitAttempt(candidate websocketCan
 	reservation, admission := st.h.acquireCapacity(st.snapshot, candidate.selection, candidate.ref, st.affinity)
 	if admission != state.CapacityAdmitted {
 		releaseInput()
-		if admission != state.CapacityFull {
+		if admission != state.CapacityFull && admission != state.CapacityRecoveryFull {
 			st.reject(reasonConfigurationChanged)
 			return prepared, websocketAttemptReturnFromTurn
 		}
 		st.capacityBlocked = true
+		if st.affinity.boundTarget.Valid() && affinityTargetForSelection(candidate.selection, candidate.ref) == st.affinity.boundTarget {
+			st.recorder.capacityBlocked = true
+		}
 		if st.binding != nil || st.requiredRef != nil {
 			st.reject(reasonScheduleCapacity)
 			return prepared, websocketAttemptReturnFromTurn
@@ -308,7 +317,18 @@ func (st *websocketTurnAttemptState) markAttemptCandidate(candidate websocketCan
 func (st *websocketTurnAttemptState) openForwardContext(candidate websocketCandidate, attempt *websocketPreparedAttempt) (time.Time, context.Context, context.CancelFunc, time.Time, bool, bool) {
 	started := st.recorder.beforeForward()
 	attempt.input.providerFeedback = newProviderFeedbackMeasurement(st.recorder.now, started)
-	ctx, cancel := context.WithTimeout(st.conn.ctx, candidate.selection.Group.Timeouts.Request)
+	ctx := st.conn.ctx
+	cancel := func() {}
+	if timeout := candidate.selection.Group.Timeouts.Request; timeout > 0 {
+		ctx, cancel = context.WithTimeout(ctx, timeout)
+	}
+	if !st.totalDeadline.IsZero() {
+		remaining := st.totalDeadline.Sub(st.h.now())
+		parentCancel := cancel
+		var deadlineCancel context.CancelFunc
+		ctx, deadlineCancel = context.WithTimeout(ctx, remaining)
+		cancel = func() { deadlineCancel(); parentCancel() }
+	}
 	var firstByteDeadline time.Time
 	if candidate.selection.Group.Timeouts.FirstByte > 0 {
 		firstByteDeadline = time.Now().Add(candidate.selection.Group.Timeouts.FirstByte)
@@ -399,13 +419,17 @@ type websocketAttemptOutcome struct {
 }
 
 func (st *websocketTurnAttemptState) processAttemptResult(candidate websocketCandidate, attempt *websocketPreparedAttempt, result UpstreamResult, data websocketAttemptData) *websocketAttemptOutcome {
+	decision := judgeUpstreamResult(result, st.h.now(), health.DecisionContext{DefaultRateLimitCooldown: fixedCooldown, Method: http.MethodPost, Operation: execution.OperationResponsesCreate, WebSocket: true})
+	if st.original.previous == "" && result.Stream.EndReason == StreamEndCleanEOF &&
+		decision.Category == health.FailureCategoryOK {
+		st.recorder.observeFinalAffinityOutcome(st.affinity, candidate.selection, candidate.ref)
+	}
 	for _, name := range []string{"X-Request-Id", "Request-Id", "Openai-Request-Id", "X-Oai-Request-Id"} {
 		if value := result.Header.Get(name); value != "" && len(value) <= 1024 {
 			result.UpstreamRequestID = st.recorder.redactor.String(value, attempt.credential.secrets...)
 			break
 		}
 	}
-	decision := judgeUpstreamResult(result, st.h.now(), health.DecisionContext{DefaultRateLimitCooldown: fixedCooldown, Method: http.MethodPost, Operation: execution.OperationResponsesCreate, WebSocket: true})
 	recoverySignal := responsesRecoverySignal(result)
 	if st.recoveryUsed && recoverySignal != "" {
 		decision.Retry = health.RetryNone
@@ -458,7 +482,7 @@ func (st *websocketTurnAttemptState) processAttemptResult(candidate websocketCan
 }
 func (st *websocketTurnAttemptState) finishRetry(outcome *websocketAttemptOutcome) bool {
 	if outcome.recoverySignal != "" && !st.recoveryUsed && !st.startedBound && st.requiredRef == nil &&
-		outcome.retryableTurn && !outcome.result.Committed && outcome.decision.Retry != health.RetryNone &&
+		outcome.retryableTurn && !outcome.result.Committed &&
 		outcome.decision.Effect == health.EffectNone && outcome.forwardAttempts < st.limit && st.conn.ctx.Err() == nil {
 		if _, _, changed := codexrecovery.Sanitize(outcome.candidate.payload); changed {
 			st.recoveryUsed = true
@@ -492,7 +516,7 @@ func (st *websocketTurnAttemptState) finishRetry(outcome *websocketAttemptOutcom
 	return false
 }
 func (st *websocketTurnAttemptState) finishReconnect(outcome *websocketAttemptOutcome) bool {
-	if !outcome.retryableTurn || outcome.result.Committed || !st.startedBound || outcome.decision.Retry == health.RetryNone ||
+	if !outcome.retryableTurn || outcome.result.Committed || !st.startedBound || (outcome.decision.Retry == health.RetryNone && outcome.recoverySignal == "") ||
 		st.conn.ctx.Err() != nil || !st.conn.reserveReconnect() {
 		return false
 	}
@@ -521,6 +545,12 @@ func (st *websocketTurnAttemptState) finishCompletion(outcome *websocketAttemptO
 func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared websocketTurnPreparation, turnExecution websocketTurnExecution) {
 	st := newWebsocketTurnAttemptState(s, turn, prepared, turnExecution)
 	defer func() {
+		if st.retryToken != nil {
+			st.retryToken.Release()
+		}
+		if st.retryBudgetExhausted {
+			st.recorder.setRetryStopReason("retry_budget_exhausted")
+		}
 		if st.capacityBlocked && st.recorder.outcome.status != telemetry.RequestStatusSuccess {
 			recordCapacityBlocked(st.recorder)
 		}
@@ -560,6 +590,47 @@ func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared webso
 		}
 		sharedGatewayMetrics().upstreamAttempt(attempt.sequence > 1)
 		st.markAttemptCandidate(candidate)
+		if st.firstForwardAt.IsZero() {
+			now := st.h.now()
+			st.firstForwardAt = now
+			if timeout := candidate.selection.Group.Timeouts.Request; timeout > 0 {
+				deadline := time.Now().Add(timeout)
+				if downstream, ok := st.conn.ctx.Deadline(); ok && downstream.Before(deadline) {
+					deadline = downstream
+				}
+				st.totalDeadline = deadline
+			}
+			if seconds := st.snapshot.Settings.FailoverTimeoutSeconds; seconds > 0 {
+				st.failoverDeadline = now.Add(time.Duration(seconds) * time.Second)
+			}
+		} else if !st.failoverDeadline.IsZero() && !st.h.now().Before(st.failoverDeadline) {
+			st.recorder.setRetryStopReason("failover_timeout")
+			attempt.reservation.Release()
+			releaseInput()
+			if st.rejectAttempt != nil {
+				st.rejectAttempt()
+			} else if st.fail != nil {
+				st.fail()
+			}
+			return
+		}
+		percent := st.snapshot.Settings.RetryBudgetPercent
+		if forwardAttempts > 0 && st.h.retryBudget != nil {
+			token, ok := st.h.retryBudget.ReserveExtra(st.model, percent)
+			if !ok {
+				st.retryBudgetExhausted = true
+				attempt.reservation.Release()
+				releaseInput()
+				if st.rejectAttempt != nil {
+					st.rejectAttempt()
+				} else if st.fail != nil {
+					st.fail()
+				}
+				return
+			}
+			st.retryToken = token
+		}
+
 		if attempt.sequence == 1 {
 			if st.requiredRef != nil || st.binding != nil {
 				st.recorder.setContinuityHit(true)
@@ -576,12 +647,35 @@ func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared webso
 		}
 		result := st.invokeWebsocketAttempt(websocketAttemptInvocation{candidate: candidate, attempt: &attempt, ctx: ctx, cancel: cancel, firstByteDeadline: firstByteDeadline, newBinding: newBinding, forwardAttempts: forwardAttempts})
 		cancel()
-		attempt.reservation.Release()
 		releaseInput()
+		if result.DispatchState == execution.DispatchNotSent && forwardAttempts == 0 {
+			st.firstForwardAt = time.Time{}
+			st.totalDeadline = time.Time{}
+			st.failoverDeadline = time.Time{}
+		}
 		if result.DispatchState != execution.DispatchNotSent {
 			forwardAttempts++
+			if forwardAttempts == 1 && result.DispatchState == execution.DispatchMaybeSent && st.h.retryBudget != nil && percent > 0 {
+				st.h.retryBudget.ObserveFirstForward(st.model, percent)
+			}
+		}
+		if st.retryToken != nil {
+			if result.DispatchState == execution.DispatchNotSent {
+				st.retryToken.Release()
+			}
+			st.retryToken = nil
 		}
 		outcome := st.processAttemptResult(candidate, &attempt, result, websocketAttemptData{started: started, forwardAttempts: forwardAttempts, newBinding: newBinding})
+		if cycle := attempt.reservation.RecoveryCycle(); cycle != 0 {
+			recovery := state.RecoveryOutcomeNeutral
+			if st.conn.ctx.Err() == nil && result.Stream.EndReason == StreamEndCleanEOF && outcome.decision.Category == health.FailureCategoryOK {
+				recovery = state.RecoveryOutcomeSuccess
+			} else if outcome.decision.Effect != health.EffectNone {
+				recovery = state.RecoveryOutcomeReisolate
+			}
+			attempt.reservation.SettleRecovery(state.RecoverySettlement{Cycle: cycle, Outcome: recovery, Now: st.h.now()})
+		}
+		attempt.reservation.Release()
 		if st.finishRetry(outcome) {
 			continue
 		}

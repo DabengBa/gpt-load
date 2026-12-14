@@ -105,6 +105,43 @@ func affinityResultSuccessful(result UpstreamResult, decision health.Decision) b
 		result.Feedback.Status != health.FeedbackStatusFaulty
 }
 
+// affinityOutcomeForTurn attributes a successful first response to the
+// durable binding. The reason set is bounded to capacity,
+// target_unavailable and retry; a plain miss has no fallback reason.
+func affinityOutcomeForAttempt(
+	request requestAffinity,
+	selection scheduler.Selection,
+	ref state.CredentialRef,
+	capacityBlocked bool,
+) (string, string) {
+	if !request.boundTarget.Valid() {
+		switch request.state {
+		case telemetry.AffinityStateNoSignal:
+			return "none", ""
+		case telemetry.AffinityStateGroupDisabled:
+			return "disabled", ""
+		case telemetry.AffinityStateCacheMiss:
+			return "miss", ""
+		case telemetry.AffinityStateCacheUnavailable, telemetry.AffinityStateTargetUnavailable:
+			return "unavailable", ""
+		}
+		return "", ""
+	}
+	if affinityTargetForSelection(selection, ref) == request.boundTarget {
+		return "hit", ""
+	}
+	if capacityBlocked {
+		return "fallback", "capacity"
+	}
+	if request.preferredHealthBypassed {
+		return "fallback", "target_unavailable"
+	}
+	if request.boundProviderFailed {
+		return "fallback", "retry"
+	}
+	return "fallback", "target_unavailable"
+}
+
 func (handler *Handler) affinitySelectionAvailable(
 	selection scheduler.Selection,
 	ref state.CredentialRef,

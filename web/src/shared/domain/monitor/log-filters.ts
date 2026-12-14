@@ -7,6 +7,7 @@ export {
   requestLogPricingCompleteness,
   requestLogFailureCategories,
   requestLogRetryStates,
+  requestLogAffinityOutcomes,
   requestLogModelConsistencies,
   defaultRequestLogFilters,
 } from './log-filter-values'

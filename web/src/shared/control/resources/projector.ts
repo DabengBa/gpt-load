@@ -111,12 +111,21 @@ export function projectFiniteNumber(value: unknown, bounds: NumberBounds = {}): 
   return value
 }
 
-export function projectEnum<const T extends readonly string[]>(
+export function projectEnum<const T extends readonly (string | number)[]>(
   value: unknown,
   allowed: T,
 ): T[number] {
-  if (typeof value !== 'string' || !allowed.includes(value)) invalidResponse()
+  if (
+    (typeof value !== 'string' && typeof value !== 'number') ||
+    !allowed.includes(value as T[number])
+  ) {
+    invalidResponse()
+  }
   return value as T[number]
+}
+
+export function projectNullableSafeInteger(value: unknown, bounds: NumberBounds = {}): number | null {
+  return value === null ? null : projectSafeInteger(value, bounds)
 }
 
 const requestIDPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/

@@ -24,8 +24,8 @@ func TestUnsentHTTPRejectionUsesExistingHealthRules(t *testing.T) {
 		{"credential quota", 429, "quota_exceeded", execution.FailureHintRateLimited, execution.ErrorScopeCredential, FailureCategoryRateLimited, RetryNextCandidate, EffectCooldownCredential},
 		{"host failure", 503, "server_error", "", "", FailureCategoryUpstreamHostError, RetryNextCandidate, EffectSkipGroup},
 		{"invalid credential", 401, "invalid_api_key", "", "", FailureCategoryInvalidKey, RetryNextCandidate, EffectRecordCredentialFailure},
-		{"invalid parameter", 400, "invalid_parameter", "", "", FailureCategoryClientError, RetryNextCandidate, EffectNone},
-		{"generic client response", 400, "invalid_request_error", "", "", FailureCategoryClientError, RetryNextCandidate, EffectNone},
+		{"invalid parameter", 400, "invalid_parameter", "", "", FailureCategoryClientError, RetryNone, EffectNone},
+		{"generic client response", 400, "invalid_request_error", "", "", FailureCategoryClientError, RetryNone, EffectNone},
 		{"model capacity", 429, "model_at_capacity", execution.FailureHintCandidateUnavailable, execution.ErrorScopeModel, FailureCategoryModelUnavailable, RetryNextCandidate, EffectNone},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -37,7 +37,7 @@ func TestUnsentHTTPRejectionUsesExistingHealthRules(t *testing.T) {
 			if got.Category != test.category || got.Retry != test.retry || got.Effect != test.effect {
 				t.Fatalf("decision = %+v", got)
 			}
-			if test.effect == EffectCooldownCredential && !got.CooldownUntil.Equal(now.Add(120*time.Second)) {
+			if test.effect == EffectCooldownCredential && (!got.CooldownUntil.After(now.Add(120*time.Second)) || got.CooldownUntil.After(now.Add(132*time.Second))) {
 				t.Fatalf("cooldown = %v", got.CooldownUntil)
 			}
 			if evidence.ReplaySafety != execution.ReplaySafetyUnknown {

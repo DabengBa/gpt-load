@@ -38,6 +38,7 @@ export interface LogFilterDraft {
   cost_min_usd: string
   cost_max_usd: string
   affinity_key: string
+  affinity_outcome: string
 }
 
 export type LogFilterErrors = Partial<Record<keyof LogFilterDraft, string>>
@@ -65,6 +66,14 @@ export const requestLogFailureCategories = [
   'ambiguous',
 ] as const
 export const requestLogRetryStates = ['retried', 'not_retried'] as const
+export const requestLogAffinityOutcomes = [
+  'hit',
+  'miss',
+  'fallback',
+  'none',
+  'disabled',
+  'unavailable',
+] as const
 export const requestLogModelConsistencies = ['match', 'mismatch', 'unknown'] as const
 
 export const requestIDPattern =

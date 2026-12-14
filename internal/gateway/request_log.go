@@ -8,6 +8,7 @@ import (
 	"gpt-load/internal/protocol"
 	"gpt-load/internal/reasoning"
 	"gpt-load/internal/scheduler"
+	"gpt-load/internal/state"
 	"gpt-load/internal/telemetry"
 	"gpt-load/internal/usage"
 	"math"
@@ -57,6 +58,8 @@ type requestRecorder struct {
 	requestedPricingMode         pricing.Mode
 	usageDiagnostics             usage.Diagnostics
 	affinityHit                  bool
+	affinityOutcome              string
+	affinityFallbackReason       string
 	resolvedAffinityCredentialID uint
 	// resolvedAffinityTarget is the exact bound route. affinity_hit requires an
 	// exact route match; resolvedAffinityCredentialID stays the credential-level
@@ -79,7 +82,8 @@ type requestRecorder struct {
 	emitted                      bool
 	capacityBlocked              bool
 
-	pendingRetry int
+	pendingRetry    int
+	retryStopReason string
 }
 
 func (recorder *requestRecorder) freezeNextAttemptPricing(frozen frozenAttemptPricing) {
@@ -124,6 +128,9 @@ func (recorder *requestRecorder) emit() {
 		return
 	}
 	recorder.emitted = true
+	if recorder.outcome.status != telemetry.RequestStatusSuccess {
+		recorder.setAffinityOutcome("", "")
+	}
 	recorder.freezeSensitiveInputErrorSummaries()
 	completedAt := recorder.now()
 	duration := completedAt.Sub(recorder.startedAt)
@@ -148,6 +155,8 @@ func (recorder *requestRecorder) emit() {
 		FirstResponseMs:              recorder.firstResponseMs,
 		DurationMs:                   duration.Milliseconds(),
 		AffinityHit:                  recorder.affinityHit,
+		AffinityOutcome:              recorder.affinityOutcome,
+		AffinityFallbackReason:       recorder.affinityFallbackReason,
 		ResolvedAffinityCredentialID: recorder.resolvedAffinityCredentialID,
 		FirstAttemptCredentialID:     recorder.firstAttemptCredentialID,
 		AffinityHitAssignmentReached: recorder.affinityHitAssignmentReached,
@@ -155,6 +164,7 @@ func (recorder *requestRecorder) emit() {
 		AffinityKey:                  recorder.affinityKey,
 		AffinitySource:               recorder.affinitySource,
 		AffinityState:                recorder.affinityState,
+		RetryStopReason:              recorder.retryStopReason,
 		Reasoning:                    recorder.reasoning,
 		Operation:                    recorder.operation,
 		Attempts:                     append([]telemetry.Attempt(nil), recorder.attempts...),
@@ -245,6 +255,22 @@ func (recorder *requestRecorder) setAffinityHit(hit bool) {
 	if recorder != nil && hit {
 		recorder.affinityHit = true
 	}
+}
+
+func (recorder *requestRecorder) setAffinityOutcome(outcome, reason string) {
+	if recorder == nil {
+		return
+	}
+	recorder.affinityOutcome = outcome
+	recorder.affinityFallbackReason = reason
+}
+
+func (recorder *requestRecorder) observeFinalAffinityOutcome(request requestAffinity, selection scheduler.Selection, ref state.CredentialRef) {
+	if recorder == nil {
+		return
+	}
+	outcome, reason := affinityOutcomeForAttempt(request, selection, ref, recorder.capacityBlocked)
+	recorder.setAffinityOutcome(outcome, reason)
 }
 
 // observeAffinityHitComparison records whether the first attempt is exactly the

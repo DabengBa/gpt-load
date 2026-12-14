@@ -36,6 +36,7 @@ export interface AdvancedFilterOptions {
   completenessOptions: () => SelectorOption[]
   failureOptions: () => SelectorOption[]
   retryOptions: () => SelectorOption[]
+  affinityOutcomeOptions: () => SelectorOption[]
   modelConsistencyOptions: () => SelectorOption[]
   accessKeyOptions: () => SelectorOption[]
   channelOptions: () => SelectorOption[]

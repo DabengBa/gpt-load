@@ -1,6 +1,7 @@
 package health
 
 import (
+	"math/rand/v2"
 	"net/http"
 	"strings"
 	"time"
@@ -56,7 +57,15 @@ func ambiguousRuleID(evidence *execution.ErrorEvidence) RuleID {
 // any client or server error response is eligible when the request has not
 // released payload; 1xx and 2xx statuses are not status-only failures.
 func retryableUpstreamStatus(statusCode int) bool {
-	return statusCode >= http.StatusBadRequest && statusCode < 600
+	return statusCode >= http.StatusInternalServerError && statusCode < 600
+}
+
+func jitterCooldown(now, until time.Time) time.Time {
+	delay := until.Sub(now)
+	if delay <= 0 {
+		return until
+	}
+	return until.Add(time.Duration(rand.Int64N(max(int64(delay/10), 1))) + 1)
 }
 
 func normalizeDecisionContext(value DecisionContext) DecisionContext {
@@ -115,21 +124,21 @@ func rateLimitDecision(attempt ExecutionAttempt, decisionContext DecisionContext
 		effect,
 		ruleID,
 	)
-	if attempt.Evidence.RetryAfter > 0 {
-		result.CooldownUntil = attempt.Now.Add(attempt.Evidence.RetryAfter)
-		result.RuleID = "rate_limit.retry_after"
-		return result
-	}
 	header := attempt.Header
 	if len(header) == 0 {
 		header = attempt.Evidence.Header
 	}
 	if until, ok := ParseRateLimitReset(header, attempt.Now); ok {
-		result.CooldownUntil = until
+		result.CooldownUntil = jitterCooldown(attempt.Now, until)
 		result.RuleID = "rate_limit.reset_header"
 		return result
 	}
-	result.CooldownUntil = attempt.Now.Add(decisionContext.DefaultRateLimitCooldown)
+	if attempt.Evidence.RetryAfter > 0 && attempt.Evidence.RetryAfter <= maxRateLimitResetDelay {
+		result.CooldownUntil = jitterCooldown(attempt.Now, attempt.Now.Add(attempt.Evidence.RetryAfter))
+		result.RuleID = "rate_limit.retry_after"
+		return result
+	}
+	result.CooldownUntil = jitterCooldown(attempt.Now, attempt.Now.Add(decisionContext.DefaultRateLimitCooldown))
 	return result
 }
 

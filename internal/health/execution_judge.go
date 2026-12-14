@@ -121,7 +121,7 @@ func JudgeExecution(attempt ExecutionAttempt, decisionContext DecisionContext) D
 	category := classifyExecutionEvidence(attempt)
 	result := decisionForExecutionCategory(category, attempt, decisionContext)
 	result = bufferedStreamRetryDecision(result, attempt, decisionContext)
-	result = retryUpstreamClientStatus(result, attempt)
+
 	if attempt.Evidence.ReplaySafety == execution.ReplaySafetyUnknown &&
 		result.RuleID == "fallback.ambiguous" {
 		result.RuleID = "safety.replay_unknown"

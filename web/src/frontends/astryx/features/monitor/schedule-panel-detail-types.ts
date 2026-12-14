@@ -46,6 +46,12 @@ export interface SchedulePanelDetailLabels {
   group24h?: string
   callsSuccessRate?: string
   reasoning: string
+  effectiveWeight?: string
+  effectiveConcurrencyLimit?: string
+  recoveryState?: string
+  recoveryPhases?: Record<'0' | '1' | '2' | '3' | '4', string>
+  recoveryCycle?: string
+  recoveryOccupancy?: string
   inherit: string
 }
 

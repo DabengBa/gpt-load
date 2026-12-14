@@ -83,7 +83,9 @@ test('shared control and tag radii follow the Astryx theme scale', async ({ page
   await mockGroupFingerprint(page)
   await page.goto('/groups/1?tab=models')
   const row = page.getByTestId('model-alias-editor__record').first()
-  const input = row.getByLabel('Client alias for gpt-5.4')
+  const input = row.locator('.astryx-text-input').filter({
+    has: page.getByLabel('Client alias for gpt-5.4'),
+  })
   const reasoning = row.locator('.astryx-selector').filter({
     has: page.getByRole('combobox', { name: /Reasoning policy for gpt-5\.4/ }),
   })

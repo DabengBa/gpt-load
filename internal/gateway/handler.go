@@ -118,6 +118,7 @@ type Handler struct {
 	stats                *health.StatsStore
 	mutations            credentialMutationCoordinator
 	limiter              AccessKeyRPMLimiter
+	retryBudget          *ratelimit.RetryBudget
 	requestLogSink       telemetry.RequestLogSink
 	priceTables          PriceTableProvider
 	accessQuota          *accessquota.Runtime
@@ -189,7 +190,7 @@ func NewHandler(
 	handler := &Handler{
 		manager: manager, channels: channelRegistry, registry: registry, encryption: encryptionService,
 		forwarder: forwarder, dialects: dialects, stats: stats, mutations: mutations,
-		limiter: limiter, requestLogSink: requestLogSink, priceTables: priceTables,
+		limiter: limiter, retryBudget: ratelimit.NewRetryBudget(), requestLogSink: requestLogSink, priceTables: priceTables,
 		affinityCache:       affinity.NewCache(),
 		responseBindings:    state.NewResponseBindings(),
 		interactionBindings: state.NewGeminiInteractionBindings(),
