@@ -78,19 +78,70 @@ echo "本地验证: $tag"
 previous=$(ssh vps-kl "docker inspect gpt-load --format '{{.Image}}'")
 [[ "$previous" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo '无法确定旧容器镜像 ID' >&2; exit 1; }
 # 用真实旧镜像建库再演练升级；本地没有就先从服务器取回。
+previous_local=$previous
 if ! docker image inspect "$previous" >/dev/null 2>&1; then
-  ssh vps-kl "docker save '$previous'" | docker load
+  load_output=$(ssh vps-kl "docker save '$previous'" | docker load)
+  printf '%s\n' "$load_output"
+  previous_local=$(printf '%s\n' "$load_output" | sed -n \
+    -e 's/^Loaded image ID: \(sha256:[0-9a-f]\{64\}\)$/\1/p' \
+    -e 's/^Loaded image: \(sha256:[0-9a-f]\{64\}\)$/\1/p' | tail -n 1)
+  if [ -z "$previous_local" ] && docker image inspect "$previous" >/dev/null 2>&1; then
+    previous_local=$previous
+  fi
+  [[ "$previous_local" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo '无法确定本地旧镜像 ID' >&2; exit 1; }
 fi
 image_id=$(docker image inspect "$tag" --format '{{.Id}}')
 [[ "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo '无法确定本地镜像 ID' >&2; exit 1; }
 python3 "$src/scripts/verify-built-image.py" \
-  --image "$tag" --previous-image "$previous" --expected-version "$version"
+  --image "$tag" --previous-image "$previous_local" --expected-version "$version"
+
+archive=$(mktemp "${TMPDIR:-/tmp}/gpt-load-image.XXXXXXXX.tar")
+trap 'rm -f "$archive"' EXIT
+docker save "$tag" > "$archive"
+# containerd 镜像存储以 OCI 清单摘要作为镜像 ID，classic 存储使用配置摘要。
+# 上传前从归档清单推导服务器实际会得到的 ID，切换守卫才能跨存储驱动一致。
+server_image_id=$(python3 - "$archive" "$tag" <<'PY'
+import json
+import sys
+import tarfile
+
+archive, tag = sys.argv[1], sys.argv[2]
+try:
+    with tarfile.open(archive) as image:
+        try:
+            index_file = image.extractfile("index.json")
+        except KeyError:
+            index_file = None
+        if index_file is not None:
+            manifests = json.load(index_file).get("manifests") or []
+            name = tag if "/" in tag else "docker.io/library/" + tag
+            short = tag.rsplit(":", 1)[-1]
+            chosen = None
+            for manifest in manifests:
+                annotations = manifest.get("annotations") or {}
+                if (
+                    annotations.get("io.containerd.image.name") == name
+                    or annotations.get("org.opencontainers.image.ref.name") == short
+                ):
+                    chosen = manifest
+                    break
+            if chosen is None and len(manifests) == 1:
+                chosen = manifests[0]
+            digest = (chosen or {}).get("digest", "")
+            if digest.startswith("sha256:") and len(digest) == 71:
+                print(digest)
+except (OSError, tarfile.TarError, ValueError):
+    pass
+PY
+)
+server_image_id=${server_image_id:-$image_id}
+[[ "$server_image_id" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo '无法确定服务器镜像 ID' >&2; exit 1; }
 
 if [ "$mode" = --activate-only ]; then
   echo "使用已在服务器上的已验证镜像: $tag"
 else
   echo "上传镜像: $tag"
-  docker save "$tag" | gzip -1 | ssh vps-kl 'docker load'
+  gzip -1 < "$archive" | ssh vps-kl 'docker load'
 fi
 
 if [ "$mode" = --prepare-only ]; then
@@ -124,7 +175,7 @@ litestream_replica_dir=${DEPLOY_LITESTREAM_REPLICA_DIR:-}
 
 # ssh 会拼接并再次解析远端命令；用 %q 保留空值和带空格的参数，避免参数折叠。
 remote_args=(
-  "$tag" "$image_id" "$previous" "$version"
+  "$tag" "$server_image_id" "$previous" "$version"
   "$fast_mode" "$litestream_timeout"
   "$litestream_config" "$litestream_db" "$litestream_socket"
   "$litestream_container" "$litestream_replica_dir"
