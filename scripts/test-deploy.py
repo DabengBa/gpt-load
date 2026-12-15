@@ -15,7 +15,7 @@ VERSION = "dev-" + SHORT
 
 STUB = (
     f"""#!{sys.executable}
-import os, sys, pathlib
+import io, json, os, sys, pathlib, tarfile
 
 name = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
@@ -30,8 +30,17 @@ def handle_docker():
         if any(arg.startswith("sha256:") for arg in args): sys.exit(1)
         if os.environ["MISSING_IMAGE"] == "1": sys.exit(1)
         print("sha256:" + "c" * 64)
-    if "save" in args: sys.stdout.buffer.write(b"image")
-    if args == ["load"]: sys.stdin.buffer.read()
+    if "save" in args:
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w") as archive:
+            payload = json.dumps({{"manifests": [{{"digest": "sha256:" + "d" * 64}}]}}).encode()
+            info = tarfile.TarInfo("index.json")
+            info.size = len(payload)
+            archive.addfile(info, io.BytesIO(payload))
+        sys.stdout.buffer.write(buffer.getvalue())
+    if args == ["load"]:
+        sys.stdin.buffer.read()
+        print("Loaded image ID: sha256:" + "e" * 64)
 
 def handle_ssh():
     if "uname -m" in args: print("x86_64")
@@ -53,6 +62,15 @@ def handle_curl():
     print('{{"status":"ok","version":"{VERSION}"}}')
 
 def handle_python3():
+    if args and args[0] == "-":
+        code = sys.stdin.read()
+        saved = sys.argv
+        sys.argv = args
+        try:
+            exec(compile(code, "<stdin>", "exec"), {{"__name__": "__main__"}})
+        finally:
+            sys.argv = saved
+        return
     if args and args[0].endswith("release-with-lm-detector.py") and os.environ["FAIL"] == "gate": sys.exit(73)
     if os.environ["FAIL"] == "verify": sys.exit(1)
 
@@ -86,7 +104,7 @@ class DeployTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         expected = [
             "gpt-load:" + VERSION,
-            "sha256:" + "c" * 64,
+            "sha256:" + "d" * 64,
             "sha256:" + "b" * 64,
             VERSION,
             "fast",
@@ -259,7 +277,7 @@ class DeployTest(unittest.TestCase):
         # The old image is fetched from the server and loaded before verification.
         self.assertIn("docker save 'sha256:", calls)
         self.assertIn("docker load", calls)
-        self.assertIn("--previous-image sha256:" + "b" * 64, calls)
+        self.assertIn("--previous-image sha256:" + "e" * 64, calls)
         self.assertLess(
             calls.index("docker build"), calls.index("verify-built-image.py")
         )
@@ -301,7 +319,7 @@ class DeployTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("docker build", calls)
-        self.assertNotIn("docker save gpt-load:", calls)
+        self.assertNotIn("ssh vps-kl docker load", calls)
         self.assertIn("verify-built-image.py", calls)
         self.assertIn("docker compose", remote)
 

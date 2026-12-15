@@ -171,12 +171,20 @@ class LocalGitTest(unittest.TestCase):
         bindir.mkdir()
         stub = bindir / "stub"
         stub.write_text(f"""#!{sys.executable}
-import importlib.util, os, pathlib, sys
+import importlib.util, io, json, os, pathlib, sys, tarfile
 name = pathlib.Path(sys.argv[0]).name
 args = sys.argv[1:]
 with open(os.environ["EVENTS"], "a") as log:
     log.write(name + " " + " ".join(args) + "\\n")
-if name == "python3" and args and args[0].endswith("release-with-lm-detector.py"):
+if name == "python3" and args and args[0] == "-":
+    code = sys.stdin.read()
+    saved = sys.argv
+    sys.argv = args
+    try:
+        exec(compile(code, "<stdin>", "exec"), dict(__name__="__main__"))
+    finally:
+        sys.argv = saved
+elif name == "python3" and args and args[0].endswith("release-with-lm-detector.py"):
     sys.path.insert(0, str(pathlib.Path(args[0]).parent))
     spec = importlib.util.spec_from_file_location("release_gate", args[0])
     module = importlib.util.module_from_spec(spec)
@@ -198,8 +206,17 @@ elif name == "docker":
     if args[:2] == ["image", "inspect"]:
         if any(x.startswith("sha256:") for x in args): sys.exit(1)
         print("sha256:" + "c" * 64)
-    elif "load" in args: sys.stdin.buffer.read()
-    elif "save" in args: sys.stdout.buffer.write(b"image")
+    elif "load" in args:
+        sys.stdin.buffer.read()
+        print("Loaded image ID: sha256:" + "e" * 64)
+    elif "save" in args:
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w") as archive:
+            payload = json.dumps(dict(manifests=[dict(digest="sha256:" + "d" * 64)])).encode()
+            info = tarfile.TarInfo("index.json")
+            info.size = len(payload)
+            archive.addfile(info, io.BytesIO(payload))
+        sys.stdout.buffer.write(buffer.getvalue())
 elif name == "ssh":
     if "uname -m" in args: print("x86_64")
     elif any(".Image" in x for x in args): print("sha256:" + "b" * 64)
