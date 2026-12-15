@@ -23,8 +23,8 @@ type captureMigrationTable struct {
 
 var captureMigrationTables = []captureMigrationTable{
 	{"debug_captures", "id,request_id,access_key_id,protocol,operation,metadata,created_at_ms,expires_at_ms,state,error,terminal_at_ms", "id,request_id,access_key_id,protocol,operation,metadata,created_at_ms,expires_at_ms,CASE WHEN state='active' THEN 'failed' ELSE state END,CASE WHEN state='active' THEN 'interrupted by offline migration' ELSE error END,CASE WHEN state='active' THEN ? ELSE terminal_at_ms END", "expires_at_ms > ?"},
-	{"debug_capture_attempts", "id,capture_id,sequence,metadata,started_at_ms,completed_at_ms,state,error", "id,capture_id,sequence,metadata,started_at_ms,CASE WHEN state='active' THEN ? ELSE completed_at_ms END,CASE WHEN state='active' THEN 'failed' ELSE state END,CASE WHEN state='active' THEN 'interrupted by offline migration' ELSE error END", "capture_id IN (SELECT id FROM debug_captures WHERE expires_at_ms > ?)"},
-	{"debug_capture_chunks", "id,capture_id,attempt_id,part,direction,encoding,data,created_at_ms", "id,capture_id,attempt_id,part,direction,encoding,data,created_at_ms", "capture_id IN (SELECT id FROM debug_captures WHERE expires_at_ms > ?)"},
+	{"debug_capture_attempts", "id,capture_id,sequence,metadata,started_at_ms,completed_at_ms,state,error", "id,capture_id,sequence,metadata,started_at_ms,CASE WHEN state='active' THEN ? ELSE completed_at_ms END,CASE WHEN state='active' THEN 'failed' ELSE state END,CASE WHEN state='active' THEN 'interrupted by offline migration' ELSE error END", "EXISTS (SELECT 1 FROM debug_captures WHERE debug_captures.id = debug_capture_attempts.capture_id AND debug_captures.expires_at_ms > ?)"},
+	{"debug_capture_chunks", "id,capture_id,attempt_id,part,direction,encoding,data,created_at_ms", "id,capture_id,attempt_id,part,direction,encoding,data,created_at_ms", "EXISTS (SELECT 1 FROM debug_captures WHERE debug_captures.id = debug_capture_chunks.capture_id AND debug_captures.expires_at_ms > ?)"},
 }
 
 // MigrateCaptureDatabase moves unexpired legacy captures while the service is stopped.

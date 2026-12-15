@@ -2,6 +2,7 @@ package storage
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -54,5 +55,47 @@ func TestMigrateCaptureDatabaseCopiesAllPages(t *testing.T) {
 	}
 	if count != 300 {
 		t.Fatalf("chunk count = %d, want 300", count)
+	}
+}
+
+func TestCaptureMigrationPaginationUsesIDIndex(t *testing.T) {
+	dir := t.TempDir()
+	source, err := Open(filepath.Join(dir, "main.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { p, _ := source.DB(); _ = p.Close() }()
+	if err := AutoMigrate(source); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrationfiles.Up0012(source); err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range captureMigrationTables {
+		args := []any{int64(1)}
+		if table.name != "debug_capture_chunks" {
+			args = append(args, int64(1))
+		}
+		args = append(args, 0)
+		query := "EXPLAIN QUERY PLAN SELECT " + table.selectColumns + " FROM " + table.name + " WHERE " + table.filter + " AND id > ? ORDER BY id LIMIT 128"
+		rows, err := source.Raw(query, args...).Rows()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var plan []string
+		for rows.Next() {
+			var id, parent, notUsed int
+			var detail string
+			if err := rows.Scan(&id, &parent, &notUsed, &detail); err != nil {
+				t.Fatal(err)
+			}
+			plan = append(plan, detail)
+		}
+		if err := rows.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if joined := strings.Join(plan, "\n"); strings.Contains(joined, "TEMP B-TREE") {
+			t.Fatalf("%s pagination sorts instead of using id order:\n%s", table.name, joined)
+		}
 	}
 }
