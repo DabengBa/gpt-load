@@ -23,6 +23,7 @@ import (
 // It is deliberately gin-free so the whole admission decision can be tested
 // without HTTP plumbing.
 type admissionInput struct {
+	body      *requestBody
 	request   *http.Request
 	route     route
 	snapshot  *state.ConfigSnapshot
@@ -166,7 +167,7 @@ func (handler *Handler) admitRequest(
 		return rejectAdmission(reasonNotAcceptable)
 	}
 
-	body, err := readDecodedRequestBody(
+	body, err := in.body.read(
 		in.request,
 		encoding,
 		maxRequestBodyBytes,
@@ -181,6 +182,8 @@ func (handler *Handler) admitRequest(
 			return admissionOutcome{cancelled: true}
 		}
 		switch {
+		case errors.Is(err, errBodyStorage):
+			return rejectAdmission(reasonBodyStorage)
 		case errors.Is(err, errRequestTooLarge):
 			return rejectAdmission(reasonRequestTooLarge)
 		case errors.Is(err, contentcoding.ErrInvalidContentEncoding):

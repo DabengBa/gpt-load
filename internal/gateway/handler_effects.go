@@ -9,12 +9,10 @@ import (
 	"gpt-load/internal/execution"
 	"gpt-load/internal/health"
 	"gpt-load/internal/metrics"
-	"gpt-load/internal/platform/contentcoding"
 	"gpt-load/internal/platform/utils"
 	"gpt-load/internal/scheduler"
 	"gpt-load/internal/state"
 	"io"
-	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -474,45 +472,6 @@ func (handler *Handler) completeWriteTerminal(
 		return
 	}
 	recorder.completeDownstreamWrite(selectedStatus)
-}
-
-func readDecodedRequestBody(
-	request *http.Request,
-	encoding contentcoding.Encoding,
-	encodedLimit int64,
-	decodedLimit int64,
-) ([]byte, error) {
-	if request == nil || request.Body == nil {
-		return nil, fmt.Errorf("request body is required")
-	}
-	if encodedLimit < 0 {
-		return nil, fmt.Errorf("encoded request body limit must not be negative")
-	}
-	if decodedLimit < 0 {
-		return nil, fmt.Errorf("decoded request body limit must not be negative")
-	}
-	if request.ContentLength > 0 && request.ContentLength > encodedLimit {
-		return nil, errRequestTooLarge
-	}
-	reader := io.Reader(request.Body)
-	if encodedLimit < math.MaxInt64 {
-		reader = io.LimitReader(request.Body, encodedLimit+1)
-	}
-	encoded, err := io.ReadAll(reader)
-	if err != nil {
-		if isTimeoutError(err) {
-			return nil, fmt.Errorf("read request body: %w: %w", errRequestBodyReadTimeout, err)
-		}
-		return nil, fmt.Errorf("read request body: %w", err)
-	}
-	if int64(len(encoded)) > encodedLimit {
-		return nil, errRequestTooLarge
-	}
-	body, err := contentcoding.DecodeLimited(encoding, encoded, decodedLimit)
-	if errors.Is(err, contentcoding.ErrDecodedBodyTooLarge) {
-		return nil, errRequestTooLarge
-	}
-	return body, err
 }
 
 func headerFieldValues(headers http.Header, name string) []string {

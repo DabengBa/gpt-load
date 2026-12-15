@@ -62,7 +62,10 @@ func (handler *Handler) handleHTTP(ginContext *gin.Context, requestContext *data
 		defer handler.completeRequestRecording(ginContext, recorder, &dispatch, accessKey.ID)
 	}
 
+	body := requestBody{budget: &sharedBodies}
+	defer body.close()
 	outcome := handler.admitRequest(ginContext.Request.Context(), admissionInput{
+		body:      &body,
 		request:   ginContext.Request,
 		route:     selectedRoute,
 		snapshot:  snapshot,
