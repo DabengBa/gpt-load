@@ -152,7 +152,7 @@ func MigrateCaptureDatabase(mainDSN, path string) error {
 	if err != nil {
 		return err
 	}
-	return resumeCaptureMigration(source, sourcePath, destPath)
+	return finalizeCaptureMigration(source)
 }
 
 func resumeCaptureMigration(source *gorm.DB, sourcePath, destPath string) error {
@@ -210,6 +210,10 @@ func resumeCaptureMigration(source *gorm.DB, sourcePath, destPath string) error 
 	if err := validateCaptureDatabase(dest); err != nil {
 		return err
 	}
+	return finalizeCaptureMigration(source)
+}
+
+func finalizeCaptureMigration(source *gorm.DB) error {
 	return source.Transaction(func(tx *gorm.DB) error {
 		for i := len(captureMigrationTables) - 1; i >= 0; i-- {
 			if err := tx.Migrator().DropTable(captureMigrationTables[i].name); err != nil {
