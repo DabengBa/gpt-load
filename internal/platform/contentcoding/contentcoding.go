@@ -60,117 +60,93 @@ func ParseContentEncoding(values []string) (Encoding, error) {
 }
 
 func DecodeLimited(encoding Encoding, encoded []byte, limit int64) ([]byte, error) {
-	if limit < 0 {
-		return nil, fmt.Errorf("decoded body limit must not be negative")
-	}
-
-	switch encoding {
-	case Identity:
-		return readAtMost(bytes.NewReader(encoded), limit)
-	case Gzip:
-		if len(encoded) == 0 {
-			return nil, ErrInvalidContentEncoding
-		}
-		return decodeGzip(encoded, limit)
-	case Brotli:
-		if len(encoded) == 0 {
-			return nil, ErrInvalidContentEncoding
-		}
-		return readDecoded(brotli.NewReader(bytes.NewReader(encoded)), limit)
-	case Deflate:
-		if len(encoded) == 0 {
-			return nil, ErrInvalidContentEncoding
-		}
-		return decodeDeflate(encoded, limit)
-	case Zstd:
-		if len(encoded) == 0 {
-			return nil, ErrInvalidContentEncoding
-		}
-		return decodeZstd(encoded, limit)
-	default:
-		return nil, ErrUnsupportedContentEncoding
-	}
-}
-
-func decodeGzip(encoded []byte, limit int64) ([]byte, error) {
-	source := bytes.NewReader(encoded)
-	reader, err := gzip.NewReader(source)
-	if err != nil {
-		return nil, invalidContentEncoding(err)
-	}
-	reader.Multistream(true)
-
-	body, readErr := readDecoded(reader, limit)
-	closeErr := reader.Close()
-	if readErr != nil {
-		return nil, readErr
-	}
-	if closeErr != nil {
-		return nil, invalidContentEncoding(closeErr)
-	}
-	return body, nil
-}
-
-func decodeDeflate(encoded []byte, limit int64) ([]byte, error) {
-	source := bytes.NewReader(encoded)
-	reader, err := zlib.NewReader(source)
-	if err != nil {
-		return nil, invalidContentEncoding(err)
-	}
-	body, readErr := readDecoded(reader, limit)
-	closeErr := reader.Close()
-	if readErr != nil {
-		return nil, readErr
-	}
-	if closeErr != nil {
-		return nil, invalidContentEncoding(closeErr)
-	}
-	if source.Len() != 0 {
-		return nil, ErrInvalidContentEncoding
-	}
-	return body, nil
-}
-
-func decodeZstd(encoded []byte, limit int64) ([]byte, error) {
-	memoryLimit := uint64(max(limit, int64(ZstdHTTPMaxWindowBytes)))
-	reader, err := zstd.NewReader(
-		bytes.NewReader(encoded),
-		zstd.WithDecoderConcurrency(1),
-		zstd.WithDecoderLowmem(true),
-		zstd.WithDecoderMaxMemory(memoryLimit),
-		zstd.WithDecoderMaxWindow(ZstdHTTPMaxWindowBytes),
-	)
-	if err != nil {
-		return nil, invalidContentEncoding(err)
-	}
-	defer reader.Close()
-	return readDecoded(reader, limit)
-}
-
-func readDecoded(reader io.Reader, limit int64) ([]byte, error) {
-	body, err := readAtMost(reader, limit)
-	if err == nil || errors.Is(err, ErrDecodedBodyTooLarge) {
-		return body, err
-	}
-	return nil, invalidContentEncoding(err)
-}
-
-func readAtMost(reader io.Reader, limit int64) ([]byte, error) {
-	if limit < 0 {
-		return nil, fmt.Errorf("decoded body limit must not be negative")
-	}
-	limited := io.Reader(reader)
-	if limit < math.MaxInt64 {
-		limited = io.LimitReader(reader, limit+1)
-	}
-	body, err := io.ReadAll(limited)
-	if err != nil {
+	var dst bytes.Buffer
+	if err := DecodeLimitedTo(&dst, encoding, encoded, limit); err != nil {
 		return nil, err
 	}
-	if int64(len(body)) > limit {
-		return nil, ErrDecodedBodyTooLarge
+	return dst.Bytes(), nil
+}
+
+// DecodeLimitedTo streams into dst. Discard partial output on error. In
+// particular, destination failures are not invalid client encodings.
+func DecodeLimitedTo(dst io.Writer, encoding Encoding, encoded []byte, limit int64) (result error) {
+	if limit < 0 {
+		return fmt.Errorf("decoded body limit must not be negative")
 	}
-	return body, nil
+	source := bytes.NewReader(encoded)
+	if encoding == Identity {
+		if int64(len(encoded)) > limit {
+			return ErrDecodedBodyTooLarge
+		}
+		_, err := source.WriteTo(dst)
+		return err
+	}
+	var decoded io.Reader
+	switch encoding {
+	case Gzip, Deflate:
+		var rc io.ReadCloser
+		var err error
+		if encoding == Gzip {
+			rc, err = gzip.NewReader(source)
+		} else {
+			rc, err = zlib.NewReader(source)
+		}
+		if err != nil {
+			return invalidContentEncoding(err)
+		}
+		decoded = rc
+		defer func() {
+			if closeErr := rc.Close(); result == nil && closeErr != nil {
+				result = invalidContentEncoding(closeErr)
+			}
+		}()
+	case Brotli:
+		if len(encoded) == 0 {
+			return ErrInvalidContentEncoding
+		}
+		decoded = brotli.NewReader(source)
+	case Zstd:
+		if len(encoded) == 0 {
+			return ErrInvalidContentEncoding
+		}
+		reader, err := zstd.NewReader(source,
+			zstd.WithDecoderConcurrency(1),
+			zstd.WithDecoderLowmem(true),
+			zstd.WithDecoderMaxMemory(uint64(max(limit, int64(ZstdHTTPMaxWindowBytes)))),
+			zstd.WithDecoderMaxWindow(ZstdHTTPMaxWindowBytes),
+		)
+		if err != nil {
+			return invalidContentEncoding(err)
+		}
+		defer reader.Close()
+		decoded = reader
+	default:
+		return ErrUnsupportedContentEncoding
+	}
+	if limit < math.MaxInt64 {
+		decoded = io.LimitReader(decoded, limit+1)
+	}
+	n, err := io.Copy(dst, decodedReader{decoded})
+	if err != nil {
+		return err
+	}
+	if n > limit {
+		return ErrDecodedBodyTooLarge
+	}
+	if encoding == Deflate && source.Len() != 0 {
+		return ErrInvalidContentEncoding
+	}
+	return nil
+}
+
+type decodedReader struct{ io.Reader }
+
+func (r decodedReader) Read(p []byte) (int, error) {
+	n, err := r.Reader.Read(p)
+	if err != nil && err != io.EOF {
+		return n, invalidContentEncoding(err)
+	}
+	return n, err
 }
 
 func invalidContentEncoding(err error) error {

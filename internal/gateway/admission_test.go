@@ -42,8 +42,10 @@ func newAdmissionRequest(
 	return request
 }
 
-func forwardAdmissionInput(request *http.Request) admissionInput {
-	return admissionInput{
+func forwardAdmissionInput(t *testing.T, request *http.Request) admissionInput {
+	s := &requestBody{budget: &sharedBodies}
+	t.Cleanup(s.close)
+	return admissionInput{body: s,
 		request:   request,
 		route:     route{Protocol: protocol.OpenAICompletions, Kind: endpointForward},
 		snapshot:  &state.ConfigSnapshot{},
@@ -57,7 +59,7 @@ func TestAdmitRequestRateLimitedCarriesRetryAfter(t *testing.T) {
 		limiter:  denyingAccessKeyRPMLimiter{retryAfter: 2500 * time.Millisecond},
 		dialects: dialect.NewSet(dialect.NewOpenAI()),
 	}
-	outcome := handler.admitRequest(context.Background(), forwardAdmissionInput(
+	outcome := handler.admitRequest(context.Background(), forwardAdmissionInput(t,
 		newAdmissionRequest(http.MethodPost, "/v1/chat/completions", `{"model":"gpt-4"}`),
 	))
 	if outcome.rejection == nil {
@@ -77,7 +79,7 @@ func TestAdmitRequestModelsEndpointSkipsBodyDecode(t *testing.T) {
 		limiter:  unlimitedAccessKeyRPMLimiter{},
 		dialects: dialect.NewSet(dialect.NewOpenAI()),
 	}
-	input := forwardAdmissionInput(
+	input := forwardAdmissionInput(t,
 		newAdmissionRequest(http.MethodGet, "/v1/models", ""),
 	)
 	input.route = route{Protocol: protocol.OpenAICompletions, Kind: endpointModels}
@@ -95,7 +97,7 @@ func TestAdmitRequestModelsEndpointRejectsNonIdentityEncoding(t *testing.T) {
 	}
 	request := newAdmissionRequest(http.MethodGet, "/v1/models", "")
 	request.Header.Set("Accept-Encoding", "identity;q=0")
-	input := forwardAdmissionInput(request)
+	input := forwardAdmissionInput(t, request)
 	input.route = route{Protocol: protocol.OpenAICompletions, Kind: endpointModels}
 	outcome := handler.admitRequest(context.Background(), input)
 	if outcome.rejection == nil || outcome.rejection.reason != reasonNotAcceptable {
@@ -110,7 +112,7 @@ func TestAdmitRequestRejectsUnknownDialect(t *testing.T) {
 		dialects:            dialect.Set{},
 		routeNotFoundEvents: utils.NewRateLimitedEventCounter(time.Minute, time.Now),
 	}
-	outcome := handler.admitRequest(context.Background(), forwardAdmissionInput(
+	outcome := handler.admitRequest(context.Background(), forwardAdmissionInput(t,
 		newAdmissionRequest(http.MethodPost, "/v1/chat/completions", `{"model":"gpt-4"}`),
 	))
 	if outcome.rejection == nil || outcome.rejection.reason != reasonEndpointNotFound {
@@ -126,7 +128,7 @@ func TestAdmitRequestRejectsUnsupportedContentEncoding(t *testing.T) {
 	}
 	request := newAdmissionRequest(http.MethodPost, "/v1/chat/completions", `{"model":"gpt-4"}`)
 	request.Header.Set("Content-Encoding", "compress")
-	outcome := handler.admitRequest(context.Background(), forwardAdmissionInput(request))
+	outcome := handler.admitRequest(context.Background(), forwardAdmissionInput(t, request))
 	if outcome.rejection == nil ||
 		outcome.rejection.reason != reasonUnsupportedContentEncoding {
 		t.Fatalf("expected unsupported-encoding rejection, got %+v", outcome)
@@ -152,7 +154,7 @@ func TestAdmitRequestDispatchCarriesForwardContext(t *testing.T) {
 			},
 		},
 	}
-	input := forwardAdmissionInput(newAdmissionRequest(
+	input := forwardAdmissionInput(t, newAdmissionRequest(
 		http.MethodPost,
 		"/v1/chat/completions",
 		`{"model":"gpt-4","messages":[{"role":"user","content":"hi"}]}`,
@@ -190,7 +192,7 @@ func TestAdmitRequestRejectsInvalidProtocolBody(t *testing.T) {
 		limiter:  unlimitedAccessKeyRPMLimiter{},
 		dialects: dialect.NewSet(dialect.NewOpenAI()),
 	}
-	outcome := handler.admitRequest(context.Background(), forwardAdmissionInput(
+	outcome := handler.admitRequest(context.Background(), forwardAdmissionInput(t,
 		newAdmissionRequest(http.MethodPost, "/v1/chat/completions", `{"model":`),
 	))
 	if outcome.rejection == nil ||
@@ -207,7 +209,7 @@ func TestAdmitRequestRejectsUnknownResponseBinding(t *testing.T) {
 		registry:         state.NewCredentialRegistry(),
 		responseBindings: state.NewResponseBindings(),
 	}
-	input := forwardAdmissionInput(newAdmissionRequest(
+	input := forwardAdmissionInput(t, newAdmissionRequest(
 		http.MethodPost,
 		"/v1/responses",
 		`{"model":"gpt-4.1","previous_response_id":"resp_missing","input":"hi"}`,
@@ -233,7 +235,7 @@ func TestAdmitRequestCancelAfterInspectKeepsInspectedMetadata(t *testing.T) {
 		),
 		registry: state.NewCredentialRegistry(),
 	}
-	outcome := handler.admitRequest(ctx, forwardAdmissionInput(newAdmissionRequest(
+	outcome := handler.admitRequest(ctx, forwardAdmissionInput(t, newAdmissionRequest(
 		http.MethodPost,
 		"/v1/chat/completions",
 		`{"model":"gpt-4","messages":[{"role":"user","content":"hi"}]}`,

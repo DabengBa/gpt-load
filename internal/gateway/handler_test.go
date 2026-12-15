@@ -2232,6 +2232,11 @@ func assertDebugHeaders(t *testing.T, headers http.Header, group, attempts strin
 }
 
 func TestReadDecodedRequestBodyHonorsIndependentLimits(t *testing.T) {
+	readDecodedRequestBody := func(req *http.Request, enc contentcoding.Encoding, encoded, decoded int64) ([]byte, error) {
+		s := requestBody{budget: &sharedBodies}
+		t.Cleanup(s.close)
+		return s.read(req, enc, encoded, decoded)
+	}
 	t.Run("exact limit is accepted", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("1234"))
 		body, err := readDecodedRequestBody(request, contentcoding.Identity, 4, 4)
