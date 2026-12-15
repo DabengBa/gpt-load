@@ -232,9 +232,16 @@ func copyCaptureRows(source, dest *gorm.DB, cutoff int64, verify bool) error {
 		}
 		columns := strings.Split(table.columns, ",")
 		placeholders := strings.TrimSuffix(strings.Repeat("?,", len(columns)), ",")
-		for offset := 0; ; offset += 128 {
-			query := "SELECT " + selectColumns + " FROM " + table.name + " WHERE " + table.filter + " ORDER BY id LIMIT 128 OFFSET ?"
-			rows, err := source.Raw(query, append(args, offset)...).Rows()
+		var lastID any
+		for {
+			filter := table.filter
+			pageArgs := args
+			if lastID != nil {
+				filter += " AND id > ?"
+				pageArgs = append(pageArgs, lastID)
+			}
+			query := "SELECT " + selectColumns + " FROM " + table.name + " WHERE " + filter + " ORDER BY id LIMIT 128"
+			rows, err := source.Raw(query, pageArgs...).Rows()
 			if err != nil {
 				return err
 			}
@@ -245,6 +252,7 @@ func copyCaptureRows(source, dest *gorm.DB, cutoff int64, verify bool) error {
 			if len(batch) == 0 {
 				break
 			}
+			lastID = batch[len(batch)-1][0]
 			if verify {
 				for _, values := range batch {
 					conditions := make([]string, len(columns))
