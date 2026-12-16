@@ -203,6 +203,7 @@ func TestParseUsageQueryAcceptsBreakdownSorting(t *testing.T) {
 		value string
 		want  requestlog.UsageBreakdownSort
 	}{
+		{value: "client_model", want: "client_model"},
 		{value: "average_duration_ms", want: requestlog.UsageBreakdownSortAverageDuration},
 		{value: "average_first_response_ms", want: requestlog.UsageBreakdownSortAverageFirstResponse},
 		{value: "attempt_count", want: requestlog.UsageBreakdownSortAttemptCount},

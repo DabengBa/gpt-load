@@ -214,6 +214,7 @@ const (
 type UsageBreakdownSort string
 
 const (
+	UsageBreakdownSortClientModel          UsageBreakdownSort = "client_model"
 	UsageBreakdownSortModel                UsageBreakdownSort = "model"
 	UsageBreakdownSortGroup                UsageBreakdownSort = "group"
 	UsageBreakdownSortChannel              UsageBreakdownSort = "channel"
