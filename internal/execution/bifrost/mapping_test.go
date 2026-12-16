@@ -16,6 +16,24 @@ import (
 	"gpt-load/internal/protocol"
 )
 
+func TestUpstreamFailedClassification(t *testing.T) {
+	body := []byte(`{"error":{"code":"UPSTREAM_FAILED","type":"invalid_request_error","message":"the upstream failed"}}`)
+	for _, status := range []int{503, 502} {
+		got := passthroughHTTPError(status, nil, body, nil)
+		if got.Hint != execution.FailureHintHostError || got.OriginHint != execution.ErrorOriginUpstream || got.ScopeHint != execution.ErrorScopeGroup {
+			t.Errorf("HTTP %d: want upstream group failure, got %+v", status, got)
+		}
+	}
+	for _, got := range []*execution.ErrorEvidence{
+		passthroughHTTPError(400, nil, body, nil),
+		passthroughHTTPError(503, nil, []byte(`{"error":{"type":"invalid_request_error","message":"UPSTREAM_FAILED"}}`), nil),
+	} {
+		if got.Hint != execution.FailureHintRequestRejected {
+			t.Errorf("want request rejection, got %+v", got)
+		}
+	}
+}
+
 func TestSDKStreamIdleTimeoutIsClassifiedAsTimeout(t *testing.T) {
 	bifrostError := &schemas.BifrostError{
 		IsBifrostError: true,

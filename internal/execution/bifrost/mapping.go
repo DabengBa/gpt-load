@@ -139,8 +139,10 @@ func failureHintFromHTTP(status int, body []byte) execution.FailureHint {
 	return neutralFailureHint(status, envelope.typeValue, envelope.codeValue, envelope.statusValue, envelope.messageValue)
 }
 
-func neutralFailureHint(status int, values ...string) execution.FailureHint {
+func neutralFailureHint(status int, typeValue, codeValue string, details ...string) execution.FailureHint {
+	values := append([]string{typeValue, codeValue}, details...)
 	markers := strings.ToLower(strings.Join(values, " "))
+	serverError := status >= http.StatusInternalServerError && status <= 599
 	switch {
 	case execution.InsufficientBalanceSignal(status, values...):
 		return execution.FailureHintInsufficientBalance
@@ -159,13 +161,15 @@ func neutralFailureHint(status int, values ...string) execution.FailureHint {
 		"authentication failed",
 		"invalid credential", "api key not valid"):
 		return execution.FailureHintInvalidCredential
+	case serverError && strings.EqualFold(codeValue, "UPSTREAM_FAILED") && strings.EqualFold(typeValue, "invalid_request_error"):
+		return execution.FailureHintHostError
 	case containsAnyMarker(markers,
 		"invalid_request_error", "context_length_exceeded"):
 		return execution.FailureHintRequestRejected
 	case containsAnyMarker(markers,
 		"server_is_overloaded", "service_unavailable", "server overloaded"):
 		return execution.FailureHintHostError
-	case status >= http.StatusInternalServerError && status <= 599:
+	case serverError:
 		return execution.FailureHintHostError
 	default:
 		return ""
