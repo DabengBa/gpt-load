@@ -181,7 +181,7 @@ func normalizeUsageBreakdownQuery(input UsageQuery) UsageQuery {
 
 func defaultUsageBreakdownSortDirection(sort UsageBreakdownSort) UsageBreakdownSortDirection {
 	switch sort {
-	case UsageBreakdownSortModel, UsageBreakdownSortGroup, UsageBreakdownSortChannel:
+	case UsageBreakdownSortClientModel, UsageBreakdownSortModel, UsageBreakdownSortGroup, UsageBreakdownSortChannel:
 		return UsageBreakdownSortAscending
 	default:
 		return UsageBreakdownSortDescending
@@ -190,7 +190,7 @@ func defaultUsageBreakdownSortDirection(sort UsageBreakdownSort) UsageBreakdownS
 
 func validUsageBreakdownSort(sort UsageBreakdownSort) bool {
 	switch sort {
-	case UsageBreakdownSortModel,
+	case UsageBreakdownSortClientModel, UsageBreakdownSortModel,
 		UsageBreakdownSortGroup,
 		UsageBreakdownSortChannel,
 		UsageBreakdownSortRequestCount,

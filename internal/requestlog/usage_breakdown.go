@@ -456,6 +456,8 @@ func compareRatios(leftN, leftD, rightN, rightD float64) int {
 func compareUsageBreakdownPrimary(left, right usageBreakdownCandidate, sortBy UsageBreakdownSort) (int, error) {
 	leftAggregate, rightAggregate := left.row.UsageAggregate, right.row.UsageAggregate
 	switch sortBy {
+	case UsageBreakdownSortClientModel:
+		return strings.Compare(left.row.ClientModel, right.row.ClientModel), nil
 	case UsageBreakdownSortModel:
 		return strings.Compare(left.row.Model, right.row.Model), nil
 	case UsageBreakdownSortGroup:

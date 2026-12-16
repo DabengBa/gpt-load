@@ -137,36 +137,55 @@ func TestUsageClientModelLegacyPendingJournalUpgradeReplay(t *testing.T) {
 }
 
 func TestUsageClientModelBreakdownPagination(t *testing.T) {
-	db := openRequestLogQueryDB(t)
-	start := time.Date(2026, time.September, 22, 8, 0, 0, 0, time.UTC)
-	for i := range 25 {
-		alias := fmt.Sprintf("alias-%02d", i)
-		stat := models.UsageStat{BucketStartMS: start.UnixMilli(), AccessKeyID: 42, GroupID: 7, ChannelID: "openai", CredentialID: 8, Model: "upstream", ClientModel: alias, RequestCount: 1, SuccessCount: 1}
-		attempt := models.UsageAttemptStat{BucketStartMS: start.UnixMilli(), AccessKeyID: 42, GroupID: 7, ChannelID: "openai", CredentialID: 8, Model: "upstream", ClientModel: alias, AttemptCount: 1}
-		if err := db.Create(&stat).Error; err != nil {
-			t.Fatal(err)
-		}
-		if err := db.Create(&attempt).Error; err != nil {
-			t.Fatal(err)
-		}
-	}
-	service := newRequestLogTestService(db)
-	for page := 1; page <= 2; page++ {
-		report, err := service.QueryUsage(t.Context(), UsageQuery{FromMS: start.UnixMilli(), ToMS: start.Add(time.Hour).UnixMilli(), Granularity: UsageGranularityHour, BreakdownByClientModel: true, BreakdownPage: page, BreakdownPageSize: 20})
-		if err != nil {
-			t.Fatal(err)
-		}
-		want := 20
-		if page == 2 {
-			want = 5
-		}
-		if len(report.Breakdown.Rows) != want || report.Breakdown.Pagination.TotalItems != 25 || report.Breakdown.Pagination.TotalPages != 2 || report.Breakdown.AttemptTotal.AttemptCount != 25 || report.Summary.RequestCount != 25 {
-			t.Fatalf("page %d: %+v", page, report.Breakdown)
-		}
-		for i, row := range report.Breakdown.Rows {
-			if row.ClientModel != fmt.Sprintf("alias-%02d", (page-1)*20+i) || row.RequestCount != 1 || row.AttemptCount != 1 {
-				t.Fatalf("page %d row %d: %+v", page, i, row)
+	for _, tc := range []struct {
+		name      string
+		sort      UsageBreakdownSort
+		direction UsageBreakdownSortDirection
+	}{
+		{"default", "", ""}, {"ascending", UsageBreakdownSortClientModel, ""}, {"descending", UsageBreakdownSortClientModel, UsageBreakdownSortDescending},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			db := openRequestLogQueryDB(t)
+			start := time.Date(2026, time.September, 22, 8, 0, 0, 0, time.UTC)
+			for i := range 25 {
+				alias := fmt.Sprintf("alias-%02d", i)
+				stat := models.UsageStat{BucketStartMS: start.UnixMilli(), AccessKeyID: 42, GroupID: 7, ChannelID: "openai", CredentialID: 8, Model: "upstream", ClientModel: alias, RequestCount: 1, SuccessCount: 1}
+				attempt := models.UsageAttemptStat{BucketStartMS: start.UnixMilli(), AccessKeyID: 42, GroupID: 7, ChannelID: "openai", CredentialID: 8, Model: "upstream", ClientModel: alias, AttemptCount: 1}
+				if tc.sort != "" {
+					stat.Model = fmt.Sprintf("upstream-%02d", 24-i)
+					attempt.Model = stat.Model
+				}
+				if err := db.Create(&stat).Error; err != nil {
+					t.Fatal(err)
+				}
+				if err := db.Create(&attempt).Error; err != nil {
+					t.Fatal(err)
+				}
 			}
-		}
+			service := newRequestLogTestService(db)
+			for page := 1; page <= 2; page++ {
+				query := UsageQuery{FromMS: start.UnixMilli(), ToMS: start.Add(time.Hour).UnixMilli(), Granularity: UsageGranularityHour, BreakdownByClientModel: true, BreakdownPage: page, BreakdownPageSize: 20, BreakdownSort: tc.sort, BreakdownSortDirection: tc.direction}
+				report, err := service.QueryUsage(t.Context(), query)
+				if err != nil {
+					t.Fatal(err)
+				}
+				want := 20
+				if page == 2 {
+					want = 5
+				}
+				if len(report.Breakdown.Rows) != want || report.Breakdown.Pagination.TotalItems != 25 || report.Breakdown.Pagination.TotalPages != 2 || report.Breakdown.AttemptTotal.AttemptCount != 25 || report.Summary.RequestCount != 25 {
+					t.Fatalf("page %d: %+v", page, report.Breakdown)
+				}
+				for i, row := range report.Breakdown.Rows {
+					index := (page-1)*20 + i
+					if tc.direction == UsageBreakdownSortDescending {
+						index = 24 - index
+					}
+					if row.ClientModel != fmt.Sprintf("alias-%02d", index) || row.RequestCount != 1 || row.AttemptCount != 1 {
+						t.Fatalf("page %d row %d: %+v", page, i, row)
+					}
+				}
+			}
+		})
 	}
 }

@@ -37,7 +37,7 @@ const styles = stylex.create({
     },
     minWidth: 0,
     alignItems: {
-      default: 'center',
+      default: 'flex-end',
       [NARROW]: 'stretch',
     },
     flexWrap: 'wrap',

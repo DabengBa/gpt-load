@@ -502,8 +502,11 @@ test('canonicalizes the bare query to the usage filters and renders the page', a
   await expect(page).toHaveURL(/\/monitor\?range=\w+$/)
 
   await expect(page.getByRole('heading', { name: 'Monitor', exact: true })).toBeVisible()
-  // The retired tabs are gone: no tablist renders on the page.
-  await expect(page.getByRole('tablist')).not.toBeVisible()
+  // Only the usage views remain; the retired monitor navigation must not return.
+  await expect(page.getByRole('tablist')).toHaveCount(1)
+  await expect(page.getByRole('tab')).toHaveCount(2)
+  await expect(page.getByRole('tab', { selected: true })).toHaveAccessibleName('Usage details')
+  await expect(page.getByRole('tab', { selected: false })).toHaveAccessibleName('Cache & affinity')
   await expect(page.getByRole('table')).toBeVisible()
 })
 
@@ -709,6 +712,106 @@ test('usage results stay contained on a narrow screen', async ({ page }) => {
       path: `${process.env.UI_SCREENSHOTS}/monitor-mobile-dark.png`,
       fullPage: true,
     })
+})
+
+test('request model sorts both views and preserves the applied group', async ({ page }) => {
+  await mockMonitor(page)
+  const outcome = {
+    sample_count: 1,
+    retried_count: 0,
+    priced_sample_count: 1,
+    uncached_input_tokens: 25,
+    cache_read_tokens: 75,
+    cache_write_5m_tokens: 0,
+    cache_write_1h_tokens: 0,
+    cache_write_unknown_tokens: 0,
+    output_tokens: 20,
+    normalized_input_tokens: 100,
+    estimated_cost_nano_usd: '0',
+    cache_read_share_basis_points: 7500,
+    request_first_response_sample_count: 1,
+    request_first_response_label: '',
+    request_first_response_p50_ms: 2687,
+    request_first_response_p95_ms: 2687,
+    final_attempt_first_response_count: 1,
+    final_attempt_first_response_label: '',
+    final_attempt_first_response_p50_ms: 2260,
+    final_attempt_first_response_p95_ms: 2260,
+    cache_net_savings_nano_usd: null,
+  }
+  await page.route('**/api/usage?**', async (route) => {
+    const affinity_comparison = ['worker', 'leader'].map((client_model) => ({
+      client_model,
+      channel_id: 'openai',
+      upstream_model: 'gpt-4o',
+      protocol: 'openai',
+      operation: 'chat',
+      stream: true,
+      hit_count: 1,
+      miss_count: 1,
+      fallback_count: 1,
+      hit: outcome,
+      fallback: outcome,
+      miss: { ...outcome, cache_read_share_basis_points: 1250 },
+      routing_reuse_rate_basis_points: 5000,
+      routing_bypass_rate_basis_points: null,
+      cache_read_delta_basis_points: 6250,
+    }))
+    await route.fulfill({
+      json: { code: 0, message: 'ok', data: { ...usagePayload(), affinity_comparison } },
+    })
+  })
+  await page.goto('/monitor?range=24h&group_id=1&breakdown_page=2')
+  const header = page.getByRole('columnheader', { name: 'Request model' })
+  const button = header.getByRole('button')
+  await expect(button).toBeVisible({ timeout: 4000 })
+  for (const direction of ['asc', 'desc']) {
+    const request = page.waitForRequest((req) => {
+      const u = new URL(req.url())
+      return (
+        u.pathname === '/api/usage' &&
+        u.searchParams.get('breakdown_sort') === 'client_model' &&
+        u.searchParams.get('breakdown_sort_direction') === direction
+      )
+    })
+    await button.click()
+    const params = new URL((await request).url()).searchParams
+    expect(params.get('breakdown_page') ?? '1').toBe('1')
+    expect(params.get('group_id')).toBe('1')
+    await expect(header).toHaveAttribute(
+      'aria-sort',
+      direction === 'asc' ? 'ascending' : 'descending',
+    )
+  }
+  await page.getByRole('tab', { name: 'Cache & affinity' }).click()
+  await expect(page.getByRole('tabpanel')).toContainText('prod')
+  const table = page.getByRole('table')
+  await expect(table).toContainText('+62.5 pp')
+  await expect(table).toContainText('2.69 s')
+  await expect(table).toContainText('12.5%')
+  const names = table.locator('tbody td:first-child')
+  await button.click()
+  await expect(names).toHaveText(['leader', 'worker'])
+  await button.click()
+  await expect(names).toHaveText(['worker', 'leader'])
+  if (process.env.UI_SCREENSHOTS)
+    await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/affinity.png` })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(table.locator('..')).toHaveAttribute('tabindex', '0')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  if (process.env.UI_SCREENSHOTS)
+    await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/mobile.png` })
+  const left = await header.evaluate((th) => th.getBoundingClientRect().left)
+  await table.locator('..').evaluate((region) => {
+    region.scrollLeft = region.scrollWidth
+  })
+  await expect(table.getByRole('columnheader').last()).toBeInViewport()
+  expect(await header.evaluate((th) => th.getBoundingClientRect().left)).toBeCloseTo(left)
+  await page.getByRole('tab', { name: 'Usage details' }).click()
+  if (process.env.UI_SCREENSHOTS)
+    await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/details-mobile.png` })
+  await expect(header).toHaveAttribute('aria-sort', 'descending')
+  await expect(page).toHaveURL(/group_id=1/)
 })
 
 test('breakdown headers sort descending first and toggle ascending', async ({ page }) => {

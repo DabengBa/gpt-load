@@ -7,6 +7,7 @@ export type UsageRange = TimeRange
 
 export type UsageBreakdownPageSize = 20 | 50 | 100
 const usageBreakdownSortValues = [
+  'client_model',
   'model',
   'group',
   'channel',
@@ -42,7 +43,9 @@ export function normalizeUsageBreakdownSort(value: unknown): UsageBreakdownSort 
 export function defaultUsageBreakdownSortDirectionFor(
   sort: UsageBreakdownSort,
 ): UsageBreakdownSortDirection {
-  return sort === 'model' || sort === 'group' || sort === 'channel' ? 'asc' : 'desc'
+  return sort === 'client_model' || sort === 'model' || sort === 'group' || sort === 'channel'
+    ? 'asc'
+    : 'desc'
 }
 
 export function normalizeUsageBreakdownSortDirection(

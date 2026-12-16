@@ -173,6 +173,7 @@ export function UsageTab({
 
   return (
     <UsageTabContent
+      groupId={appliedFilters.group_id}
       filterBar={
         <UsageFilterBar
           draft={draft}

@@ -185,7 +185,7 @@ func parseUsageBreakdownOptions(values url.Values, query *requestlog.UsageQuery)
 
 func validUsageBreakdownSort(sort requestlog.UsageBreakdownSort) bool {
 	switch sort {
-	case requestlog.UsageBreakdownSortModel,
+	case requestlog.UsageBreakdownSortClientModel, requestlog.UsageBreakdownSortModel,
 		requestlog.UsageBreakdownSortGroup,
 		requestlog.UsageBreakdownSortChannel,
 		requestlog.UsageBreakdownSortRequestCount,
