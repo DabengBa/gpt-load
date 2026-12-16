@@ -16,8 +16,73 @@ import (
 
 	"gpt-load/internal/channel"
 	"gpt-load/internal/dialect"
+	"gpt-load/internal/platform/config"
 	"gpt-load/internal/protocol"
+	"gpt-load/internal/state"
+	"gpt-load/internal/telemetry"
 )
+
+func TestBufferedUpstreamFailedFailover(t *testing.T) {
+	testBufferedRequestError(t, 503, `{"error":{"code":"UPSTREAM_FAILED","type":"invalid_request_error","message":"the upstream failed"}}`, true)
+}
+
+func TestBufferedInvalidRequestNoRetry(t *testing.T) {
+	testBufferedRequestError(t, 400, `{"error":{"type":"invalid_request_error","message":"invalid parameter"}}`, false)
+}
+
+func testBufferedRequestError(t *testing.T, status int, failure string, wantRetry bool) {
+	t.Helper()
+	var firstCalls, secondCalls atomic.Int32
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		firstCalls.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, failure)
+	}))
+	defer first.Close()
+	second := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		secondCalls.Add(1)
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, `data: {"id":"complete","choices":[{"index":0,"delta":{"content":"recovered"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+`)
+	}))
+	defer second.Close()
+	sink := &recordingRequestLogSink{}
+	engine, _ := newDialectGatewayEngineWithRequestLog(t, protocol.OpenAICompletions, "gpt-4o", dialect.NewSet(dialect.NewOpenAI()),
+		newTestExecutionForwarder(t), config.Settings{state.SettingRetryCount: 2}, sink,
+		dialectGatewayGroup{id: 1, name: "first", upstreamURL: first.URL, apiKeys: []string{"sk-first"}},
+		dialectGatewayGroup{id: 2, name: "second", upstreamURL: second.URL, apiKeys: []string{"sk-second"}},
+	)
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(`{"model":"gpt-4o","stream":true,"messages":[{"role":"user","content":"ping"}]}`))
+	req.Header.Set("Authorization", "Bearer gl-client")
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	events := sink.snapshot()
+	if firstCalls.Load() != 1 || len(events) != 1 || len(events[0].Attempts) == 0 {
+		t.Fatalf("first calls = %d, logs = %+v", firstCalls.Load(), events)
+	}
+	attempts := events[0].Attempts
+	a := attempts[0]
+	if a.StatusCode != status || a.WillRetry != wantRetry {
+		t.Fatalf("first status=%d category=%s retry=%v, want status=%d retry=%v", a.StatusCode, a.FailureCategory, a.WillRetry, status, wantRetry)
+	}
+	if !wantRetry {
+		if a.FailureCategory != telemetry.FailureCategoryClientError || len(attempts) != 1 || secondCalls.Load() != 0 {
+			t.Fatalf("expected client error without failover, got %+v", attempts)
+		}
+		return
+	}
+	if a.FailureCategory != telemetry.FailureCategoryUpstreamHost || !a.Committed || len(attempts) != 2 || secondCalls.Load() != 1 || attempts[1].StatusCode != 200 {
+		t.Fatalf("expected failover after heartbeat, got %+v", attempts)
+	}
+	body := rec.Body.String()
+	if !strings.HasPrefix(body, ": keep-alive\n\n") || !strings.Contains(body, "recovered") || !strings.Contains(body, "[DONE]") || strings.Contains(body, "error") || strings.Contains(body, "UPSTREAM_FAILED") {
+		t.Fatalf("expected only heartbeat and recovered stream, got %q", body)
+	}
+}
 
 func TestBufferedStreamGeminiInteractionsToolCall(t *testing.T) {
 	const toolSSE = `event: interaction.created
