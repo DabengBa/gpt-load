@@ -158,6 +158,10 @@ func (s *websocketConnection) prepareTurnCandidates(turn websocketTurn, recorder
 				}
 			}
 		}
+		if value == reasonNoCandidate {
+			iterator := scheduler.NewRecovering(snapshot, h.registry, query, h.newRandom(), h.manager, h.now())
+			recorder.setDispatchReasonSummary(iterator.ExplainExhaustion(h.now(), false))
+		}
 		reject(value)
 		return websocketTurnPreparation{}, false
 	}

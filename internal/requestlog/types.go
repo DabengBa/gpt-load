@@ -144,6 +144,7 @@ type Record struct {
 	AffinityOutcome              string
 	AffinityFallbackReason       string
 	RetryStopReason              string
+	DispatchReasonSummary        string
 	ResolvedAffinityCredentialID uint
 	FirstAttemptCredentialID     uint
 	AffinityHitAssignmentReached bool

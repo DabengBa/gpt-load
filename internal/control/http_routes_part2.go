@@ -67,6 +67,7 @@ func (s *Server) controlRoutesPart2A() []httproute.Route {
 			s.handleUpdateSettings,
 		),
 		controlRoute("control.system.info", http.MethodGet, "/system/info", s.handleSystemInfo),
+		controlRoute("control.system.runtime", http.MethodGet, "/system/runtime", s.handleSystemRuntime),
 		controlRoute("control.system.update", http.MethodGet, "/system/update", s.handleSystemUpdate),
 		controlRoute(
 			"control.groups.list",

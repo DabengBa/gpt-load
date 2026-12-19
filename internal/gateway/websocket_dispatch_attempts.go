@@ -150,8 +150,14 @@ func (st *websocketTurnAttemptState) nextCandidate(releaseInput *func()) (websoc
 		} else if st.paramFailure != nil {
 			st.reject(*st.paramFailure)
 		} else if st.capacityBlocked {
+			if st.recorder.dispatchReasonSummary == "" {
+				st.recorder.setDispatchReasonSummary(st.iterator.ExplainExhaustion(st.h.now(), true))
+			}
 			st.reject(reasonScheduleCapacity)
 		} else {
+			if st.recorder.dispatchReasonSummary == "" {
+				st.recorder.setDispatchReasonSummary(st.iterator.ExplainExhaustion(st.h.now(), false))
+			}
 			st.reject(reasonNoCandidate)
 		}
 		return candidate, websocketAttemptReturnFromTurn
@@ -272,10 +278,11 @@ func (st *websocketTurnAttemptState) buildAndAdmitAttempt(candidate websocketCan
 			st.recorder.capacityBlocked = true
 		}
 		if st.binding != nil || st.requiredRef != nil {
+			st.recorder.setDispatchReasonSummary(st.iterator.ExplainExhaustion(st.h.now(), true))
 			st.reject(reasonScheduleCapacity)
 			return prepared, websocketAttemptReturnFromTurn
 		}
-		st.iterator.SkipEntry(capacityKey(candidate.selection))
+		st.iterator.SkipEntryForCapacity(capacityKey(candidate.selection))
 		return prepared, websocketAttemptContinueLoop
 	}
 	frozen := st.h.freezeAttemptPricing(candidate.selection, candidate.effective.metadata, true)
@@ -548,7 +555,7 @@ func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared webso
 		if st.retryToken != nil {
 			st.retryToken.Release()
 		}
-		if st.retryBudgetExhausted {
+		if st.retryBudgetExhausted && st.recorder.retryStopReason == "" {
 			st.recorder.setRetryStopReason("retry_budget_exhausted")
 		}
 		if st.capacityBlocked && st.recorder.outcome.status != telemetry.RequestStatusSuccess {
@@ -605,6 +612,7 @@ func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared webso
 			}
 		} else if !st.failoverDeadline.IsZero() && !st.h.now().Before(st.failoverDeadline) {
 			st.recorder.setRetryStopReason("failover_timeout")
+			st.recorder.setDispatchReasonSummary(st.iterator.ExplainExhaustion(st.h.now(), false))
 			attempt.reservation.Release()
 			releaseInput()
 			if st.rejectAttempt != nil {
@@ -619,6 +627,8 @@ func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared webso
 			token, ok := st.h.retryBudget.ReserveExtra(st.model, percent)
 			if !ok {
 				st.retryBudgetExhausted = true
+				st.recorder.setRetryStopReason("retry_budget_exhausted")
+				st.recorder.setDispatchReasonSummary(st.iterator.ExplainExhaustion(st.h.now(), false))
 				attempt.reservation.Release()
 				releaseInput()
 				if st.rejectAttempt != nil {

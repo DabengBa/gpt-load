@@ -1,0 +1,56 @@
+groups:
+  - name: gpt-load-runtime
+    rules:
+      - alert: GPTLoadDown
+        expr: up{job="gpt-load"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPT-Load metrics endpoint unreachable"
+          description: "Prometheus cannot scrape {{ $labels.instance }} for more than 2 minutes."
+
+      - alert: GPTLoadQuotaCheckpointDegraded
+        expr: gptload_persistence_checkpoint_degraded == 1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPT-Load access quota checkpoint is degraded"
+          description: "Quota settlement checkpoint writes are failing; unsaved spend may be lost on restart."
+
+      - alert: GPTLoadRequestLogDrops
+        expr: sum(increase(gptload_persistence_drops_total[5m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPT-Load is dropping request logs"
+          description: "Request logs were dropped in the last 5 minutes; usage and audit history may be incomplete."
+
+      - alert: GPTLoadQuotaSettlementFaults
+        expr: increase(gptload_quota_settlement_faults_total[10m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPT-Load quota settlement faults detected"
+          description: "One or more quota reservations encountered a completion fault."
+
+      - alert: GPTLoadSQLiteWaitSpike
+        expr: rate(gptload_sqlite_wait_seconds_total[5m]) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPT-Load SQLite connection pool wait time is elevated"
+          description: "Average wait time on the SQLite pool (up to 4 connections in WAL mode; tracks pool waits, not SQLITE_BUSY) exceeded 200ms/s over 5 minutes."
+
+      - alert: GPTLoadLogQueueNearFull
+        expr: (gptload_persistence_queue_depth / clamp_min(gptload_persistence_queue_capacity, 1)) > 0.8
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPT-Load request log queue is above 80%"
+          description: "Persistence queue depth is approaching capacity and may start dropping logs."

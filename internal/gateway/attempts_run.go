@@ -23,7 +23,7 @@ func (loop *attemptLoop) run() {
 		if loop.retryToken != nil {
 			loop.retryToken.Release()
 		}
-		if loop.retryBudgetExhausted {
+		if loop.retryBudgetExhausted && recorder.retryStopReason == "" {
 			recorder.setRetryStopReason("retry_budget_exhausted")
 		}
 	}()
@@ -64,12 +64,13 @@ func (loop *attemptLoop) run() {
 			if dispatch.affinity.boundTarget.Valid() && affinityTargetForSelection(selection, ref) == dispatch.affinity.boundTarget {
 				recorder.capacityBlocked = true
 			}
-			loop.iterator.SkipEntry(capacityKey(selection))
+			loop.iterator.SkipEntryForCapacity(capacityKey(selection))
 			loop.firstProviderDisallowed = true
 			continue
 		}
 		if !loop.failoverDeadline.IsZero() && !handler.now().Before(loop.failoverDeadline) {
 			recorder.setRetryStopReason("failover_timeout")
+			recorder.setDispatchReasonSummary(loop.iterator.ExplainExhaustion(handler.now(), false))
 			reservation.Release()
 			break
 		}
@@ -77,6 +78,8 @@ func (loop *attemptLoop) run() {
 			token, ok := handler.retryBudget.ReserveExtra(dispatch.model, loop.retryBudgetPercent)
 			if !ok {
 				loop.retryBudgetExhausted = true
+				recorder.setRetryStopReason("retry_budget_exhausted")
+				recorder.setDispatchReasonSummary(loop.iterator.ExplainExhaustion(handler.now(), false))
 				reservation.Release()
 				break
 			}

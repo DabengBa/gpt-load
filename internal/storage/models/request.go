@@ -30,6 +30,7 @@ type RequestLog struct {
 	AffinityOutcome              string              `gorm:"not null;default:''"`
 	AffinityFallbackReason       string              `gorm:"not null;default:''"`
 	RetryStopReason              string              `gorm:"not null;default:''"`
+	DispatchReasonSummary        string              `gorm:"column:dispatch_reason_summary;type:text;not null;default:''"`
 	ResolvedAffinityCredentialID uint                `gorm:"not null;default:0"`
 	FirstAttemptCredentialID     uint                `gorm:"not null;default:0"`
 	AffinityHitAssignmentReached bool                `gorm:"not null;default:false"`

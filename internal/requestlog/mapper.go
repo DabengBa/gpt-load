@@ -155,6 +155,7 @@ func mapEvent(
 		AffinityOutcome:              event.AffinityOutcome,
 		AffinityFallbackReason:       event.AffinityFallbackReason,
 		RetryStopReason:              event.RetryStopReason,
+		DispatchReasonSummary:        event.DispatchReasonSummary,
 		ResolvedAffinityCredentialID: event.ResolvedAffinityCredentialID,
 		FirstAttemptCredentialID:     event.FirstAttemptCredentialID,
 		AffinityHitAssignmentReached: event.AffinityHitAssignmentReached,

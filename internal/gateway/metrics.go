@@ -10,12 +10,19 @@ import (
 	"gpt-load/internal/metrics"
 )
 
+// llmDurationBuckets covers fast non-stream responses (<50ms) through long
+// reasoning streams (300s). Note: replacing prometheus.DefBuckets in place
+// breaks historical histogram_quantile() continuity across the rollout window.
+var llmDurationBuckets = []float64{0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 20, 30, 60, 120, 300}
+
 // gatewayMetricsCollector keeps gateway-side live counters and exposes them
 // through Prometheus collectors without importing the HTTP handler layer.
 type gatewayMetricsCollector struct {
-	inFlight        atomic.Int64
-	activeSSE       atomic.Int64
-	activeWebSocket atomic.Int64
+	inFlight             atomic.Int64
+	activeSSE            atomic.Int64
+	activeWebSocket      atomic.Int64
+	upstreamCallsCount   atomic.Uint64
+	upstreamRetriesCount atomic.Uint64
 
 	requestsInFlight prometheus.GaugeFunc
 	activeStreams    *prometheus.GaugeVec
@@ -32,8 +39,24 @@ var (
 )
 
 func sharedGatewayMetrics() *gatewayMetricsCollector {
-	gatewayMetricsOnce.Do(func() { gatewayMetrics = newGatewayMetricsCollector() })
+	gatewayMetricsOnce.Do(func() {
+		gatewayMetrics = newGatewayMetricsCollector()
+		metrics.SetGatewaySource(gatewayMetrics.Stats)
+	})
 	return gatewayMetrics
+}
+
+func (c *gatewayMetricsCollector) Stats() metrics.GatewayStats {
+	if c == nil {
+		return metrics.GatewayStats{}
+	}
+	return metrics.GatewayStats{
+		InFlight:        c.inFlight.Load(),
+		ActiveSSE:       c.activeSSE.Load(),
+		ActiveWebSocket: c.activeWebSocket.Load(),
+		UpstreamCalls:   c.upstreamCallsCount.Load(),
+		UpstreamRetries: c.upstreamRetriesCount.Load(),
+	}
 }
 
 func newGatewayMetricsCollector() *gatewayMetricsCollector {
@@ -49,17 +72,17 @@ func newGatewayMetricsCollector() *gatewayMetricsCollector {
 	c.requestDuration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
 		Name:    "gptload_gateway_request_duration_seconds",
 		Help:    "Gateway request duration by protocol.",
-		Buckets: prometheus.DefBuckets,
+		Buckets: llmDurationBuckets,
 	}, []string{"protocol"})
 	c.firstByte = prometheus.NewHistogram(prometheus.HistogramOpts{
 		Name:    "gptload_gateway_first_byte_seconds",
 		Help:    "Stream attempt start to first upstream data byte.",
-		Buckets: prometheus.DefBuckets,
+		Buckets: llmDurationBuckets,
 	})
 	c.firstGeneration = prometheus.NewHistogram(prometheus.HistogramOpts{
 		Name:    "gptload_gateway_first_generation_event_seconds",
 		Help:    "Stream attempt start to first valid generation event.",
-		Buckets: prometheus.DefBuckets,
+		Buckets: llmDurationBuckets,
 	})
 	c.upstreamCalls = prometheus.NewCounter(prometheus.CounterOpts{
 		Name: "gptload_gateway_upstream_calls_total",
@@ -115,8 +138,10 @@ func (c *gatewayMetricsCollector) upstreamAttempt(retry bool) {
 	if c == nil {
 		return
 	}
+	c.upstreamCallsCount.Add(1)
 	c.upstreamCalls.Inc()
 	if retry {
+		c.upstreamRetriesCount.Add(1)
 		c.upstreamRetries.Inc()
 	}
 }

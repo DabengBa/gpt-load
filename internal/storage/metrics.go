@@ -92,12 +92,27 @@ func registerSQLite(db *gorm.DB, pool *sql.DB) error {
 	c.pool = pool
 	_ = metrics.RegisterCollector(c)
 	_ = metrics.RegisterCollector(sqliteWrite)
+	if pool != nil {
+		metrics.SetSQLiteSource(func() metrics.SQLiteStats {
+			v := pool.Stats()
+			return metrics.SQLiteStats{
+				WaitCount:          v.WaitCount,
+				WaitDurationNanos:  int64(v.WaitDuration),
+				MaxOpenConnections: v.MaxOpenConnections,
+				InUse:              v.InUse,
+			}
+		})
+	}
 	before := func(tx *gorm.DB) { tx.InstanceSet("metrics:start", time.Now()) }
 	after := func(tx *gorm.DB) {
 		if at, ok := tx.InstanceGet("metrics:start"); ok {
 			sqliteWrite.Observe(time.Since(at.(time.Time)).Seconds())
 		}
 	}
+	// Do not attach gorm:raw: read queries using db.Raw must not pollute the
+	// SQLite write-duration histogram. Note that db.Exec also routes through
+	// gorm:raw, so rare maintenance Exec statements are excluded as well;
+	// hot-path writes (CreateInBatches/Delete) remain covered.
 	return errors.Join(
 		db.Callback().Create().Before("gorm:create").Register("metrics:start", before),
 		db.Callback().Create().After("gorm:create").Register("metrics:end", after),
@@ -105,7 +120,5 @@ func registerSQLite(db *gorm.DB, pool *sql.DB) error {
 		db.Callback().Update().After("gorm:update").Register("metrics:end", after),
 		db.Callback().Delete().Before("gorm:delete").Register("metrics:start", before),
 		db.Callback().Delete().After("gorm:delete").Register("metrics:end", after),
-		db.Callback().Raw().Before("gorm:raw").Register("metrics:start", before),
-		db.Callback().Raw().After("gorm:raw").Register("metrics:end", after),
 	)
 }

@@ -152,6 +152,7 @@ At startup, the application reads `.env` in the current directory; existing proc
 - Main database backups exclude `DATA_DIR/capture.db`. Captures expire after 24 hours or earlier under pressure. Disabling new captures does not erase history. `DEBUG_CAPTURE_MAX_PENDING_BYTES` defaults to 64 MiB and `DEBUG_CAPTURE_MAX_STORAGE_BYTES` to 2 GiB (configure both in bytes). The storage target counts live pages, excluding free pages and WAL, not total disk usage. Forwarding continues if capture is unavailable.
 - 2.0 is designed for a **single application instance**. Instances do not share state, so horizontal scaling is not supported.
 - Usage and cost are **estimates** derived from upstream responses. They support operational analysis and capacity planning, and do not equal a provider invoice or a financial reconciliation.
+- Optional Prometheus scrape config and starter alert rules live in [`deploy/monitoring/`](deploy/monitoring/README.md) (enable `METRICS_ENABLED=true`, preferably behind `ADMIN_PORT` isolation).
 
 ## Moving from 1.x
 

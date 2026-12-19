@@ -89,3 +89,57 @@ func TestHTTPFiveCandidatesCountRealForwardsAndLimitRetries(t *testing.T) {
 		t.Fatalf("event JSON = %s, want RetryStopReason field for telemetry", raw)
 	}
 }
+
+func TestHTTPDispatchReasonSummaryExhaustionAndSuccess(t *testing.T) {
+	sink := &recordingRequestLogSink{}
+	engine, _ := newDialectGatewayEngineWithRequestLog(
+		t,
+		protocol.OpenAICompletions,
+		"gpt-4o",
+		dialect.NewSet(dialect.NewOpenAI()),
+		newTestExecutionForwarder(t),
+		config.Settings{},
+		sink,
+	)
+	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(`{"model":"missing-model","messages":[{"role":"user","content":"ping"}]}`))
+	req.Header.Set("Authorization", "Bearer gl-client")
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("response = %d %q, want 503", rec.Code, rec.Body.String())
+	}
+	events := sink.snapshot()
+	if len(events) != 1 || events[0].DispatchReasonSummary == "" || !strings.Contains(events[0].DispatchReasonSummary, "no_route_target") {
+		t.Fatalf("exhaustion event = %+v, want dispatch_reason_summary containing no_route_target", events)
+	}
+
+	const okBody = `{"id":"ok","object":"chat.completion","model":"gpt-4o","choices":[{"index":0,"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, okBody)
+	}))
+	t.Cleanup(upstream.Close)
+
+	okSink := &recordingRequestLogSink{}
+	okEngine, _ := newDialectGatewayEngineWithRequestLog(
+		t,
+		protocol.OpenAICompletions,
+		"gpt-4o",
+		dialect.NewSet(dialect.NewOpenAI()),
+		newTestExecutionForwarder(t),
+		config.Settings{},
+		okSink,
+		dialectGatewayGroup{id: 1, name: "ok-group", upstreamURL: upstream.URL, apiKeys: []string{"sk-ok"}},
+	)
+	okReq := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", strings.NewReader(`{"model":"gpt-4o","messages":[{"role":"user","content":"ping"}]}`))
+	okReq.Header.Set("Authorization", "Bearer gl-client")
+	okRec := httptest.NewRecorder()
+	okEngine.ServeHTTP(okRec, okReq)
+	if okRec.Code != http.StatusOK {
+		t.Fatalf("ok response = %d %q, want 200", okRec.Code, okRec.Body.String())
+	}
+	okEvents := okSink.snapshot()
+	if len(okEvents) != 1 || okEvents[0].DispatchReasonSummary != "" {
+		t.Fatalf("success event dispatch_reason_summary = %q, want empty", okEvents[0].DispatchReasonSummary)
+	}
+}
