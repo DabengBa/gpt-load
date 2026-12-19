@@ -8,7 +8,11 @@
     "pnpm": ">=12.1.0"
   },
   "scripts": {
+    "astryx": "pnpm exec astryx",
+    "astryx:doctor": "pnpm exec astryx doctor --built .",
     "build": "pnpm run type-check && vite build",
+    "check": "pnpm run check:types && pnpm run astryx:doctor",
+    "check:types": "pnpm run type-check",
     "dev": "vite",
     "docs:build": "node ../.docs/db/scripts/doc-compiler.js build --root ../.docs/db",
     "docs:check": "node ../.docs/db/scripts/doc-compiler.js check --root ../.docs/db && node ../.docs/scripts/doc-integrity-check.js --repo ..",
@@ -43,8 +47,8 @@
     "verify:request-log-affinity": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs scripts/verify-request-log-affinity.mjs"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.24",
-    "@astryxdesign/theme-neutral": "0.7.24",
+    "@astryxdesign/core": "0.7.29",
+    "@astryxdesign/theme-neutral": "0.7.29",
     "@stylexjs/stylex": "0.19.1",
     "@tanstack/query-core": "5.105.0",
     "@tanstack/react-query": "5.105.0",
@@ -55,7 +59,7 @@
     "react-intl": "12.1.6"
   },
   "devDependencies": {
-    "@astryxdesign/cli": "0.7.24",
+    "@astryxdesign/cli": "0.7.29",
     "@babel/core": "8.0.9",
     "@formatjs/icu-messageformat-parser": "3.5.22",
     "@playwright/test": "1.65.1",
