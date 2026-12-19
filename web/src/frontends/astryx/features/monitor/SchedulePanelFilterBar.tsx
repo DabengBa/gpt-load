@@ -8,6 +8,9 @@ import { useNavigate } from '@tanstack/react-router'
 import { ModelOption } from './ModelOption'
 import type { SchedulePanelLabels } from './SchedulePanel'
 
+const WIDE = '@media (min-width: 1440px)'
+const MOBILE = '@media (max-width: 767px)'
+
 const styles = stylex.create({
   filters: {
     display: 'grid',
@@ -21,9 +24,87 @@ const styles = stylex.create({
     width: '100%',
   },
   sidebarOnly: {
-    display: { default: 'none', '@media (min-width: 1440px)': 'grid' },
+    display: { default: 'none', [WIDE]: 'grid' },
   },
   searchControl: { minWidth: 0, width: '100%', boxSizing: 'border-box' },
+  sidebar: {
+    display: { default: 'none', [WIDE]: 'grid' },
+    alignContent: { default: null, [WIDE]: 'start' },
+    gap: { default: null, [WIDE]: 'var(--space-2)' },
+  },
+  compact: {
+    display: { default: null, [WIDE]: 'none' },
+    minWidth: 0,
+  },
+  context: {
+    minWidth: 0,
+  },
+  picker: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    gap: 'var(--space-2)',
+    minWidth: 0,
+  },
+  popover: {
+    padding: 'var(--space-2)',
+    maxWidth: 'calc(100vw - 32px)',
+  },
+  list: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    minWidth: 0,
+    alignContent: 'start',
+    gap: '3px',
+    maxHeight: 'max(8rem, calc(100dvh - 10rem))',
+    overflowY: 'auto',
+    overscrollBehavior: 'contain',
+    scrollbarWidth: 'thin',
+    scrollbarColor: 'var(--color-border-control) transparent',
+  },
+  listPopover: {
+    maxHeight: '60dvh',
+  },
+  selector: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-2)',
+    minWidth: 0,
+    width: '100%',
+    boxSizing: 'border-box',
+    minHeight: { default: 'var(--control-sm)', [MOBILE]: 'var(--touch-target)' },
+    paddingBlock: '6px',
+    paddingInline: '8px',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--color-border-control)',
+    borderRadius: 'var(--radius-control)',
+    backgroundColor: {
+      default: 'var(--color-surface)',
+      '@media (hover: hover)': {
+        default: null,
+        ':hover': 'var(--color-interactive-hover)',
+      },
+    },
+    color: 'var(--color-text)',
+    font: 'inherit',
+    fontSize: 'var(--text-meta)',
+    textAlign: 'left',
+    cursor: 'pointer',
+    outline: { default: null, ':focus-visible': '2px solid var(--color-text)' },
+    outlineOffset: { default: null, ':focus-visible': '2px' },
+  },
+  name: {
+    flex: '1',
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  empty: {
+    padding: '8px',
+    color: 'var(--color-text-muted)',
+    fontSize: 'var(--text-meta)',
+  },
 })
 
 export interface SchedulePanelFilterBarProps {
@@ -64,8 +145,8 @@ function ModelList({
   const listID = compact ? modelListID : undefined
   const navigate = useNavigate()
   return (
-    <div className="schedule-model-picker">
-      <div className="schedule-model-search">
+    <div {...stylex.props(styles.picker)}>
+      <div>
         <TextInput
           label={labels.model ?? ''}
           isLabelHidden
@@ -93,7 +174,7 @@ function ModelList({
       <div
         id={listID}
         ref={listID ? modelOptionsRef : undefined}
-        className="schedule-model-list"
+        {...stylex.props(styles.list, compact && styles.listPopover)}
         data-testid="schedule-model-list"
         role="group"
         aria-label={labels.selectModel ?? labels.model ?? ''}
@@ -108,7 +189,7 @@ function ModelList({
           />
         ))}
         {!indexPending && !indexError && filteredModels.length === 0 && (
-          <div className="schedule-model-empty" role="status">
+          <div {...stylex.props(styles.empty)} role="status">
             {indexItems.length === 0 ? (labels.noModels ?? '') : (labels.noMatchingModels ?? '')}
           </div>
         )}
@@ -126,8 +207,8 @@ function ModelList({
 export function CompactModelSelector(props: SchedulePanelFilterBarProps) {
   const { labels, modelListID, selectorOpen, setSelectorOpen, setSearch, selectedModel } = props
   return (
-    <div className="schedule-model-context">
-      <div className="schedule-model-compact">
+    <div {...stylex.props(styles.context)}>
+      <div {...stylex.props(styles.compact)}>
         <Popover
           isOpen={selectorOpen}
           onOpenChange={(open) => {
@@ -141,7 +222,7 @@ export function CompactModelSelector(props: SchedulePanelFilterBarProps) {
           label={labels.selectModel ?? labels.model ?? ''}
           content={
             selectorOpen ? (
-              <div className="schedule-model-popover">
+              <div {...stylex.props(styles.popover)}>
                 <ModelList {...props} compact />
               </div>
             ) : null
@@ -151,12 +232,14 @@ export function CompactModelSelector(props: SchedulePanelFilterBarProps) {
             <button
               {...triggerProps}
               type="button"
-              className="schedule-model-selector"
+              {...stylex.props(styles.selector)}
               data-testid="schedule-model-selector"
               aria-label={labels.selectModel ?? labels.model ?? ''}
               aria-controls={modelListID}
             >
-              <span className="schedule-model-name">{selectedModel || labels.selectModel}</span>
+              <span {...stylex.props(styles.name)} data-testid="schedule-model-name">
+                {selectedModel || labels.selectModel}
+              </span>
               <ChevronDown size={14} aria-hidden="true" />
             </button>
           )}
@@ -176,12 +259,12 @@ export function SchedulePanelFilterBar(props: SchedulePanelFilterBarProps) {
       )}
       aria-label={labels.context ?? ''}
     >
-      <div className="schedule-model-sidebar">
+      <div {...stylex.props(styles.sidebar)} data-testid="schedule-model-sidebar">
         <ModelList {...props} />
       </div>
       {!selectedIndexItem && <CompactModelSelector {...props} />}
       {!indexPending && !indexError && indexItems.length === 0 && (
-        <div className="schedule-model-compact">
+        <div {...stylex.props(styles.compact)}>
           <EmptyState title={labels.noModels ?? ''} />
           <Button
             label={labels.importModels ?? ''}

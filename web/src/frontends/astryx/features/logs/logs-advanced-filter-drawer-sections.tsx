@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Selector, TextInput } from '@astryxdesign/core'
+import { Collapsible, Selector, TextInput } from '@astryxdesign/core'
 import type { MessageId } from '@shared/i18n/message-ids'
 
 import { monoInputStyle } from '../../components/mono-input-style'
@@ -111,11 +111,16 @@ export function AdvancedFilterAttemptSection({
   const o = options!
   const channelLabel = t('monitor.logs.filters.channel')
   return (
-    <details {...stylex.props(styles.section)} open={(activeAttemptFilterCount ?? 0) > 0}>
-      <summary {...stylex.props(styles.sectionTitle)}>
-        {t('monitor.logs.filters.sections.attempt')}
-        {(activeAttemptFilterCount ?? 0) > 0 ? ` · ${activeAttemptFilterCount}` : ''}
-      </summary>
+    <Collapsible
+      xstyle={styles.section}
+      defaultIsOpen={(activeAttemptFilterCount ?? 0) > 0}
+      trigger={
+        <span {...stylex.props(styles.sectionTitle)}>
+          {t('monitor.logs.filters.sections.attempt')}
+          {(activeAttemptFilterCount ?? 0) > 0 ? ` · ${activeAttemptFilterCount}` : ''}
+        </span>
+      }
+    >
       <div {...stylex.props(styles.grid)}>
         {channelsFailed ? (
           <FilterTextField
@@ -206,7 +211,7 @@ export function AdvancedFilterAttemptSection({
           status={error('error_code')}
         />
       </div>
-    </details>
+    </Collapsible>
   )
 }
 
@@ -222,11 +227,16 @@ export function AdvancedFilterResultSection({
 }: AdvancedFilterSectionProps) {
   const o = options!
   return (
-    <details {...stylex.props(styles.section)} open={(activeResultFilterCount ?? 0) > 0}>
-      <summary {...stylex.props(styles.sectionTitle)}>
-        {t('monitor.logs.filters.sections.result')}
-        {(activeResultFilterCount ?? 0) > 0 ? ` · ${activeResultFilterCount}` : ''}
-      </summary>
+    <Collapsible
+      xstyle={styles.section}
+      defaultIsOpen={(activeResultFilterCount ?? 0) > 0}
+      trigger={
+        <span {...stylex.props(styles.sectionTitle)}>
+          {t('monitor.logs.filters.sections.result')}
+          {(activeResultFilterCount ?? 0) > 0 ? ` · ${activeResultFilterCount}` : ''}
+        </span>
+      }
+    >
       <div {...stylex.props(styles.grid)}>
         <FilterTextField
           id="logs-final-code"
@@ -264,7 +274,7 @@ export function AdvancedFilterResultSection({
           onChange={(value) => onUpdateField('cache_present', value)}
         />
       </div>
-    </details>
+    </Collapsible>
   )
 }
 
@@ -276,14 +286,16 @@ export function AdvancedFilterRangeSection({
   activeRangeFilterCount,
 }: AdvancedFilterSectionProps) {
   return (
-    <details
-      {...stylex.props(styles.section, styles.sectionFlush)}
-      open={(activeRangeFilterCount ?? 0) > 0}
+    <Collapsible
+      xstyle={[styles.section, styles.sectionFlush]}
+      defaultIsOpen={(activeRangeFilterCount ?? 0) > 0}
+      trigger={
+        <span {...stylex.props(styles.sectionTitle)}>
+          {t('monitor.logs.filters.sections.ranges')}
+          {(activeRangeFilterCount ?? 0) > 0 ? ` · ${activeRangeFilterCount}` : ''}
+        </span>
+      }
     >
-      <summary {...stylex.props(styles.sectionTitle)}>
-        {t('monitor.logs.filters.sections.ranges')}
-        {(activeRangeFilterCount ?? 0) > 0 ? ` · ${activeRangeFilterCount}` : ''}
-      </summary>
       <div {...stylex.props(styles.grid)}>
         {rangeFields.map((field) => (
           <FilterTextField
@@ -296,6 +308,6 @@ export function AdvancedFilterRangeSection({
           />
         ))}
       </div>
-    </details>
+    </Collapsible>
   )
 }

@@ -150,7 +150,7 @@ const styles = stylex.create({
     gap: 'var(--space-2)',
     borderWidth: 0,
     borderRadius: 'var(--radius-control)',
-    backgroundColor: { default: 'transparent', ':hover': 'var(--color-surface-sunken)' },
+    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
     paddingBlock: '6px',
     paddingInline: '8px',
     textAlign: 'start',

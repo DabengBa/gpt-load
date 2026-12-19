@@ -1,4 +1,3 @@
-import './SchedulePanel.css'
 import { type JSX, type Ref } from 'react'
 
 import type { ScheduleDrafts } from '@shared/routing/monitor-route'

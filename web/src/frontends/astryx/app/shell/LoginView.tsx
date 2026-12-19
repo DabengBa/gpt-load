@@ -140,7 +140,7 @@ const styles = stylex.create({
   },
   groupedInput: {
     borderWidth: 0,
-    boxShadow: { default: 'none', ':focus-within': 'none', ':hover': 'none' },
+    boxShadow: { default: 'none', ':focus-within': 'none', '@media (hover: hover)': { default: null, ':hover': 'none' } },
   },
   reveal: {
     alignSelf: 'center',

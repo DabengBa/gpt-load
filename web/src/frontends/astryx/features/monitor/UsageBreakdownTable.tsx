@@ -27,7 +27,7 @@ const styles = stylex.create({
   historyBar: {
     width: 5,
     height: 16,
-    borderRadius: 2,
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-border-control)',
   },
   historySuccess: { backgroundColor: 'var(--color-success)' },

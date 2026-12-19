@@ -92,7 +92,7 @@ const styles = stylex.create({
     height: '20px',
     flexShrink: 0,
     placeItems: 'center',
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-action-soft)',
     color: 'var(--color-action)',
     fontSize: 'var(--text-meta)',

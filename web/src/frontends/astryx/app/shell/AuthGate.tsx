@@ -72,7 +72,7 @@ export function AuthGate({
   useEffect(() => {
     if (state.phase !== 'invalid-response') return
     const retry = gateRef.current?.querySelector<HTMLButtonElement>(
-      'button.auth-gate-invalid-response-retry',
+      'button[data-testid="auth-gate-invalid-response-retry"]',
     )
     if (retry?.isConnected) retry.focus()
   }, [state.phase])
@@ -127,7 +127,7 @@ export function AuthGate({
             <Banner status="error" title={t('auth.invalidResponse')} />
             <div {...stylex.props(styles.actions)}>
               <Button
-                className="auth-gate-invalid-response-retry"
+                data-testid="auth-gate-invalid-response-retry"
                 variant="secondary"
                 label={t('common.retry')}
                 onClick={retryValidation}

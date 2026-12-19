@@ -175,9 +175,13 @@ function ScheduleDetailFeedback({
           </span>
           {writeBlocks.get(contextKey(detail))?.kind !== 'unknown' && (
             <span {...stylex.props(styles.inlineAction)}>
-              <button type="button" {...stylex.props(styles.linkButton)} onClick={onRefresh}>
-                {text('refreshToResolve')}
-              </button>
+              <Button
+                variant="ghost"
+                size="sm"
+                xstyle={styles.linkButton}
+                label={text('refreshToResolve')}
+                onClick={onRefresh}
+              />
             </span>
           )}
         </div>

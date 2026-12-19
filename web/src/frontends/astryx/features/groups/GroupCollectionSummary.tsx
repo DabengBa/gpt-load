@@ -73,7 +73,7 @@ const styles = stylex.create({
     padding: 'var(--space-2) var(--space-3)',
     backgroundColor: {
       default: 'transparent',
-      ':hover': 'var(--color-interactive-hover)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-interactive-hover)' },
     },
     color: 'var(--color-text-muted)',
     fontSize: 'var(--text-meta)',
@@ -89,7 +89,7 @@ const styles = stylex.create({
   summaryFilterActive: {
     backgroundColor: {
       default: 'var(--color-action-soft)',
-      ':hover': 'var(--color-action-soft)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-soft)' },
     },
     color: 'var(--color-action)',
     fontWeight: 600,
@@ -97,7 +97,7 @@ const styles = stylex.create({
   summaryDot: {
     width: 8,
     height: 8,
-    borderRadius: 999,
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-neutral-fg)',
     flexShrink: 0,
   },

@@ -5,6 +5,7 @@ import {
   Layout,
   LayoutContent,
   LayoutFooter,
+  TextInput,
 } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Check, Copy } from 'lucide-react'
@@ -39,26 +40,10 @@ const styles = stylex.create({
     display: 'grid',
     gap: 'var(--space-3)',
   },
-  fallbackField: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-  },
   fallbackValue: {
-    width: '100%',
-    minHeight: 'var(--control-md)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
     backgroundColor: 'var(--color-surface-sunken)',
-    color: 'var(--color-text)',
-    paddingBlock: 0,
-    paddingInline: 'var(--space-3)',
     fontFamily: 'var(--font-mono)',
     fontSize: 'var(--text-sm)',
-    lineHeight: 'var(--line-normal)',
   },
   fallbackSuccess: {
     color: 'var(--color-success)',
@@ -145,18 +130,16 @@ export function CopyFallbackDialog({
         content={
           <LayoutContent isScrollable>
             <div {...stylex.props(styles.fallbackBody)}>
-              <label {...stylex.props(styles.fallbackField)}>
-                <span>{t('common.copyFallback.valueLabel')}</span>
-                <input
-                  {...stylex.props(styles.fallbackValue)}
-                  type="text"
-                  value={value ?? ''}
-                  readOnly
-                  autoComplete="off"
-                  spellCheck={false}
-                  onCopy={preserveMultilineCopy}
-                />
-              </label>
+              <TextInput
+                label={t('common.copyFallback.valueLabel')}
+                value={value ?? ''}
+                isReadOnly
+                autoComplete="off"
+                hasSpellCheck={false}
+                width="100%"
+                controlXstyle={styles.fallbackValue}
+                onCopy={preserveMultilineCopy}
+              />
               {state === 'success' && (
                 <p {...stylex.props(styles.fallbackSuccess)} role="status">
                   {t('common.copied')}

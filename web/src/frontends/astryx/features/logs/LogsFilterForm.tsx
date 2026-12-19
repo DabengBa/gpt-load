@@ -73,13 +73,13 @@ const styles = stylex.create({
     borderStyle: 'solid',
     borderColor: {
       default: 'var(--color-border-control)',
-      ':hover': 'var(--color-text-faint)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text-faint)' },
     },
-    borderRadius: 999,
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-surface)',
     color: {
       default: 'var(--color-text-muted)',
-      ':hover': 'var(--color-text)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
     },
     paddingBlock: 2,
     paddingInline: 'var(--space-2)',
@@ -152,10 +152,10 @@ const styles = stylex.create({
     height: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 999,
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-action-soft)',
     color: 'var(--color-action)',
-    fontSize: 11,
+    fontSize: 'var(--text-sm)',
   },
   // Presets keep their intrinsic labels and wrap instead of shrinking.
   presets: {

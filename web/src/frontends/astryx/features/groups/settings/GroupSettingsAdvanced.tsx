@@ -629,7 +629,7 @@ const styles = stylex.create({
   runtimeUnit: {
     color: 'var(--color-text-faint)',
     fontFamily: 'var(--font-mono)',
-    fontSize: '11px',
+    fontSize: 'var(--text-sm)',
     whiteSpace: 'nowrap',
   },
 })

@@ -52,7 +52,7 @@ const styles = stylex.create({
   rowDanger: {
     borderColor: {
       default: 'color-mix(in srgb, var(--color-danger) 30%, var(--color-border-subtle))',
-      ':hover': 'var(--color-danger)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-danger)' },
     },
     backgroundColor: 'var(--color-danger-bg)',
     color: 'var(--color-danger)',

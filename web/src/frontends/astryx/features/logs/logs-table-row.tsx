@@ -122,8 +122,7 @@ function AffinityKeyCell({ log, ctx }: { log: RequestLogItemDto; ctx: LogRowCont
               size="sm"
               width="100%"
               data-testid="logs-affinity-key-filter"
-              xstyle={rowStyles.affinityKey}
-              className={stylex.props(rowStyles.affinityKeyButton).className}
+              xstyle={[rowStyles.affinityKey, rowStyles.affinityKeyButton]}
               onClick={() => ctx.onFilterAffinityKey(log.affinity_key)}
             >
               …{log.affinity_key.slice(-6)}
@@ -196,8 +195,7 @@ function ModelProtocolCell({
               variant="ghost"
               size="sm"
               data-testid="logs-list__model"
-              xstyle={rowStyles.model}
-              className={stylex.props(rowStyles.modelButton).className}
+              xstyle={[rowStyles.model, rowStyles.modelButton]}
               onClick={() => log.client_model !== null && ctx.onFilterClientModel(log.client_model)}
             >
               {log.client_model}

@@ -69,7 +69,7 @@ const styles = stylex.create({
   codeFooter: {
     color: 'var(--color-text-faint)',
     fontFamily: 'var(--font-mono)',
-    fontSize: '9.5px',
+    fontSize: 'var(--text-label-xs)',
     letterSpacing: '0.06em',
     textTransform: 'uppercase',
   },
@@ -92,7 +92,7 @@ const styles = stylex.create({
   title: {
     maxWidth: 'none',
     margin: 0,
-    fontSize: '24px',
+    fontSize: 'var(--title-panel)',
     fontWeight: 680,
     letterSpacing: '-0.025em',
     lineHeight: 1.25,

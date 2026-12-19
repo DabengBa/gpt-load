@@ -11,25 +11,46 @@ import type {
 import { formatLocalInstant } from '@shared/lib/format'
 
 import { useT } from '../../app/i18n'
-import styles from './ModelFingerprintDialog.module.css'
+import { styles } from './ModelFingerprintDialog.styles'
 
-const surfaceStyles = stylex.create({
-  shell: {
-    flexDirection: 'column',
-    minWidth: 0,
-    boxSizing: 'border-box',
-    margin: 'auto',
-    padding: 0,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-sheet)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    boxShadow: 'var(--shadow-overlay)',
-  },
-})
+type Tone = 'ok' | 'error' | 'warn' | 'neutral'
+
+function pillToneStyle(tone: Tone) {
+  switch (tone) {
+    case 'ok':
+      return styles.pillOk
+    case 'error':
+      return styles.pillError
+    case 'warn':
+      return styles.pillWarn
+    case 'neutral':
+      return styles.pillNeutral
+  }
+}
+
+function segmentToneStyle(tone: 'ok' | 'error' | 'neutral') {
+  switch (tone) {
+    case 'ok':
+      return styles.segmentOk
+    case 'error':
+      return styles.segmentError
+    case 'neutral':
+      return styles.segmentNeutral
+  }
+}
+
+function dotToneStyle(tone: Tone) {
+  switch (tone) {
+    case 'ok':
+      return styles.dotOk
+    case 'error':
+      return styles.dotError
+    case 'warn':
+      return styles.dotWarn
+    case 'neutral':
+      return styles.dotNeutral
+  }
+}
 
 type FingerprintT = ReturnType<typeof useT>
 type FingerprintAnalysis = ModelFingerprintResultDto['analysis']
@@ -179,26 +200,33 @@ function FingerprintHeader({
 }) {
   const { t, intl, id, title, close, setOpen } = view
   return (
-    <header className={styles.header}>
-      <div className={styles.headerLeft}>
-        <h2 id={id + '-title'} className={styles.title} tabIndex={-1} data-autofocus="dialog-title">
+    <header {...stylex.props(styles.header)}>
+      <div {...stylex.props(styles.headerLeft)}>
+        <h2
+          id={id + '-title'}
+          {...stylex.props(styles.title)}
+          tabIndex={-1}
+          data-autofocus="dialog-title"
+        >
           {title}
         </h2>
         {result && (
           <span
-            className={styles.route}
+            {...stylex.props(styles.route)}
             title={`${result.group_name || `#${result.group_id}`} / ${result.model}`}
           >
-            <span className={styles.routeGroup}>{result.group_name || `#${result.group_id}`}</span>
+            <span {...stylex.props(styles.routeGroup)}>
+              {result.group_name || `#${result.group_id}`}
+            </span>
             <span aria-hidden="true">/</span>
-            <span className={styles.routeModel}>{result.model}</span>
+            <span {...stylex.props(styles.routeModel)}>{result.model}</span>
           </span>
         )}
       </div>
-      <div className={styles.headerRight}>
+      <div {...stylex.props(styles.headerRight)}>
         {result && (
           <time
-            className={styles.timestamp}
+            {...stylex.props(styles.timestamp)}
             dateTime={new Date(result.tested_at_ms).toISOString()}
             aria-label={t('monitor.modelFingerprint.fields.detectedAt')}
           >
@@ -236,7 +264,7 @@ function FingerprintNotices({
   return (
     <>
       {pending && (
-        <div className={styles.loading} role="status">
+        <div {...stylex.props(styles.loading)} role="status">
           <LoaderCircle size={16} aria-hidden="true" />
           {t('monitor.modelFingerprint.loading')}
         </div>
@@ -267,18 +295,19 @@ function FingerprintNotices({
 function FingerprintVerdictFlags({ view }: { view: FingerprintView }) {
   const { analysis, ranked, calibrated, t, percent } = view
   if (!ranked || !analysis) return null
+  const decisionTone: Tone = analysis.decision === 'scored' ? 'ok' : 'warn'
   return (
-    <div className={styles.flags}>
-      <span className={styles.pill} data-tone={analysis.decision === 'scored' ? 'ok' : 'warn'}>
+    <div {...stylex.props(styles.flags)}>
+      <span {...stylex.props(styles.pill, pillToneStyle(decisionTone))} data-tone={decisionTone}>
         {t(`monitor.modelFingerprint.decision.${analysis.decision}`)}
       </span>
       {calibrated && analysis.probability !== null ? (
-        <span className={styles.pill} data-tone="ok">
+        <span {...stylex.props(styles.pill, styles.pillOk)} data-tone="ok">
           {t('monitor.modelFingerprint.fields.probability')}{' '}
           <span>{percent(analysis.probability)}</span>
         </span>
       ) : analysis.decision !== 'partial' ? (
-        <span className={styles.pill} data-tone="neutral">
+        <span {...stylex.props(styles.pill, styles.pillNeutral)} data-tone="neutral">
           {t('monitor.modelFingerprint.probabilityUnavailable')}
         </span>
       ) : null}
@@ -290,24 +319,31 @@ function FingerprintVerdictSignals({ view }: { view: FingerprintView }) {
   const { challenges, succeeded, challengeSummary, expected, reported, contextTone, format } = view
   if (!(challenges.length > 0 || (expected !== null && reported !== null))) return null
   return (
-    <div className={styles.signals}>
+    <div {...stylex.props(styles.signals)}>
       {challenges.length > 0 && (
-        <span className={styles.segments} title={challengeSummary}>
-          {challenges.map((challenge) => (
-            <span
-              key={challenge.id}
-              aria-hidden="true"
-              className={styles.segment}
-              data-tone={challenge.outcome === 'succeeded' ? 'ok' : 'error'}
-            />
-          ))}
-          <span className={styles.summary}>
+        <span {...stylex.props(styles.segments)} title={challengeSummary}>
+          {challenges.map((challenge) => {
+            const tone = challenge.outcome === 'succeeded' ? 'ok' : 'error'
+            return (
+              <span
+                key={challenge.id}
+                aria-hidden="true"
+                {...stylex.props(styles.segment, segmentToneStyle(tone))}
+                data-tone={tone}
+              />
+            )
+          })}
+          <span {...stylex.props(styles.summary)}>
             {succeeded}/{challenges.length}
           </span>
         </span>
       )}
       {expected !== null && reported !== null && (
-        <span className={styles.pill} data-tone={contextTone} aria-hidden="true">
+        <span
+          {...stylex.props(styles.pill, pillToneStyle(contextTone))}
+          data-tone={contextTone}
+          aria-hidden="true"
+        >
           {format(expected)} → {format(reported)} tok
         </span>
       )}
@@ -318,23 +354,23 @@ function FingerprintVerdictSignals({ view }: { view: FingerprintView }) {
 function FingerprintVerdictMain({ view }: { view: FingerprintView }) {
   const { analysis, ranked, prediction, predictionFamily, t, title, score } = view
   return (
-    <div className={styles.verdictMain}>
-      <div className={styles.mark}>
+    <div {...stylex.props(styles.verdictMain)}>
+      <div {...stylex.props(styles.mark)}>
         <FingerprintPattern size={20} aria-hidden="true" />
       </div>
-      <div className={styles.identity}>
-        <div className={styles.modelLine}>
+      <div {...stylex.props(styles.identity)}>
+        <div {...stylex.props(styles.modelLine)}>
           <span
-            className={styles.model}
+            {...stylex.props(styles.model)}
             title={prediction ? t('monitor.modelFingerprint.fields.prediction') : undefined}
           >
             {prediction ||
               (analysis ? t(`monitor.modelFingerprint.decision.${analysis.decision}`) : title)}
           </span>
-          {predictionFamily && <span className={styles.vendor}>{predictionFamily}</span>}
+          {predictionFamily && <span {...stylex.props(styles.vendor)}>{predictionFamily}</span>}
           {ranked && analysis !== null && analysis.ranking_score !== null && (
             <span
-              className={styles.metrics}
+              {...stylex.props(styles.metrics)}
               title={t('monitor.modelFingerprint.rankingScore', {
                 score: score(analysis.ranking_score),
               })}
@@ -359,7 +395,7 @@ function FingerprintVerdict({
   const { analysis, challenges, context } = view
   if (!(result && (analysis !== null || challenges.length > 0 || context !== null))) return null
   return (
-    <div className={styles.verdict}>
+    <div {...stylex.props(styles.verdict)}>
       <FingerprintVerdictMain view={view} />
       <FingerprintVerdictSignals view={view} />
     </div>
@@ -370,20 +406,23 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
   const { candidates, analysis, calibrated, scoreRange, lowestScore, t, score, percent, id } = view
   if (!(candidates.length > 0 && analysis)) return null
   return (
-    <section className={styles.card} aria-labelledby={id + '-candidates'}>
-      <div className={styles.cardHead}>
-        <div className={styles.cardLabel}>
-          <h3 className={styles.cardTitle} id={id + '-candidates'}>
+    <section {...stylex.props(styles.card)} aria-labelledby={id + '-candidates'}>
+      <div {...stylex.props(styles.cardHead)}>
+        <div {...stylex.props(styles.cardLabel)}>
+          <h3 {...stylex.props(styles.cardTitle)} id={id + '-candidates'}>
             {t('monitor.modelFingerprint.candidatesTitle')}
           </h3>
-          <details className={styles.notice}>
-            <summary aria-label={t('monitor.modelFingerprint.rankingInfo')}>
+          <details {...stylex.props(styles.notice)}>
+            <summary
+              {...stylex.props(styles.noticeSummary)}
+              aria-label={t('monitor.modelFingerprint.rankingInfo')}
+            >
               <Info size={14} aria-hidden="true" />
             </summary>
-            <p>{t('monitor.modelFingerprint.notice')}</p>
+            <p {...stylex.props(styles.noticeText)}>{t('monitor.modelFingerprint.notice')}</p>
           </details>
         </div>
-        <span className={styles.meta}>
+        <span {...stylex.props(styles.meta)}>
           {t(
             calibrated
               ? 'monitor.modelFingerprint.probabilityAndScore'
@@ -391,33 +430,60 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
           )}
         </span>
       </div>
-      <ol className={styles.candidateList} tabIndex={candidates.length > 5 ? 0 : undefined}>
+      <ol
+        {...stylex.props(styles.candidateList)}
+        tabIndex={candidates.length > 5 ? 0 : undefined}
+      >
         {candidates.map((candidate, index) => {
           const name = candidate.display_name || candidate.model
           const candidateScore = score(candidate.score)
           const fill = scoreRange > 0 ? (candidate.score - lowestScore) / scoreRange : 0
+          const isTop = index === 0
+          const hasProbability = calibrated && candidate.probability !== null
           return (
-            <li key={candidate.model} className={styles.candidateRow} data-top={index === 0}>
-              <svg className={styles.candidateFill} aria-hidden="true">
-                <rect width={`${fill * 100}%`} height="100%" rx="7" />
+            <li key={candidate.model} {...stylex.props(styles.candidateRow)} data-top={isTop}>
+              <svg {...stylex.props(styles.candidateFill)} aria-hidden="true">
+                <rect
+                  {...stylex.props(styles.candidateFillRect, isTop && styles.candidateFillRectTop)}
+                  width={`${fill * 100}%`}
+                  height="100%"
+                  rx="7"
+                />
               </svg>
-              <span className={styles.rank}>#{index + 1}</span>
-              <span className={styles.candidateIdentity}>
-                <span className={styles.candidateName} title={name}>
+              <span
+                {...stylex.props(
+                  styles.rank,
+                  styles.candidateForeground,
+                  isTop && styles.topAccent,
+                )}
+              >
+                #{index + 1}
+              </span>
+              <span {...stylex.props(styles.candidateIdentity, styles.candidateForeground)}>
+                <span {...stylex.props(styles.candidateName)} title={name}>
                   {name}
                 </span>
                 {candidate.family && (
-                  <span className={styles.candidateVendor}>{candidate.family}</span>
+                  <span {...stylex.props(styles.candidateVendor)}>{candidate.family}</span>
                 )}
               </span>
-              <span className={styles.candidateMetric}>
-                {calibrated && candidate.probability !== null && (
-                  <span className={styles.candidateProbability}>
+              <span
+                {...stylex.props(
+                  styles.candidateMetric,
+                  styles.candidateForeground,
+                  isTop && styles.topAccent,
+                )}
+              >
+                {hasProbability && candidate.probability !== null && (
+                  <span {...stylex.props(styles.candidateProbability)}>
                     {percent(candidate.probability)}
                   </span>
                 )}
                 <span
-                  className={styles.candidateScore}
+                  {...stylex.props(
+                    styles.candidateScore,
+                    hasProbability && styles.candidateScoreOffset,
+                  )}
                   title={t('monitor.modelFingerprint.rankingScore', {
                     score: candidateScore,
                   })}
@@ -450,13 +516,13 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
   } = view
   if (context === null) return null
   return (
-    <section className={styles.card} aria-labelledby={id + '-context'}>
-      <div className={styles.cardHead}>
-        <div className={styles.cardLabel}>
-          <h3 className={styles.cardTitle} id={id + '-context'}>
+    <section {...stylex.props(styles.card)} aria-labelledby={id + '-context'}>
+      <div {...stylex.props(styles.cardHead)}>
+        <div {...stylex.props(styles.cardLabel)}>
+          <h3 {...stylex.props(styles.cardTitle)} id={id + '-context'}>
             {t('monitor.modelFingerprint.contextCheck.title')}
           </h3>
-          <span className={styles.pill} data-tone={contextTone}>
+          <span {...stylex.props(styles.pill, pillToneStyle(contextTone))} data-tone={contextTone}>
             {t(`monitor.modelFingerprint.contextCheck.status.${context.status}`)}
           </span>
         </div>
@@ -464,43 +530,54 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
           <Button variant="ghost" size="sm" label={log} onClick={() => onViewLog(contextLog)} />
         )}
       </div>
-      <div className={styles.fidelity}>
-        <div className={styles.tokenBars}>
-          <div className={styles.tokenRow}>
-            <div className={styles.tokenLabel}>
+      <div {...stylex.props(styles.fidelity)}>
+        <div {...stylex.props(styles.tokenBars)}>
+          <div {...stylex.props(styles.tokenRow)}>
+            <div {...stylex.props(styles.tokenLabel)}>
               <span>{t('monitor.modelFingerprint.contextCheck.fields.expectedInputTokens')}</span>
-              <strong>{format(expected)}</strong>
+              <strong {...stylex.props(styles.tokenLabelStrong)}>{format(expected)}</strong>
             </div>
-            <div className={styles.track} aria-hidden="true">
+            <div {...stylex.props(styles.track)} aria-hidden="true">
               {expected !== null && (
-                <svg>
-                  <rect className={styles.base} width={tokenWidth(expected)} height="100%" />
+                <svg {...stylex.props(styles.trackSvg)}>
+                  <rect
+                    {...stylex.props(styles.base)}
+                    width={tokenWidth(expected)}
+                    height="100%"
+                    rx="4"
+                  />
                 </svg>
               )}
             </div>
           </div>
-          <div className={styles.tokenRow}>
-            <div className={styles.tokenLabel}>
+          <div {...stylex.props(styles.tokenRow)}>
+            <div {...stylex.props(styles.tokenLabel)}>
               <span>{t('monitor.modelFingerprint.contextCheck.fields.reportedInputTokens')}</span>
-              <strong>{format(reported)}</strong>
+              <strong {...stylex.props(styles.tokenLabelStrong)}>{format(reported)}</strong>
             </div>
-            <div className={styles.track} aria-hidden="true" data-tone={contextTone}>
+            <div {...stylex.props(styles.track)} aria-hidden="true" data-tone={contextTone}>
               {reported !== null && (
-                <svg>
-                  <rect className={styles.extra} width={tokenWidth(reported)} height="100%" />
+                <svg {...stylex.props(styles.trackSvg)}>
                   <rect
-                    className={styles.match}
+                    {...stylex.props(styles.extra, contextTone === 'warn' && styles.extraWarn)}
+                    width={tokenWidth(reported)}
+                    height="100%"
+                    rx="4"
+                  />
+                  <rect
+                    {...stylex.props(styles.match)}
                     width={tokenWidth(Math.min(reported, expected ?? 0))}
                     height="100%"
+                    rx="4"
                   />
                 </svg>
               )}
             </div>
           </div>
         </div>
-        <div className={styles.delta}>
+        <div {...stylex.props(styles.delta)}>
           <span>{t('monitor.modelFingerprint.contextCheck.fields.delta')}</span>
-          <strong className={styles.deltaValue}>{deltaLabel}</strong>
+          <strong {...stylex.props(styles.deltaValue)}>{deltaLabel}</strong>
         </div>
       </div>
     </section>
@@ -510,8 +587,9 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
 function FingerprintBento({ view }: { view: FingerprintView }) {
   const { candidates, context } = view
   if (!(candidates.length > 0 || context !== null)) return null
+  const paired = candidates.length > 0 && context !== null
   return (
-    <div className={styles.bento} data-paired={candidates.length > 0 && context !== null}>
+    <div {...stylex.props(styles.bento, paired && styles.bentoPaired)} data-paired={paired}>
       <FingerprintCandidatesCard view={view} />
       <FingerprintContextCard view={view} />
     </div>
@@ -541,12 +619,12 @@ function FingerprintChallenges({
   } = view
   if (challenges.length === 0) return null
   return (
-    <section className={styles.card} aria-labelledby={id + '-challenges'}>
-      <div className={styles.cardHead}>
-        <h3 className={styles.cardTitle} id={id + '-challenges'}>
+    <section {...stylex.props(styles.card)} aria-labelledby={id + '-challenges'}>
+      <div {...stylex.props(styles.cardHead)}>
+        <h3 {...stylex.props(styles.cardTitle)} id={id + '-challenges'}>
           {t('monitor.modelFingerprint.challenge.title')}
         </h3>
-        <span className={styles.meta}>
+        <span {...stylex.props(styles.meta)}>
           {analysis
             ? t('monitor.modelFingerprint.evidence', {
                 used: analysis.used_outputs,
@@ -555,7 +633,7 @@ function FingerprintChallenges({
             : challengeSummary}
         </span>
       </div>
-      <ul className={styles.probeList}>
+      <ul {...stylex.props(styles.probeList)}>
         {challenges.map((challenge) => {
           const logId = challenge.log_id
           const ok = challenge.outcome === 'succeeded'
@@ -566,25 +644,33 @@ function FingerprintChallenges({
           const tag = parsedChallenge?.[1] ?? challenge.id
           const uuid = parsedChallenge?.[2]
           return (
-            <li key={challenge.id} className={styles.probeRow} data-error={!ok}>
-              <div className={styles.probeIdentity} title={challenge.id}>
-                <span className={styles.dot} data-tone={tone} aria-hidden="true" />
-                <span className={styles.probeTag}>{tag}</span>
-                {uuid !== undefined && <span className={styles.probeID}>{uuid}</span>}
+            <li
+              key={challenge.id}
+              {...stylex.props(styles.probeRow, !ok && styles.probeRowError)}
+              data-error={!ok}
+            >
+              <div {...stylex.props(styles.probeIdentity)} title={challenge.id}>
+                <span
+                  {...stylex.props(styles.dot, dotToneStyle(tone))}
+                  data-tone={tone}
+                  aria-hidden="true"
+                />
+                <span {...stylex.props(styles.probeTag)}>{tag}</span>
+                {uuid !== undefined && <span {...stylex.props(styles.probeID)}>{uuid}</span>}
               </div>
-              <span className={styles.pill} data-tone={tone}>
-                <span className={styles.srOnly}>
+              <span {...stylex.props(styles.pill, pillToneStyle(tone))} data-tone={tone}>
+                <span {...stylex.props(styles.srOnly)}>
                   {t(`monitor.modelFingerprint.challenge.${challenge.outcome}`)}{' '}
                 </span>
                 {challenge.status_code ?? unknown}
                 {reason !== null && ` ${reason}`}
               </span>
-              <span className={styles.latency}>
+              <span {...stylex.props(styles.latency)}>
                 {challenge.latency_ms === null
                   ? unknown
                   : t('monitor.modelProbe.latency', { value: format(challenge.latency_ms) })}
               </span>
-              <div className={styles.actions}>
+              <div {...stylex.props(styles.actions)}>
                 {result?.run_id != null && challenge.retryable && (
                   <Button
                     variant="ghost"
@@ -595,7 +681,7 @@ function FingerprintChallenges({
                   />
                 )}
                 {logId === null ? (
-                  <span className={styles.srOnly}>
+                  <span {...stylex.props(styles.srOnly)}>
                     {t('monitor.modelFingerprint.challenge.noLog')}
                   </span>
                 ) : (
@@ -625,7 +711,7 @@ function FingerprintBody({
 }) {
   const { candidates, t } = view
   return (
-    <div className={styles.body}>
+    <div {...stylex.props(styles.body)}>
       <FingerprintNotices
         view={view}
         pending={pending}
@@ -637,7 +723,7 @@ function FingerprintBody({
       <FingerprintBento view={view} />
       <FingerprintChallenges view={view} pending={pending} result={result} />
       {result !== null && candidates.length === 0 && (
-        <p className={styles.meta}>{t('monitor.modelFingerprint.notice')}</p>
+        <p {...stylex.props(styles.meta)}>{t('monitor.modelFingerprint.notice')}</p>
       )}
     </div>
   )
@@ -646,9 +732,9 @@ function FingerprintBody({
 function FingerprintFooter({ view, pending }: { view: FingerprintView; pending: boolean }) {
   const { close, setOpen } = view
   return (
-    <footer className={styles.footer}>
-      <span className={styles.keyHint} aria-hidden="true">
-        <kbd>Esc</kbd>
+    <footer {...stylex.props(styles.footer)}>
+      <span {...stylex.props(styles.keyHint)} aria-hidden="true">
+        <kbd {...stylex.props(styles.keyCap)}>Esc</kbd>
         {close}
       </span>
       <Button
@@ -705,7 +791,7 @@ export function ModelFingerprintDialog({
       isOpen={open}
       onOpenChange={setOpen}
       aria-labelledby={id + '-title'}
-      xstyle={surfaceStyles.shell}
+      xstyle={styles.shell}
       width="min(840px, calc(100dvw - 16px))"
       maxHeight="calc(100dvh - 16px)"
       padding={0}

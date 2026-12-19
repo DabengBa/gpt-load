@@ -19,7 +19,7 @@ export const styles = stylex.create({
   },
   title: {
     margin: 0,
-    fontSize: '20px',
+    fontSize: 'var(--title-panel)',
     fontWeight: 650,
     lineHeight: '28px',
   },

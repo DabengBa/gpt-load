@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Field, TextArea } from '@astryxdesign/core'
+import { TextArea } from '@astryxdesign/core'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
 import type { MessageId } from '@shared/i18n/message-ids'
@@ -46,22 +46,11 @@ const styles = stylex.create({
     fontSize: 'var(--text-meta)',
     lineHeight: 1.65,
   },
-  textareaSingleLine: {
-    width: '100%',
+  controlSingleLine: {
     minHeight: '44px',
-    height: '44px',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
     fontFamily: 'var(--font-mono)',
     fontSize: 'var(--text-meta)',
     lineHeight: '24px',
-    paddingBlock: '9px',
-    paddingInline: '10px',
-    resize: 'none',
   },
   counters: {
     display: 'flex',
@@ -320,103 +309,25 @@ function CredentialTextareaControlSection({
 }) {
   const controlDescription = storageDescription ?? (hideHeader ? description : undefined)
   const status = error ? ({ type: 'error', message: error } as const) : undefined
-  const ariaDescribedBy =
-    [
-      storageDescription || hideHeader ? 'channel-credentials-desc' : '',
-      error ? 'channel-credentials-status' : '',
-    ]
-      .filter(Boolean)
-      .join(' ') || undefined
 
   return (
-    <CredentialTextareaControl
-      structured={structured}
+    <TextArea
+      id="channel-credentials"
       label={label}
-      placeholder={placeholder}
       description={controlDescription}
-      descriptionID={storageDescription || hideHeader ? 'channel-credentials-desc' : undefined}
-      ariaDescribedBy={ariaDescribedBy}
-      status={status}
-      value={value}
-      disabled={disabled}
-      rows={rows}
-      onChange={onChange}
-    />
-  )
-}
-
-function CredentialTextareaControl({
-  structured,
-  label,
-  placeholder,
-  description,
-  descriptionID,
-  ariaDescribedBy,
-  status,
-  value,
-  disabled,
-  rows,
-  onChange,
-}: {
-  structured: boolean
-  label: string
-  placeholder: string
-  description: string | undefined
-  descriptionID: string | undefined
-  ariaDescribedBy: string | undefined
-  status: { readonly type: 'error'; readonly message: string } | undefined
-  value: string
-  disabled: boolean
-  rows: number
-  onChange(value: string): void
-}) {
-  if (structured) {
-    return (
-      <TextArea
-        id="channel-credentials"
-        label={label}
-        description={description}
-        isRequired
-        isDisabled={disabled}
-        status={status}
-        rows={rows}
-        value={value}
-        autoComplete="off"
-        autoCapitalize="none"
-        hasSpellCheck={false}
-        placeholder={placeholder}
-        width="100%"
-        controlXstyle={styles.control}
-        controlStyle={monoInputStyle}
-        onChange={(next) => onChange(next)}
-      />
-    )
-  }
-
-  return (
-    <Field
-      label={label}
-      inputID="channel-credentials"
-      description={description}
-      descriptionID={descriptionID}
       isRequired
+      isDisabled={disabled}
       status={status}
-    >
-      <textarea
-        id="channel-credentials"
-        {...stylex.props(styles.textareaSingleLine)}
-        rows={rows}
-        value={value}
-        disabled={disabled}
-        aria-required="true"
-        aria-invalid={status ? true : undefined}
-        aria-describedby={ariaDescribedBy}
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        placeholder={placeholder}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </Field>
+      rows={rows}
+      value={value}
+      autoComplete="off"
+      autoCapitalize="none"
+      hasSpellCheck={false}
+      placeholder={placeholder}
+      width="100%"
+      controlXstyle={structured ? styles.control : styles.controlSingleLine}
+      controlStyle={monoInputStyle}
+      onChange={(next) => onChange(next)}
+    />
   )
 }

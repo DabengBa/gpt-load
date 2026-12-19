@@ -1,6 +1,58 @@
+import * as stylex from '@stylexjs/stylex'
 import { Tooltip } from '@astryxdesign/core'
 import { useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent } from 'react'
 import type { ModelRouteScheduleIndexItemDto } from '@shared/control/resources/model-route-schedule'
+
+const MOBILE = '@media (max-width: 767px)'
+
+const styles = stylex.create({
+  option: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-2)',
+    minWidth: 0,
+    width: '100%',
+    boxSizing: 'border-box',
+    minHeight: { default: 'var(--control-sm)', [MOBILE]: 'var(--touch-target)' },
+    paddingBlock: '6px',
+    paddingInline: '8px',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'transparent',
+    borderRadius: 'var(--radius-control)',
+    backgroundColor: {
+      default: 'transparent',
+      '@media (hover: hover)': {
+        default: null,
+        ':hover': 'var(--color-interactive-hover)',
+      },
+    },
+    color: 'var(--color-text)',
+    font: 'inherit',
+    fontSize: 'var(--text-meta)',
+    textAlign: 'left',
+    cursor: 'pointer',
+    outline: { default: null, ':focus-visible': '2px solid var(--color-text)' },
+    outlineOffset: { default: null, ':focus-visible': '-2px' },
+  },
+  optionSelected: {
+    backgroundColor: 'var(--color-action-soft)',
+    fontWeight: 650,
+  },
+  name: {
+    flex: '1',
+    minWidth: 0,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  meta: {
+    flex: 'none',
+    color: 'var(--color-text-muted)',
+    fontSize: 'var(--text-meta)',
+    fontVariantNumeric: 'tabular-nums',
+  },
+})
 
 export function ModelOption({
   item,
@@ -29,16 +81,17 @@ export function ModelOption({
     <Tooltip content={item.external_model} isEnabled={overflowing} placement="above">
       <button
         type="button"
-        className="schedule-model-option"
+        {...stylex.props(styles.option, selected && styles.optionSelected)}
+        data-schedule-model-option=""
         aria-label={item.external_model}
         aria-pressed={selected}
         onClick={onSelect}
         onKeyDown={onKeyDown}
       >
-        <span ref={nameRef} className="schedule-model-name">
+        <span ref={nameRef} {...stylex.props(styles.name)} data-testid="schedule-model-name">
           {item.external_model}
         </span>
-        <span className="schedule-model-meta">{item.candidate_count}</span>
+        <span {...stylex.props(styles.meta)}>{item.candidate_count}</span>
       </button>
     </Tooltip>
   )

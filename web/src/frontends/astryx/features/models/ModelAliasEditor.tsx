@@ -157,9 +157,10 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
         rowCount={visibleRowCount + groupHeaderCount + 1}
         grid={aliasEditorGrid(Boolean(extraColumn), splitRoutingColumns)}
         cardGrid="minmax(0, 0.7fr) minmax(0, 1.3fr)"
-        recordMinHeight="58px"
+        recordMinHeight={splitRoutingColumns ? '66px' : '58px'}
         recordPadding="5px 0"
         columnGap="12px"
+        headerXstyle={splitRoutingColumns ? styles.headerSplit : undefined}
         header={
           <AliasEditorHeader
             labels={labels}

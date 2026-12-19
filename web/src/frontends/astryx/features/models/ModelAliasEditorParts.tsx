@@ -68,13 +68,25 @@ interface AliasEditorRowProps<T extends ModelDraftValue> {
   removeRow: (index: number) => void
 }
 
-function inputControlStyle(invalid: boolean, disabled: boolean) {
+function inputControlStyle(
+  invalid: boolean,
+  disabled: boolean,
+  inlineTreatment: boolean,
+  numeric = false,
+) {
   return {
-    controlClassName: !invalid && !disabled ? 'group-model-inline-control' : undefined,
-    controlXstyle: [styles.inputControl, invalid && styles.inputControlInvalid],
+    controlXstyle: [
+      styles.inputControl,
+      inlineTreatment && !invalid && !disabled && styles.inputControlInline,
+      numeric && styles.inputControlNumeric,
+      invalid && styles.inputControlInvalid,
+    ],
     controlStyle: {
       '--font-family-body': 'var(--font-mono)',
       '--text-body-size': 'var(--text-meta)',
+      ...(inlineTreatment && !invalid && !disabled
+        ? { '--color-background-surface': 'transparent' }
+        : {}),
     } as CSSProperties,
   }
 }
@@ -85,6 +97,7 @@ function renderPriority<T extends ModelDraftValue>(
     | 'labels'
     | 'instanceId'
     | 'disabled'
+    | 'splitRoutingColumns'
     | 'visiblePriorityError'
     | 'routeCountText'
     | 'updateRouteCount'
@@ -96,13 +109,13 @@ function renderPriority<T extends ModelDraftValue>(
   const error = props.visiblePriorityError(index)
   const id = `${props.instanceId}-model-priority-${index}`
   return (
-    <span {...stylex.props(styles.routeField)}>
+    <span {...stylex.props(styles.routeField, props.splitRoutingColumns && styles.routeFieldSplit)}>
       <TextInput
         label={props.labels.priority}
         id={id}
         isLabelHidden
         size="sm"
-        {...inputControlStyle(error !== '', props.disabled)}
+        {...inputControlStyle(error !== '', props.disabled, props.splitRoutingColumns, true)}
         value={props.routeCountText(item, 'priority')}
         aria-label={props.labels.priority}
         status={error !== '' ? { type: 'error' } : undefined}
@@ -200,7 +213,7 @@ function AliasEditorIdCell<T extends ModelDraftValue>(props: AliasEditorRowProps
           />
         ) : (
           <code
-            {...stylex.props(styles.idCode)}
+            {...stylex.props(styles.idCode, props.splitRoutingColumns && styles.idCodeSplit)}
             aria-describedby={error !== '' ? `${fieldId}-error` : undefined}
           >
             {render.item.id}
@@ -232,7 +245,7 @@ function AliasEditorAliasCell<T extends ModelDraftValue>(props: AliasEditorRowPr
             id={fieldId}
             isLabelHidden
             size="sm"
-            {...inputControlStyle(error !== '', disabled)}
+            {...inputControlStyle(error !== '', disabled, props.splitRoutingColumns)}
             value={render.item.alias}
             aria-label={labels.aliasFor(render.item.id)}
             placeholder={labels.aliasPlaceholder}
@@ -261,13 +274,13 @@ function AliasEditorWeightCell<T extends ModelDraftValue>(props: AliasEditorRowP
         {splitRoutingColumns ? labels.weight : `${labels.weight} / ${labels.priority}`}
       </span>
       <div {...stylex.props(styles.routeInputs, splitRoutingColumns && styles.splitRouteInput)}>
-        <span {...stylex.props(styles.routeField)}>
+        <span {...stylex.props(styles.routeField, splitRoutingColumns && styles.routeFieldSplit)}>
           <TextInput
             label={labels.weight}
             id={fieldId}
             size="sm"
             isLabelHidden
-            {...inputControlStyle(error !== '', disabled)}
+            {...inputControlStyle(error !== '', disabled, splitRoutingColumns, true)}
             value={props.routeCountText(render.item, 'weight')}
             aria-label={labels.weight}
             status={error !== '' ? { type: 'error' } : undefined}
@@ -299,6 +312,7 @@ function AliasEditorActionsCell<T extends ModelDraftValue>(props: AliasEditorRow
       <IconButton
         variant="ghost"
         size="sm"
+        xstyle={props.splitRoutingColumns ? styles.removeButtonSplit : undefined}
         isDisabled={disabled}
         label={labels.removeFor(render.item.id || labels.manualId)}
         icon={removeIcon ?? <X size={16} aria-hidden="true" />}
@@ -316,6 +330,7 @@ export function AliasEditorRecordRow<T extends ModelDraftValue>(props: AliasEdit
       data-testid="model-alias-editor__record"
       {...stylex.props(
         ledgerRecordStyles.record,
+        splitRoutingColumns && renderIndex === 0 && styles.recordFirstSplit,
         invalid && styles.recordInvalid,
         render.nested && styles.recordNested,
       )}
@@ -391,45 +406,46 @@ export function AliasEditorHeader<T extends ModelDraftValue>({
   removeColumnLabel?: string
 }) {
   if (visibleRowCount === 0 && hideEmptyHeader) return null
+  const headerCellStyle = [ledgerRecordStyles.cell, splitRoutingColumns && styles.headerCellNowrap]
   return (
     <>
-      <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
+      <th scope="col" {...stylex.props(...headerCellStyle)}>
         {labels.id}
       </th>
-      <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
+      <th scope="col" {...stylex.props(...headerCellStyle)}>
         {labels.alias}
       </th>
       {extraColumn && (
-        <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
+        <th scope="col" {...stylex.props(...headerCellStyle)}>
           {extraColumn.label}
         </th>
       )}
       {splitRoutingColumns && (
         <>
-          <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
+          <th scope="col" {...stylex.props(...headerCellStyle)}>
             {labels.reasoning ?? 'Reasoning policy'}
           </th>
-          <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
+          <th scope="col" {...stylex.props(...headerCellStyle)}>
             {labels.weight ?? 'Weight'}
           </th>
-          <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
+          <th scope="col" {...stylex.props(...headerCellStyle)}>
             {labels.priority ?? 'Priority'}
           </th>
         </>
       )}
       {!splitRoutingColumns && (
-        <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
+        <th scope="col" {...stylex.props(...headerCellStyle)}>
           {labels.weight} / {labels.priority}
         </th>
       )}
-      <th scope="col" {...stylex.props(ledgerRecordStyles.cell)}>
+      <th scope="col" {...stylex.props(...headerCellStyle)}>
         {thirdColumnLabel ?? labels.thirdColumn}
       </th>
       {!hideActionsHeader && (
         <th
           scope="col"
           aria-label={removeColumnLabel ?? labels.actions}
-          {...stylex.props(ledgerRecordStyles.cell)}
+          {...stylex.props(...headerCellStyle)}
         />
       )}
     </>

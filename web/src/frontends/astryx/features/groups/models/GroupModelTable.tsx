@@ -64,7 +64,7 @@ export function GroupModelTable({
 }) {
   const t = useT()
   return (
-    <div className="group-model-rows">
+    <div>
       <ModelAliasEditor<ModelDraftItem>
         ref={modelEditorRef}
         value={draft}
@@ -87,7 +87,7 @@ export function GroupModelTable({
               {item.test_alias ? (
                 <code {...stylex.props(styles.testAliasCode)}>{item.test_alias}</code>
               ) : (
-                <span className="group-model-test-alias-pending">
+                <span {...stylex.props(styles.testAliasPending)}>
                   {t('group.modelEditor.testAliasPending')}
                 </span>
               )}
@@ -160,13 +160,18 @@ export function GroupModelTable({
                 to={`${pagePath('schedule')}${stringifySharedRouteSearch({ selected_price_id: item.price_id })}`}
                 {...stylex.props(styles.pricingLink)}
               >
-                <span className="group-model-price-status group-model-price-status--pending">
+                <span {...stylex.props(styles.priceStatus, styles.priceStatusPending)}>
                   {t('group.modelEditor.pricingStatus.pending')}
                 </span>
               </RouteLink>
             ) : (
               <span
-                className={`group-model-price-status group-model-price-status--${item.pricing_status}`}
+                {...stylex.props(
+                  styles.priceStatus,
+                  item.pricing_status === 'configured'
+                    ? styles.priceStatusConfigured
+                    : styles.priceStatusPending,
+                )}
               >
                 {t(`group.modelEditor.pricingStatus.${item.pricing_status}`)}
               </span>
@@ -198,37 +203,35 @@ export function GroupModelTable({
                 isDisabled={probePending}
               />
             )}
-            <span className="group-model-row-action">
+            <Tooltip
+              content={probeRowTarget(item) === null ? t('monitor.modelProbe.draftHint') : ''}
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                xstyle={styles.rowActionButton}
+                isDisabled={probeRowTarget(item) === null || probePending}
+                onClick={() => probeRow(item)}
+                label={t('monitor.modelProbe.button')}
+              />
+            </Tooltip>
+            {supportsModelFingerprint && (
               <Tooltip
-                content={probeRowTarget(item) === null ? t('monitor.modelProbe.draftHint') : ''}
+                content={
+                  fingerprintRowTarget(item) === null
+                    ? t('monitor.modelFingerprint.draftHint')
+                    : ''
+                }
               >
                 <Button
                   variant="ghost"
                   size="sm"
-                  isDisabled={probeRowTarget(item) === null || probePending}
-                  onClick={() => probeRow(item)}
-                  label={t('monitor.modelProbe.button')}
+                  xstyle={styles.rowActionButton}
+                  isDisabled={fingerprintRowTarget(item) === null || fingerprintRunning}
+                  onClick={() => fingerprintRow(item)}
+                  label={t('monitor.modelFingerprint.button')}
                 />
               </Tooltip>
-            </span>
-            {supportsModelFingerprint && (
-              <span className="group-model-row-action">
-                <Tooltip
-                  content={
-                    fingerprintRowTarget(item) === null
-                      ? t('monitor.modelFingerprint.draftHint')
-                      : ''
-                  }
-                >
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    isDisabled={fingerprintRowTarget(item) === null || fingerprintRunning}
-                    onClick={() => fingerprintRow(item)}
-                    label={t('monitor.modelFingerprint.button')}
-                  />
-                </Tooltip>
-              </span>
             )}
           </div>
         )}

@@ -49,7 +49,7 @@ export const styles = stylex.create({
   scopeLogicJoin: {
     color: 'var(--color-text-faint)',
     fontFamily: 'var(--font-mono)',
-    fontSize: 9,
+    fontSize: 'var(--text-label-xs)',
   },
   scopeEditors: {
     marginTop: 12,
@@ -78,7 +78,7 @@ export const styles = stylex.create({
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: 'currentColor',
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     fontFamily: 'var(--font-serif)',
     fontSize: 'var(--text-label-xs)',
     fontWeight: 700,
