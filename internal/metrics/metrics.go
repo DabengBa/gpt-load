@@ -72,9 +72,100 @@ func (c *quotaMetricsCollector) Describe(ch chan<- *prometheus.Desc) {
 	c.settlementFaults.Describe(ch)
 }
 
-var quotaSource atomic.Pointer[func() (int64, int64, int64)]
+// GatewayStats is a lock-free aggregate snapshot of live gateway counters.
+type GatewayStats struct {
+	InFlight        int64
+	ActiveSSE       int64
+	ActiveWebSocket int64
+	UpstreamCalls   uint64
+	UpstreamRetries uint64
+}
 
-func SetQuotaSource(f func() (int64, int64, int64)) { quotaSource.Store(&f) }
+// QuotaStats is an aggregate snapshot of access-quota runtime counters.
+type QuotaStats struct {
+	InFlight            int64
+	ReservedRequests    int64
+	ReservedNanoUSD     int64
+	ConcurrencyRejected uint64
+	BudgetRejected      uint64
+	OverflowFaultTotal  uint64
+}
+
+// SQLiteStats is a minimal snapshot of the writer database/sql pool.
+type SQLiteStats struct {
+	WaitCount          int64
+	WaitDurationNanos  int64
+	MaxOpenConnections int
+	InUse              int
+}
+
+var (
+	quotaSource      atomic.Pointer[func() (int64, int64, int64)]
+	quotaStatsSource atomic.Pointer[func() QuotaStats]
+	gatewaySource    atomic.Pointer[func() GatewayStats]
+	sqliteSource     atomic.Pointer[func() SQLiteStats]
+)
+
+func SetQuotaSource(f func() (int64, int64, int64)) {
+	if f == nil {
+		quotaSource.Store(nil)
+		return
+	}
+	quotaSource.Store(&f)
+}
+
+func SetQuotaStatsSource(f func() QuotaStats) {
+	if f == nil {
+		quotaStatsSource.Store(nil)
+		return
+	}
+	quotaStatsSource.Store(&f)
+}
+
+func SetGatewaySource(f func() GatewayStats) {
+	if f == nil {
+		gatewaySource.Store(nil)
+		return
+	}
+	gatewaySource.Store(&f)
+}
+
+func SetSQLiteSource(f func() SQLiteStats) {
+	if f == nil {
+		sqliteSource.Store(nil)
+		return
+	}
+	sqliteSource.Store(&f)
+}
+
+func CurrentGatewayStats() GatewayStats {
+	if f := gatewaySource.Load(); f != nil {
+		return (*f)()
+	}
+	return GatewayStats{}
+}
+
+func CurrentQuotaStats() QuotaStats {
+	if f := quotaStatsSource.Load(); f != nil {
+		return (*f)()
+	}
+	if f := quotaSource.Load(); f != nil {
+		inFlight, reservedRequests, reservedNanoUSD := (*f)()
+		return QuotaStats{
+			InFlight:         inFlight,
+			ReservedRequests: reservedRequests,
+			ReservedNanoUSD:  reservedNanoUSD,
+		}
+	}
+	return QuotaStats{}
+}
+
+func CurrentSQLiteStats() SQLiteStats {
+	if f := sqliteSource.Load(); f != nil {
+		return (*f)()
+	}
+	return SQLiteStats{}
+}
 func (c *quotaMetricsCollector) Collect(ch chan<- prometheus.Metric) {
 	if f := quotaSource.Load(); f != nil {
 		slots, n, amount := (*f)()

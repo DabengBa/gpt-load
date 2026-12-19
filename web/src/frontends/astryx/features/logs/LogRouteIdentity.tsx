@@ -106,15 +106,24 @@ const styles = stylex.create({
   },
   // Classic .filterable-value：平时跟随所在列的字色字号，只在悬停时点出可交互。
   filterable: {
-    color: { ':hover': 'var(--color-action)' },
-    textDecorationLine: { ':hover': 'underline' },
-    textUnderlineOffset: { ':hover': 2 },
+    color: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
+    },
+    textDecorationLine: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
+    textUnderlineOffset: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 2 },
+    },
     cursor: 'pointer',
-    borderRadius: { ':focus-visible': 3 },
-    outlineWidth: { ':focus-visible': 2 },
-    outlineStyle: { ':focus-visible': 'solid' },
-    outlineColor: { ':focus-visible': 'var(--color-focus)' },
-    outlineOffset: { ':focus-visible': 2 },
+    borderRadius: { default: null, ':focus-visible': 'var(--radius-inner)' },
+    outlineWidth: { default: null, ':focus-visible': 2 },
+    outlineStyle: { default: null, ':focus-visible': 'solid' },
+    outlineColor: { default: null, ':focus-visible': 'var(--color-focus)' },
+    outlineOffset: { default: null, ':focus-visible': 2 },
   },
   actionIcon: {
     display: 'inline-flex',
@@ -126,7 +135,7 @@ const styles = stylex.create({
     minWidth: 'var(--control-compact)',
     minHeight: 'var(--control-compact)',
     borderRadius: 'var(--radius-control)',
-    color: { default: 'var(--color-text-faint)', ':hover': 'var(--color-action)' },
+    color: { default: 'var(--color-text-faint)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' } },
   },
   compactActionIcon: {
     width: { '@media (max-width: 860px)': 44 },
@@ -228,7 +237,7 @@ function RouteCredential({
       <Button
         variant="ghost"
         size="sm"
-        className={stylex.props(...derived.credentialChipStyle, styles.filterable).className}
+        xstyle={[...derived.credentialChipStyle, styles.filterable]}
         data-testid="log-route-identity__credential"
         label={derived.credentialAction}
         onClick={() => {
@@ -263,7 +272,7 @@ function GroupName({
       <Button
         variant="ghost"
         size="sm"
-        className={stylex.props(...derived.groupChipStyle, styles.filterable).className}
+        xstyle={[...derived.groupChipStyle, styles.filterable]}
         data-testid="log-route-identity__group"
         label={derived.groupAction}
         onClick={() => {

@@ -184,6 +184,7 @@ export interface RequestLogItemDto extends RequestLogFeedbackDto {
   affinity_outcome: RequestLogAffinityOutcome
   affinity_fallback_reason: RequestLogAffinityFallbackReason
   retry_stop_reason: RequestLogRetryStopReason
+  dispatch_reason_summary: string
   group_id: number | null
   channel_id: string | null
   credential_id: number | null

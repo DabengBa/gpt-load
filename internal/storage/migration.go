@@ -202,6 +202,7 @@ var migrations = []migration{
 	{ID: migrationfiles.ID0033, Up: migrationfiles.Up0033, Validate: migrationfiles.Validate0033, FKValidation: fkValidationSkip()},
 	{ID: migrationfiles.ID0034, Up: migrationfiles.Up0034, Validate: migrationfiles.Validate0034, FKValidation: fkValidationSkip()},
 	{ID: migrationfiles.ID0035, Up: migrationfiles.Up0035, Validate: migrationfiles.Validate0035, FKValidation: fkValidationSkip()},
+	{ID: migrationfiles.ID0036, Up: migrationfiles.Up0036, Validate: migrationfiles.Validate0036, FKValidation: fkValidationSkip()},
 }
 
 func applyMigrations(db *gorm.DB) error {

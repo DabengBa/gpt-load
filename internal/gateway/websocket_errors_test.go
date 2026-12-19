@@ -112,6 +112,9 @@ func TestWebsocketNoRouteIsNotCapabilityFailure(t *testing.T) {
 			if event.Status != 503 || event.Error.Code != reasonNoCandidate.Code || len(logs[0].Attempts) != 0 {
 				t.Fatalf("event=%+v logs=%+v", event, logs)
 			}
+			if logs[0].DispatchReasonSummary == "" {
+				t.Fatalf("expected dispatch_reason_summary on websocket no_available_candidate, got empty")
+			}
 		})
 	}
 }

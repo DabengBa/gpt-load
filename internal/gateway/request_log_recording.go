@@ -259,6 +259,13 @@ func (recorder *requestRecorder) setRetryStopReason(value string) {
 	recorder.retryStopReason = value
 }
 
+func (recorder *requestRecorder) setDispatchReasonSummary(value string) {
+	if recorder == nil || value == "" {
+		return
+	}
+	recorder.dispatchReasonSummary = value
+}
+
 func (recorder *requestRecorder) completeReason(value reason) {
 	if recorder == nil {
 		return

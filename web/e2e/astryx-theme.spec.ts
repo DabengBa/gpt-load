@@ -93,7 +93,7 @@ test('precedence: app layers register after the theme layer', async ({ page }) =
 
   // Theme override reaching a component: the preferences IconButton gets
   // --radius-element 8px from the GPT-Load theme.
-  const trigger = page.locator('.preferences-trigger')
+  const trigger = page.getByTestId('preferences-trigger')
   await expect
     .poll(async () => trigger.evaluate((el) => getComputedStyle(el).borderRadius))
     .toBe('8px')
@@ -101,7 +101,7 @@ test('precedence: app layers register after the theme layer', async ({ page }) =
 
 test('classic density: compact control height and body text', async ({ page }) => {
   await openAstryx(page, { theme: 'light' })
-  const trigger = page.locator('.preferences-trigger')
+  const trigger = page.getByTestId('preferences-trigger')
   const height = await trigger.evaluate((el) => el.getBoundingClientRect().height)
   // --size-element-md = 34px (classic --control-sm)
   expect(Math.abs(height - 34)).toBeLessThanOrEqual(1)

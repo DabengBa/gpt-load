@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 
+const wide = '@media (min-width: 861px)'
 const narrow = '@media (max-width: 860px)'
 const small = '@media (max-width: 640px)'
 
@@ -70,12 +71,27 @@ export const styles = stylex.create({
     gap: '5px',
     gridColumn: { [narrow]: '1 / -1' },
   },
+  headerSplit: {
+    borderBottomWidth: { default: '1px', [narrow]: 0 },
+    borderBottomStyle: { default: 'solid', [narrow]: null },
+    borderBottomColor: { default: 'var(--color-border-control)', [narrow]: null },
+  },
+  headerCellNowrap: {
+    whiteSpace: { default: null, [wide]: 'nowrap' },
+  },
+  recordFirstSplit: {
+    borderTopWidth: { default: null, [wide]: 0 },
+  },
   idCode: {
     display: 'block',
     width: '100%',
     paddingInlineEnd: '38px',
     overflowWrap: 'anywhere',
     fontSize: 'var(--text-sm)',
+  },
+  idCodeSplit: {
+    fontWeight: 650,
+    color: 'var(--color-text)',
   },
   fieldWrap: {
     position: 'relative',
@@ -107,6 +123,51 @@ export const styles = stylex.create({
     width: '100%',
     minHeight: 'var(--control-xs)',
     borderRadius: 'var(--radius-control)',
+  },
+  inputControlInline: {
+    borderTopColor: {
+      default: 'transparent',
+      '@media (hover: hover)': {
+        default: null,
+        ':hover': 'var(--color-border-control)',
+      },
+      ':focus-within': 'var(--color-border-control)',
+    },
+    borderRightColor: {
+      default: 'transparent',
+      '@media (hover: hover)': {
+        default: null,
+        ':hover': 'var(--color-border-control)',
+      },
+      ':focus-within': 'var(--color-border-control)',
+    },
+    borderBottomColor: {
+      default: 'transparent',
+      '@media (hover: hover)': {
+        default: null,
+        ':hover': 'var(--color-border-control)',
+      },
+      ':focus-within': 'var(--color-border-control)',
+    },
+    borderLeftColor: {
+      default: 'transparent',
+      '@media (hover: hover)': {
+        default: null,
+        ':hover': 'var(--color-border-control)',
+      },
+      ':focus-within': 'var(--color-border-control)',
+    },
+    backgroundColor: {
+      default: 'transparent',
+      '@media (hover: hover)': {
+        default: null,
+        ':hover': 'var(--color-surface)',
+      },
+      ':focus-within': 'var(--color-surface)',
+    },
+  },
+  inputControlNumeric: {
+    fontVariantNumeric: 'tabular-nums',
   },
   inputControlInvalid: {
     borderColor: 'var(--color-danger)',
@@ -170,6 +231,30 @@ export const styles = stylex.create({
   routeField: {
     width: 'min(96px, 100%)',
     position: 'relative',
+  },
+  routeFieldSplit: {
+    width: '60px',
+    minWidth: 0,
+  },
+  removeButtonSplit: {
+    boxSizing: 'border-box',
+    width: { default: '32px', [narrow]: 'var(--touch-target)' },
+    height: { default: '32px', [narrow]: 'var(--touch-target)' },
+    minHeight: { default: '32px', [narrow]: 'var(--touch-target)' },
+    paddingBlock: 0,
+    paddingInline: 0,
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: 'var(--color-border-control)',
+    borderRadius: 'var(--radius-control)',
+    backgroundColor: {
+      default: 'var(--color-surface)',
+      '@media (hover: hover)': {
+        default: null,
+        ':hover': 'var(--color-danger-bg)',
+      },
+    },
+    color: 'var(--color-danger)',
   },
   thirdColumn: {
     minWidth: 0,

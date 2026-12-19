@@ -89,10 +89,10 @@ const styles = stylex.create({
     color: 'var(--color-text-muted)',
   },
   appearanceLedger: {
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-inner)',
     paddingBlock: '9px',
     paddingInline: '11px',
-    fontSize: '11px',
+    fontSize: 'var(--text-sm)',
     lineHeight: 1.55,
   },
   ledgerGlyph: {
@@ -101,9 +101,9 @@ const styles = stylex.create({
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: 'currentColor',
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     fontFamily: 'var(--font-serif)',
-    fontSize: '11px',
+    fontSize: 'var(--text-sm)',
     fontWeight: 700,
   },
   ledgerInfo: {

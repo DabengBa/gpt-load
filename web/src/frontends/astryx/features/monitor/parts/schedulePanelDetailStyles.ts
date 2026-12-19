@@ -82,7 +82,7 @@ export const styles = stylex.create({
     whiteSpace: 'nowrap',
     cursor: 'pointer',
     verticalAlign: 'baseline',
-    textDecorationLine: { default: 'none', ':hover': 'underline' },
+    textDecorationLine: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
   },
   empty: {
     borderWidth: 1,
@@ -142,7 +142,7 @@ export const styles = stylex.create({
   },
 
   rowHover: {
-    backgroundColor: { default: 'var(--color-surface)', ':hover': 'var(--color-surface-sunken)' },
+    backgroundColor: { default: 'var(--color-surface)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
   },
   rowSelected: { backgroundColor: 'var(--color-action-soft)' },
   rowChanged: {
@@ -212,7 +212,7 @@ export const styles = stylex.create({
       width: 6,
       height: 6,
       marginInlineEnd: 5,
-      borderRadius: '50%',
+      borderRadius: 'var(--radius-full)',
       backgroundColor: 'currentColor',
       verticalAlign: 'middle',
     },
@@ -240,7 +240,7 @@ export const styles = stylex.create({
     textAlign: 'start',
     overflowWrap: 'anywhere',
     cursor: 'pointer',
-    textDecorationLine: { default: 'none', ':hover': 'underline' },
+    textDecorationLine: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
   },
   cellSmall: {
     display: 'block',
@@ -253,9 +253,9 @@ export const styles = stylex.create({
     display: 'block',
     overflowWrap: 'anywhere',
     marginTop: 2,
-    color: { default: 'var(--color-text-muted)', ':hover': 'var(--color-action)' },
+    color: { default: 'var(--color-text-muted)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' } },
     fontSize: 'var(--text-meta)',
-    textDecoration: { default: 'none', ':hover': 'underline' },
+    textDecoration: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
   },
   changed: { color: 'var(--color-action)', fontSize: 'var(--text-meta)' },
   metrics: {
@@ -328,13 +328,13 @@ export const styles = stylex.create({
     marginInline: { default: 'auto', [narrow]: '0' },
     marginInlineStart: { [narrow]: 'auto' },
     overflow: 'hidden',
-    borderRadius: 2,
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-border-subtle)',
   },
   shareFill: {
     height: '100%',
     backgroundColor: 'var(--color-action)',
-    borderRadius: 2,
+    borderRadius: 'var(--radius-full)',
   },
   actions: {
     gridArea: 'actions',

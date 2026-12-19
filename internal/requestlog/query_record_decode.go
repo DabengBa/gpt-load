@@ -55,6 +55,7 @@ func decodeRequestLogRows(rows []models.RequestLog) ([]Record, error) {
 			AffinityOutcome:              row.AffinityOutcome,
 			AffinityFallbackReason:       row.AffinityFallbackReason,
 			RetryStopReason:              row.RetryStopReason,
+			DispatchReasonSummary:        row.DispatchReasonSummary,
 			ResolvedAffinityCredentialID: row.ResolvedAffinityCredentialID,
 			FirstAttemptCredentialID:     row.FirstAttemptCredentialID,
 			AffinityHitAssignmentReached: row.AffinityHitAssignmentReached,

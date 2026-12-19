@@ -65,7 +65,7 @@ const styles = stylex.create({
     marginBottom: 24,
     marginInline: 0,
     color: 'var(--color-text-muted)',
-    fontSize: 14,
+    fontSize: 'var(--text-body)',
     lineHeight: 'var(--line-relaxed)',
   },
   guideHeader: {
@@ -94,7 +94,7 @@ const styles = stylex.create({
   estimate: {
     color: 'var(--color-text-faint)',
     fontFamily: 'var(--font-mono)',
-    fontSize: 11,
+    fontSize: 'var(--text-sm)',
   },
   steps: {
     display: 'grid',
@@ -123,7 +123,7 @@ const styles = stylex.create({
   stepNumber: {
     color: 'var(--color-text-faint)',
     fontFamily: 'var(--font-mono)',
-    fontSize: 11,
+    fontSize: 'var(--text-sm)',
   },
   stepTitle: {
     margin: 0,
@@ -152,7 +152,7 @@ const styles = stylex.create({
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: 'var(--color-border-subtle)',
-    borderRadius: 8,
+    borderRadius: 'var(--radius-control)',
     backgroundColor: 'var(--color-surface-sunken)',
     color: 'var(--color-text-muted)',
     paddingTop: 11,

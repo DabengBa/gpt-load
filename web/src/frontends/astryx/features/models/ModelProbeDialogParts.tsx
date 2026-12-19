@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, LayoutFooter, Switch } from '@astryxdesign/core'
+import { Badge, Banner, Button, Collapsible, LayoutFooter, Switch } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { LoaderCircle } from 'lucide-react'
 import type { useIntl } from 'react-intl'
@@ -93,10 +93,15 @@ function ProbeTechnicalDetails({
 }) {
   const { t, intl, outcomeLabel, reasonLabel, routeModeLabel, groupLabel, isDisabledGroup } = labels
   return (
-    <details {...stylex.props(styles.technical)}>
-      <summary {...stylex.props(styles.technicalSummary)}>
-        {t('monitor.modelProbe.technicalDetails')}
-      </summary>
+    <Collapsible
+      defaultIsOpen={false}
+      xstyle={styles.technical}
+      trigger={
+        <span {...stylex.props(styles.technicalSummary)}>
+          {t('monitor.modelProbe.technicalDetails')}
+        </span>
+      }
+    >
       <dl {...stylex.props(styles.details)}>
         <dt {...stylex.props(styles.detailsTerm)}>{t('monitor.modelProbe.fields.group')}</dt>
         <dd {...stylex.props(styles.detailsDesc)}>
@@ -184,7 +189,7 @@ function ProbeTechnicalDetails({
           {formatLocalInstant(detail.tested_at_ms, intl.locale)}
         </dd>
       </dl>
-    </details>
+    </Collapsible>
   )
 }
 

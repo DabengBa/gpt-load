@@ -617,10 +617,10 @@ const styles = stylex.create({
     width: 24,
     height: 24,
     flexShrink: 0,
-    borderRadius: 6,
-    color: { default: 'var(--color-text-muted)', ':hover': 'var(--color-text-primary)' },
+    borderRadius: 'var(--radius-inner)',
+    color: { default: 'var(--color-text-muted)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-text-primary)' } },
     textDecoration: 'none',
-    backgroundColor: { default: 'transparent', ':hover': 'var(--color-surface-sunken)' },
+    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
   },
   rootText: {
     color: 'var(--color-text-faint)',
@@ -639,7 +639,7 @@ const styles = stylex.create({
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: 'var(--color-border-subtle)',
-    borderRadius: '999px',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-surface-raised)',
     color: 'var(--color-text-muted)',
     fontSize: 'var(--text-sm)',
@@ -650,7 +650,7 @@ const styles = stylex.create({
     width: 7,
     height: 7,
     flexShrink: 0,
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-success)',
   },
   errorDot: {
@@ -699,7 +699,7 @@ const styles = stylex.create({
   savedDot: {
     width: 6,
     height: 6,
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-success)',
   },
   clearingDot: {
@@ -708,7 +708,7 @@ const styles = stylex.create({
   tokenButton: {
     color: {
       default: 'var(--color-text-muted)',
-      ':hover': 'var(--color-danger)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-danger)' },
     },
     marginLeft: 'auto',
     flexShrink: 0,
@@ -740,7 +740,7 @@ const styles = stylex.create({
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: 'var(--color-border-subtle)',
-    borderRadius: 8,
+    borderRadius: 'var(--radius-control)',
     backgroundColor: 'var(--color-surface-sunken)',
     borderLeftWidth: 0,
     borderRightWidth: 0,
@@ -796,7 +796,7 @@ const styles = stylex.create({
     alignItems: 'center',
     flexShrink: 0,
     padding: '2px 8px',
-    borderRadius: 999,
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-surface-raised)',
     color: 'var(--color-text-muted)',
     fontSize: 'var(--text-xs)',

@@ -118,6 +118,8 @@ type Iterator struct {
 	tried                       map[candidateKey]struct{}
 	skippedGroups               map[uint]struct{}
 	skippedEntries              map[state.RouteEntryKey]struct{}
+	capacitySkippedEntries      map[state.RouteEntryKey]struct{}
+	excludedStaticReasons       map[ReasonCode]int
 	staticReason                ReasonCode
 	runtimeReason               ReasonCode
 	now                         func() time.Time
@@ -200,12 +202,16 @@ func newWithClock(
 	if snapshot != nil && snapshot.Settings.RouteStrategy == state.RouteStrategyWeightedMix {
 		iterator.routeModeTiers = [][]channel.RouteMode{{channel.RouteNative, channel.RouteConverted}}
 	}
-	targets, staticReason := filterTargetsWithReason(snapshot, query)
+	targets, staticReason, excludedReasons := filterTargetsWithReasons(snapshot, query)
 	iterator.staticReason = staticReason
 	// 设计 §5.1:条目权重为 0 的条目保留在索引中,但不进入调度候选池
 	// (组合权重任一因子 ≤ 0 剔除);全部条目都被剔除时以静态原因码说明。
 	for _, target := range targets {
 		if target.target.EntryWeight <= 0 {
+			if excludedReasons == nil {
+				excludedReasons = make(map[ReasonCode]int)
+			}
+			excludedReasons[ReasonEntryWeightZero]++
 			continue
 		}
 		pool := &iterator.regular
@@ -214,6 +220,7 @@ func newWithClock(
 		}
 		pool.add(target)
 	}
+	iterator.excludedStaticReasons = excludedReasons
 	iterator.tiers = collectTiers(&iterator.regular, &iterator.storeDowngraded)
 	if len(iterator.tiers) == 0 && len(targets) > 0 && iterator.staticReason == "" {
 		iterator.staticReason = ReasonEntryWeightZero
@@ -474,6 +481,14 @@ func (iterator *Iterator) SkipEntry(key state.RouteEntryKey) {
 	iterator.skippedEntries[key] = struct{}{}
 }
 
+func (iterator *Iterator) SkipEntryForCapacity(key state.RouteEntryKey) {
+	iterator.SkipEntry(key)
+	if iterator.capacitySkippedEntries == nil {
+		iterator.capacitySkippedEntries = make(map[state.RouteEntryKey]struct{})
+	}
+	iterator.capacitySkippedEntries[key] = struct{}{}
+}
+
 func (iterator *Iterator) MarkAttempt(selection Selection) {
 	upstream := ""
 	if selection.UpstreamModelID != nil {
@@ -568,8 +583,16 @@ func filterTargetsWithReason(
 	snapshot *state.ConfigSnapshot,
 	query Query,
 ) ([]candidateTarget, ReasonCode) {
+	targets, staticReason, _ := filterTargetsWithReasons(snapshot, query)
+	return targets, staticReason
+}
+
+func filterTargetsWithReasons(
+	snapshot *state.ConfigSnapshot,
+	query Query,
+) ([]candidateTarget, ReasonCode, map[ReasonCode]int) {
 	if snapshot == nil {
-		return nil, ""
+		return nil, "", nil
 	}
 	decisions, staticReason, err := evaluateTargets(
 		snapshot,
@@ -577,11 +600,22 @@ func filterTargetsWithReason(
 		normalizeQuery(query),
 	)
 	if err != nil {
-		return nil, ""
+		return nil, "", nil
+	}
+	var excluded map[ReasonCode]int
+	recordExcluded := func(code ReasonCode) {
+		if code == "" {
+			return
+		}
+		if excluded == nil {
+			excluded = make(map[ReasonCode]int)
+		}
+		excluded[code]++
 	}
 	targets := make([]candidateTarget, 0, len(decisions))
 	for _, decision := range decisions {
 		if !decision.included {
+			recordExcluded(decision.reason)
 			continue
 		}
 		group, exists := snapshot.Groups[decision.target.GroupID]
@@ -598,9 +632,11 @@ func filterTargetsWithReason(
 	for _, target := range targets {
 		if queryRequiredRouteMatches(query, target.target) {
 			filtered = append(filtered, target)
+		} else {
+			recordExcluded(ReasonNoRouteTarget)
 		}
 	}
-	return filtered, staticReason
+	return filtered, staticReason, excluded
 }
 
 // queryRequiredRouteMatches applies the mandatory route identity carried by

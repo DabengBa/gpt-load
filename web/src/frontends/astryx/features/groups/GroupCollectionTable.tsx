@@ -49,7 +49,7 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-surface)',
   },
   tableBodyRow: {
-    backgroundColor: { default: 'var(--color-surface)', ':hover': 'var(--color-surface-sunken)' },
+    backgroundColor: { default: 'var(--color-surface)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
   },
   tableHeaderRow: {
     backgroundColor: 'var(--color-surface-sunken)',
@@ -88,7 +88,7 @@ const styles = stylex.create({
   nameLink: {
     color: 'var(--color-action)',
     fontWeight: 600,
-    textDecoration: { default: 'none', ':hover': 'underline' },
+    textDecoration: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
     display: 'inline-block',
     maxWidth: '100%',
     overflow: { default: 'hidden', '@media (max-width: 680px)': 'visible' },
@@ -127,7 +127,7 @@ const styles = stylex.create({
     alignItems: 'center',
     gap: 4,
     color: 'var(--color-text-muted)',
-    fontSize: 11,
+    fontSize: 'var(--text-sm)',
     textDecoration: 'none',
   },
   siteMetric: {
@@ -168,7 +168,7 @@ const styles = stylex.create({
   credentialDot: {
     width: 8,
     height: 8,
-    borderRadius: 999,
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-neutral-fg)',
     flexShrink: 0,
   },

@@ -875,7 +875,7 @@ test('current model is shown once across the schedule picker breakpoint', async 
   await waitForScheduleDetailReady(page)
   for (const width of [1920, 1440, 1439, 900, 390]) {
     await page.setViewportSize({ width, height: 900 })
-    const sidebar = page.locator('.schedule-model-sidebar')
+    const sidebar = page.getByTestId('schedule-model-sidebar')
     const current = page.locator('.schedule-model-desktop-current')
     const compact = page.getByTestId('schedule-model-selector')
     if (width >= 1440) {
@@ -911,7 +911,7 @@ test('current model is shown once across the schedule picker breakpoint', async 
       } else {
         await expect(
           page
-            .locator('.schedule-model-sidebar')
+            .getByTestId('schedule-model-sidebar')
             .getByRole('button', { name: 'worker', exact: true }),
         ).toBeVisible()
         await expect(page.locator('.schedule-model-desktop-current')).toBeHidden()
@@ -1011,7 +1011,7 @@ test('model picker keeps the search fixed and exposes truncated names in both th
   })
   await page.addInitScript(() => localStorage.setItem('gpt-load.locale', 'zh-CN'))
   await openSchedule(page, '?schedule_model=worker')
-  const sidebar = page.locator('.schedule-model-sidebar')
+  const sidebar = page.getByTestId('schedule-model-sidebar')
   const list = sidebar.getByTestId('schedule-model-list')
   const search = sidebar.getByRole('textbox', { name: '对外模型' })
   const selected = list.getByRole('button', { name: 'worker', exact: true })
@@ -1044,7 +1044,7 @@ test('model picker keeps the search fixed and exposes truncated names in both th
     expect(metrics.background).toBe(metrics.selectedColor)
     expect(metrics.weight).toBeGreaterThanOrEqual(600)
     expect(metrics.shadow).toBe('none')
-    const name = long.locator('.schedule-model-name')
+    const name = long.getByTestId('schedule-model-name')
     await expect(name).toHaveCSS('text-overflow', 'ellipsis')
     expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
     await long.focus()
@@ -3490,7 +3490,7 @@ test('compact model index is 180px at wide desktop and collapsed below 1440px', 
   await waitForScheduleDetailReady(page)
   const search = page.getByRole('textbox', { name: 'External model', exact: true })
   const model = page
-    .locator('.schedule-model-sidebar')
+    .getByTestId('schedule-model-sidebar')
     .getByRole('button', { name: 'worker', exact: true })
   const table = page.getByRole('table', { name: 'Schedule detail' })
   const modelBounds = await model.boundingBox()

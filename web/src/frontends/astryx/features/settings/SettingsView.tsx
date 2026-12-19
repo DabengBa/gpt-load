@@ -190,13 +190,13 @@ function SettingsValidation({
           <ul {...stylex.props(styles.validationList)}>
             {invalidKeys.map((key) => (
               <li key={key}>
-                <button
-                  type="button"
-                  {...stylex.props(styles.validationLink)}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  xstyle={styles.validationLink}
+                  label={settingLabel(key, t)}
                   onClick={() => focusInvalidSetting(key, navigateSection)}
-                >
-                  {settingLabel(key, t)}
-                </button>
+                />
               </li>
             ))}
           </ul>

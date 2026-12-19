@@ -275,6 +275,39 @@ export default {
       },
       securityNote:
         'Only non-secret paths can be copied. AUTH_KEY and encryption-key contents are never shown.',
+      runtime: {
+        title: 'Runtime status',
+        refresh: 'Refresh',
+        loading: 'Loading runtime status…',
+        loadFailed: 'Unable to load runtime status.',
+        stale: 'Refresh failed; showing the previous snapshot.',
+        healthy: 'Healthy',
+        degraded: 'Degraded',
+        enabled: 'Enabled',
+        disabled: 'Disabled',
+        gateway: 'Gateway traffic',
+        gatewaySummary:
+          'In flight {inFlight} · SSE {sse} · WebSocket {ws} · Upstream calls {calls} ({retries} retries)',
+        accessQuota: 'Quota reservations',
+        accessQuotaSummary:
+          'Concurrency {inFlight} · Reserved {requests} ({reserved}) · Concurrency rejected {concurrencyRejected} · Budget rejected {budgetRejected} · Overflow faults {overflow}',
+        blockedKeys: 'Blocked access keys',
+        blockedKeysNone: '0',
+        blockedKeysCount: '{count}',
+        manageKeys: 'View access keys',
+        requestLog: 'Request log pipeline',
+        requestLogSummary:
+          'Queue {depth}/{capacity} · Enqueued {enqueued} · Persisted {persisted} · Dropped {dropped} · Write failures {writeFailures} · Retention failures {retentionFailures}',
+        checkpoint: 'Quota checkpoint',
+        checkpointDetail: '{failures} failures total',
+        sqlite: 'SQLite writer pool',
+        sqliteSummary: 'In use {inUse}/{max} · Waits {waits} ({waitMs} ms)',
+        debugCapture: 'Debug capture',
+        debugCaptureSummary:
+          'Active {active} · Completed {completed} · Failed {failed} · Memory {inFlightBytes}/{totalBytes} · Dropped {dropped} · Sweep failures {sweepFailures}',
+        uptime: 'Uptime',
+        uptimeSeconds: '{seconds}s',
+      },
     },
   },
 } as const

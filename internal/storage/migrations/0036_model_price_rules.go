@@ -6,9 +6,9 @@ import (
 	"gorm.io/gorm"
 )
 
-const ID0035 = "0035_model_price_rules"
+const ID0036 = "0036_model_price_rules"
 
-func Up0035(db *gorm.DB) error {
+func Up0036(db *gorm.DB) error {
 	if !db.Migrator().HasTable("model_price_rules") {
 		if err := db.Exec(`
 CREATE TABLE model_price_rules (
@@ -37,10 +37,10 @@ CREATE TABLE model_price_rules (
 			return fmt.Errorf("create idx_model_price_rules_channel_pattern: %w", err)
 		}
 	}
-	return Validate0035(db)
+	return Validate0036(db)
 }
 
-func Validate0035(db *gorm.DB) error {
+func Validate0036(db *gorm.DB) error {
 	if !db.Migrator().HasTable("model_price_rules") {
 		return fmt.Errorf("model_price_rules table missing")
 	}

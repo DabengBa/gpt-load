@@ -69,6 +69,7 @@ export interface LedgerRecordListProps {
   recordPadding?: string
   columnGap?: string
   header?: ReactNode
+  headerXstyle?: stylex.StyleXStyles
   children?: ReactNode
 }
 
@@ -82,6 +83,7 @@ export function LedgerRecordList({
   recordPadding,
   columnGap,
   header,
+  headerXstyle,
   children,
 }: LedgerRecordListProps) {
   const containerRef = useRef<HTMLTableElement | null>(null)
@@ -140,7 +142,7 @@ export function LedgerRecordList({
       {header != null && (
         <thead {...stylex.props(ledgerListStyles.rowGroup)}>
           <tr
-            {...stylex.props(ledgerListStyles.header)}
+            {...stylex.props(ledgerListStyles.header, headerXstyle)}
             data-testid="ledger-record-list__header"
             aria-rowindex={1}
           >

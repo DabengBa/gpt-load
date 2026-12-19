@@ -10,7 +10,6 @@ import { useGroupModelsTabData } from './use-group-models-tab-data'
 import { useGroupModelsTabDiscovery } from './use-group-models-tab-discovery'
 import { useGroupModelsTabEditorState } from './use-group-models-tab-editor-state'
 import { useGroupModelsTabViewProps } from './use-group-models-tab-view-props'
-import './group-model-rows.css'
 
 export function useGroupModelsTab({
   t,

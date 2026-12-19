@@ -6,7 +6,9 @@ import {
   attentionRowLimit,
   attentionTotal,
   collectAttentionItems,
+  collectRuntimeAttentionItems,
   type AttentionItem,
+  type RuntimeAttentionItem,
 } from '@shared/domain/home/attention'
 import { pagePath } from '@shared/routing/page-routes'
 
@@ -26,7 +28,7 @@ const styles = stylex.create({
     width: 1,
     height: 1,
     overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
+    clipPath: 'inset(50%)',
     whiteSpace: 'nowrap',
   },
   row: {
@@ -50,10 +52,18 @@ const styles = stylex.create({
   rowDanger: {
     borderColor: {
       default: 'color-mix(in srgb, var(--color-danger) 30%, var(--color-border-subtle))',
-      ':hover': 'var(--color-danger)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-danger)' },
     },
     backgroundColor: 'var(--color-danger-bg)',
     color: 'var(--color-danger)',
+  },
+  rowWarning: {
+    borderColor: {
+      default: 'color-mix(in srgb, var(--color-warning) 36%, var(--color-border-subtle))',
+      ':hover': 'var(--color-warning)',
+    },
+    backgroundColor: 'var(--color-warning-bg)',
+    color: 'var(--color-warning)',
   },
   icon: {
     flex: 'none',
@@ -76,26 +86,66 @@ function itemHref(item: AttentionItem): string {
   return `${pagePath('groups')}/${item.groupID}?tab=credentials`
 }
 
+function runtimeItemHref(item: RuntimeAttentionItem): string {
+  return item.kind === 'blocked_access_keys'
+    ? `${pagePath('settings')}?section=credentials`
+    : `${pagePath('settings')}?section=system`
+}
+
+function runtimeItemText(
+  t: ReturnType<typeof useT>,
+  item: RuntimeAttentionItem,
+): string {
+  switch (item.kind) {
+    case 'checkpoint_degraded':
+      return t('home.ledger.attention.checkpointDegraded', { count: item.count })
+    case 'request_log_dropped':
+      return t('home.ledger.attention.requestLogDropped', { count: item.count })
+    case 'request_log_write_failed':
+      return t('home.ledger.attention.requestLogWriteFailed', { count: item.count })
+    case 'debug_capture_error':
+      return item.count === 0
+        ? t('home.ledger.attention.debugCaptureErrorNoCount')
+        : t('home.ledger.attention.debugCaptureError', { count: item.count })
+    case 'blocked_access_keys':
+      return t('home.ledger.attention.blockedAccessKeys', { count: item.count })
+  }
+}
+
 // Conditional block: nothing actionable means no section at all — no heading,
 // no border, no "all good" strip (classic HomeAttention).
 export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
   const t = useT()
 
+  const runtimeItems = collectRuntimeAttentionItems(health)
   const items =
     health === null
       ? []
       : collectAttentionItems(health.blacklisted_credentials, health.cooldown_credentials)
-  if (items.length === 0) return null
+  if (runtimeItems.length === 0 && items.length === 0) return null
 
   const overflowing = items.length > attentionRowLimit
   const total = attentionTotal(items)
 
-  if (overflowing) {
-    return (
-      <section {...stylex.props(styles.section)} aria-labelledby="home-attention-title">
-        <h2 id="home-attention-title" {...stylex.props(styles.srOnly)}>
-          {t('home.ledger.attention.title')}
-        </h2>
+  return (
+    <section {...stylex.props(styles.section)} aria-labelledby="home-attention-title">
+      <h2 id="home-attention-title" {...stylex.props(styles.srOnly)}>
+        {t('home.ledger.attention.title')}
+      </h2>
+      {runtimeItems.map((item) => (
+        <RouteLink
+          key={`runtime-${item.kind}`}
+          to={runtimeItemHref(item)}
+          {...stylex.props(styles.row, item.tone === 'warning' ? styles.rowWarning : styles.rowDanger)}
+        >
+          <CircleAlert {...stylex.props(styles.icon)} size={14} aria-hidden="true" />
+          <span>{runtimeItemText(t, item)}</span>
+          <span {...stylex.props(styles.go)} aria-hidden="true">
+            {t('home.ledger.attention.inspect')} →
+          </span>
+        </RouteLink>
+      ))}
+      {overflowing ? (
         <RouteLink to={pagePath('groups')} {...stylex.props(styles.row, styles.rowDanger)}>
           <CircleAlert {...stylex.props(styles.icon)} size={14} aria-hidden="true" />
           <span>{t('home.ledger.attention.summary', { count: total })}</span>
@@ -103,17 +153,8 @@ export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
             {t('home.ledger.attention.action')} →
           </span>
         </RouteLink>
-      </section>
-    )
-  }
-
-  return (
-    <section {...stylex.props(styles.section)} aria-labelledby="home-attention-title">
-      <h2 id="home-attention-title" {...stylex.props(styles.srOnly)}>
-        {t('home.ledger.attention.title')}
-      </h2>
-      {items.map((item) => {
-        return (
+      ) : (
+        items.map((item) => (
           <RouteLink
             key={`${item.kind}-${item.groupID}`}
             to={itemHref(item)}
@@ -143,8 +184,8 @@ export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
               {t('home.ledger.attention.action')} →
             </span>
           </RouteLink>
-        )
-      })}
+        ))
+      )}
     </section>
   )
 }

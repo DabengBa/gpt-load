@@ -132,6 +132,83 @@ async function mockSettings(page: Page, dto: MockSettingsDto) {
       })
       return
     }
+    if (path === '/api/system/runtime') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 0,
+          message: 'ok',
+          data: {
+            observed_at_ms: 1_700_000_000_000,
+            uptime_seconds: 120,
+            blocked_access_keys_count: 0,
+            gateway: {
+              in_flight: 0,
+              active_sse: 0,
+              active_websocket: 0,
+              upstream_calls_total: 0,
+              upstream_retries_total: 0,
+            },
+            access_quota: {
+              in_flight: 0,
+              reserved_requests: 0,
+              reserved_nano_usd: 0,
+              concurrency_rejected_total: 0,
+              budget_rejected_total: 0,
+              overflow_fault_total: 0,
+            },
+            sqlite: {
+              wait_count: 0,
+              wait_duration_ms: 0,
+              max_open_connections: 4,
+              in_use: 0,
+            },
+            request_log: {
+              enqueued_total: 0,
+              persisted_total: 0,
+              dropped_not_running_total: 0,
+              dropped_queue_full_total: 0,
+              dropped_stopping_total: 0,
+              dropped_persist_failed_total: 0,
+              dropped_shutdown_total: 0,
+              dropped_total: 0,
+              write_failure_total: 0,
+              access_quota_checkpoint_write_failure_total: 0,
+              access_quota_checkpoint_degraded: false,
+              retention_delete_failure_total: 0,
+              queue_depth: 0,
+              queue_capacity: 100,
+              last_write_failure_at_ms: null,
+              last_access_quota_checkpoint_write_failure_at_ms: null,
+              last_retention_failure_at_ms: null,
+            },
+            debug_capture: {
+              enabled: false,
+              running: false,
+              retention_seconds: 86400,
+              active: 0,
+              completed: 0,
+              failed: 0,
+              sweep_total: 0,
+              removed_total: 0,
+              sweep_failure_total: 0,
+              budget_in_flight_bytes: 0,
+              budget_total_bytes: 1024,
+              dropped_sessions_total: 0,
+              dropped_attempts_total: 0,
+              dropped_budget_total: 0,
+              dropped_queue_full_total: 0,
+              dropped_body_limit_total: 0,
+              error: '',
+              last_sweep_at_ms: null,
+              last_failure_at_ms: null,
+            },
+          },
+        }),
+      })
+      return
+    }
     if (path === '/api/system/update') {
       await route.fulfill({
         status: 200,

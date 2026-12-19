@@ -357,6 +357,10 @@ export function projectRequestLogItemRecord(
       affinityFallbackReasonValues,
     ),
     retry_stop_reason: projectAffinityEnum(record.retry_stop_reason, retryStopReasonValues),
+    dispatch_reason_summary:
+      record.dispatch_reason_summary === undefined
+        ? ''
+        : projectString(record.dispatch_reason_summary, { allowEmpty: true }),
     group_id: record.group_id === null ? null : projectSafeInteger(record.group_id, { minimum: 1 }),
     channel_id: record.channel_id === null ? null : projectChannelID(record.channel_id),
     credential_id:

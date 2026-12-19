@@ -195,7 +195,7 @@ const styles = stylex.create({
     alignItems: 'center',
     gap: 'var(--space-3)',
     overflow: 'hidden',
-    borderRadius: 6,
+    borderRadius: 'var(--radius-inner)',
     paddingTop: 7,
     paddingBottom: 7,
     paddingRight: 10,

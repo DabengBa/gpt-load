@@ -22,12 +22,9 @@ way to add a request-scoped observer without a global registry.
 
 ## Fork delta
 
-`gptload-observer.patch` is the complete source diff against pristine v1.18.0,
-excluding this document, the patch and `hack/`. Apply it with `patch -p1 -l` in a
-fresh copy of the upstream module. Its historical name also covers the remaining
-cache, tool, stream, and schema changes; Git is the history of those changes.
-Applying the patch to a fresh copy of `core@v1.18.0` reproduces this tree with
-zero differences, excluding this document, the patch and `hack/`.
+No generated patch file is checked in; Git history and a three-way merge against
+the pinned upstream module cache are the source of truth for fork changes.
+Retained behavior deltas are summarized below.
 
 ### v1.18.0 upgrade
 
@@ -35,6 +32,39 @@ Merged the actual v1.17.0 fork with pristine v1.18.0. The bounded stream
 drain observes reads only: wrapping the transport itself would hide its
 deadline and close methods. The gateway's retry opt-out also covers the new
 thinking-block fallback so a single attempt cannot silently send twice.
+
+#### Post-v1.18.0 connection-stage delta (`6ce8aa2b`)
+
+Modified `providers/utils/roundtripper.go` and `providers/utils/utils.go` (with
+regression tests in `providers/utils/connectionstage_test.go` and
+`providers/utils/connectionstage_attempt3_test.go`) to separate connection setup
+from request and stream deadlines:
+
+- When `hc.MaxConnWaitTimeout > 0` (on a `*contextTransport` host client),
+  allocate per-host HTTP/1 `slots` (sized to `hc.MaxConns`, defaulting to
+  `fasthttp.DefaultMaxConnsPerHost`) and queue in `contextTransport.enter`
+  before `fasthttp.HostClient.AcquireConn` so pool waits honor context
+  cancellation and first-token abort. Live streamed responses retain their slot
+  until closed.
+- Bound `AcquireConn` with `connectionBudget(ctx)` (`connectBudget = 10s`,
+  clamped by any shorter remaining parent deadline) and bound fasthttp DNS/TCP
+  dialing to `(0, connectBudget]` (sharing one deadline; `existingDialTimeout`
+  also caps by positive `client.ReadTimeout`). Apply `connectBudget` via
+  `context.WithTimeout` in `configureNetHTTPDialer` (covering both proxy and
+  direct lookup+dial, after removing `net.Dialer.Timeout: 30s`) and set
+  `proxyHandshakeTimeout = connectBudget`.
+- For TLS host clients, zero `hc.WriteTimeout` in `ConfigureClient` and defer
+  handshakes for non-reused `*tls.Conn` connections into `RoundTrip` under
+  `startCancelWatcher` with a separate hardcoded 10s `HandshakeContext` timeout
+  (clamped by any shorter parent context; no retry on error). Restore the saved
+  `writeTimeout` for the request write deadline on all requests on that
+  transport.
+- In `client.DialTimeout`, guard pre-existing `client.Dial`/`DialTimeout`
+  callbacks and post-`ConfigureDialer` `client.Dial` wrappers with a per-client
+  128-slot `dialWorkers` channel (direct dials bypass it); worker wait and
+  callback wait return `fasthttp.ErrTimeout` on expiry (timed-out callbacks hold
+  their slot until return, closing late connections), and deadline/timeout
+  errors normalize to `fasthttp.ErrTimeout`.
 
 ### v1.17.0 upgrade
 
@@ -99,7 +129,7 @@ release the ledger prematurely; immediate cleanup on abandonment remains a
 separate lifecycle verification concern.
 
 The fork also normalizes Anthropic streaming reasoning items to match unary
-Responses output. See [Reasoning History Replay](../../.docs/tech/reasoning-replay.md#anthropic-messages-to-responses)
+Responses output. See [Reasoning History Replay](../../.docs/tech/reasoning-replay.md)
 for the mapping, regression proof, and distinction from the earlier Chat fix.
 
 Modified/added files:
@@ -135,7 +165,7 @@ behavior deltas:
 | `providers/openai/utils.go`, `providers/gemini/utils.go` | the local exported `DefaultEffortControl` re-exports are removed: upstream v1.13.0 rewrote the OpenAI ladder to take the provider (`defaultEffortControl(provider, model)`) for `xhigh` handling, and the repository has no consumer of either export (`rg DefaultEffortControl` finds only these two definitions) |
 | `providers/bedrock/bedrock.go` + its tests | upstream v1.13.0's `providers/bedrock` test package does not compile (`bedrock_test.go` is `package bedrock_test` but constructs the unexported `BedrockProvider`, which also makes `go vet ./...` fail): the merge target exports `InvokeBuildConfig` and the tests call it under its new name |
 
-Superceded local code removed in this upgrade: the whole `prevCheckedPreamble`
+Superseded local code removed in this upgrade: the whole `prevCheckedPreamble`
 wiring (v1.13.0 dropped the variable), the pre-flatten cache-injection call site
 in `prepareResponsesRequest`, and the duplicated per-request net/http observer
 setup that upstream's `DoHTTPRequest` attempt-abort wrapper replaced.
@@ -198,56 +228,39 @@ for hooks, add a timer, or estimate unreported work. Tests in
 publication before tools/hooks, real unary/stream cancellation, delayed hooks,
 and success/cancel races.
 
-The patch artifact includes this delta and its regression tests. The sync
-procedure below verifies replay against the currently pinned pristine source.
-
 ## Upstream sync procedure
 
-1. `go mod download github.com/maximhq/bifrost/core@<new version>` (module cache
-   stays read-only).
-2. Compare the currently documented upstream version with the actual local tree,
-   excluding `UPSTREAM.md` and the patch. Do not use an old patch as the only
-   record of local changes.
+1. Download both pristine versions if not already cached (module cache stays
+   read-only; root `go.mod` replaces the module locally so `<old version>` is
+   not fetched automatically):
+   `go mod download github.com/maximhq/bifrost/core@<old version>` and
+   `go mod download github.com/maximhq/bifrost/core@<new version>`. Both trees
+   live under `$(go env GOMODCACHE)/github.com/maximhq/bifrost/core@<version>`.
+2. Compare the currently documented upstream version from the module cache
+   with the actual local tree, excluding `UPSTREAM.md`.
 3. Three-way merge the old pristine version, the actual local tree, and the new
    pristine version. Review both conflicting and automatically merged overlaps.
    Retain required local behavior, adopt equivalent upstream fixes, and remove
    superseded local implementations. Do not overwrite the fork with a new tree.
-4. Update the root require, this document, and the source version; run from the
-   repository root so tests use the same module selection as production:
+4. Update the root `require`, `third_party/bifrost-core/version`, the metadata
+   table and hardcoded version prose in this document, and reconcile nested
+   `go.mod`/`go.sum` plus the root `go.mod` `replace github.com/mark3labs/mcp-go`
+   entry against the new upstream `go.mod`. Run from the repository root so
+   tests use the same module selection as production:
+   - `go test -race github.com/maximhq/bifrost/core`
    - `go test -race github.com/maximhq/bifrost/core/providers/utils`
    - `go test -race ./internal/execution/bifrost/`
    - `go build ./...`
    Also run affected provider/schema tests and core dispatch regressions by
    their full `github.com/maximhq/bifrost/core/...` package paths. Root `./...`
    does not include tests in the nested module.
-5. Regenerate `gptload-observer.patch` from the new pristine version and confirm
-   it reproduces the source tree, excluding this document and the patch. If a
-   later fix changes the fork, regenerate it again for the final source.
-
-   Use `hack/genpatch.py <pristine-tree> <fork-tree> <output-patch>`; it produces
-   the artifact and verifies the replay itself. Applied as
-   `patch -p1 -l < gptload-observer.patch` on a pristine tree:
-
-   - `-U0` (context-free hunks). `diff`'s three context lines start with a space,
-     so a context line inside a tab-indented Go block prints as ` <TAB>…` and is
-     reported by `git diff --check` as `space before tab in indent`. Context lines
-     also make a patch that only reorders added lines (`+`/`-` swap) ambiguous:
-     `patch` reads it as already reversed.
-   - trailing whitespace stripped from added lines and kept verbatim on removed
-     lines, so the artifact has no `git diff --check` diagnostics while the
-     removal of a tab-only line stays exact and the removal of a
-     trailing-whitespace line stays visible.
-   - `diff` runs under `LC_ALL=C`; a localized diff translates the no-newline
-     marker and `patch` rejects it.
-   - `-l` when applying, because ignoring whitespace makes a removal still match
-     a pristine line that differs only in trailing whitespace.
-
 
 ## Rollback
 
 1. Delete `third_party/bifrost-core`.
 2. Remove the `replace github.com/maximhq/bifrost/core => ./third_party/bifrost-core`
-   line from the root `go.mod`.
+   line from the root `go.mod` (keep `replace github.com/mark3labs/mcp-go` if
+   the target upstream version still requires it).
 3. `go mod tidy` to restore the upstream `go.sum` entries.
 4. `go build ./... && go test ./internal/execution/bifrost/` must pass, and
    `go list -m github.com/maximhq/bifrost/core` must resolve to the module cache.

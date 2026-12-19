@@ -45,7 +45,7 @@ const styles = stylex.create({
   warning: { color: 'var(--color-warning)', backgroundColor: 'var(--color-warning-bg)' },
   danger: { color: 'var(--color-danger)', backgroundColor: 'var(--color-danger-bg)' },
   dot: {
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     width: '6px',
     height: '6px',
     flexShrink: 0,
