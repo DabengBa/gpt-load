@@ -205,9 +205,17 @@ func modelPriceRecordMatches(record modelPriceListRecord, query ModelPriceListQu
 	if query.Status != ModelPriceStatusAll && string(record.dto.PricingStatus) != string(query.Status) {
 		return false
 	}
-	return query.Search == "" ||
-		collectionContainsFold(record.dto.ModelID, query.Search) ||
-		collectionContainsFold(record.dto.ChannelID, query.Search)
+	matchedProvider := ""
+	if record.dto.MatchedProviderID != nil {
+		matchedProvider = *record.dto.MatchedProviderID
+	}
+	return collectionMatchesKeywords(
+		query.Search,
+		record.dto.ModelID,
+		record.dto.ChannelID,
+		record.dto.ChannelName,
+		matchedProvider,
+	)
 }
 
 func sortModelPriceRecords(records []modelPriceListRecord) {

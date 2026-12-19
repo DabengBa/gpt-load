@@ -284,6 +284,16 @@ export default {
         unknownModel: 'Unknown model',
         empty: 'No billable requests in the last 30 days',
       },
+      costIntegrity: {
+        summary: 'Estimate excludes unpriced or incomplete records; open matching logs:',
+        unpriced: 'Unpriced {count}',
+        pricingPartial: 'Partial pricing {count}',
+        usageMissing: 'Missing usage {count}',
+        usagePartial: 'Partial usage {count}',
+        viewLogs: 'View request logs for {label}',
+        rowHint: 'View incomplete pricing or usage logs ({details})',
+        unavailable: '—',
+      },
       connection: {
         title: 'Connect to the gateway',
         configuration: 'Configuration',

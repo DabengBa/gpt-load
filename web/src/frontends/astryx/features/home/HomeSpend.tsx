@@ -8,6 +8,7 @@ import { formatEstimatedCost, formatInteger, formatTokens } from '@shared/lib/fo
 
 import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
+import { CostIntegrityNotice } from '../../components/CostIntegrityNotice'
 import { HomeSectionHeading } from './home-chrome'
 
 const NARROW = '@media (max-width: 560px)'
@@ -35,6 +36,9 @@ const styles = stylex.create({
   valueSkeleton: {
     marginTop: 10,
     marginBottom: 18,
+  },
+  noticeWrap: {
+    marginBottom: 14,
   },
   tableWrap: {
     overflowX: 'auto',
@@ -121,9 +125,11 @@ const skeletonRows = [1, 2, 3, 4, 5] as const
 export function HomeSpend({
   snapshot,
   loading = false,
+  selfScoped = false,
 }: {
   snapshot: HomeStatisticsDto | null
   loading?: boolean
+  selfScoped?: boolean
 }) {
   const intl = useIntl()
   const t = useT()
@@ -153,7 +159,18 @@ export function HomeSpend({
           <Skeleton width={140} height={36} />
         </div>
       ) : (
-        <p {...stylex.props(styles.value)}>{totalCost}</p>
+        <>
+          <p {...stylex.props(styles.value)}>{totalCost}</p>
+          {snapshot !== null && (
+            <div {...stylex.props(styles.noticeWrap)}>
+              <CostIntegrityNotice
+                counts={snapshot.summary}
+                baseFilters={{ from_ms: snapshot.from_ms, to_ms: snapshot.to_ms }}
+                selfScoped={selfScoped}
+              />
+            </div>
+          )}
+        </>
       )}
 
       <div {...stylex.props(styles.tableWrap)}>

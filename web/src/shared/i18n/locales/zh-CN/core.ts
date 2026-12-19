@@ -273,6 +273,16 @@ export default {
         unknownModel: '未知模型',
         empty: '近 30 天还没有可计费的请求',
       },
+      costIntegrity: {
+        summary: '当前估算不含全部用量或完整定价，可点击筛选对应日志：',
+        unpriced: '未计价 {count}',
+        pricingPartial: '部分计价 {count}',
+        usageMissing: '缺用量 {count}',
+        usagePartial: '部分用量 {count}',
+        viewLogs: '查看{label}的请求日志',
+        rowHint: '点击查看异常计价或用量日志（{details}）',
+        unavailable: '—',
+      },
       connection: {
         title: '连接到网关',
         configuration: '配置',

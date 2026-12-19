@@ -117,6 +117,35 @@ func collectionContainsFold(value, query string) bool {
 	return strings.Contains(collectionFold(value), collectionFold(query))
 }
 
+// collectionMatchesKeywords splits query on whitespace and returns true iff
+// every keyword matches at least one field case-insensitively.
+func collectionMatchesKeywords(query string, fields ...string) bool {
+	tokens := strings.Fields(query)
+	if len(tokens) == 0 {
+		return true
+	}
+	folded := make([]string, 0, len(fields))
+	for _, field := range fields {
+		if field != "" {
+			folded = append(folded, collectionFold(field))
+		}
+	}
+	for _, token := range tokens {
+		needle := collectionFold(token)
+		matched := false
+		for _, candidate := range folded {
+			if strings.Contains(candidate, needle) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return false
+		}
+	}
+	return true
+}
+
 func collectionFold(value string) string {
 	var folded strings.Builder
 	folded.Grow(len(value))

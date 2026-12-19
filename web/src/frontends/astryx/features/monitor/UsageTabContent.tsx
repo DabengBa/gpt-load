@@ -5,12 +5,14 @@ import { useId, useState, type JSX } from 'react'
 
 import type { GroupOptionDto } from '@shared/control/types'
 import type {
+  UsageFilters,
   UsageReportDto,
   UsageBreakdownSort,
   UsageBreakdownSortDirection,
 } from '@shared/control/resources/usage'
 import type { useT } from '../../app/i18n'
 import { ContentPanel } from '../../components/ContentPanel'
+import { CostIntegrityNotice } from '../../components/CostIntegrityNotice'
 import { UsageBreakdownTable } from './UsageBreakdownTable'
 
 import { AffinityComparison } from './AffinityComparison'
@@ -23,6 +25,8 @@ const styles = stylex.create({
 
 export function UsageTabContent({
   groupId,
+  filters,
+  selfScoped = false,
   t,
   loading,
   refreshing,
@@ -46,6 +50,8 @@ export function UsageTabContent({
   error: boolean
   report: UsageReportDto | undefined
   groupId: number | undefined
+  filters?: UsageFilters
+  selfScoped?: boolean
   groups: GroupOptionDto[]
   sort: UsageBreakdownSort
   sortDirection: UsageBreakdownSortDirection
@@ -141,7 +147,18 @@ export function UsageTabContent({
             >
               {view === 'details' && (
                 <UsageDetails
-                  {...{ report, t, groups, sort, sortDirection, onPage, onPageSize, onSort }}
+                  {...{
+                    report,
+                    filters,
+                    selfScoped,
+                    t,
+                    groups,
+                    sort,
+                    sortDirection,
+                    onPage,
+                    onPageSize,
+                    onSort,
+                  }}
                 />
               )}
             </div>
@@ -154,6 +171,8 @@ export function UsageTabContent({
 
 function UsageDetails({
   report,
+  filters,
+  selfScoped,
   t,
   groups,
   sort,
@@ -163,9 +182,26 @@ function UsageDetails({
   onSort,
 }: Pick<
   Parameters<typeof UsageTabContent>[0],
-  't' | 'groups' | 'sort' | 'sortDirection' | 'onPage' | 'onPageSize' | 'onSort'
+  | 't'
+  | 'groups'
+  | 'filters'
+  | 'selfScoped'
+  | 'sort'
+  | 'sortDirection'
+  | 'onPage'
+  | 'onPageSize'
+  | 'onSort'
 > & { report: UsageReportDto }) {
   const hasData = report.breakdown.pagination.total_items > 0
+  const baseLogFilters = {
+    from_ms: report.from_ms,
+    to_ms: report.to_ms,
+    group_id: filters?.group_id,
+    channel_id: filters?.channel_id,
+    credential_id: filters?.credential_id,
+    client_model: filters?.client_model,
+    upstream_model: filters?.upstream_model,
+  }
   return !hasData ? (
     <EmptyState
       title={t('monitor.usage.empty.title')}
@@ -174,11 +210,18 @@ function UsageDetails({
     />
   ) : (
     <section {...stylex.props(styles.section)} aria-label={t('monitor.usage.breakdown.caption')}>
+      <CostIntegrityNotice
+        counts={report.breakdown.total}
+        baseFilters={baseLogFilters}
+        selfScoped={selfScoped}
+      />
       <UsageBreakdownTable
         breakdown={report.breakdown}
         fromMS={report.from_ms}
         toMS={report.to_ms}
         bucketWidthMS={report.bucket_width_ms}
+        filters={filters}
+        selfScoped={selfScoped}
         groups={groups}
         sort={sort}
         sortDirection={sortDirection}

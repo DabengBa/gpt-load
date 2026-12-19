@@ -174,6 +174,8 @@ export function UsageTab({
   return (
     <UsageTabContent
       groupId={appliedFilters.group_id}
+      filters={appliedFilters}
+      selfScoped={isAccessKey}
       filterBar={
         <UsageFilterBar
           draft={draft}

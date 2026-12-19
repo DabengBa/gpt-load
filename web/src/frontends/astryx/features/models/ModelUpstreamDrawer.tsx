@@ -10,6 +10,11 @@ import {
   getUpstreamModelDetail,
   type UpstreamModelDetailDto,
 } from '@shared/control/resources/models'
+import {
+  previewModelPriceMatch,
+  type ModelPriceCatalogCandidateDto,
+} from '@shared/control/resources/model-prices'
+import { createUUID } from '@shared/lib/uuid'
 import { formatLocalInstant } from '@shared/lib/format'
 import { pagePath } from '@shared/routing/page-routes'
 
@@ -22,6 +27,7 @@ import { useModelPriceSync } from './use-model-price-sync'
 import { ChannelIcon } from '../../components/ChannelIcon'
 import { CopyButton } from '../../components/CopyButton'
 import { DetailPanel } from '../../components/DetailPanel'
+import { ModelPriceCatalogPicker } from './ModelPriceCatalogPicker'
 import { ModelPriceMatrix } from './ModelPriceMatrix'
 import { ModelPriceResetDialog } from './ModelPriceResetDialog'
 import { ModelPriceSlotsEditor } from './ModelPriceSlotsEditor'
@@ -320,6 +326,52 @@ function UpstreamDrawerBody({
   }
   const fastErrors = errors.modeSchedules.fast?.base ?? {}
   const channelName = price.channel_name.trim() || price.channel_id || '—'
+  const { apiClient } = useAppServices()
+  const matchedPatternQuery = useQuery({
+    queryKey: ['model-price-match-preview', price.channel_id, detail.model_id],
+    queryFn: ({ signal }) =>
+      previewModelPriceMatch(apiClient, price.channel_id, detail.model_id, signal),
+    enabled:
+      price.pricing_status === 'pending' && price.channel_id !== '' && detail.model_id !== '',
+    staleTime: 30_000,
+  })
+  const matchedPattern =
+    matchedPatternQuery.data?.match_kind === 'pattern'
+      ? matchedPatternQuery.data.matched_pattern
+      : null
+
+  function applyCatalogCandidate(candidate: ModelPriceCatalogCandidateDto) {
+    controller.setScheduleDraft(undefined, {
+      base: {
+        input: candidate.prices.input ?? '',
+        output: candidate.prices.output ?? '',
+        cache_read: candidate.prices.cache_read ?? '',
+        cache_write: candidate.prices.cache_write ?? '',
+      },
+      tiers: candidate.context_tiers.map((tier) => ({
+        key: createUUID(),
+        threshold: String(tier.threshold_tokens),
+        slots: {
+          input: tier.prices.input ?? '',
+          output: tier.prices.output ?? '',
+          cache_read: tier.prices.cache_read ?? '',
+          cache_write: tier.prices.cache_write ?? '',
+        },
+      })),
+    })
+    const fastCandidate = candidate.mode_schedules.fast
+    if (hasFastSchedule && fastCandidate) {
+      controller.setScheduleDraft('fast', {
+        base: {
+          input: fastCandidate.prices.input ?? '',
+          output: fastCandidate.prices.output ?? '',
+          cache_read: fastCandidate.prices.cache_read ?? '',
+          cache_write: fastCandidate.prices.cache_write ?? '',
+        },
+        tiers: [],
+      })
+    }
+  }
   return (
     <div {...stylex.props(styles.body)}>
       <div {...stylex.props(styles.meta)}>
@@ -399,6 +451,12 @@ function UpstreamDrawerBody({
           {t('models.drawer.prices')}
           <span {...stylex.props(styles.eyebrow)}>{t('modelPrices.matrix.unit')}</span>
         </h3>
+        {matchedPattern !== null && (
+          <div {...stylex.props(styles.warningBanner)} role="status">
+            {t('modelPrices.rules.patternMatchedBanner', { pattern: matchedPattern })}
+          </div>
+        )}
+        <ModelPriceCatalogPicker disabled={pending} onApply={applyCatalogCandidate} />
         <ModelPriceMatrix
           modelId={detail.model_id}
           draft={draft}

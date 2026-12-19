@@ -17,6 +17,13 @@ export const styles = stylex.create({
     alignContent: 'start',
     gap: 0,
   },
+  headerRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    flexWrap: 'wrap',
+  },
   title: {
     margin: 0,
     fontSize: '20px',

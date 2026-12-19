@@ -344,7 +344,7 @@ function HomeWorkspace({
       </div>
       <div {...stylex.props(styles.workspaceColumn)}>
         <ContentPanel>
-          <HomeSpend snapshot={snapshot} loading={loading} />
+          <HomeSpend snapshot={snapshot} loading={loading} selfScoped={selfScoped} />
         </ContentPanel>
       </div>
     </div>

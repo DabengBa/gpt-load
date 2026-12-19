@@ -526,34 +526,24 @@ func sortProjectModelGroups(groups []ProjectModelGroupDTO) {
 }
 
 func projectModelSearchMatch(record ProjectModelDTO, search string) bool {
-	search = strings.ToLower(strings.TrimSpace(search))
-	if search == "" {
+	if strings.TrimSpace(search) == "" {
 		return true
 	}
-	if strings.Contains(strings.ToLower(record.ClientModel), search) {
-		return true
-	}
+	fields := make([]string, 0, 1+len(record.UpstreamModels)*6)
+	fields = append(fields, record.ClientModel)
 	for _, upstream := range record.UpstreamModels {
-		if strings.Contains(strings.ToLower(upstream.ModelID), search) {
-			return true
-		}
-		if strings.Contains(strings.ToLower(upstream.Price.ChannelID), search) {
-			return true
+		fields = append(fields, upstream.ModelID, upstream.Price.ChannelID, upstream.Price.ChannelName)
+		if upstream.Price.MatchedProviderID != nil {
+			fields = append(fields, *upstream.Price.MatchedProviderID)
 		}
 		if reference := upstream.CatalogReference; reference != nil {
-			if strings.Contains(strings.ToLower(reference.Model.Name), search) ||
-				strings.Contains(strings.ToLower(reference.ProviderID), search) ||
-				strings.Contains(strings.ToLower(reference.ProviderName), search) {
-				return true
-			}
+			fields = append(fields, reference.Model.Name, reference.ProviderID, reference.ProviderName)
 		}
 		for _, group := range upstream.RouteGroups {
-			if strings.Contains(strings.ToLower(group.Name), search) {
-				return true
-			}
+			fields = append(fields, group.Name)
 		}
 	}
-	return false
+	return collectionMatchesKeywords(search, fields...)
 }
 
 func projectModelTotalPages(total, pageSize int64) int64 {
