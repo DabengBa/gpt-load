@@ -242,7 +242,7 @@ function projectBlockedAccessKey(value: unknown): HealthAccessKeyCostLimitDto {
   }
 }
 
-function projectRequestLogHealth(value: unknown): RequestLogHealthDto {
+export function projectRequestLogHealth(value: unknown): RequestLogHealthDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, requestLogFields)
   const counters = Object.fromEntries(
@@ -273,7 +273,7 @@ function projectRequestLogHealth(value: unknown): RequestLogHealthDto {
   }
 }
 
-function projectDebugCaptureHealth(value: unknown): RuntimeDebugCaptureHealthDto {
+export function projectDebugCaptureHealth(value: unknown): RuntimeDebugCaptureHealthDto {
   const record = projectRecord(value)
   assertNoSecretLikeFields(record, debugCaptureFields)
   return {

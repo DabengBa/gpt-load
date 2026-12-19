@@ -15,7 +15,7 @@ func TestRequestLogAffinityOutcomeFilterAndJSON(t *testing.T) {
 	if _, err := parseRequestLogQuery("affinity_outcome=invalid"); err == nil {
 		t.Fatal("invalid outcome accepted")
 	}
-	data, err := json.Marshal(requestLogItemResponse{AffinityOutcome: "fallback", AffinityFallbackReason: "capacity", RetryStopReason: "retry_budget_exhausted"})
+	data, err := json.Marshal(requestLogItemResponse{AffinityOutcome: "fallback", AffinityFallbackReason: "capacity", RetryStopReason: "retry_budget_exhausted", DispatchReasonSummary: `{"static":"no_route_target"}`})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestRequestLogAffinityOutcomeFilterAndJSON(t *testing.T) {
 	if err := json.Unmarshal(data, &fields); err != nil {
 		t.Fatal(err)
 	}
-	for key, value := range map[string]string{"affinity_outcome": "fallback", "affinity_fallback_reason": "capacity", "retry_stop_reason": "retry_budget_exhausted"} {
+	for key, value := range map[string]string{"affinity_outcome": "fallback", "affinity_fallback_reason": "capacity", "retry_stop_reason": "retry_budget_exhausted", "dispatch_reason_summary": `{"static":"no_route_target"}`} {
 		if fields[key] != value {
 			t.Fatalf("%s = %v, want %s", key, fields[key], value)
 		}

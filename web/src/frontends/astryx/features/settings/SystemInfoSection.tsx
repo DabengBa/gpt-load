@@ -14,6 +14,7 @@ import {
 import { useSystemUpdateCheck } from './use-system-update-check'
 import { SettingsSectionFrame } from './section-tools'
 import { SystemDefinitionRows } from './parts/systemDefinitionRows'
+import { SystemRuntimePanel } from './SystemRuntimePanel'
 import { styles } from './parts/systemInfoStyles'
 
 export function SystemInfoSection() {
@@ -92,6 +93,7 @@ export function SystemInfoSection() {
           <p {...stylex.props(styles.securityNote)}>{t('settings.system.securityNote')}</p>
         </>
       ) : null}
+      <SystemRuntimePanel />
     </SettingsSectionFrame>
   )
 }

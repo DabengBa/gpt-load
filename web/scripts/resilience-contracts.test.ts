@@ -39,10 +39,13 @@ test('request-log filters and contracts project affinity outcome and retry stop 
     assert.ok(contracts.includes(key), `log contracts missing ${key}`)
     assert.ok(projections.includes(key), `log projections missing ${key}`)
   }
+  assert.ok(contracts.includes('dispatch_reason_summary'), 'log contracts missing dispatch_reason_summary')
+  assert.ok(projections.includes('dispatch_reason_summary'), 'log projections missing dispatch_reason_summary')
   for (const locale of ['en-US', 'zh-CN']) {
     const logSource = source(`../src/shared/i18n/locales/${locale}/monitor-logs-after.ts`)
     assert.ok(logSource.includes('affinityOutcome'), `${locale} missing affinityOutcome label`)
     assert.ok(logSource.includes('retryStopReason'), `${locale} missing retryStopReason label`)
+    assert.ok(logSource.includes('dispatchReasonTitle'), `${locale} missing dispatchReasonTitle label`)
   }
 })
 

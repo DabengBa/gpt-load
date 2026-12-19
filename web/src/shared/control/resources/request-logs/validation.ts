@@ -125,6 +125,7 @@ export const itemFields = [
   'affinity_outcome',
   'affinity_fallback_reason',
   'retry_stop_reason',
+  'dispatch_reason_summary',
   'group_id',
   'channel_id',
   'credential_id',

@@ -33,5 +33,16 @@ func registerPersistence(s *Service) {
 	_ = metrics.RegisterCollector(&liveLogStats{service: s})
 	if r := s.accessQuota; r != nil {
 		metrics.SetQuotaSource(func() (int64, int64, int64) { v := r.Stats(); return v.InFlight, v.ReservedRequests, v.ReservedNanoUSD })
+		metrics.SetQuotaStatsSource(func() metrics.QuotaStats {
+			v := r.Stats()
+			return metrics.QuotaStats{
+				InFlight:            v.InFlight,
+				ReservedRequests:    v.ReservedRequests,
+				ReservedNanoUSD:     v.ReservedNanoUSD,
+				ConcurrencyRejected: v.ConcurrencyRejected,
+				BudgetRejected:      v.BudgetRejected,
+				OverflowFaultTotal:  v.OverflowFaultTotal,
+			}
+		})
 	}
 }

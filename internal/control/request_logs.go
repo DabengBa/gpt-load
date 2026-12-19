@@ -215,6 +215,7 @@ func sanitizeAccessKeyRequestLog(record requestlog.Record) requestlog.Record {
 	record.AffinityOutcome = ""
 	record.AffinityFallbackReason = ""
 	record.RetryStopReason = ""
+	record.DispatchReasonSummary = ""
 	record.ResolvedAffinityCredentialID = 0
 	record.FirstAttemptCredentialID = 0
 	record.AffinityHitAssignmentReached = false

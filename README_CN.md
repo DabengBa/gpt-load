@@ -152,6 +152,7 @@ docker compose stop         # 停止服务
 - `DATA_DIR/capture.db` 不在主库备份内。采集最长保留 24 小时，关闭新采集不清空历史。`DEBUG_CAPTURE_MAX_PENDING_BYTES` 默认 64 MiB，`DEBUG_CAPTURE_MAX_STORAGE_BYTES` 默认 2 GiB（均按字节配置）。后者按有效页淘汰旧采集，不含 WAL 和空闲页，并非磁盘硬上限。采集不可用时转发继续。
 - 2.0 面向**单应用实例**设计。实例间不共享状态，不支持水平扩展。
 - 用量与费用是基于上游响应的**估算**。用于运维分析与容量规划，不等于供应商账单或财务对账。
+- 可选的 Prometheus 抓取配置与告警规则模板位于 [`deploy/monitoring/`](deploy/monitoring/README.md)（需设置 `METRICS_ENABLED=true`，建议搭配 `ADMIN_PORT` 双端口隔离使用）。
 
 ## 从 1.x 迁移
 

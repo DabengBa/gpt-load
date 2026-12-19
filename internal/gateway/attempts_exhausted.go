@@ -76,8 +76,14 @@ func (loop *attemptLoop) completeExhausted() {
 		return
 	}
 	if loop.capacityBlocked {
+		if recorder.dispatchReasonSummary == "" {
+			recorder.setDispatchReasonSummary(loop.iterator.ExplainExhaustion(handler.now(), true))
+		}
 		handler.completeReason(ginContext, recorder, reasonScheduleCapacity)
 		return
+	}
+	if recorder.dispatchReasonSummary == "" {
+		recorder.setDispatchReasonSummary(loop.iterator.ExplainExhaustion(handler.now(), false))
 	}
 	handler.completeReason(ginContext, recorder, reasonNoCandidate)
 }

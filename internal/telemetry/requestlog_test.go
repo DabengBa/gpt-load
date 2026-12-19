@@ -37,6 +37,7 @@ func TestRequestTelemetryContractUsesExactFieldAllowlist(t *testing.T) {
 			"AffinityOutcome",
 			"AffinityFallbackReason",
 			"RetryStopReason",
+			"DispatchReasonSummary",
 			"ResolvedAffinityCredentialID",
 			"FirstAttemptCredentialID",
 			"AffinityHitAssignmentReached",

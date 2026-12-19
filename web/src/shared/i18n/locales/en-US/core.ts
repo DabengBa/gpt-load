@@ -266,6 +266,19 @@ export default {
         title: 'Needs attention',
         blacklisted: '{group} has {count} blacklisted credentials that need manual action',
         billing: '{group} has {count} credentials with insufficient balance, earliest retry',
+        checkpointDegraded:
+          'Quota checkpoint is degraded ({count, plural, one {{count} failure} other {{count} failures}} since start); unsaved usage may be lost on restart',
+        requestLogDropped:
+          '{count, plural, one {{count} request log has} other {{count} request logs have}} been dropped since start; usage totals may be incomplete',
+        requestLogWriteFailed:
+          'Request log writes or retention sweeps failed {count, plural, one {{count} time} other {{count} times}} since start',
+        debugCaptureError:
+          'Debug capture reported an error or sweep failure ({count, plural, one {{count} failure} other {{count} failures}} since start)',
+        debugCaptureErrorNoCount:
+          'Debug capture reported an error; inspect system runtime details',
+        blockedAccessKeys:
+          '{count, plural, one {{count} access key is} other {{count} access keys are}} blocked by cost limits',
+        inspect: 'Inspect',
         summary: '{count} items need your attention',
         action: 'Resolve',
       },

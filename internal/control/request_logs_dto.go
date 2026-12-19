@@ -124,6 +124,7 @@ type requestLogItemResponse struct {
 	AffinityOutcome              string               `json:"affinity_outcome"`
 	AffinityFallbackReason       string               `json:"affinity_fallback_reason"`
 	RetryStopReason              string               `json:"retry_stop_reason"`
+	DispatchReasonSummary        string               `json:"dispatch_reason_summary"`
 	ResolvedAffinityCredentialID uint                 `json:"resolved_affinity_credential_id"`
 	FirstAttemptCredentialID     uint                 `json:"first_attempt_credential_id"`
 	AffinityHitAssignmentReached bool                 `json:"affinity_hit_assignment_reached"`

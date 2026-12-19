@@ -82,8 +82,9 @@ type requestRecorder struct {
 	emitted                      bool
 	capacityBlocked              bool
 
-	pendingRetry    int
-	retryStopReason string
+	pendingRetry          int
+	retryStopReason       string
+	dispatchReasonSummary string
 }
 
 func (recorder *requestRecorder) freezeNextAttemptPricing(frozen frozenAttemptPricing) {
@@ -165,6 +166,7 @@ func (recorder *requestRecorder) emit() {
 		AffinitySource:               recorder.affinitySource,
 		AffinityState:                recorder.affinityState,
 		RetryStopReason:              recorder.retryStopReason,
+		DispatchReasonSummary:        recorder.dispatchReasonSummary,
 		Reasoning:                    recorder.reasoning,
 		Operation:                    recorder.operation,
 		Attempts:                     append([]telemetry.Attempt(nil), recorder.attempts...),

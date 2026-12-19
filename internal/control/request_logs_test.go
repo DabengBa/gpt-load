@@ -1130,6 +1130,7 @@ func TestRequestLogEndpointsBindAccessKeyScopeAndRedactRoutingInternals(t *testi
 		AttemptCount:          2,
 		AffinityHit:           true,
 		AffinityKey:           "0123456789abcdef****fedcba9876543210",
+		DispatchReasonSummary: `{"static":"no_route_target"}`,
 		GroupID:               99,
 		ChannelID:             channel.OpenAI,
 		CredentialID:          101,
@@ -1251,6 +1252,7 @@ func assertAccessKeyLogRedaction(t *testing.T, body []byte, detail bool) {
 		"upstream_protocol":       "null",
 		"pricing_mode":            `"fast"`,
 		"attempt_count":           "0",
+		"dispatch_reason_summary": `""`,
 	} {
 		if string(item[field]) != want {
 			t.Fatalf("AccessKey log %s = %s, want %s; body=%s", field, item[field], want, body)

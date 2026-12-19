@@ -155,6 +155,7 @@ func mapRequestLogItemResponse(
 		AffinityOutcome:              record.AffinityOutcome,
 		AffinityFallbackReason:       record.AffinityFallbackReason,
 		RetryStopReason:              record.RetryStopReason,
+		DispatchReasonSummary:        record.DispatchReasonSummary,
 		ResolvedAffinityCredentialID: record.ResolvedAffinityCredentialID,
 		FirstAttemptCredentialID:     record.FirstAttemptCredentialID,
 		AffinityHitAssignmentReached: record.AffinityHitAssignmentReached,

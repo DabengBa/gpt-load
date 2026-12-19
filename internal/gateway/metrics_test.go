@@ -58,8 +58,32 @@ func TestGatewayMetricsReturnToZero(t *testing.T) {
 	c.websocketStopped()
 	for _, k := range []string{"sse", "websocket"} {
 		var m dto.Metric
-		if err := c.activeStreams.WithLabelValues(k).Write(&m); err != nil || m.GetGauge().GetValue() != 0 {
-			t.Fatalf("%s %v %v", k, &m, err)
+		if got := c.activeStreams.WithLabelValues(k).Write(&m); got != nil || m.GetGauge().GetValue() != 0 {
+			t.Fatalf("%s %v %v", k, &m, got)
 		}
+	}
+}
+
+func TestGatewayMetricsCollectorBucketsAndStats(t *testing.T) {
+	c := newGatewayMetricsCollector()
+	c.requestStarted("openai")
+	c.sseStarted()
+	c.websocketStarted()
+	c.upstreamAttempt(false)
+	c.upstreamAttempt(true)
+	stats := c.Stats()
+	if stats.InFlight != 1 || stats.ActiveSSE != 1 || stats.ActiveWebSocket != 1 ||
+		stats.UpstreamCalls != 2 || stats.UpstreamRetries != 1 {
+		t.Fatalf("stats = %+v, want (1,1,1,2,1)", stats)
+	}
+	started := time.Unix(10, 0)
+	c.streamFirstByte(started, started.Add(150*time.Second))
+	metric := &dto.Metric{}
+	if err := c.firstByte.Write(metric); err != nil {
+		t.Fatalf("write firstByte: %v", err)
+	}
+	buckets := metric.GetHistogram().GetBucket()
+	if len(buckets) == 0 || buckets[len(buckets)-1].GetUpperBound() < 300 {
+		t.Fatalf("firstByte max bucket = %v, want >= 300s", buckets)
 	}
 }
