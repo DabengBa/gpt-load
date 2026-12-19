@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+set -e
+echo "Running Astryx doctor..."
+pnpm --dir web run astryx:doctor

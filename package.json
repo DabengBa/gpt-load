@@ -4,6 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "astryx:doctor": "pnpm --dir web run astryx:doctor",
+    "check": "pnpm --dir web run check",
     "docs:check": "pnpm --dir web run docs:check",
     "docs:build": "pnpm --dir web run docs:build",
     "docs:tree": "node .docs/scripts/docs.js tree",
