@@ -62,12 +62,12 @@ func buildLegacyDatabase(t *testing.T, path string) *gorm.DB {
 	if err := db.Exec("DELETE FROM system_settings WHERE key = ?", "stream_total_timeout").Error; err != nil {
 		t.Fatal(err)
 	}
-	for _, table := range []string{"site_announcements", "group_site_configs"} {
+	for _, table := range []string{"site_announcements", "group_site_configs", "model_price_rules"} {
 		if err := db.Exec("DROP TABLE IF EXISTS " + table).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := db.Exec("DELETE FROM schema_migrations WHERE id IN ?", []string{migrations.ID0026, migrations.ID0027, migrations.ID0028, migrations.ID0029, migrations.ID0030, migrations.ID0031, migrations.ID0032, migrations.ID0033, migrations.ID0034, migrations.ID0035}).Error; err != nil {
+	if err := db.Exec("DELETE FROM schema_migrations WHERE id IN ?", []string{migrations.ID0026, migrations.ID0027, migrations.ID0028, migrations.ID0029, migrations.ID0030, migrations.ID0031, migrations.ID0032, migrations.ID0033, migrations.ID0034, migrations.ID0035, migrations.ID0036}).Error; err != nil {
 		t.Fatalf("remove post-legacy migrations from fixture ledger: %v", err)
 	}
 	// Reconstruct the pre-refactor ledger: every active migration plus the
@@ -118,7 +118,7 @@ func TestLegacyFixtureExcludesPostLegacyMigrations(t *testing.T) {
 	if err := db.Table("schema_migrations").Pluck("id", &ledger).Error; err != nil {
 		t.Fatalf("read fixture ledger: %v", err)
 	}
-	for _, id := range []string{migrations.ID0026, migrations.ID0027, migrations.ID0028, migrations.ID0029, migrations.ID0030, migrations.ID0031, migrations.ID0032, migrations.ID0033, migrations.ID0034, migrations.ID0035} {
+	for _, id := range []string{migrations.ID0026, migrations.ID0027, migrations.ID0028, migrations.ID0029, migrations.ID0030, migrations.ID0031, migrations.ID0032, migrations.ID0033, migrations.ID0034, migrations.ID0035, migrations.ID0036} {
 		if slices.Contains(ledger, id) {
 			t.Errorf("legacy fixture contains post-legacy migration %s", id)
 		}

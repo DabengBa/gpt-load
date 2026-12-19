@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { Button } from '@astryxdesign/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useIntl } from 'react-intl'
@@ -20,6 +21,7 @@ import { useT } from '../../app/i18n'
 import { SchedulePanel, type SchedulePanelHandle } from './SchedulePanel'
 import { ScheduleAccessReadOnly } from './ScheduleAccessReadOnly'
 import { ModelUpstreamDrawer, type ModelUpstreamDrawerHandle } from '../models/ModelUpstreamDrawer'
+import { ModelPriceToolsDrawer } from '../models/ModelPriceToolsDrawer'
 import { styles } from './parts/scheduleViewStyles'
 import { useScheduleLabels } from './parts/useScheduleLabels'
 import { useScheduleNavigation } from './parts/useScheduleNavigation'
@@ -95,12 +97,23 @@ function ScheduleViewPresentation({
   const t = useT()
   const intl = useIntl()
   const scheduleLabels = useScheduleLabels()
+  const [priceToolsOpen, setPriceToolsOpen] = useState(false)
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="schedule-title">
       <div {...stylex.props(styles.sheet)} data-testid="schedule-page">
-        <h1 id="schedule-title" data-shell-page-title {...stylex.props(styles.title)}>
-          {t('shell.schedule')}
-        </h1>
+        <div {...stylex.props(styles.headerRow)}>
+          <h1 id="schedule-title" data-shell-page-title {...stylex.props(styles.title)}>
+            {t('shell.schedule')}
+          </h1>
+          {isAdmin && isCanonicalQuery && (
+            <Button
+              variant="secondary"
+              size="sm"
+              label={t('modelPrices.tools.open')}
+              onClick={() => setPriceToolsOpen(true)}
+            />
+          )}
+        </div>
         {isAdmin && isCanonicalQuery && (
           <div {...stylex.props(styles.panel)}>
             <SchedulePanel
@@ -147,6 +160,16 @@ function ScheduleViewPresentation({
           />
         )}
       </div>
+      {isAdmin && isCanonicalQuery && (
+        <ModelPriceToolsDrawer
+          isOpen={priceToolsOpen}
+          onClose={() => setPriceToolsOpen(false)}
+          onEditPrice={(priceID) => {
+            setPriceToolsOpen(false)
+            void openPrice(priceID)
+          }}
+        />
+      )}
       <ScheduleNavigationDialog
         open={navigationPrompt !== null}
         model={navigationPrompt?.model ?? ''}

@@ -11,11 +11,13 @@ import {
   type UsageBreakdownRowDto,
   type UsageBreakdownSort,
   type UsageBreakdownSortDirection,
+  type UsageFilters,
 } from '@shared/control/resources/usage'
 import { formatEstimatedCost, formatInteger, formatPercent, formatTokens } from '@shared/lib/format'
 
 import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
+import { CostIntegrityRowValue } from '../../components/CostIntegrityNotice'
 
 const styles = stylex.create({
   groupLink: {
@@ -55,12 +57,16 @@ function useBreakdownColumns({
   fromMS,
   toMS,
   bucketWidthMS,
+  filters,
+  selfScoped,
   groups,
 }: {
   breakdown: UsageBreakdownDto
   fromMS: number
   toMS: number
   bucketWidthMS: number
+  filters?: UsageFilters
+  selfScoped?: boolean
   groups: GroupOptionDto[]
 }) {
   const intl = useIntl()
@@ -340,7 +346,24 @@ function useBreakdownColumns({
       key: 'estimated_cost_nano_usd',
       labelId: 'monitor.usage.columns.estimatedCost',
       sortKey: 'estimated_cost_nano_usd',
-      cell: (row) => formatEstimatedCost(row.estimated_cost_nano_usd, locale),
+      cell: (row) => (
+        <CostIntegrityRowValue
+          formattedCost={formatEstimatedCost(row.estimated_cost_nano_usd, locale)}
+          isZeroCost={row.estimated_cost_nano_usd === '0'}
+          requestCount={row.request_count}
+          counts={row}
+          baseFilters={{
+            from_ms: fromMS,
+            to_ms: toMS,
+            credential_id: filters?.credential_id,
+            group_id: row.group_id ?? filters?.group_id,
+            channel_id: row.channel_id ?? filters?.channel_id,
+            upstream_model: row.model || filters?.upstream_model,
+            client_model: row.client_model || filters?.client_model,
+          }}
+          selfScoped={selfScoped ?? !isAdmin}
+        />
+      ),
       total: (data) => formatEstimatedCost(data.total.estimated_cost_nano_usd, locale),
       primary: true,
     },
@@ -359,6 +382,8 @@ export function UsageBreakdownTable({
   fromMS,
   toMS,
   bucketWidthMS,
+  filters,
+  selfScoped,
   groups,
   sort,
   sortDirection,
@@ -370,6 +395,8 @@ export function UsageBreakdownTable({
   fromMS: number
   toMS: number
   bucketWidthMS: number
+  filters?: UsageFilters
+  selfScoped?: boolean
   groups: GroupOptionDto[]
   sort: UsageBreakdownSort
   sortDirection: UsageBreakdownSortDirection
@@ -383,6 +410,8 @@ export function UsageBreakdownTable({
     fromMS,
     toMS,
     bucketWidthMS,
+    filters,
+    selfScoped,
     groups,
   })
   function setPage(page: number): void {

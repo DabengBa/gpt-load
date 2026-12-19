@@ -66,33 +66,14 @@ func GroupScopeKey(groupID uint) (string, error) {
 
 // NewTable validates and deep-clones exact pricing rules.
 func NewTable(rules []Rule) (*Table, error) {
-	table := &Table{rules: make(map[Identity]Rule, len(rules))}
-	for _, rule := range rules {
-		if err := validateRule(rule); err != nil {
-			return nil, err
-		}
-		if _, exists := table.rules[rule.Identity]; exists {
-			return nil, fmt.Errorf(
-				"duplicate pricing identity channel_id=%q model_id=%q",
-				rule.Identity.ChannelID,
-				rule.Identity.ModelID,
-			)
-		}
-		table.rules[rule.Identity] = cloneRule(rule)
-	}
-	return table, nil
+	return NewTableWithPatterns(rules, nil)
 }
 
-// Lookup returns an immutable copy of the exact identity rule.
+// Lookup returns an immutable copy of the winning rule for identity (exact
+// rules take precedence over pattern rules).
 func (table *Table) Lookup(identity Identity) (Rule, bool) {
-	if table == nil {
-		return Rule{}, false
-	}
-	rule, ok := table.rules[identity]
-	if !ok {
-		return Rule{}, false
-	}
-	return cloneRule(rule), true
+	rule, _, ok := table.LookupWithMatch(identity)
+	return rule, ok
 }
 
 func validateRule(rule Rule) error {

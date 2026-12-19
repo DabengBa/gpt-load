@@ -52,11 +52,79 @@ func loadPriceTable(
 		}
 		rules = append(rules, rule)
 	}
-	table, err := pricing.NewTable(rules)
+	var patternRows []models.ModelPriceRule
+	if err := tx.WithContext(ctx).Order("id ASC").Find(&patternRows).Error; err != nil {
+		return nil, fmt.Errorf("load persisted model price rules: %w", app_errors.ParseDBError(err))
+	}
+	patterns := make([]pricing.PatternRule, 0, len(patternRows))
+	for _, row := range patternRows {
+		pattern, err := persistedPricePatternRule(row)
+		if err != nil {
+			return nil, fmt.Errorf("decode persisted model price rule: %w", app_errors.ErrInternalServer)
+		}
+		patterns = append(patterns, pattern)
+	}
+	table, err := pricing.NewTableWithPatterns(rules, patterns)
 	if err != nil {
 		return nil, fmt.Errorf("compile persisted model prices: %w", app_errors.ErrInternalServer)
 	}
 	return table, nil
+}
+
+func persistedPricePatternRule(row models.ModelPriceRule) (pricing.PatternRule, error) {
+	pattern := pricing.PatternRule{
+		ID:        row.ID,
+		ChannelID: row.ChannelID,
+		Pattern:   row.Pattern,
+		Priority:  row.Priority,
+		Prices: pricing.Prices{
+			Input:      priceFromStoragePointer(row.InputPriceNanoUSDPerMillionTokens),
+			Output:     priceFromStoragePointer(row.OutputPriceNanoUSDPerMillionTokens),
+			CacheRead:  priceFromStoragePointer(row.CacheReadPriceNanoUSDPerMillionTokens),
+			CacheWrite: priceFromStoragePointer(row.CacheWritePriceNanoUSDPerMillionTokens),
+		},
+	}
+	var err error
+	pattern.ContextTiers, err = decodePersistedContextTiers(row.ContextPriceTiers)
+	if err != nil {
+		return pricing.PatternRule{}, err
+	}
+	pattern.ModeSchedules, err = decodePersistedModeSchedules(row.ModePriceSchedules)
+	if err != nil {
+		return pricing.PatternRule{}, err
+	}
+	return pattern, nil
+}
+
+func decodePersistedModeSchedules(raw models.JSON) (map[pricing.Mode]pricing.Schedule, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	normalizedSchedules, err := models.NormalizeModePriceSchedules(raw)
+	if err != nil || len(normalizedSchedules) == 0 {
+		return nil, err
+	}
+	var schedules map[string]models.ModePriceSchedule
+	if err := json.Unmarshal(normalizedSchedules, &schedules); err != nil {
+		return nil, err
+	}
+	result := make(map[pricing.Mode]pricing.Schedule, len(schedules))
+	for mode, schedule := range schedules {
+		tiers, err := pricingContextTiersFromStorage(schedule.ContextPriceTiers)
+		if err != nil {
+			return nil, err
+		}
+		result[pricing.Mode(mode)] = pricing.Schedule{
+			Prices: pricing.Prices{
+				Input:      priceFromStoragePointer(schedule.Prices.InputPriceNanoUSDPerMillionTokens),
+				Output:     priceFromStoragePointer(schedule.Prices.OutputPriceNanoUSDPerMillionTokens),
+				CacheRead:  priceFromStoragePointer(schedule.Prices.CacheReadPriceNanoUSDPerMillionTokens),
+				CacheWrite: priceFromStoragePointer(schedule.Prices.CacheWritePriceNanoUSDPerMillionTokens),
+			},
+			ContextTiers: tiers,
+		}
+	}
+	return result, nil
 }
 
 func persistedPriceRule(
@@ -80,32 +148,9 @@ func persistedPriceRule(
 	if err != nil {
 		return pricing.Rule{}, err
 	}
-	if len(row.ModePriceSchedules) == 0 {
-		return rule, nil
-	}
-	normalizedSchedules, err := models.NormalizeModePriceSchedules(row.ModePriceSchedules)
+	rule.ModeSchedules, err = decodePersistedModeSchedules(row.ModePriceSchedules)
 	if err != nil {
 		return pricing.Rule{}, err
-	}
-	var schedules map[string]models.ModePriceSchedule
-	if err := json.Unmarshal(normalizedSchedules, &schedules); err != nil {
-		return pricing.Rule{}, err
-	}
-	rule.ModeSchedules = make(map[pricing.Mode]pricing.Schedule, len(schedules))
-	for mode, schedule := range schedules {
-		tiers, err := pricingContextTiersFromStorage(schedule.ContextPriceTiers)
-		if err != nil {
-			return pricing.Rule{}, err
-		}
-		rule.ModeSchedules[pricing.Mode(mode)] = pricing.Schedule{
-			Prices: pricing.Prices{
-				Input:      priceFromStoragePointer(schedule.Prices.InputPriceNanoUSDPerMillionTokens),
-				Output:     priceFromStoragePointer(schedule.Prices.OutputPriceNanoUSDPerMillionTokens),
-				CacheRead:  priceFromStoragePointer(schedule.Prices.CacheReadPriceNanoUSDPerMillionTokens),
-				CacheWrite: priceFromStoragePointer(schedule.Prices.CacheWritePriceNanoUSDPerMillionTokens),
-			},
-			ContextTiers: tiers,
-		}
 	}
 	return rule, nil
 }

@@ -133,9 +133,12 @@ export function useSchedulePanelModel({
       }
     : undefined
   const detailQuery = useQuery(modelRouteScheduleDetailQueryOptions(apiClient, detailRequest))
-  const filteredModels = indexItems.filter((item) =>
-    item.external_model.toLowerCase().includes(search.trim().toLowerCase()),
-  )
+  const searchKeywords = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const filteredModels = indexItems.filter((item) => {
+    if (searchKeywords.length === 0) return true
+    const haystack = item.external_model.toLowerCase()
+    return searchKeywords.every((keyword) => haystack.includes(keyword))
+  })
   const indexError = queryErrorMessage(indexQuery.error, labels.indexFailed ?? '')
   const detailError = queryErrorMessage(detailQuery.error, labels.detailFailed ?? '')
 

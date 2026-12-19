@@ -12,10 +12,61 @@ func (s *Server) controlRoutesPart1() []httproute.Route {
 		controlRoute("control.channels.list", http.MethodGet, "/channels", s.handleListChannels),
 		controlRoute("control.models.list", http.MethodGet, "/models", s.handleListProjectModels),
 		controlRoute(
+			"control.model-prices.catalog",
+			http.MethodGet,
+			"/model-prices/catalog",
+			s.handleSearchModelPriceCatalog,
+		),
+		controlRoute(
 			"control.model-prices.detail",
 			http.MethodGet,
 			"/model-prices/:id",
 			s.handleGetUpstreamModelDetail,
+		),
+		controlRoute(
+			"control.model-price-rules.list",
+			http.MethodGet,
+			"/model-price-rules",
+			s.handleListModelPriceRules,
+		),
+		controlRoute(
+			"control.model-price-rules.preview",
+			http.MethodPost,
+			"/model-price-rules/preview",
+			s.handlePreviewModelPriceMatch,
+		),
+		controlRoute(
+			"control.model-price-rules.create",
+			http.MethodPost,
+			"/model-price-rules",
+			s.auditMutation(newMutationDescriptor(
+				"model_price_rule_create",
+				"model_price_rule",
+				staticMutationLocator("new"),
+			)),
+			s.handleCreateModelPriceRule,
+		),
+		controlRoute(
+			"control.model-price-rules.update",
+			http.MethodPut,
+			"/model-price-rules/:id",
+			s.auditMutation(newMutationDescriptor(
+				"model_price_rule_update",
+				"model_price_rule",
+				modelPriceRuleMutationLocator,
+			)),
+			s.handleUpdateModelPriceRule,
+		),
+		controlRoute(
+			"control.model-price-rules.delete",
+			http.MethodDelete,
+			"/model-price-rules/:id",
+			s.auditMutation(newMutationDescriptor(
+				"model_price_rule_delete",
+				"model_price_rule",
+				modelPriceRuleMutationLocator,
+			)),
+			s.handleDeleteModelPriceRule,
 		),
 		controlRoute(
 			"control.model-prices.list",

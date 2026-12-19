@@ -7,6 +7,43 @@ import {
   parseAppliedLogFilters,
   serializeAppliedLogFilters,
 } from '@shared/domain/monitor/log-filters'
+import { pagePath } from './page-routes'
+
+export type CostIntegrityKind = 'unpriced' | 'pricing_partial' | 'usage_missing' | 'usage_partial'
+
+export interface CostIntegrityCounts {
+  unpriced_request_count: number
+  pricing_partial_count: number
+  usage_missing_count: number
+  partial_count: number
+}
+
+export function costIntegrityLogFilterPatch(kind: CostIntegrityKind): Partial<RequestLogFilters> {
+  switch (kind) {
+    case 'unpriced':
+      return { cost_state: 'unpriced' }
+    case 'pricing_partial':
+      return { pricing_completeness: 'partial' }
+    case 'usage_missing':
+      return { usage_state: 'missing' }
+    case 'usage_partial':
+      return { usage_state: 'partial' }
+  }
+}
+
+export function buildLogsFilterHref(
+  filters: Partial<RequestLogFilters>,
+  selfScoped = false,
+): string {
+  const base = selfScoped ? scopeAccessKeyLogFilters({ ...filters }) : { ...filters }
+  const query = serializeAppliedLogFilters({ ...base, limit: base.limit ?? 20 })
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(key, String(value))
+  }
+  const search = params.toString()
+  return search === '' ? pagePath('logs') : `${pagePath('logs')}?${search}`
+}
 
 export interface LogsMonitorState {
   filtersOpen: boolean

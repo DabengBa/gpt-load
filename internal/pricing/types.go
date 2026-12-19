@@ -60,6 +60,19 @@ type Rule struct {
 	IsManual      bool
 }
 
+// PatternRule applies a price rule when no configured exact rule (or manual
+// unpriced override) matches an upstream channel/model pair. ChannelID may be
+// empty to match all channels. Pattern supports case-insensitive `*` and `?`.
+type PatternRule struct {
+	ID            uint
+	ChannelID     string
+	Pattern       string
+	Priority      int
+	Prices        Prices
+	ContextTiers  []ContextTier
+	ModeSchedules map[Mode]Schedule
+}
+
 // CostState describes whether a usage result can be priced.
 type CostState string
 
@@ -124,7 +137,8 @@ type Receipt struct {
 	TotalNanoUSD           int64         `json:"total_nano_usd"`
 }
 
-// Table is an immutable exact pricing snapshot.
+// Table is an immutable exact-and-pattern pricing snapshot.
 type Table struct {
-	rules map[Identity]Rule
+	rules    map[Identity]Rule
+	patterns []PatternRule
 }
