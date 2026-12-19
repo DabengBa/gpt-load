@@ -207,7 +207,7 @@ export function PreferencesControl({
         label={triggerLabel || t('shell.preferences')}
         icon={<Menu size={15} aria-hidden />}
         variant="secondary"
-        className="preferences-trigger"
+        data-testid="preferences-trigger"
       />
     </Popover>
   )

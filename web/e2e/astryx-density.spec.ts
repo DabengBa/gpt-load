@@ -68,7 +68,7 @@ test('theme emits the classic density tokens', async ({ page }) => {
 test('rendered shell controls hold compact metrics', async ({ page }) => {
   await openLogin(page)
   // Preferences IconButton is a size-md control: classic --control-sm 34px.
-  const trigger = page.locator('.preferences-trigger')
+  const trigger = page.getByTestId('preferences-trigger')
   const height = await trigger.evaluate((el) => el.getBoundingClientRect().height)
   expect(Math.abs(height - 34)).toBeLessThanOrEqual(1)
   // Body text on the shell.
@@ -83,7 +83,7 @@ test('rendered shell controls hold compact metrics', async ({ page }) => {
 test('narrow viewport keeps 44px touch targets', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 800 })
   await openLogin(page)
-  const trigger = page.locator('.preferences-trigger')
+  const trigger = page.getByTestId('preferences-trigger')
   const box = await trigger.evaluate((el) => {
     const rect = el.getBoundingClientRect()
     return { width: rect.width, height: rect.height }

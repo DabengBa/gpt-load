@@ -22,7 +22,7 @@ const styles = stylex.create({
     color: 'var(--color-warning)',
     cursor: 'help',
     backgroundColor: {
-      ':hover': 'color-mix(in srgb, var(--color-warning) 10%, transparent)',
+      default: null, '@media (hover: hover)': { default: null, ':hover': 'color-mix(in srgb, var(--color-warning) 10%, transparent)' },
     },
     outlineWidth: { ':focus-visible': 2 },
     outlineStyle: { ':focus-visible': 'solid' },

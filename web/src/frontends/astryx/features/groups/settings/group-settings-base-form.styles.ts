@@ -186,8 +186,8 @@ export const groupSettingsBaseFormStyles = stylex.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 'var(--radius-tag)',
-    color: { default: 'var(--color-text-muted)', ':hover': 'var(--color-action)' },
-    backgroundColor: { default: 'transparent', ':hover': 'var(--color-surface-sunken)' },
+    color: { default: 'var(--color-text-muted)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' } },
+    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
   },
   switchRow: {
     display: 'flex',
@@ -204,10 +204,10 @@ export const groupSettingsBaseFormStyles = stylex.create({
     display: 'grid',
   },
   switchTitle: {
-    fontSize: '12.5px',
+    fontSize: 'var(--text-button)',
   },
   switchHint: {
     color: 'var(--color-text-faint)',
-    fontSize: '11px',
+    fontSize: 'var(--text-sm)',
   },
 })

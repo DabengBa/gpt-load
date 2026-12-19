@@ -21,7 +21,7 @@ const styles = stylex.create({
     fontSize: 'var(--text-meta)',
     fontWeight: 600,
     whiteSpace: 'nowrap',
-    textDecoration: { default: 'none', ':hover': 'underline' },
+    textDecoration: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
   },
   value: {
     margin: '10px 0 16px',
@@ -94,8 +94,8 @@ const styles = stylex.create({
     whiteSpace: 'nowrap',
   },
   modelLink: {
-    color: { default: 'inherit', ':hover': 'var(--color-action)' },
-    textDecoration: { default: 'none', ':hover': 'underline' },
+    color: { default: 'inherit', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' } },
+    textDecoration: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
   },
   empty: {
     color: 'var(--color-text-faint)',

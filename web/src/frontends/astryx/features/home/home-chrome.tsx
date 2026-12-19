@@ -34,7 +34,7 @@ const styles = stylex.create({
     flex: '0 0 auto',
     width: 6,
     height: 6,
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-action)',
   },
   actions: {
@@ -50,15 +50,15 @@ const styles = stylex.create({
     flex: '0 0 auto',
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     color: {
       default: 'var(--color-warning)',
-      ':hover': 'var(--color-text)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
     },
     transitionProperty: 'color, background-color',
     transitionDuration: 'var(--duration-fast)',
     transitionTimingFunction: 'var(--easing-standard)',
-    backgroundColor: { ':hover': 'var(--color-warning-bg)' },
+    backgroundColor: { default: null, '@media (hover: hover)': { default: null, ':hover': 'var(--color-warning-bg)' } },
   },
 })
 

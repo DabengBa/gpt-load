@@ -26,7 +26,7 @@ const styles = stylex.create({
     gap: 6,
     color: {
       default: 'var(--color-text-faint)',
-      ':hover': 'var(--color-action)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
     },
     fontSize: 'var(--text-meta)',
   },
@@ -59,7 +59,7 @@ const styles = stylex.create({
   h1: {
     maxWidth: 'none',
     margin: 0,
-    fontSize: '24px',
+    fontSize: 'var(--title-panel)',
     fontWeight: 650,
     letterSpacing: 0,
     lineHeight: 1.35,

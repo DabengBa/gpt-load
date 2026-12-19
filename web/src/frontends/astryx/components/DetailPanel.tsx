@@ -77,7 +77,7 @@ const styles = stylex.create({
     paddingBlock: 0,
   },
   contentFocus: {
-    outlineStyle: { ':focus': 'none' },
+    outlineStyle: { default: null, ':focus': 'none' },
   },
   contextNotice: {
     position: 'sticky',
@@ -210,6 +210,7 @@ export function DetailPanel({
     >
       <Layout
         xstyle={styles.layout}
+        // StyleX `StyleXStyles` rejects `--*` custom properties on `xstyle`.
         className={stylex.props(styles.gutters).className}
         header={
           <DialogHeader
@@ -228,8 +229,7 @@ export function DetailPanel({
         content={
           <LayoutContent
             isScrollable
-            xstyle={styles.content}
-            className={stylex.props(styles.contentFocus).className}
+            xstyle={[styles.content, styles.contentFocus]}
             tabIndex={-1}
             data-autofocus
           >

@@ -62,7 +62,7 @@ export const styles = stylex.create({
     width: '6px',
     height: '6px',
     flex: 'none',
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-action)',
   },
   modelRisk: {

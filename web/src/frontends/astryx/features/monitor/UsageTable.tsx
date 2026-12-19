@@ -20,7 +20,7 @@ const styles = stylex.create({
     width: 'max-content',
     minWidth: '100%',
     borderCollapse: 'collapse',
-    fontSize: 12.5,
+    fontSize: 'var(--text-button)',
   },
   srOnly: {
     position: 'absolute',
@@ -103,17 +103,17 @@ const styles = stylex.create({
     fontVariantNumeric: 'tabular-nums',
     color: {
       default: 'inherit',
-      ':hover': 'var(--color-text)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
       ':focus-visible': 'var(--color-text)',
     },
     textDecorationLine: {
       default: 'none',
-      ':hover': 'underline',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
       ':focus-visible': 'underline',
     },
     textUnderlineOffset: {
       default: 3,
-      ':hover': 3,
+      '@media (hover: hover)': { default: null, ':hover': 3 },
       ':focus-visible': 3,
     },
   },

@@ -142,11 +142,11 @@ const styles = stylex.create({
     borderLeftStyle: 'solid',
     borderLeftColor: {
       default: 'transparent',
-      ':hover': 'var(--color-action)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
     },
     color: {
       default: 'var(--color-text-muted)',
-      ':hover': 'var(--color-text)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
     },
     paddingInline: 'var(--space-3)',
     textDecoration: 'none',
@@ -166,13 +166,13 @@ const styles = stylex.create({
     paddingBottom: { default: '6px', [ledgerNarrow]: '7px' },
     paddingInline: { default: '11px 8px', [ledgerNarrow]: '10px' },
     fontSize: 'var(--text-meta)',
-    backgroundColor: { ':hover': 'var(--color-surface-sunken)' },
+    backgroundColor: { default: null, '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
     borderBottomWidth: { [ledgerNarrow]: '2px' },
     borderBottomStyle: { [ledgerNarrow]: 'solid' },
     borderBottomColor: {
       [ledgerNarrow]: {
         default: 'transparent',
-        ':hover': 'var(--color-action)',
+        '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
       },
     },
     borderLeftWidth: { [ledgerNarrow]: 0 },

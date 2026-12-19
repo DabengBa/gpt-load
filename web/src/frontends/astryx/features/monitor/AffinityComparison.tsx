@@ -6,7 +6,7 @@ import { useT } from '../../app/i18n'
 import { UsageTable, type UsageColumn } from './UsageTable'
 
 const styles = stylex.create({
-  scope: { marginBlock: 10, color: 'var(--color-text-secondary)', fontSize: 12 },
+  scope: { marginBlock: 10, color: 'var(--color-text-secondary)', fontSize: 'var(--text-meta)' },
 })
 
 type Row = UsageReportDto['affinity_comparison'][number]

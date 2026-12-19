@@ -111,14 +111,23 @@ export const styles = stylex.create({
     width: '100%',
     borderWidth: 0,
     backgroundColor: 'transparent',
-    color: { default: 'var(--color-action)', ':hover': 'var(--color-text)' },
+    color: {
+      default: 'var(--color-action)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
+    },
     padding: 0,
     fontSize: 'inherit',
     fontFamily: 'inherit',
     textAlign: 'left',
     cursor: 'pointer',
-    textDecoration: { default: 'none', ':hover': 'underline' },
-    textUnderlineOffset: { ':hover': 3 },
+    textDecoration: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
+    textUnderlineOffset: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 3 },
+    },
   },
   inline: {
     display: 'flex',
@@ -139,13 +148,22 @@ export const styles = stylex.create({
   modelButton: {
     borderWidth: 0,
     backgroundColor: 'transparent',
-    color: { default: 'var(--color-action)', ':hover': 'var(--color-text)' },
+    color: {
+      default: 'var(--color-action)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
+    },
     padding: 0,
     fontSize: 'inherit',
     fontFamily: 'var(--font-mono)',
     cursor: 'pointer',
-    textDecoration: { default: 'none', ':hover': 'underline' },
-    textUnderlineOffset: { ':hover': 3 },
+    textDecoration: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
+    textUnderlineOffset: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 3 },
+    },
   },
   modelMapping: {
     flexShrink: 1,
@@ -208,8 +226,8 @@ export const styles = stylex.create({
     padding: 0,
     cursor: 'help',
     marginLeft: 5,
-    backgroundColor: { default: 'transparent', ':hover': 'var(--color-surface-sunken)' },
-    color: { default: 'var(--color-text-faint)', ':hover': 'var(--color-text)' },
+    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
+    color: { default: 'var(--color-text-faint)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' } },
   },
   hintCompact: {
     width: { default: 18, [CARD]: 44 },
@@ -218,7 +236,7 @@ export const styles = stylex.create({
     marginLeft: 0,
   },
   hintMismatch: {
-    color: { default: 'var(--color-warning)', ':hover': 'var(--color-warning)' },
+    color: { default: 'var(--color-warning)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-warning)' } },
   },
   costLine: {
     display: 'flex',

@@ -18,7 +18,7 @@ export const styles = stylex.create({
   createLink: {
     color: 'var(--color-action)',
     fontWeight: 600,
-    textDecoration: { default: 'none', ':hover': 'underline' },
+    textDecoration: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
   },
   toolbar: {
     display: 'flex',
@@ -182,7 +182,7 @@ export const styles = stylex.create({
     height: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: 16,
+    fontSize: 'var(--title-section)',
   },
   modelInput: {
     fontFamily: 'var(--font-mono)',
@@ -324,14 +324,14 @@ export const styles = stylex.create({
     maxWidth: 'calc(100vw - 32px)',
     transform: 'translateX(-50%)',
     borderWidth: 0,
-    borderRadius: 8,
+    borderRadius: 'var(--radius-control)',
     backgroundColor: 'var(--color-text)',
     color: 'var(--color-surface)',
     paddingTop: 8,
     paddingBottom: 8,
     paddingInline: 14,
     boxShadow: 'var(--shadow-overlay)',
-    fontSize: 12.5,
+    fontSize: 'var(--text-button)',
     margin: 0,
   },
 })

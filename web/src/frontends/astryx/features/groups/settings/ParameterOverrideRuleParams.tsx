@@ -189,13 +189,13 @@ function ParamsFoot(props: RuleParamsProps) {
         <Tooltip
           content={`${tr('group.settings.parameterOverrides.pathHint')}　${tr('group.settings.parameterOverrides.mergeHint')}`}
         >
-          <button
-            {...stylex.props(styles.hint)}
-            type="button"
-            aria-label={tr('group.settings.parameterOverrides.pathHint')}
-          >
-            ?
-          </button>
+          <IconButton
+            variant="ghost"
+            size="sm"
+            xstyle={styles.hint}
+            label={tr('group.settings.parameterOverrides.pathHint')}
+            icon={<span aria-hidden="true">?</span>}
+          />
         </Tooltip>
       </span>
     </div>
@@ -420,10 +420,10 @@ const styles = stylex.create({
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: 'var(--color-border-control)',
-    borderRadius: '50%',
+    borderRadius: 'var(--radius-full)',
     backgroundColor: 'transparent',
     color: 'var(--color-text-faint)',
-    fontSize: '11px',
+    fontSize: 'var(--text-sm)',
     fontWeight: 650,
     cursor: 'help',
     padding: 0,

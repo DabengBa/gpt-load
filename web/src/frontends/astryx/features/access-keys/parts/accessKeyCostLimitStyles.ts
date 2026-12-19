@@ -87,13 +87,13 @@ export const styles = stylex.create({
   ruleRemoveTint: {
     color: {
       default: 'var(--color-text-faint)',
-      ':hover': 'var(--color-danger)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-danger)' },
     },
   },
   ruleAddTint: {
     color: {
       default: 'var(--color-text-faint)',
-      ':hover': 'var(--color-action)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
     },
   },
   fieldsHeader: {
