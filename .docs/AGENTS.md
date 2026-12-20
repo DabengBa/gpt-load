@@ -12,11 +12,11 @@ Keep source material immutable. A document has one owner; link to another owner 
 
 Run documentation validation from the repository root with:
 
-- `pnpm --dir web run docs:check`
-- `pnpm --dir web run docs:build`
+- `pnpm run docs:check`
+- `pnpm run docs:build`
 
-For read-only discovery use `bun run docs:tree`, `bun run docs:search -- "<concept>"`,
-`bun run docs:index -- --topic <topic>`, and `bun run docs:show -- <path>`
+For read-only discovery use `pnpm run docs:tree`, `pnpm run docs:search -- "<concept>"`,
+`pnpm run docs:index -- --topic <topic>`, and `pnpm run docs:show -- <path>`
 using paths relative to `.docs/` as returned by the index.
 Search results are candidates; verify ownership and current facts in source and tests.
 

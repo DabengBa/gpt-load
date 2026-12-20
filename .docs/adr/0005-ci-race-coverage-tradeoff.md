@@ -3,7 +3,7 @@ description: Race detection scope and its third-party SQLite coverage trade-off 
 kind: adr
 topic: ci-race-testing
 id: ADR-0005
-status: retired
+status: superseded
 supersedes: null
 created_at: 2026-11-02
 
@@ -33,6 +33,5 @@ release builds or application runtime behavior.
 
 ## Constraint
 
-This trade-off accepts that dependency-only races can be missed in pull
-requests; release coverage remains the backstop. `TestBranchAndReleaseWorkflowsRunRaceInParallelGates`
-pins both workflow commands independently.
+This trade-off accepted that dependency-only races could be missed in pull
+requests while release coverage remained the backstop.

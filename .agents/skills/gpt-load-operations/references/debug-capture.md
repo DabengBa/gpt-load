@@ -7,6 +7,7 @@
 - 上限 64 sessions / 8 MiB body / 128 pending events，超限只让 capture 失败，不改数据面响应。
 - health `debug_capture` 计数是未过期 DB 行；`running=false` 不代表 cleanup 停止；`last_sweep_at_ms` 是尝试时间非成功时间，`last_failure_at_ms` 是最近失败。
 - 禁止新 session 不撤销未过期 session 的读权限。
-- capture 从 Gateway data-plane `/v1`、`/v1beta` 认证前起始；可能含 Authorization/Cookie/API key/prompt/body，必须保护 AUTH_KEY、DB、backup、export，禁止不可信共享部署。
+- 新写入的 capture 在持久化前会将认证头及已知协议认证字段替换为 `[REDACTED]`，但**不追溯脱敏历史记录**，且普通 prompt/body 仍属敏感业务数据；仍必须保护 AUTH_KEY、DB、backup、export，禁止不可信共享部署。
+- 升级后如需提前清空历史未脱敏记录，先停服再仅对 `${DATA_DIR}/capture.db` 执行 `PRAGMA foreign_keys=ON; BEGIN IMMEDIATE; DELETE FROM debug_capture_chunks; DELETE FROM debug_capture_attempts; DELETE FROM debug_captures; COMMIT;`（不影响普通请求日志与配额，且不使旧备份/导出 ZIP/空闲页变为脱敏副本）。
 - evidence 边界：只能证明「captured bytes」，不能推断 TLS/socket framing；所有 observation/callback 排空后无 completion 记 `no_observation_source`，不能据 executor result 断言发生了 wire 交换。
 - 空完成排错顺序：先 structured log 找 `error_code=upstream_empty_completion`，再 raw capture 按 attempt 配对。
