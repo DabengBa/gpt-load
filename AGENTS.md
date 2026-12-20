@@ -22,8 +22,8 @@ token_budget: 1500
 
 - `make dev` / `make build` / `make test` / `make check` (deployment regression without Docker/SSH)
 - `go test ./...` · `go vet ./...`
-- `pnpm --dir web run build` · `lint` · `type-check` · `test` · `e2e`
-- Documentation validation: `bun run docs:check`
+- `pnpm --dir web run check` (`type-check` + `astryx:doctor`) · `build` · `lint` · `test` · `e2e`
+- Documentation validation: `pnpm run docs:check`
 - Doc governance: `python3 .agents/skills/l5-doc-governance/scripts/check_doc_budgets.py --repo .`
 
 ## Documentation Owner Routing
@@ -31,10 +31,9 @@ token_budget: 1500
 Read `.docs/AGENTS.md` first to locate the current document owner.
 
 - `.docs/db/` — product semantics (validated by the semantic compiler).
-- `.docs/tech/` — implementation, architecture, operations, calculation facts (incl. INV/QUIRK entries).
+- `.docs/tech/` — cross-boundary invariants (`INV-*`) and external quirks (`QUIRK-*`).
 - `.docs/adr/` — hard-to-reverse decisions with explicit trade-offs.
-- `.agents/skills/` — deterministic multi-step operational procedures.
-- `docs/analysis/` — dated analysis snapshots; verify against current owners and code before acting.
+- `.agents/skills/` & `web/.agents/skills/` — deterministic multi-step operational and UI procedures.
 
 ## Temporary Artifacts
 

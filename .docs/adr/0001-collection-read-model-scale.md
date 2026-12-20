@@ -72,5 +72,4 @@ read-snapshot semantics.
 
 ## References
 
-- Review report: `docs/analysis/architecture-review-briefing.md` (candidate #4)
 - Read-path code: `internal/control/access_key_collection.go`, `withReadSnapshot` in `internal/control/service.go`
