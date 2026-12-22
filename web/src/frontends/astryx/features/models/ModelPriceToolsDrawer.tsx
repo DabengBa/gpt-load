@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { Badge, Button, EmptyState, Selector, Tab, TabList, TextInput } from '@astryxdesign/core'
 import { Plus, Search, Trash2 } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { startTransition, useEffect, useId, useState } from 'react'
 
 import { listChannels, type ChannelDto } from '@shared/control/resources/channels'
 import {
@@ -19,6 +19,7 @@ import {
 import { ApiError } from '@shared/http/errors'
 
 import { useT } from '../../app/i18n'
+import { ViewSwap } from '../../components/ViewSwap'
 import { useAppServices } from '../../app/services'
 import { DetailPanel } from '../../components/DetailPanel'
 import { ModelPriceCatalogPicker } from './ModelPriceCatalogPicker'
@@ -30,6 +31,9 @@ const styles = stylex.create({
     minWidth: 0,
     gap: 'var(--space-3-5)',
     paddingBlock: 'var(--space-3)',
+  },
+  tabPanel: {
+    minWidth: 0,
   },
   filterRow: {
     display: 'grid',
@@ -390,15 +394,16 @@ export function ModelPriceToolsDrawer({
           role="tablist"
           aria-label={t('modelPrices.tools.tabsLabel')}
           value={tab}
-          onChange={setTab}
+          onChange={(next) => startTransition(() => setTab(next))}
         >
           <Tab value="search" label={t('modelPrices.tools.searchTab')} panelId={`${id}-search`} />
           <Tab value="rules" label={t('modelPrices.tools.rulesTab')} panelId={`${id}-rules`} />
         </TabList>
 
-        <div id={`${id}-search`} role="tabpanel" hidden={tab !== 'search'}>
-          {tab === 'search' && (
-            <div {...stylex.props(styles.body)}>
+        <ViewSwap swapKey={tab}>
+          {tab === 'search' ? (
+            <div id={`${id}-search`} role="tabpanel" {...stylex.props(styles.tabPanel)}>
+              <div {...stylex.props(styles.body)}>
               <div {...stylex.props(styles.filterRow)}>
                 <TextInput
                   label={t('modelPrices.search.label')}
@@ -465,13 +470,11 @@ export function ModelPriceToolsDrawer({
                   ))}
                 </ul>
               )}
+              </div>
             </div>
-          )}
-        </div>
-
-        <div id={`${id}-rules`} role="tabpanel" hidden={tab !== 'rules'}>
-          {tab === 'rules' && (
-            <div {...stylex.props(styles.body)}>
+          ) : (
+            <div id={`${id}-rules`} role="tabpanel" {...stylex.props(styles.tabPanel)}>
+              <div {...stylex.props(styles.body)}>
               <p {...stylex.props(styles.note)}>{t('modelPrices.rules.description')}</p>
 
               <div {...stylex.props(styles.formBox)}>
@@ -695,9 +698,10 @@ export function ModelPriceToolsDrawer({
                   ))}
                 </ul>
               )}
+              </div>
             </div>
           )}
-        </div>
+        </ViewSwap>
       </div>
     </DetailPanel>
   )

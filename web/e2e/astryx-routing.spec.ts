@@ -107,3 +107,134 @@ test('document selection ignores the retired frontend cookie', async ({ page, co
   })
   expect(await withClassicCookie.text()).toContain('/src/frontends/astryx/main.tsx')
 })
+
+test('route navigation uses ViewTransition and skips it under prefers-reduced-motion', async ({
+  page,
+}) => {
+  await page.addInitScript((key) => {
+    window.localStorage.setItem('gpt-load.auth-key', key)
+    const win = window as unknown as { __vtCount?: number }
+    win.__vtCount = 0
+    const orig = document.startViewTransition?.bind(document)
+    if (orig) {
+      document.startViewTransition = ((...args: Parameters<typeof document.startViewTransition>) => {
+        win.__vtCount = (win.__vtCount ?? 0) + 1
+        return orig(...args)
+      }) as typeof document.startViewTransition
+    }
+  }, 'e2e-auth-key')
+  await page.route('**/api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(
+        path === '/api/auth/session'
+          ? { code: 0, message: 'ok', data: { authenticated: true, principal_type: 'admin' } }
+          : { code: 0, message: 'ok', data: {} },
+      ),
+    })
+  })
+
+  await page.goto('/groups', { waitUntil: 'commit' })
+  await expect(page.getByTestId('astryx-shell')).toBeVisible({ timeout: 60_000 })
+
+  const hasStartViewTransition = await page.evaluate(
+    () => typeof document.startViewTransition === 'function',
+  )
+  expect(hasStartViewTransition).toBe(true)
+
+  // Initial load must not trigger a ViewTransition.
+  const initialCount = await page.evaluate(
+    () => (window as unknown as { __vtCount?: number }).__vtCount ?? 0,
+  )
+  expect(initialCount).toBe(0)
+
+  // Path change (/groups -> /import, which also canonicalizes ?mode=new) fires exactly once.
+  await page.getByRole('link', { name: 'Import credentials' }).click()
+  await expect(page.getByRole('heading', { name: 'Import channel credentials' })).toBeVisible({
+    timeout: 10_000,
+  })
+  await expect(page).toHaveURL(/\/import\?.*mode=new/, { timeout: 10_000 })
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __vtCount?: number }).__vtCount ?? 0))
+    .toBe(1)
+
+  // Same-route search update (!pathChanged) must not trigger a ViewTransition.
+  await page.evaluate(() => {
+    ;(window as unknown as { __vtCount?: number }).__vtCount = 0
+  })
+  await page.getByRole('link', { name: 'Import credentials' }).click()
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  )
+  const countSamePath = await page.evaluate(
+    () => (window as unknown as { __vtCount?: number }).__vtCount ?? 0,
+  )
+  expect(countSamePath).toBe(0)
+
+  // Reduced motion skips ViewTransition on path change.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => {
+    ;(window as unknown as { __vtCount?: number }).__vtCount = 0
+  })
+  await page.getByRole('link', { name: 'Groups' }).click()
+  await expect(page.getByRole('heading', { name: 'Groups', exact: true })).toBeVisible({
+    timeout: 10_000,
+  })
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  )
+  const countReduced = await page.evaluate(
+    () => (window as unknown as { __vtCount?: number }).__vtCount ?? 0,
+  )
+  expect(countReduced).toBe(0)
+})
+
+test('PublicShell to AuthedShell sign-in navigation transitions cleanly', async ({ page }) => {
+  await page.addInitScript(() => {
+    const win = window as unknown as { __vtCount?: number }
+    win.__vtCount = 0
+    const orig = document.startViewTransition?.bind(document)
+    if (orig) {
+      document.startViewTransition = ((...args: Parameters<typeof document.startViewTransition>) => {
+        win.__vtCount = (win.__vtCount ?? 0) + 1
+        return orig(...args)
+      }) as typeof document.startViewTransition
+    }
+  })
+  await page.route('**/api/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/api/auth/session') {
+      const authed = route.request().headers().authorization === 'Bearer e2e-auth-key'
+      await route.fulfill({
+        status: authed ? 200 : 401,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          authed
+            ? { code: 0, message: 'ok', data: { authenticated: true, principal_type: 'admin' } }
+            : { code: 401, message: 'unauthorized', data: null },
+        ),
+      })
+      return
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 0, message: 'ok', data: {} }),
+    })
+  })
+
+  await page.goto('/login?redirect=%2Fgroups', { waitUntil: 'commit' })
+  await expect(page.getByRole('heading', { name: 'Sign in to GPT-Load' })).toBeVisible({
+    timeout: 60_000,
+  })
+  await page.getByRole('textbox', { name: 'Sign-in key', exact: true }).fill('e2e-auth-key')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+
+  await expect(page.getByTestId('astryx-shell')).toBeVisible({ timeout: 15_000 })
+  await expect(page).toHaveURL(/\/groups/, { timeout: 10_000 })
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __vtCount?: number }).__vtCount ?? 0))
+    .toBe(1)
+})

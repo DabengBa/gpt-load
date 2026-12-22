@@ -90,4 +90,48 @@
       min-height: var(--touch-target);
     }
   }
+
+  /* Route-change View Transitions (TanStack Router defaultViewTransition):
+     bind view-transition-name only while a route-change transition is active
+     so #main-content never holds a permanent stacking context at rest.
+     Keep keyframes in sync with viewFadeOutKeyframes/viewFadeInKeyframes in
+     theme/motion.styles.ts. */
+  @keyframes astryx-route-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes astryx-route-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  :root:active-view-transition-type(route-change) #main-content {
+    view-transition-name: astryx-main;
+  }
+  :root:active-view-transition-type(route-change)::view-transition-group(astryx-main),
+  :root:active-view-transition-type(route-change)::view-transition-old(root),
+  :root:active-view-transition-type(route-change)::view-transition-new(root) {
+    animation: none;
+  }
+  :root:active-view-transition-type(route-change)::view-transition-old(astryx-main) {
+    animation: astryx-route-fade-out var(--duration-fast) var(--ease-exit) both;
+  }
+  :root:active-view-transition-type(route-change)::view-transition-new(astryx-main) {
+    animation: astryx-route-fade-in var(--duration-fast) var(--ease-entrance) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:active-view-transition-type(route-change)::view-transition-old(astryx-main),
+    :root:active-view-transition-type(route-change)::view-transition-new(astryx-main) {
+      animation: none;
+    }
+  }
 }
