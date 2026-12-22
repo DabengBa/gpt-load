@@ -2,10 +2,6 @@ import * as stylex from '@stylexjs/stylex'
 
 const narrow = '@media (max-width: 760px)'
 
-const spin = stylex.keyframes({
-  to: { transform: 'rotate(360deg)' },
-})
-
 export const styles = stylex.create({
   liveRegion: {
     position: 'absolute',
@@ -107,15 +103,6 @@ export const styles = stylex.create({
     fontWeight: 650,
     textDecoration: 'underline',
     textUnderlineOffset: '2px',
-  },
-  refreshIcon: {
-    animationName: {
-      default: spin,
-      '@media (prefers-reduced-motion: reduce)': 'none',
-    },
-    animationDuration: '900ms',
-    animationTimingFunction: 'linear',
-    animationIterationCount: 'infinite',
   },
   errorBox: {
     display: 'flex',

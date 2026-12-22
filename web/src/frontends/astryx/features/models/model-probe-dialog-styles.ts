@@ -1,11 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 
 const NARROW = '@media (max-width: 480px)'
 const TOUCH = '@media (max-width: 860px)'
-
-const spin = stylex.keyframes({
-  to: { transform: 'rotate(360deg)' },
-})
 
 export const styles = stylex.create({
   body: {
@@ -44,15 +41,6 @@ export const styles = stylex.create({
     backgroundColor: 'var(--color-surface-sunken)',
     color: 'var(--color-text-muted)',
     padding: 'var(--space-3)',
-  },
-  loadingSpin: {
-    animationName: {
-      default: spin,
-      '@media (prefers-reduced-motion: reduce)': 'none',
-    },
-    animationDuration: '1s',
-    animationTimingFunction: 'linear',
-    animationIterationCount: 'infinite',
   },
   details: {
     display: 'grid',
@@ -237,8 +225,8 @@ export const styles = stylex.create({
     fontSize: 'var(--text-sm)',
     cursor: 'pointer',
     transitionProperty: 'color, background-color',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
   },
   copyChipValue: {
     display: 'block',

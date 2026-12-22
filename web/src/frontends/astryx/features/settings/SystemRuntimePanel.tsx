@@ -1,6 +1,7 @@
 import { Badge, Button, Skeleton } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import * as stylex from '@stylexjs/stylex'
+import { motionStyles } from '../../theme/motion.styles'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -260,7 +261,7 @@ export function SystemRuntimePanel() {
           label={t('settings.system.runtime.refresh')}
           isDisabled={runtimeQuery.isFetching}
           onClick={() => void runtimeQuery.refetch()}
-          icon={<RefreshCw size={13} aria-hidden {...stylex.props(runtimeQuery.isFetching && styles.refreshIcon)} />}
+          icon={<RefreshCw size={13} aria-hidden {...stylex.props(runtimeQuery.isFetching && motionStyles.spin)} />}
         />
       </div>
 

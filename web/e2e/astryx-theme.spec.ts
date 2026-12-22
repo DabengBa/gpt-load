@@ -108,4 +108,16 @@ test('classic density: compact control height and body text', async ({ page }) =
   const main = page.getByTestId('astryx-shell')
   const fontSize = await main.evaluate((el) => getComputedStyle(el).fontSize)
   expect(fontSize).toBe('13.5px')
+
+  const motion = await main.evaluate((el) => {
+    const s = getComputedStyle(el)
+    return {
+      tempo: s.getPropertyValue('--_astryx-motion-tempo').trim(),
+      fast: s.getPropertyValue('--duration-fast').trim(),
+      entrance: s.getPropertyValue('--ease-entrance').trim(),
+    }
+  })
+  expect(motion.tempo).toBe('0.85')
+  expect(motion.fast).toBe('105ms')
+  expect(motion.entrance).toBe('cubic-bezier(0, 0, 0.2, 1)')
 })

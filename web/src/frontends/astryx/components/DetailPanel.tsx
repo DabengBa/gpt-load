@@ -13,10 +13,6 @@ import { useEffect, useRef, type ReactNode } from 'react'
 // out: its bottom-anchored gesture/snap model is a mobile-only interaction
 // that does not match a desktop side panel, and suppressing handle/gestures
 // is a heavier override than xstyle restyling.
-const panelSlideIn = stylex.keyframes({
-  from: { transform: 'translateX(100%)' },
-  to: { transform: 'translateX(0)' },
-})
 
 // Drawer surface scale. Complex drawers (log detail, access-key edit, model
 // upstream price editing) opt into the wide surface through `width`; simple
@@ -45,13 +41,6 @@ const styles = stylex.create({
     borderStyle: 'solid',
     borderColor: 'var(--color-border-subtle)',
     boxShadow: 'var(--shadow-overlay)',
-    animationName: {
-      default: panelSlideIn,
-      '@media (prefers-reduced-motion: reduce)': 'none',
-    },
-    animationDuration: 'var(--duration-normal, 200ms)',
-    animationTimingFunction: 'var(--easing-standard, ease-out)',
-    animationFillMode: 'backwards',
   },
   layout: {
     height: '100%',

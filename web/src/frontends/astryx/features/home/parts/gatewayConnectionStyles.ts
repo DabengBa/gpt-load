@@ -1,3 +1,4 @@
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import * as stylex from '@stylexjs/stylex'
 
 const NARROW = '@media (max-width: 860px)'
@@ -165,8 +166,8 @@ export const styles = stylex.create({
     whiteSpace: 'nowrap',
     cursor: { default: 'pointer', ':disabled': 'not-allowed' },
     transitionProperty: 'border-color, background-color, color',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
     opacity: { ':disabled': 0.45 },
   },
   targetSelected: {

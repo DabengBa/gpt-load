@@ -15,6 +15,17 @@ export default defineTheme({
     // classic --color-action / --color-focus
     accent: ['#3155ef', '#6fb2d6'],
   },
+  motion: {
+    character: 'crisp',
+    tempo: 0.85,
+    // neutralTheme ships an explicit MotionScaleConfig (125/300/700ms) which
+    // overrides `tempo` on CSS --duration-* tokens; scale explicitly by 0.85
+    // so CSS transitions stay in sync with JS springs reading --_astryx-motion-tempo.
+    fast: 106,
+    medium: 255,
+    slow: 595,
+    ratio: 0.75,
+  },
   typography: {
     // classic --text-body 13.5px anchors the scale
     scale: { base: 13.5, ratio: 1.2 },

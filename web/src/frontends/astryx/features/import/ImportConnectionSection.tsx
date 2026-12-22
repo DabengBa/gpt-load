@@ -1,5 +1,6 @@
-import * as stylex from '@stylexjs/stylex'
 import { Field, Selector, TextInput } from '@astryxdesign/core'
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
+import * as stylex from '@stylexjs/stylex'
 import { ChevronRight } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -91,7 +92,9 @@ const styles = stylex.create({
   },
   moreIcon: {
     transform: 'rotate(0deg)',
-    transition: 'transform 140ms ease',
+    transitionProperty: 'transform',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
   },
   moreBody: {
     marginTop: '8px',

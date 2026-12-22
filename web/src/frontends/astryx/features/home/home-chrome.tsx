@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import { Tooltip } from '@astryxdesign/core'
 import { CircleArrowUp } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -56,8 +57,8 @@ const styles = stylex.create({
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
     },
     transitionProperty: 'color, background-color',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
     backgroundColor: { default: null, '@media (hover: hover)': { default: null, ':hover': 'var(--color-warning-bg)' } },
   },
 })

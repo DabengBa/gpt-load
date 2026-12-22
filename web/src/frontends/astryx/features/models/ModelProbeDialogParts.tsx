@@ -1,5 +1,6 @@
 import { Badge, Banner, Button, Collapsible, LayoutFooter, Switch } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
+import { motionStyles } from '../../theme/motion.styles'
 import { LoaderCircle } from 'lucide-react'
 import type { useIntl } from 'react-intl'
 
@@ -56,7 +57,7 @@ export function ProbeBanners({
     <>
       {pending && results.length === 0 && (
         <div {...stylex.props(styles.loading)} role="status">
-          <LoaderCircle size={18} aria-hidden="true" {...stylex.props(styles.loadingSpin)} />
+          <LoaderCircle size={18} aria-hidden="true" {...stylex.props(motionStyles.spin)} />
           <span>{t('monitor.modelProbe.loading')}</span>
         </div>
       )}

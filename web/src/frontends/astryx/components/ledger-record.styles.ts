@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 const narrow = '@media (max-width: 860px)'
 const smallest = '@media (max-width: 560px)'
 
@@ -38,8 +39,8 @@ export const ledgerRecordStyles = stylex.create({
       [smallest]: '14px 13px',
     },
     transitionProperty: 'background-color',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
   },
   cell: {
     minWidth: 0,
