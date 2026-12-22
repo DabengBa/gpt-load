@@ -37,8 +37,8 @@ The complete MIT License text is distributed in `LICENSES/MIT.txt`.
 
 - Source: https://github.com/Ikaleio/dubias
 - Go SDK: `github.com/Ikaleio/dubias/sdk/go` version
-  `v0.2.3-0.20261214153203-63661b98e158`
-- Embedded data snapshot: `63661b98e1581599a4b3483aa328bba97e4483e9`,
+  `v0.4.1-0.20261221080854-1768216c0612`
+- Embedded data snapshot: `1768216c06124702992b2b1748c87a50a7359bbb`,
   `data/unified_bank.json` and `data/shared_detector.bin`
 - Copyright: 2026 xqy2006
 - License: MIT License
