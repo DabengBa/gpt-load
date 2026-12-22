@@ -17,6 +17,7 @@ import {
 } from '@shared/lib/parameter-values'
 
 import { useT } from '../../../app/i18n'
+import { useMotionList } from '../../../theme/use-motion-list'
 import type { ParameterRuleOptions } from './ParameterOverrideRuleParams'
 import { ParameterOverrideRuleCard } from './ParameterOverrideRuleCard'
 import {
@@ -441,6 +442,7 @@ function RulesList({
   copyRule,
   removeRule,
 }: RulesListProps) {
+  const listRef = useMotionList<HTMLDivElement>()
   return (
     <>
       {rows.length === 0 ? (
@@ -448,7 +450,7 @@ function RulesList({
           {translate('group.settings.parameterOverrides.empty')}
         </p>
       ) : (
-        <div {...stylex.props(styles.list)}>
+        <div ref={listRef} {...stylex.props(styles.list)}>
           {rows.map((row, index) => (
             <ParameterOverrideRuleCard
               key={row.key}
@@ -508,6 +510,7 @@ const styles = stylex.create({
   list: {
     display: 'grid',
     overflow: 'hidden',
+    isolation: 'isolate',
     borderWidth: '1px',
     borderStyle: 'solid',
     borderColor: 'var(--color-border-subtle)',

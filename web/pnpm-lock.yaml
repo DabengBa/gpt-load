@@ -27,6 +27,9 @@ importers:
       '@astryxdesign/theme-neutral':
         specifier: 0.7.30
         version: 0.7.30(@astryxdesign/core@0.7.30(@stylexjs/stylex@0.19.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
+      '@formkit/auto-animate':
+        specifier: 0.11.0
+        version: 0.11.0
       '@stylexjs/stylex':
         specifier: 0.19.1
         version: 0.19.1
@@ -459,6 +462,9 @@ packages:
 
   '@formatjs/intl@6.1.4':
     resolution: {integrity: sha512-udBTb6Heg/sleurLkUdPq+T9B7FvhiZ+8EyauSpqkqKPF+S5TUplO/tZmok7JC86Zk+OKhP8rIGi8bYRF9WJaA==}
+
+  '@formkit/auto-animate@0.11.0':
+    resolution: {integrity: sha512-UgxBCHi9eh+PvDbuh+E8tLuqIjhewypZ6ueDFSu8cf3BjdGmTUcrt0AGQzKzoZ/TADlX0vS1xQftZpKx084Wpw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2304,6 +2310,8 @@ snapshots:
       '@formatjs/fast-memoize': 3.1.7
       '@formatjs/icu-messageformat-parser': 3.5.22
       intl-messageformat: 12.1.4
+
+  '@formkit/auto-animate@0.11.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
