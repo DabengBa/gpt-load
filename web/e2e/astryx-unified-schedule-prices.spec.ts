@@ -590,3 +590,57 @@ test('drawer sync failure surfaces an alert with retry', async ({ page }) => {
   ).toBeVisible()
   await expect(alert).toHaveCount(0)
 })
+
+test('price tools drawer swaps tabs with ViewSwap and respects prefers-reduced-motion', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const win = window as unknown as { __vtCount?: number }
+    win.__vtCount = 0
+    const orig = document.startViewTransition?.bind(document)
+    if (orig) {
+      document.startViewTransition = ((...args: Parameters<typeof document.startViewTransition>) => {
+        win.__vtCount = (win.__vtCount ?? 0) + 1
+        return orig(...args)
+      }) as typeof document.startViewTransition
+    }
+  })
+  await mockPriceJourney(page)
+  await page.goto('/schedule', { waitUntil: 'commit' })
+  await expectAstryxDocument(page)
+
+  await page.getByRole('button', { name: 'Price search & rules' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Price search & wildcard rules' })
+  await expect(dialog).toBeVisible({ timeout: 15_000 })
+  await expect(dialog.getByRole('tabpanel')).toHaveCount(1)
+
+  await page.evaluate(() => {
+    ;(window as unknown as { __vtCount?: number }).__vtCount = 0
+  })
+  await dialog.getByRole('tab', { name: 'Wildcard rules' }).click()
+  await expect(dialog.getByRole('tab', { name: 'Wildcard rules' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(dialog.getByRole('tabpanel')).toHaveCount(1)
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __vtCount?: number }).__vtCount ?? 0))
+    .toBe(1)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => {
+    ;(window as unknown as { __vtCount?: number }).__vtCount = 0
+  })
+  await dialog.getByRole('tab', { name: 'Search prices' }).click()
+  await expect(dialog.getByRole('tab', { name: 'Search prices' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  )
+  const countReduced = await page.evaluate(
+    () => (window as unknown as { __vtCount?: number }).__vtCount ?? 0,
+  )
+  expect(countReduced).toBe(0)
+})

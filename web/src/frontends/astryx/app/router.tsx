@@ -335,10 +335,30 @@ const pageRoutes = astryxRoutePaths(pageRouteEntries).map(({ name, path }) => {
 const routeTree = rootRoute.addChildren(pageRoutes)
 
 export function createAppRouter(services: AppServices) {
+  const supportsViewTransitionTypes =
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('selector(:active-view-transition-type(a))')
+
   return createRouter({
     routeTree,
     context: { services },
     defaultPreload: 'intent',
+    defaultViewTransition: supportsViewTransitionTypes
+      ? {
+          types: ({ fromLocation, pathChanged }) => {
+            if (!fromLocation || !pathChanged) return false
+            if (
+              typeof window !== 'undefined' &&
+              typeof window.matchMedia === 'function' &&
+              window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ) {
+              return false
+            }
+            return ['route-change']
+          },
+        }
+      : false,
     defaultErrorComponent: RouteLoadError,
     trailingSlash: 'preserve',
     caseSensitive: true,
