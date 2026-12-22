@@ -3,6 +3,7 @@ import * as stylex from '@stylexjs/stylex'
 import { Plus, X } from 'lucide-react'
 
 import { InlineNotice } from '../../../components/InlineNotice'
+import { useMotionList } from '../../../theme/use-motion-list'
 import {
   pathsCrossing as pathsCross,
   type ParamRow,
@@ -121,8 +122,9 @@ function ParamList(props: RuleParamsProps) {
     onSetParamValue,
     onRemoveParam,
   } = props
+  const listRef = useMotionList<HTMLDivElement>()
   return (
-    <div {...stylex.props(styles.params)}>
+    <div ref={listRef} {...stylex.props(styles.params)}>
       {row.params
         .filter(({ op }) => !row.json || op === 'remove')
         .map((param) => (

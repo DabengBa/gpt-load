@@ -4,6 +4,7 @@ import { Plus, X } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 
 import { useT } from '../app/i18n'
+import { useMotionList } from '../theme/use-motion-list'
 
 import type { HeaderRulesDto } from '@shared/control/types'
 import {
@@ -31,6 +32,7 @@ const styles = stylex.create({
   rows: {
     display: 'grid',
     gap: 'var(--space-2)',
+    isolation: 'isolate',
   },
   rule: {
     display: 'grid',
@@ -187,6 +189,7 @@ export function HeaderRulesEditor({
 }) {
   const t = useT()
   const scope = useId()
+  const listRef = useMotionList<HTMLDivElement>()
 
   const [state, setState] = useState(() => {
     const initial = normalizeRules(value)
@@ -255,7 +258,18 @@ export function HeaderRulesEditor({
   }
 
   const removeRow = (key: number): void => {
-    applyRows(rows.filter((row) => row.key !== key))
+    const removedIndex = rows.findIndex((row) => row.key === key)
+    const nextRows = rows.filter((row) => row.key !== key)
+    applyRows(nextRows)
+    if (typeof window === 'undefined' || removedIndex === -1) return
+    const nextFocusRow = nextRows[removedIndex] ?? nextRows[removedIndex - 1]
+    window.requestAnimationFrame(() => {
+      if (nextFocusRow) {
+        document.getElementById(`${scope}-header-name-${nextFocusRow.key}`)?.focus()
+      } else {
+        document.getElementById(`${scope}-header-add`)?.focus()
+      }
+    })
   }
 
   const rowError = (row: RuleRow, field: 'name' | 'value'): string | undefined => {
@@ -269,7 +283,7 @@ export function HeaderRulesEditor({
   return (
     <section {...stylex.props(styles.root)} aria-label={t('common.headerRules.title')}>
       {rows.length > 0 && (
-        <div {...stylex.props(styles.rows)}>
+        <div ref={listRef} {...stylex.props(styles.rows)}>
           {rows.map((row) => {
             const nameId = `${scope}-header-name-${row.key}`
             const valueId = `${scope}-header-value-${row.key}`
@@ -381,6 +395,7 @@ export function HeaderRulesEditor({
       )}
       {showAdd && (
         <Button
+          id={`${scope}-header-add`}
           variant="ghost"
           size="sm"
           xstyle={styles.add}
