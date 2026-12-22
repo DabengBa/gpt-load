@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { motionStyles } from '../../theme/motion.styles'
 import { Button, EmptyState, Skeleton } from '@astryxdesign/core'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
@@ -38,10 +39,6 @@ const idleEditorState: GroupEditorState = {
   error: '',
   saved: false,
 }
-
-const spin = stylex.keyframes({
-  to: { transform: 'rotate(360deg)' },
-})
 
 const styles = stylex.create({
   page: {
@@ -155,13 +152,6 @@ const styles = stylex.create({
 
   refreshing: {
     color: 'var(--color-text-faint)',
-    animationName: {
-      default: spin,
-      '@media (prefers-reduced-motion: reduce)': 'none',
-    },
-    animationDuration: '900ms',
-    animationTimingFunction: 'linear',
-    animationIterationCount: 'infinite',
   },
 })
 
@@ -180,7 +170,7 @@ function InvalidGroupIdView({ t }: { t: ReturnType<typeof useT> }) {
 function SummaryRefreshing({ t }: { t: ReturnType<typeof useT> }) {
   return (
     <div role="status" aria-label={t('group.loading')} {...stylex.props(styles.refreshing)}>
-      <RefreshCw size={13} aria-hidden />
+      <RefreshCw size={13} aria-hidden {...stylex.props(motionStyles.spin)} />
     </div>
   )
 }

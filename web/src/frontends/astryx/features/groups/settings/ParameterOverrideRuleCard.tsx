@@ -1,4 +1,5 @@
 import { IconButton } from '@astryxdesign/core'
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import * as stylex from '@stylexjs/stylex'
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Trash2 } from 'lucide-react'
 
@@ -206,8 +207,8 @@ const styles = stylex.create({
   chevron: {
     color: 'var(--color-text-faint)',
     transitionProperty: 'transform',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
   },
   chevronOpen: {
     transform: 'rotate(180deg)',

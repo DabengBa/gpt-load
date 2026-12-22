@@ -168,7 +168,22 @@ test('narrow viewport renders the panel full-bleed', async ({ page }) => {
 
   const panel = dialog(page)
   await expect(panel).toBeVisible()
-  const box = await panel.boundingBox()
-  expect(box).not.toBeNull()
-  expect(Math.round(box!.width)).toBe(480)
+  // Wait for Dialog's entrance scale animation to settle before reading width.
+  await expect
+    .poll(async () => {
+      const box = await panel.boundingBox()
+      return box ? Math.round(box.width) : 0
+    })
+    .toBe(480)
+})
+
+test('prefers-reduced-motion suppresses detail panel entrance animation', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await openLogs(page)
+  await page.getByRole('button', { name: 'View details' }).nth(0).click()
+
+  const panel = dialog(page)
+  await expect(panel).toBeVisible()
+  const animationName = await panel.evaluate((el) => getComputedStyle(el).animationName)
+  expect(animationName).toBe('none')
 })

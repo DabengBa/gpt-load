@@ -1,3 +1,4 @@
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import * as stylex from '@stylexjs/stylex'
 import type { LucideIcon } from 'lucide-react'
 import { CircleAlert, CircleCheck, CircleHelp, CircleOff } from 'lucide-react'
@@ -241,8 +242,8 @@ export const styles = stylex.create({
   chevron: {
     color: 'var(--color-text-faint)',
     transitionProperty: 'transform',
-    transitionDuration: '140ms',
-    transitionTimingFunction: 'ease',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
   },
   chainCount: {
     color: 'var(--color-text-faint)',
@@ -441,8 +442,8 @@ export const styles = stylex.create({
     fontSize: 'var(--text-sm)',
     cursor: 'pointer',
     transitionProperty: 'color, background-color',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
   },
   // 图标模式没有文字撑开点击区，补足到与其他紧凑控件一致的尺寸。
   copyChipIcon: {

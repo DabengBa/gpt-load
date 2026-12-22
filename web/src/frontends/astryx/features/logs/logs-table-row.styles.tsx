@@ -1,3 +1,4 @@
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import * as stylex from '@stylexjs/stylex'
 
 const CARD = '@media (max-width: 860px)'
@@ -28,8 +29,8 @@ export const styles = stylex.create({
     paddingBlock: { default: 0, [CARD]: 14 },
     paddingInline: { [CARD]: 14 },
     transitionProperty: 'background-color',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
     '--logs-row-divider': { default: '1px', ':last-child': '0px' },
   },
   recordFirst: {

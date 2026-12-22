@@ -1,3 +1,4 @@
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import * as stylex from '@stylexjs/stylex'
 import { CircleAlert } from 'lucide-react'
 
@@ -46,8 +47,8 @@ const styles = stylex.create({
     color: 'inherit',
     textDecoration: 'none',
     transitionProperty: 'border-color, background-color',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
   },
   rowDanger: {
     borderColor: {

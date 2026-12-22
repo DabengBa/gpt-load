@@ -147,13 +147,7 @@ function VersionDetail({
             size="sm"
             isLoading={updateCheckPending}
             label={t('settings.system.checkUpdate')}
-            icon={
-              <RefreshCw
-                size={14}
-                aria-hidden
-                {...(updateCheckPending ? stylex.props(styles.refreshIcon) : {})}
-              />
-            }
+            icon={<RefreshCw size={14} aria-hidden />}
             onClick={() => void checkForUpdate()}
           />
           {updateCheck && (

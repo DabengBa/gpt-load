@@ -130,15 +130,6 @@
   --shadow-feedback: 0 4px 12px rgba(28, 26, 20, 0.1);
   --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-focus) 15%, transparent);
 
-  --duration-instant: 120ms;
-  --duration-fast: 140ms;
-  --duration-normal: 180ms;
-  --duration-data: 220ms;
-  --duration-skeleton: 1.4s;
-  --duration-loading-indicator: 1.2s;
-  --easing-standard: ease;
-  --easing-data: ease-out;
-
   --space-0-5: 2px;
   --space-0-75: 3px;
   --space-1: 4px;
@@ -257,14 +248,5 @@
     --shadow-overlay: 0 2px 8px rgba(0, 0, 0, 0.5), 0 14px 30px rgba(0, 0, 0, 0.4);
     --shadow-chart-tooltip: 0 2px 6px rgba(0, 0, 0, 0.45), 0 10px 24px rgba(0, 0, 0, 0.35);
     --shadow-feedback: 0 4px 12px rgba(0, 0, 0, 0.34);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --duration-instant: 0.01ms;
-    --duration-fast: 0.01ms;
-    --duration-normal: 0.01ms;
-    --duration-data: 0.01ms;
   }
 }

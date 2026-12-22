@@ -2,11 +2,9 @@ import * as stylex from '@stylexjs/stylex'
 import { Button } from '@astryxdesign/core/Button'
 import { LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
 import type { JSX } from 'react'
+import { motionStyles } from '../../theme/motion.styles'
 
 const touch = '@media (pointer: coarse)'
-const reduceMotion = '@media (prefers-reduced-motion: reduce)'
-
-const spin = stylex.keyframes({ to: { transform: 'rotate(360deg)' } })
 
 const styles = stylex.create({
   // QueryFeedback port (loading/error/stale strips).
@@ -60,12 +58,6 @@ const styles = stylex.create({
   feedbackRetryStale: {
     minHeight: { default: 'var(--control-compact)', [touch]: 'var(--touch-target)' },
   },
-  spin: {
-    animationName: { default: spin, [reduceMotion]: 'none' },
-    animationDuration: '1s',
-    animationTimingFunction: 'linear',
-    animationIterationCount: 'infinite',
-  },
 })
 
 export function ScheduleFeedback({
@@ -89,7 +81,7 @@ export function ScheduleFeedback({
       role={state === 'error' ? 'alert' : 'status'}
     >
       {state === 'loading' ? (
-        <LoaderCircle size={18} aria-hidden {...stylex.props(styles.spin)} />
+        <LoaderCircle size={18} aria-hidden {...stylex.props(motionStyles.spin)} />
       ) : (
         <TriangleAlert size={state === 'stale' ? 14 : 18} aria-hidden />
       )}

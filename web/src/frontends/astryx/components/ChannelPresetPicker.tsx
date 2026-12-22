@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import { Button, Popover, TextInput } from '@astryxdesign/core'
 import { ChevronDown, Search } from 'lucide-react'
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -123,7 +124,8 @@ const styles = stylex.create({
   },
   caret: {
     transitionProperty: 'transform',
-    transitionDuration: 'var(--duration-fast)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
   },
   caretOpen: {
     transform: 'rotate(180deg)',

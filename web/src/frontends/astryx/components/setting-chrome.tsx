@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import { Badge, IconButton, Tooltip } from '@astryxdesign/core'
 import { CircleAlert, CircleHelp, CircleOff, PencilLine, RotateCcw } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -39,8 +40,8 @@ const styles = stylex.create({
     cursor: { default: 'pointer', ':disabled': 'not-allowed' },
     opacity: { ':disabled': 0.46 },
     transitionProperty: 'background-color',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
     outlineWidth: { ':focus-visible': '2px' },
     outlineStyle: { ':focus-visible': 'solid' },
     outlineColor: { ':focus-visible': 'var(--color-focus)' },
@@ -57,8 +58,8 @@ const styles = stylex.create({
   actionReveal: {
     opacity: { default: 0, [noHover]: 1, [narrowRow]: 1 },
     transitionProperty: 'opacity, background-color',
-    transitionDuration: 'var(--duration-fast)',
-    transitionTimingFunction: 'var(--easing-standard)',
+    transitionDuration: durationVars['--duration-fast'],
+    transitionTimingFunction: easeVars['--ease-standard'],
   },
   row: {
     display: 'grid',
