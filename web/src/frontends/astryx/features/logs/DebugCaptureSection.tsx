@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Badge } from '@astryxdesign/core'
+import { Button, Badge, Icon, Heading } from '@astryxdesign/core'
 import { Download, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
@@ -123,7 +123,7 @@ export function DebugCaptureSection({
 
   return (
     <section {...stylex.props(styles.section)} data-testid="log-detail__capture">
-      <h3 {...stylex.props(styles.sectionTitle)}>{t('monitor.logs.drawer.capture.title')}</h3>
+      <Heading level={3} xstyle={styles.sectionTitle}>{t('monitor.logs.drawer.capture.title')}</Heading>
       <p {...stylex.props(styles.description, captureStyles.feedback)}>
         {t('monitor.logs.drawer.capture.description')}
       </p>
@@ -159,7 +159,7 @@ export function DebugCaptureSection({
           type="button"
           variant="ghost"
           size="sm"
-          icon={<RefreshCw size={15} aria-hidden="true" />}
+          icon={<Icon icon={RefreshCw} size="sm" />}
           label={t('monitor.logs.drawer.capture.refresh')}
           onClick={onRefresh}
         />
@@ -170,7 +170,7 @@ export function DebugCaptureSection({
             variant="secondary"
             size="sm"
             isDisabled={downloading}
-            icon={<Download size={15} aria-hidden="true" />}
+            icon={<Icon icon={Download} size="sm" />}
             label={t('monitor.logs.drawer.capture.download')}
             onClick={() => void handleDownload(session.capture_id)}
           />
@@ -197,7 +197,7 @@ export function DebugCaptureSection({
           </p>
         ))}
       {status === 'unavailable' && (
-        <TriangleAlert size={16} aria-hidden="true" />
+        <Icon icon={TriangleAlert} size="sm" />
       )}
     </section>
   )

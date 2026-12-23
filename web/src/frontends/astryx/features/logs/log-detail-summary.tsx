@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge } from '@astryxdesign/core'
+import { Badge, Heading } from '@astryxdesign/core'
 
 import type { RequestLogDetailDto } from '@shared/control/resources/request-logs'
 import { formatLogDuration } from '@shared/domain/monitor/log-format'
@@ -189,7 +189,7 @@ export function LogDetailSummary(props: LogDetailSummaryProps) {
   } = props
   return (
     <section {...stylex.props(styles.section)} data-testid="log-detail__section">
-      <h3 {...stylex.props(styles.sectionTitle)}>{t('monitor.logs.drawer.summary')}</h3>
+      <Heading level={3} xstyle={styles.sectionTitle}>{t('monitor.logs.drawer.summary')}</Heading>
       <dl {...stylex.props(styles.grid)}>
         <div {...stylex.props(styles.gridCell)}>
           <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.status')}</dt>

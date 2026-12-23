@@ -1,3 +1,4 @@
+import { VStack } from '@astryxdesign/core/VStack'
 import { Theme } from '@astryxdesign/core/theme'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -28,7 +29,7 @@ function Fixture() {
   const [groups, setGroups] = useState<number[]>([])
   const [, setModes] = useState(modes)
   return (
-    <div id="w09-scope">
+    <VStack id="w09-scope">
       <AccessKeyScopeEditor
         modes={modes}
         filters={{ groups, protocols: [], models: [], allowed_cidrs: [] }}
@@ -49,7 +50,7 @@ function Fixture() {
         onAddModel={() => undefined}
       />
       <pre id="w09-groups">{JSON.stringify(groups)}</pre>
-    </div>
+    </VStack>
   )
 }
 

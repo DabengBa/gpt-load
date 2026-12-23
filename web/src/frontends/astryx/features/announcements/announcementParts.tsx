@@ -1,4 +1,4 @@
-import { Badge, Button, EmptyState } from '@astryxdesign/core'
+import { Badge, Button, EmptyState, Link } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type {
   AnnouncementItemListViewProps,
@@ -102,14 +102,14 @@ export function AnnouncementItemList({
       {items.map((item) => (
         <article key={item.id} {...stylex.props(styles.item)}>
           <div {...stylex.props(styles.meta)}>
-            <a
-              {...stylex.props(styles.siteLink)}
+            <Link
+              xstyle={styles.siteLink}
               href={item.site_root_url}
               target="_blank"
               rel="noopener noreferrer"
             >
               {item.site_name || item.site_root_url}
-            </a>
+            </Link>
             {item.groups.map((group) => (
               <Button
                 key={group.id}

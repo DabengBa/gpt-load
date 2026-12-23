@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { IconButton, Tooltip } from '@astryxdesign/core'
+import { IconButton, Tooltip, Icon } from '@astryxdesign/core'
 import { CircleAlert } from 'lucide-react'
 
 import { styles } from './model-alias-editor-styles'
@@ -15,7 +15,7 @@ export function FieldError({ id, error }: { id: string; error: string }) {
           size="sm"
           tabIndex={-1}
           label={error}
-          icon={<CircleAlert size={15} aria-hidden />}
+          icon={<Icon icon={CircleAlert} size="sm" />}
           xstyle={styles.errorIndicator}
         />
       </Tooltip>

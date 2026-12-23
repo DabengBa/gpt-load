@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Tooltip } from '@astryxdesign/core'
+import { Tooltip, Icon } from '@astryxdesign/core'
 import { ArrowRightLeft } from 'lucide-react'
 
 import type {
@@ -68,7 +68,7 @@ export function LogProtocolConversion({
   return (
     <Tooltip content={tooltip}>
       <span {...stylex.props(styles.marker)} tabIndex={0} aria-label={label}>
-        <ArrowRightLeft size={14} strokeWidth={1.8} aria-hidden="true" />
+        <Icon icon={ArrowRightLeft} size="sm" />
       </span>
     </Tooltip>
   )

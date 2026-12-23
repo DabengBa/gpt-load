@@ -10,6 +10,7 @@ export const styles = stylex.create({
   },
   header: {
     display: 'flex',
+    flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',

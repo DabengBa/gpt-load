@@ -4,7 +4,7 @@ import {
   DateTimeInput,
   Selector,
   TextInput,
-  type ISODateTimeString,
+  type ISODateTimeString, Icon,
 } from '@astryxdesign/core'
 import { ListFilter, X } from 'lucide-react'
 import { useMemo, type FormEvent, type JSX } from 'react'
@@ -362,7 +362,7 @@ export function LogsFilterForm({
                 label={chip.label}
                 aria-label={t('monitor.logs.filters.remove', { value: chip.label })}
                 onClick={() => onRemoveFilter(chip.key)}
-                endContent={<X size={12} aria-hidden="true" />}
+                endContent={<Icon icon={X} size="xsm" />}
               />
             ))}
           </div>
@@ -449,7 +449,7 @@ export function LogsFilterForm({
             <Button
               variant="secondary"
               size="sm"
-              icon={<ListFilter size={14} aria-hidden="true" />}
+              icon={<Icon icon={ListFilter} size="sm" />}
               label={t('monitor.logs.filters.more')}
               onClick={() => onAdvancedOpenChange(true)}
               endContent={

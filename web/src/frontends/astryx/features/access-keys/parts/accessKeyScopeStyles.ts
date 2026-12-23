@@ -134,8 +134,6 @@ export const selectStyles = stylex.create({
     padding: 0,
     fontFamily: 'inherit',
     fontSize: 'inherit',
-    cursor: { default: 'pointer', ':disabled': 'not-allowed' },
-    opacity: { ':disabled': 0.55 },
   },
   picker: {
     display: 'grid',
@@ -163,8 +161,6 @@ export const selectStyles = stylex.create({
     fontFamily: 'inherit',
     fontSize: 'inherit',
     textDecorationLine: 'underline',
-    cursor: { default: 'pointer', ':disabled': 'not-allowed' },
-    opacity: { ':disabled': 0.55 },
   },
   options: {
     display: 'grid',

@@ -6,7 +6,7 @@ import {
   LayoutContent,
   LayoutFooter,
   SegmentedControl,
-  SegmentedControlItem,
+  SegmentedControlItem, VStack,
 } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
@@ -111,13 +111,13 @@ export function GroupModelSyncDialog({
                       })}
                     </strong>
                     {additionPreview.length ? (
-                      <ul {...stylex.props(styles.list)}>
+                      <VStack as="ul" xstyle={styles.list}>
                         {additionPreview.map((candidate) => (
-                          <li key={candidate.id} {...stylex.props(styles.listItem)}>
+                          <VStack as="li" key={candidate.id} xstyle={styles.listItem}>
                             <code {...stylex.props(styles.code)}>{candidate.id}</code>
-                          </li>
+                          </VStack>
                         ))}
-                      </ul>
+                      </VStack>
                     ) : (
                       <span {...stylex.props(styles.empty)}>
                         {t('group.modelEditor.sync.noAdditions')}
@@ -139,9 +139,9 @@ export function GroupModelSyncDialog({
                       })}
                     </strong>
                     {removalPreview.length ? (
-                      <ul {...stylex.props(styles.list)}>
+                      <VStack as="ul" xstyle={styles.list}>
                         {removalPreview.map((model) => (
-                          <li key={model.key} {...stylex.props(styles.listItem)}>
+                          <VStack as="li" key={model.key} xstyle={styles.listItem}>
                             <code {...stylex.props(styles.code)}>{model.id}</code>
                             {model.alias_enabled && (
                               <>
@@ -149,9 +149,9 @@ export function GroupModelSyncDialog({
                                 <code {...stylex.props(styles.code)}>{model.alias}</code>
                               </>
                             )}
-                          </li>
+                          </VStack>
                         ))}
-                      </ul>
+                      </VStack>
                     ) : (
                       <span {...stylex.props(styles.empty)}>
                         {t('group.modelEditor.sync.noRemovals')}

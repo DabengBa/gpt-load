@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import * as stylex from '@stylexjs/stylex'
 
-import { IconButton, TextInput } from '@astryxdesign/core'
+import { IconButton, TextInput, Icon } from '@astryxdesign/core'
 import { ChevronDown, ChevronRight, X } from 'lucide-react'
 
 import { ledgerRecordStyles } from '../../components/ledger-record.styles'
@@ -161,9 +161,9 @@ export function AliasEditorGroupRow<T extends ModelDraftValue>({
           onClick={() => toggleGroup(render.group.clientModel)}
         >
           {collapsedGroups.has(render.group.clientModel) ? (
-            <ChevronRight size={14} aria-hidden="true" />
+            <Icon icon={ChevronRight} size="sm" />
           ) : (
-            <ChevronDown size={14} aria-hidden="true" />
+            <Icon icon={ChevronDown} size="sm" />
           )}
           <strong>{render.group.clientModel}</strong>
           <span {...stylex.props(styles.groupCount)}>{render.group.rows.length}</span>
@@ -315,7 +315,7 @@ function AliasEditorActionsCell<T extends ModelDraftValue>(props: AliasEditorRow
         xstyle={props.splitRoutingColumns ? styles.removeButtonSplit : undefined}
         isDisabled={disabled}
         label={labels.removeFor(render.item.id || labels.manualId)}
-        icon={removeIcon ?? <X size={16} aria-hidden="true" />}
+        icon={removeIcon ?? <Icon icon={X} size="sm" />}
         onClick={() => props.removeRow(render.index)}
       />
     </td>

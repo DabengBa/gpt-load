@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, EmptyState, Selector, Tab, TabList, TextInput } from '@astryxdesign/core'
+import { Badge, Button, EmptyState, Selector, Tab, TabList, TextInput, Icon, Heading, VStack } from '@astryxdesign/core'
 import { Plus, Search, Trash2 } from 'lucide-react'
 import { startTransition, useEffect, useId, useState } from 'react'
 
@@ -411,7 +411,7 @@ export function ModelPriceToolsDrawer({
                   size="sm"
                   value={priceSearch}
                   hasClear
-                  startIcon={<Search size={14} aria-hidden="true" />}
+                  startIcon={<Icon icon={Search} size="sm" />}
                   onChange={setPriceSearch}
                 />
                 <Selector
@@ -440,9 +440,9 @@ export function ModelPriceToolsDrawer({
                 <EmptyState title={t('modelPrices.search.empty')} />
               )}
               {priceItems.length > 0 && (
-                <ul {...stylex.props(styles.list)}>
+                <VStack as="ul" xstyle={styles.list}>
                   {priceItems.map((item) => (
-                    <li key={item.id} {...stylex.props(styles.card)}>
+                    <VStack as="li" key={item.id} xstyle={styles.card}>
                       <div {...stylex.props(styles.cardHead)}>
                         <div {...stylex.props(styles.identity)}>
                           <code {...stylex.props(styles.code)}>{item.model_id}</code>
@@ -466,9 +466,9 @@ export function ModelPriceToolsDrawer({
                           cacheWrite: slotText(item.prices.cache_write),
                         })}
                       </span>
-                    </li>
+                    </VStack>
                   ))}
-                </ul>
+                </VStack>
               )}
               </div>
             </div>
@@ -478,7 +478,7 @@ export function ModelPriceToolsDrawer({
               <p {...stylex.props(styles.note)}>{t('modelPrices.rules.description')}</p>
 
               <div {...stylex.props(styles.formBox)}>
-                <h3 {...stylex.props(styles.formTitle)}>{t('modelPrices.rules.previewTitle')}</h3>
+                <Heading level={3} xstyle={styles.formTitle}>{t('modelPrices.rules.previewTitle')}</Heading>
                 <div {...stylex.props(styles.previewRow)}>
                   <Selector
                     label={t('modelPrices.rules.channelLabel')}
@@ -530,11 +530,11 @@ export function ModelPriceToolsDrawer({
               </div>
 
               <div {...stylex.props(styles.formBox)}>
-                <h3 {...stylex.props(styles.formTitle)}>
+                <Heading level={3} xstyle={styles.formTitle}>
                   {ruleForm.id === null
                     ? t('modelPrices.rules.addTitle')
                     : t('modelPrices.rules.editTitle')}
-                </h3>
+                </Heading>
                 <div {...stylex.props(styles.gridTwo)}>
                   <TextInput
                     label={t('modelPrices.rules.patternLabel')}
@@ -599,7 +599,7 @@ export function ModelPriceToolsDrawer({
                     variant="primary"
                     size="sm"
                     isLoading={ruleSaving}
-                    icon={ruleForm.id === null ? <Plus size={14} aria-hidden /> : undefined}
+                    icon={ruleForm.id === null ? <Icon icon={Plus} size="sm" /> : undefined}
                     label={
                       ruleForm.id === null
                         ? t('modelPrices.rules.create')
@@ -628,7 +628,7 @@ export function ModelPriceToolsDrawer({
                 size="sm"
                 value={ruleSearch}
                 hasClear
-                startIcon={<Search size={14} aria-hidden="true" />}
+                startIcon={<Icon icon={Search} size="sm" />}
                 onChange={setRuleSearch}
               />
               {rulesLoading && (
@@ -645,9 +645,9 @@ export function ModelPriceToolsDrawer({
                 <EmptyState title={t('modelPrices.rules.empty')} />
               )}
               {rules.length > 0 && (
-                <ul {...stylex.props(styles.list)}>
+                <VStack as="ul" xstyle={styles.list}>
                   {rules.map((rule) => (
-                    <li key={rule.id} {...stylex.props(styles.card)}>
+                    <VStack as="li" key={rule.id} xstyle={styles.card}>
                       <div {...stylex.props(styles.cardHead)}>
                         <div {...stylex.props(styles.identity)}>
                           <code {...stylex.props(styles.code)}>{rule.pattern}</code>
@@ -680,7 +680,7 @@ export function ModelPriceToolsDrawer({
                             variant="ghost"
                             size="sm"
                             isLoading={deletingRuleID === rule.id}
-                            icon={<Trash2 size={14} aria-hidden />}
+                            icon={<Icon icon={Trash2} size="sm" />}
                             label={t('modelPrices.rules.delete')}
                             onClick={() => void removeRule(rule.id)}
                           />
@@ -694,9 +694,9 @@ export function ModelPriceToolsDrawer({
                           cacheWrite: slotText(rule.prices.cache_write),
                         })}
                       </span>
-                    </li>
+                    </VStack>
                   ))}
-                </ul>
+                </VStack>
               )}
               </div>
             </div>

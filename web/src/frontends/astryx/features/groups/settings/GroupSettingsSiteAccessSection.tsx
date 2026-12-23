@@ -213,7 +213,7 @@ function SiteAccessCardHeader({
         size="sm"
         variant="secondary"
         label={t('siteAccess.sync')}
-        icon={<RefreshCw size={15} aria-hidden />}
+        icon={<Icon icon={RefreshCw} size="sm" />}
         isLoading={pending}
         isDisabled={
           disabled ||
@@ -324,9 +324,9 @@ function ProviderField({
             )}
             icon={
               disclosureOpen ? (
-                <ChevronUp size={14} aria-hidden />
+                <Icon icon={ChevronUp} size="sm" />
               ) : (
-                <ChevronDown size={14} aria-hidden />
+                <Icon icon={ChevronDown} size="sm" />
               )
             }
             xstyle={styles.disclosure}

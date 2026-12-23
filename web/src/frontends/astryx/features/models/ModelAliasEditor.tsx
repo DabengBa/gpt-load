@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, TextInput } from '@astryxdesign/core'
+import { Button, TextInput, Icon } from '@astryxdesign/core'
 import { Plus, Search } from 'lucide-react'
 import { useId, type ReactNode, type Ref } from 'react'
 
@@ -141,7 +141,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
               isDisabled={disabled}
               hasClear
               size="sm"
-              startIcon={<Search size={14} aria-hidden="true" />}
+              startIcon={<Icon icon={Search} size="sm" />}
               onChange={updateSearch}
             />
           </label>
@@ -229,7 +229,7 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
           size="sm"
           xstyle={styles.add}
           isDisabled={disabled || !createRow}
-          icon={<Plus size={16} aria-hidden="true" />}
+          icon={<Icon icon={Plus} size="sm" />}
           label={labels.addInline}
           onClick={() => void addManual()}
         />

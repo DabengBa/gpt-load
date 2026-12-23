@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
+import { Button, Icon, Heading, VStack } from '@astryxdesign/core'
 import { ChevronDown, ChevronUp, Lock, RotateCcw } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
@@ -18,6 +18,7 @@ const narrow = '@media (max-width: 700px)'
 const styles = stylex.create({
   header: {
     display: 'flex',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
@@ -195,14 +196,14 @@ function CredentialIdentity({
   const { hasFailure, open, category } = presentation
   return (
     <div {...stylex.props(styles.identity)}>
-      <h2 id="group-credentials-heading" {...stylex.props(styles.heading)}>
+      <Heading level={2} id="group-credentials-heading" xstyle={styles.heading}>
         {t('group.credentials.apiKeysTitle')}
-      </h2>
+      </Heading>
       <CredentialStatusTag presentation={presentation} t={t} />
       {item ? (
         <>
           <span {...stylex.props(styles.tag, styles.mask)}>
-            <Lock size={13} aria-hidden="true" />
+            <Icon icon={Lock} size="xsm" />
             {item.mask || t('group.credentials.encrypted')}
           </span>
           {hasFailure && !open && (
@@ -278,7 +279,7 @@ function CredentialControls({
           size="sm"
           label={t('group.credentials.restore')}
           isDisabled={busy}
-          icon={<RotateCcw size={15} aria-hidden="true" />}
+          icon={<Icon icon={RotateCcw} size="sm" />}
           onClick={() => onRestore(item)}
         />
       )}
@@ -292,9 +293,9 @@ function CredentialControls({
           aria-controls={open ? detailsId : undefined}
           icon={
             open ? (
-              <ChevronUp size={14} aria-hidden="true" />
+              <Icon icon={ChevronUp} size="sm" />
             ) : (
-              <ChevronDown size={14} aria-hidden="true" />
+              <Icon icon={ChevronDown} size="sm" />
             )
           }
           onClick={onToggleDetails}
@@ -316,7 +317,7 @@ function CredentialHeader({
   onRestore,
 }: CredentialHeaderProps) {
   return (
-    <header {...stylex.props(styles.header)}>
+    <VStack as="header" xstyle={styles.header}>
       <CredentialIdentity item={item} presentation={presentation} t={t} />
       <CredentialControls
         item={item}
@@ -329,7 +330,7 @@ function CredentialHeader({
         onRestore={onRestore}
         t={t}
       />
-    </header>
+    </VStack>
   )
 }
 

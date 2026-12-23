@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Tooltip } from '@astryxdesign/core'
+import { Button, Tooltip, Icon } from '@astryxdesign/core'
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -116,7 +116,7 @@ export function CredentialCopyChip({
         size="sm"
         isIconOnly
         label={label}
-        icon={<Copy size={14} aria-hidden="true" />}
+        icon={<Icon icon={Copy} size="sm" />}
         xstyle={[
           styles.copyChip,
           styles.copyChipIcon,

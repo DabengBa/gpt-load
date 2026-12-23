@@ -7,7 +7,7 @@ import {
   Layout,
   LayoutContent,
   LayoutFooter,
-  IconButton,
+  IconButton, Icon,
 } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -180,7 +180,7 @@ export function GroupDeleteDialog({
           size="sm"
           isDisabled={disabled}
           label={t('group.settings.delete.open')}
-          icon={<Trash2 size={15} aria-hidden />}
+          icon={<Icon icon={Trash2} size="sm" />}
           onClick={() => setDialogOpen(true)}
         />
       ) : (

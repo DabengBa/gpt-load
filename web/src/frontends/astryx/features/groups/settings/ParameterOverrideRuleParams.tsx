@@ -1,4 +1,4 @@
-import { Button, IconButton, Selector, TextArea, TextInput, Tooltip } from '@astryxdesign/core'
+import { Button, IconButton, Selector, TextArea, TextInput, Tooltip, Icon } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Plus, X } from 'lucide-react'
 
@@ -57,7 +57,6 @@ type RuleParamsProps = ParameterOverrideRuleParamsProps
 function MatchFields(props: RuleParamsProps) {
   const { row, errors, options, matches, instanceId, disabled, tr, onUpdateRule } = props
   const protocolOptions = options.protocols
-  const modelErrorId = `${instanceId}-model-${row.key}-error`
   return (
     <div {...stylex.props(styles.field)}>
       <span {...stylex.props(styles.fieldLabel)}>
@@ -75,24 +74,21 @@ function MatchFields(props: RuleParamsProps) {
           controlXstyle={styles.protocolSelect}
         />
         <span {...stylex.props(styles.modelCell)}>
-          <input
-            {...stylex.props(styles.input, errors?.model !== undefined && styles.inputInvalid)}
+          <TextInput
+            ref={(el) => {
+              if (el) el.setAttribute('list', `${instanceId}-models`)
+            }}
             id={`${instanceId}-model-${row.key}`}
+            label={tr('group.settings.parameterOverrides.model')}
+            isLabelHidden
+            size="sm"
             value={row.model}
-            list={`${instanceId}-models`}
             placeholder={tr('group.settings.parameterOverrides.allModels')}
-            aria-label={tr('group.settings.parameterOverrides.model')}
-            aria-invalid={errors?.model !== undefined ? true : undefined}
-            aria-describedby={errors?.model !== undefined ? modelErrorId : undefined}
-            disabled={disabled}
+            status={errors?.model !== undefined ? { type: 'error', message: errors.model } : undefined}
+            isDisabled={disabled}
             autoComplete="off"
-            onChange={(event) => onUpdateRule(row.key, { model: event.target.value })}
+            onChange={(value) => onUpdateRule(row.key, { model: value })}
           />
-          {errors?.model !== undefined && (
-            <small id={modelErrorId} {...stylex.props(styles.errorText)} role="alert">
-              {errors.model}
-            </small>
-          )}
         </span>
         {matches !== undefined && (
           <span {...stylex.props(styles.count, matches === 0 && styles.countZero)}>
@@ -157,7 +153,7 @@ function ParamsFoot(props: RuleParamsProps) {
         size="sm"
         isDisabled={disabled}
         onClick={() => onAddParam(row)}
-        icon={<Plus size={14} aria-hidden="true" />}
+        icon={<Icon icon={Plus} size="sm" />}
         label={
           row.json
             ? tr('group.settings.parameterOverrides.addRemovePath')
@@ -355,7 +351,7 @@ function ParameterRuleParam({
                 width="100%"
                 isDisabled={disabled}
                 value={param.valueText}
-                placeholder={param.kind === 'json' ? '[&quot;\n\n&quot;]' : '0.7'}
+                placeholder={param.kind === 'json' ? '["\\n\\n"]' : '0.7'}
                 hasSpellCheck={false}
                 onChange={(value) => onUpdateParam(row.key, param.key, { valueText: value })}
                 onBlur={(event) =>
@@ -372,7 +368,7 @@ function ParameterRuleParam({
         label={tr('group.settings.parameterOverrides.deleteParam')}
         isDisabled={disabled}
         onClick={() => onRemoveParam(row, param.key)}
-        icon={<X size={15} aria-hidden="true" />}
+        icon={<Icon icon={X} size="sm" />}
       />
     </div>
   )

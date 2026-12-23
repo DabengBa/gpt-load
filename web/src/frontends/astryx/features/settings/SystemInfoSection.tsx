@@ -1,4 +1,4 @@
-import { Button, Skeleton } from '@astryxdesign/core'
+import { Button, Skeleton, Icon } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import * as stylex from '@stylexjs/stylex'
 import { TriangleAlert } from 'lucide-react'
@@ -53,7 +53,7 @@ export function SystemInfoSection() {
         </div>
       ) : infoQuery.isError && info === undefined ? (
         <div {...stylex.props(styles.errorBox)} role="alert">
-          <TriangleAlert size={16} aria-hidden />
+          <Icon icon={TriangleAlert} size="sm" />
           <span>{t('settings.system.loadFailed')}</span>
           <Button
             variant="secondary"
@@ -66,7 +66,7 @@ export function SystemInfoSection() {
         <>
           {infoQuery.isError && (
             <div {...stylex.props(styles.staleBanner)} role="status">
-              <TriangleAlert size={13} aria-hidden />
+              <Icon icon={TriangleAlert} size="xsm" />
               <span>{t('settings.system.stale')}</span>
               <Button
                 variant="secondary"

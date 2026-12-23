@@ -1,4 +1,4 @@
-import { EmptyState, Skeleton, Button } from '@astryxdesign/core'
+import { EmptyState, Skeleton, Button, Heading } from '@astryxdesign/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
@@ -107,9 +107,9 @@ function CredentialDetail({ groupId }: { groupId: number }) {
   if (query.isPending || query.isError) {
     return (
       <section aria-labelledby="group-credentials-heading">
-        <h2 id="group-credentials-heading" {...stylex.props(styles.heading)}>
+        <Heading level={2} id="group-credentials-heading" xstyle={styles.heading}>
           {t('group.credentials.apiKeysTitle')}
-        </h2>
+        </Heading>
 
         {query.isPending ? (
           <Skeleton />

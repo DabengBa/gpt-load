@@ -1,3 +1,5 @@
+import { Heading } from '@astryxdesign/core/Heading'
+import { Icon } from '@astryxdesign/core/Icon'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import * as stylex from '@stylexjs/stylex'
 import { CircleAlert } from 'lucide-react'
@@ -130,16 +132,16 @@ export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
 
   return (
     <section {...stylex.props(styles.section)} aria-labelledby="home-attention-title">
-      <h2 id="home-attention-title" {...stylex.props(styles.srOnly)}>
+      <Heading level={2} id="home-attention-title" xstyle={styles.srOnly}>
         {t('home.ledger.attention.title')}
-      </h2>
+      </Heading>
       {runtimeItems.map((item) => (
         <RouteLink
           key={`runtime-${item.kind}`}
           to={runtimeItemHref(item)}
           {...stylex.props(styles.row, item.tone === 'warning' ? styles.rowWarning : styles.rowDanger)}
         >
-          <CircleAlert {...stylex.props(styles.icon)} size={14} aria-hidden="true" />
+          <Icon icon={CircleAlert} xstyle={styles.icon} size="sm" />
           <span>{runtimeItemText(t, item)}</span>
           <span {...stylex.props(styles.go)} aria-hidden="true">
             {t('home.ledger.attention.inspect')} →
@@ -148,7 +150,7 @@ export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
       ))}
       {overflowing ? (
         <RouteLink to={pagePath('groups')} {...stylex.props(styles.row, styles.rowDanger)}>
-          <CircleAlert {...stylex.props(styles.icon)} size={14} aria-hidden="true" />
+          <Icon icon={CircleAlert} xstyle={styles.icon} size="sm" />
           <span>{t('home.ledger.attention.summary', { count: total })}</span>
           <span {...stylex.props(styles.go)} aria-hidden="true">
             {t('home.ledger.attention.action')} →
@@ -161,7 +163,7 @@ export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
             to={itemHref(item)}
             {...stylex.props(styles.row, styles.rowDanger)}
           >
-            <CircleAlert {...stylex.props(styles.icon)} size={14} aria-hidden="true" />
+            <Icon icon={CircleAlert} xstyle={styles.icon} size="sm" />
             {item.kind === 'blacklisted' && (
               <span>
                 {t('home.ledger.attention.blacklisted', {

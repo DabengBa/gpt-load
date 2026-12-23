@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@astryxdesign/core'
+import { Button, IconButton, Icon } from '@astryxdesign/core'
 import { Popover } from '@astryxdesign/core/Popover'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import * as stylex from '@stylexjs/stylex'
@@ -101,9 +101,9 @@ function Segments<T extends string>({
 }
 
 const themeOptions: readonly SegmentOption<AppTheme>[] = [
-  { value: 'system', labelKey: 'shell.themeSystem', icon: <Monitor size={14} aria-hidden /> },
-  { value: 'light', labelKey: 'shell.themeLight', icon: <Sun size={14} aria-hidden /> },
-  { value: 'dark', labelKey: 'shell.themeDark', icon: <Moon size={14} aria-hidden /> },
+  { value: 'system', labelKey: 'shell.themeSystem', icon: <Icon icon={Monitor} size="sm" /> },
+  { value: 'light', labelKey: 'shell.themeLight', icon: <Icon icon={Sun} size="sm" /> },
+  { value: 'dark', labelKey: 'shell.themeDark', icon: <Icon icon={Moon} size="sm" /> },
 ]
 
 const localeOptions: readonly SegmentOption<AppLocale>[] = [
@@ -159,7 +159,7 @@ function PreferencesPanel({
           variant="ghost"
           size="sm"
           label={t('shell.signOut')}
-          icon={<LogOut size={15} aria-hidden />}
+          icon={<Icon icon={LogOut} size="sm" />}
           onClick={onSignOut}
         />
       )}
@@ -205,7 +205,7 @@ export function PreferencesControl({
     >
       <IconButton
         label={triggerLabel || t('shell.preferences')}
-        icon={<Menu size={15} aria-hidden />}
+        icon={<Icon icon={Menu} size="sm" />}
         variant="secondary"
         data-testid="preferences-trigger"
       />

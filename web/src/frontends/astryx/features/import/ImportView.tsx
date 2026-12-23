@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core'
+import { SegmentedControl, SegmentedControlItem, Heading } from '@astryxdesign/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
@@ -192,9 +192,9 @@ export function ImportView() {
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="import-page-title">
       <div {...stylex.props(styles.header)}>
-        <h1 id="import-page-title" {...stylex.props(styles.title)}>
+        <Heading level={1} id="import-page-title" xstyle={styles.title}>
           {t('import.title')}
-        </h1>
+        </Heading>
         <div {...stylex.props(styles.modeControl)}>
           <SegmentedControl
             value={activeMode}

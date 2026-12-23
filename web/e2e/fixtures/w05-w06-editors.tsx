@@ -1,3 +1,5 @@
+import { Button } from '@astryxdesign/core/Button'
+import { VStack } from '@astryxdesign/core/VStack'
 import { Theme } from '@astryxdesign/core/theme'
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -80,44 +82,43 @@ function Fixture() {
   const fixture = (
     <>
       {structured ? (
-        <div id="w06-structured">
+        <VStack id="w06-structured">
           <CredentialTextarea
             value={structuredCredential}
             channel={structuredChannel}
             onChange={setStructuredCredential}
           />
-        </div>
+        </VStack>
       ) : (
-        <div id="w06-single">
+        <VStack id="w06-single">
           <CredentialTextarea
             value={singleCredential}
             channel={singleKeyChannel}
             storageDescription="Paste one API key on a single line."
             onChange={setSingleCredential}
           />
-        </div>
+        </VStack>
       )}
-      <div id="w05">
+      <VStack id="w05">
         <HeaderRulesEditor
           value={rules}
           onChange={setRules}
           onValidChange={setValid}
           onInvalidEditsChange={setInvalidEdits}
         />
-      </div>
+      </VStack>
       <pre id="w05-value">{JSON.stringify(rules)}</pre>
       <pre id="w05-valid">{String(valid)}</pre>
       <pre id="w05-invalid-edits">{String(invalidEdits)}</pre>
-      <button
+      <Button
         id="w05-reset"
+        label="Reset rules"
         onClick={() => {
           setValid(true)
           setInvalidEdits(false)
           setRules({ set: {}, default: {}, remove: [] })
         }}
-      >
-        Reset rules
-      </button>
+      />
     </>
   )
   return strict ? <StrictMode>{fixture}</StrictMode> : fixture

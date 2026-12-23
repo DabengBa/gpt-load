@@ -1,3 +1,6 @@
+import { Link } from '@astryxdesign/core/Link'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Icon } from '@astryxdesign/core/Icon'
 import { navigateWithoutPrompt } from '@shared/controllers/unsaved-changes'
 import * as stylex from '@stylexjs/stylex'
 import { useRouter } from '@tanstack/react-router'
@@ -48,6 +51,7 @@ const styles = stylex.create({
     zIndex: 20, // --z-sticky (stylex requires a numeric literal)
     top: 0,
     display: 'flex',
+    flexDirection: 'row',
     height: 'var(--topbar-height)',
     alignItems: 'center',
     borderBottomWidth: '1px',
@@ -273,7 +277,7 @@ function MobileNavItems({
 }) {
   const t = useT()
   return (
-    <nav {...stylex.props(styles.mobileNav)} aria-label={t('shell.primaryNavigation')}>
+    <VStack as="nav" xstyle={styles.mobileNav} aria-label={t('shell.primaryNavigation')}>
       <p {...stylex.props(styles.mobileNavLabel)}>{t('shell.primaryNavigation')}</p>
       {items.map((item) => {
         const active = item.key === activeKey
@@ -286,11 +290,11 @@ function MobileNavItems({
             {...stylex.props(styles.mobileNavLink, active && styles.mobileNavLinkActive)}
           >
             <span>{t(item.labelKey)}</span>
-            {active && <Check size={15} aria-hidden />}
+            {active && <Icon icon={Check} size="sm" />}
           </RouteLink>
         )
       })}
-    </nav>
+    </VStack>
   )
 }
 
@@ -333,10 +337,10 @@ export function AuthedShell({
 
   return (
     <AuthGate adminOnly={meta?.adminOnly === true}>
-      <a {...stylex.props(styles.skipLink)} href="#main-content">
+      <Link xstyle={styles.skipLink} href="#main-content">
         {t('shell.skip')}
-      </a>
-      <aside data-testid="desktop-sidebar" {...stylex.props(styles.sidebar)}>
+      </Link>
+      <VStack as="aside" data-testid="desktop-sidebar" xstyle={styles.sidebar}>
         <RouteLink
           to={pagePath('home')}
           aria-label={`${t('common.appName')} · ${t('shell.home')}`}
@@ -346,11 +350,7 @@ export function AuthedShell({
           <span>{t('common.appName')}</span>
         </RouteLink>
 
-        <nav
-          data-testid="desktop-nav"
-          aria-label={t('shell.primaryNavigation')}
-          {...stylex.props(styles.desktopNav)}
-        >
+        <VStack as="nav" data-testid="desktop-nav" aria-label={t('shell.primaryNavigation')} xstyle={styles.desktopNav}>
           {items.map((item) => {
             const active = meta?.primaryNav === item.key
             return (
@@ -365,10 +365,10 @@ export function AuthedShell({
               </RouteLink>
             )
           })}
-        </nav>
-      </aside>
+        </VStack>
+      </VStack>
       <div {...stylex.props(styles.workspace)}>
-        <header {...stylex.props(styles.topbar)}>
+        <VStack as="header" xstyle={styles.topbar}>
           <div {...stylex.props(styles.topbarInner)}>
             <RouteLink
               to={pagePath('home')}
@@ -383,7 +383,7 @@ export function AuthedShell({
             )}
             {isAccessKey && (
               <span {...stylex.props(styles.badge)} title={t('shell.accessKeyReadOnlyDescription')}>
-                <LockKeyhole size={13} aria-hidden />
+                <Icon icon={LockKeyhole} size="xsm" />
                 <span>{t('shell.accessKeyReadOnly')}</span>
               </span>
             )}
@@ -395,7 +395,7 @@ export function AuthedShell({
                   aria-label={t('shell.import')}
                   {...stylex.props(styles.importAction)}
                 >
-                  <KeyRound size={15} aria-hidden />
+                  <Icon icon={KeyRound} size="sm" />
                   <span {...stylex.props(styles.importLabel)}>{t('shell.import')}</span>
                 </RouteLink>
               )}
@@ -407,14 +407,10 @@ export function AuthedShell({
               />
             </div>
           </div>
-        </header>
-        <main
-          id="main-content"
-          tabIndex={-1}
-          {...stylex.props(styles.content, styles.workspaceContent)}
-        >
+        </VStack>
+        <VStack as="main" id="main-content" tabIndex={-1} xstyle={[styles.content, styles.workspaceContent]}>
           {children}
-        </main>
+        </VStack>
       </div>
     </AuthGate>
   )
@@ -426,10 +422,10 @@ export function PublicShell({ children }: { children: ReactNode }) {
   const t = useT()
   return (
     <>
-      <a {...stylex.props(styles.skipLink)} href="#main-content">
+      <Link xstyle={styles.skipLink} href="#main-content">
         {t('shell.skip')}
-      </a>
-      <header {...stylex.props(styles.topbar)}>
+      </Link>
+      <VStack as="header" xstyle={styles.topbar}>
         <RouteLink
           to={pagePath('home')}
           aria-label={`${t('common.appName')} · ${t('shell.home')}`}
@@ -441,10 +437,10 @@ export function PublicShell({ children }: { children: ReactNode }) {
         <div {...stylex.props(styles.actions)}>
           <PreferencesControl />
         </div>
-      </header>
-      <div id="main-content" tabIndex={-1} {...stylex.props(styles.content)}>
+      </VStack>
+      <VStack as="main" id="main-content" tabIndex={-1} xstyle={styles.content}>
         {children}
-      </div>
+      </VStack>
     </>
   )
 }

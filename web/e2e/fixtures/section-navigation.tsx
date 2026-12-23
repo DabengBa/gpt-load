@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core/Heading'
 import {
   createRootRoute,
   createRouter,
@@ -23,12 +24,12 @@ function Fixture() {
           { id: 'disabled', search: { section: 'disabled' }, label: 'Disabled', disabled: true },
         ]}
       />
-      <h2 id="one" tabIndex={-1}>
+      <Heading level={2} id="one" tabIndex={-1}>
         One heading
-      </h2>
-      <h2 id="two" tabIndex={-1}>
+      </Heading>
+      <Heading level={2} id="two" tabIndex={-1}>
         Two heading
-      </h2>
+      </Heading>
     </>
   )
 }

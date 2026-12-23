@@ -1,3 +1,5 @@
+import { VStack } from '@astryxdesign/core/VStack'
+import { Heading } from '@astryxdesign/core/Heading'
 import * as stylex from '@stylexjs/stylex'
 
 const sectionStyles = stylex.create({
@@ -39,10 +41,10 @@ export function SettingsSectionFrame({
 }) {
   return (
     <section id={id} tabIndex={-1} {...stylex.props(sectionStyles.section)}>
-      <header>
-        <h2 {...stylex.props(sectionStyles.title)}>{title}</h2>
+      <VStack as="header">
+        <Heading level={2} xstyle={sectionStyles.title}>{title}</Heading>
         <p {...stylex.props(sectionStyles.description)}>{description}</p>
-      </header>
+      </VStack>
       <div {...stylex.props(sectionStyles.rows)}>{children}</div>
     </section>
   )

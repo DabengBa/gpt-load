@@ -24,6 +24,7 @@ export const styles = stylex.create({
   },
   sectionHeader: {
     display: 'flex',
+    flexDirection: 'row',
     alignItems: { default: 'center', [COMPACT]: 'flex-start' },
     justifyContent: 'space-between',
     gap: 'var(--space-3)',

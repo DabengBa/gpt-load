@@ -1,4 +1,4 @@
-import { Banner, Button, Dialog } from '@astryxdesign/core'
+import { Banner, Button, Collapsible, Dialog, VStack, Icon, Heading } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { FingerprintPattern, Info, LoaderCircle, X } from 'lucide-react'
 import { useId } from 'react'
@@ -200,16 +200,11 @@ function FingerprintHeader({
 }) {
   const { t, intl, id, title, close, setOpen } = view
   return (
-    <header {...stylex.props(styles.header)}>
+    <VStack as="header" xstyle={styles.header}>
       <div {...stylex.props(styles.headerLeft)}>
-        <h2
-          id={id + '-title'}
-          {...stylex.props(styles.title)}
-          tabIndex={-1}
-          data-autofocus="dialog-title"
-        >
+        <Heading level={2} id={id + '-title'} xstyle={styles.title} tabIndex={-1} data-autofocus="dialog-title">
           {title}
-        </h2>
+        </Heading>
         {result && (
           <span
             {...stylex.props(styles.route)}
@@ -238,12 +233,12 @@ function FingerprintHeader({
           size="sm"
           isIconOnly
           label={close}
-          icon={<X size={16} aria-hidden="true" />}
+          icon={<Icon icon={X} size="sm" />}
           isDisabled={pending}
           onClick={() => setOpen(false)}
         />
       </div>
-    </header>
+    </VStack>
   )
 }
 
@@ -265,7 +260,7 @@ function FingerprintNotices({
     <>
       {pending && (
         <div {...stylex.props(styles.loading)} role="status">
-          <LoaderCircle size={16} aria-hidden="true" />
+          <Icon icon={LoaderCircle} size="sm" />
           {t('monitor.modelFingerprint.loading')}
         </div>
       )}
@@ -356,7 +351,7 @@ function FingerprintVerdictMain({ view }: { view: FingerprintView }) {
   return (
     <div {...stylex.props(styles.verdictMain)}>
       <div {...stylex.props(styles.mark)}>
-        <FingerprintPattern size={20} aria-hidden="true" />
+        <Icon icon={FingerprintPattern} size="md" />
       </div>
       <div {...stylex.props(styles.identity)}>
         <div {...stylex.props(styles.modelLine)}>
@@ -409,18 +404,23 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
     <section {...stylex.props(styles.card)} aria-labelledby={id + '-candidates'}>
       <div {...stylex.props(styles.cardHead)}>
         <div {...stylex.props(styles.cardLabel)}>
-          <h3 {...stylex.props(styles.cardTitle)} id={id + '-candidates'}>
+          <Heading level={3} xstyle={styles.cardTitle} id={id + '-candidates'}>
             {t('monitor.modelFingerprint.candidatesTitle')}
-          </h3>
-          <details {...stylex.props(styles.notice)}>
-            <summary
-              {...stylex.props(styles.noticeSummary)}
-              aria-label={t('monitor.modelFingerprint.rankingInfo')}
-            >
-              <Info size={14} aria-hidden="true" />
-            </summary>
+          </Heading>
+          <Collapsible
+            defaultIsOpen={false}
+            xstyle={styles.notice}
+            trigger={
+              <span {...stylex.props(styles.noticeSummary)}>
+                <span {...stylex.props(styles.srOnly)}>
+                  {t('monitor.modelFingerprint.rankingInfo')}
+                </span>
+                <Icon icon={Info} size="sm" />
+              </span>
+            }
+          >
             <p {...stylex.props(styles.noticeText)}>{t('monitor.modelFingerprint.notice')}</p>
-          </details>
+          </Collapsible>
         </div>
         <span {...stylex.props(styles.meta)}>
           {t(
@@ -430,10 +430,7 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
           )}
         </span>
       </div>
-      <ol
-        {...stylex.props(styles.candidateList)}
-        tabIndex={candidates.length > 5 ? 0 : undefined}
-      >
+      <VStack as="ol" xstyle={styles.candidateList} tabIndex={candidates.length > 5 ? 0 : undefined}>
         {candidates.map((candidate, index) => {
           const name = candidate.display_name || candidate.model
           const candidateScore = score(candidate.score)
@@ -441,15 +438,15 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
           const isTop = index === 0
           const hasProbability = calibrated && candidate.probability !== null
           return (
-            <li key={candidate.model} {...stylex.props(styles.candidateRow)} data-top={isTop}>
-              <svg {...stylex.props(styles.candidateFill)} aria-hidden="true">
-                <rect
-                  {...stylex.props(styles.candidateFillRect, isTop && styles.candidateFillRectTop)}
-                  width={`${fill * 100}%`}
-                  height="100%"
-                  rx="7"
-                />
-              </svg>
+            <VStack as="li" key={candidate.model} xstyle={styles.candidateRow} data-top={isTop}>
+              <VStack
+                aria-hidden="true"
+                xstyle={[
+                  styles.candidateFill(`${fill * 100}%`),
+                  styles.candidateFillRect,
+                  isTop && styles.candidateFillRectTop,
+                ]}
+              />
               <span
                 {...stylex.props(
                   styles.rank,
@@ -491,10 +488,10 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
                   {candidateScore}
                 </span>
               </span>
-            </li>
+            </VStack>
           )
         })}
-      </ol>
+      </VStack>
     </section>
   )
 }
@@ -519,9 +516,9 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
     <section {...stylex.props(styles.card)} aria-labelledby={id + '-context'}>
       <div {...stylex.props(styles.cardHead)}>
         <div {...stylex.props(styles.cardLabel)}>
-          <h3 {...stylex.props(styles.cardTitle)} id={id + '-context'}>
+          <Heading level={3} xstyle={styles.cardTitle} id={id + '-context'}>
             {t('monitor.modelFingerprint.contextCheck.title')}
-          </h3>
+          </Heading>
           <span {...stylex.props(styles.pill, pillToneStyle(contextTone))} data-tone={contextTone}>
             {t(`monitor.modelFingerprint.contextCheck.status.${context.status}`)}
           </span>
@@ -539,14 +536,7 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
             </div>
             <div {...stylex.props(styles.track)} aria-hidden="true">
               {expected !== null && (
-                <svg {...stylex.props(styles.trackSvg)}>
-                  <rect
-                    {...stylex.props(styles.base)}
-                    width={tokenWidth(expected)}
-                    height="100%"
-                    rx="4"
-                  />
-                </svg>
+                <VStack xstyle={[styles.trackBar(tokenWidth(expected)), styles.base]} />
               )}
             </div>
           </div>
@@ -557,20 +547,21 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
             </div>
             <div {...stylex.props(styles.track)} aria-hidden="true" data-tone={contextTone}>
               {reported !== null && (
-                <svg {...stylex.props(styles.trackSvg)}>
-                  <rect
-                    {...stylex.props(styles.extra, contextTone === 'warn' && styles.extraWarn)}
-                    width={tokenWidth(reported)}
-                    height="100%"
-                    rx="4"
+                <>
+                  <VStack
+                    xstyle={[
+                      styles.trackBar(tokenWidth(reported)),
+                      styles.extra,
+                      contextTone === 'warn' && styles.extraWarn,
+                    ]}
                   />
-                  <rect
-                    {...stylex.props(styles.match)}
-                    width={tokenWidth(Math.min(reported, expected ?? 0))}
-                    height="100%"
-                    rx="4"
+                  <VStack
+                    xstyle={[
+                      styles.trackBar(tokenWidth(Math.min(reported, expected ?? 0))),
+                      styles.match,
+                    ]}
                   />
-                </svg>
+                </>
               )}
             </div>
           </div>
@@ -621,9 +612,9 @@ function FingerprintChallenges({
   return (
     <section {...stylex.props(styles.card)} aria-labelledby={id + '-challenges'}>
       <div {...stylex.props(styles.cardHead)}>
-        <h3 {...stylex.props(styles.cardTitle)} id={id + '-challenges'}>
+        <Heading level={3} xstyle={styles.cardTitle} id={id + '-challenges'}>
           {t('monitor.modelFingerprint.challenge.title')}
-        </h3>
+        </Heading>
         <span {...stylex.props(styles.meta)}>
           {analysis
             ? t('monitor.modelFingerprint.evidence', {
@@ -633,7 +624,7 @@ function FingerprintChallenges({
             : challengeSummary}
         </span>
       </div>
-      <ul {...stylex.props(styles.probeList)}>
+      <VStack as="ul" xstyle={styles.probeList}>
         {challenges.map((challenge) => {
           const logId = challenge.log_id
           const ok = challenge.outcome === 'succeeded'
@@ -644,11 +635,7 @@ function FingerprintChallenges({
           const tag = parsedChallenge?.[1] ?? challenge.id
           const uuid = parsedChallenge?.[2]
           return (
-            <li
-              key={challenge.id}
-              {...stylex.props(styles.probeRow, !ok && styles.probeRowError)}
-              data-error={!ok}
-            >
+            <VStack as="li" key={challenge.id} xstyle={[styles.probeRow, !ok && styles.probeRowError]} data-error={!ok}>
               <div {...stylex.props(styles.probeIdentity)} title={challenge.id}>
                 <span
                   {...stylex.props(styles.dot, dotToneStyle(tone))}
@@ -688,10 +675,10 @@ function FingerprintChallenges({
                   <Button variant="ghost" size="sm" label={log} onClick={() => onViewLog(logId)} />
                 )}
               </div>
-            </li>
+            </VStack>
           )
         })}
-      </ul>
+      </VStack>
     </section>
   )
 }

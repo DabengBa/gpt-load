@@ -1,4 +1,4 @@
-import { Button, IconButton, TextInput, ToggleButton, ToggleButtonGroup } from '@astryxdesign/core'
+import { Button, IconButton, TextInput, ToggleButton, ToggleButtonGroup, Icon } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Plus, X } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
@@ -384,7 +384,7 @@ export function HeaderRulesEditor({
                   size="sm"
                   {...stylex.props(styles.iconButton)}
                   label={t('common.headerRules.delete')}
-                  icon={<X size={16} aria-hidden />}
+                  icon={<Icon icon={X} size="sm" />}
                   isDisabled={disabled}
                   onClick={() => removeRow(row.key)}
                 />
@@ -400,7 +400,7 @@ export function HeaderRulesEditor({
           size="sm"
           xstyle={styles.add}
           isDisabled={disabled}
-          icon={<Plus size={16} aria-hidden />}
+          icon={<Icon icon={Plus} size="sm" />}
           label={t('common.headerRules.add')}
           onClick={addRow}
         />

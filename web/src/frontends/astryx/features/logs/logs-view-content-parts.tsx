@@ -1,4 +1,4 @@
-import { Banner, Button, EmptyState, Skeleton } from '@astryxdesign/core'
+import { Banner, Button, EmptyState, Skeleton, Icon } from '@astryxdesign/core'
 import { Search, TriangleAlert } from 'lucide-react'
 import * as stylex from '@stylexjs/stylex'
 
@@ -38,7 +38,7 @@ function LoadFailed({ t, onRetry }: RetryStateProps) {
     <div role="alert" {...stylex.props(styles.state)}>
       <EmptyState
         title={t('monitor.logs.loadFailed')}
-        icon={<TriangleAlert size={20} aria-hidden />}
+        icon={<Icon icon={TriangleAlert} size="md" />}
         actions={
           <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
         }
@@ -71,7 +71,7 @@ function EmptyLogsState({ t, filtered }: EmptyLogsStateProps) {
       description={t(
         filtered ? 'monitor.logs.empty.filteredDescription' : 'monitor.logs.empty.description',
       )}
-      icon={<Search size={20} aria-hidden />}
+      icon={<Icon icon={Search} size="md" />}
     />
   )
 }

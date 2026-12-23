@@ -1,3 +1,4 @@
+import { Icon } from '@astryxdesign/core/Icon'
 import * as stylex from '@stylexjs/stylex'
 import { Button } from '@astryxdesign/core/Button'
 import { LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
@@ -81,9 +82,9 @@ export function ScheduleFeedback({
       role={state === 'error' ? 'alert' : 'status'}
     >
       {state === 'loading' ? (
-        <LoaderCircle size={18} aria-hidden {...stylex.props(motionStyles.spin)} />
+        <Icon icon={LoaderCircle} size="md" xstyle={motionStyles.spin} />
       ) : (
-        <TriangleAlert size={state === 'stale' ? 14 : 18} aria-hidden />
+        <Icon icon={TriangleAlert} size={state === 'stale' ? 'sm' : 'md'} />
       )}
       <span {...stylex.props(styles.feedbackText)}>{message}</span>
       {state !== 'loading' && retryLabel !== undefined && (
@@ -93,7 +94,7 @@ export function ScheduleFeedback({
           size="sm"
           xstyle={[styles.feedbackRetry, state === 'stale' && styles.feedbackRetryStale]}
           label={retryLabel}
-          icon={<RefreshCw size={15} aria-hidden />}
+          icon={<Icon icon={RefreshCw} size="sm" />}
           onClick={onRetry}
         />
       )}

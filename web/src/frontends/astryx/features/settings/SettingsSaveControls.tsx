@@ -4,7 +4,7 @@ import {
   DialogHeader,
   Layout,
   LayoutContent,
-  LayoutFooter,
+  LayoutFooter, VStack,
 } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { Dispatch, SetStateAction } from 'react'
@@ -63,11 +63,11 @@ export function SettingsSaveControls({
           }
           content={
             <LayoutContent isScrollable>
-              <ul {...stylex.props(styles.discardList)}>
+              <VStack as="ul" xstyle={styles.discardList}>
                 {changedLabels.map((label) => (
-                  <li key={label}>{label}</li>
+                  <VStack as="li" key={label}>{label}</VStack>
                 ))}
-              </ul>
+              </VStack>
             </LayoutContent>
           }
           footer={

@@ -6,7 +6,7 @@ import {
   Table,
   pixel,
   proportional,
-  type TableColumn,
+  type TableColumn, Icon,
 } from '@astryxdesign/core'
 import { ArrowRight, RotateCcw, Trash2 } from 'lucide-react'
 import {
@@ -395,7 +395,7 @@ function AccessKeyRowActions({
             variant="ghost"
             size="sm"
             label={t('accessKeys.reset.open')}
-            icon={<RotateCcw size={15} />}
+            icon={<Icon icon={RotateCcw} size="sm" />}
             isDisabled={busy || locked}
             onClick={() => setResetOpen(true)}
           />
@@ -411,7 +411,7 @@ function AccessKeyRowActions({
         variant="ghost"
         size="sm"
         label={t('accessKeys.delete.open')}
-        icon={<Trash2 size={15} />}
+        icon={<Icon icon={Trash2} size="sm" />}
         isDisabled={busy || locked}
         onClick={() => setDeleteOpen(true)}
       />
@@ -426,7 +426,7 @@ function AccessKeyRowActions({
         variant="ghost"
         size="sm"
         label={t('accessKeys.collection.openDetailsFor', { name })}
-        icon={<ArrowRight size={15} />}
+        icon={<Icon icon={ArrowRight} size="sm" />}
         isDisabled={busy || locked}
         onClick={(event) => onOpen(item, event.currentTarget)}
       />

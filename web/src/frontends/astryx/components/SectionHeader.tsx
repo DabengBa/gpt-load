@@ -1,3 +1,5 @@
+import { VStack } from '@astryxdesign/core/VStack'
+import { Heading } from '@astryxdesign/core/Heading'
 import * as stylex from '@stylexjs/stylex'
 import type { ReactNode } from 'react'
 
@@ -19,16 +21,16 @@ export function SectionHeader({
   actions?: ReactNode
 }) {
   return (
-    <header {...stylex.props(styles.header, step !== undefined && styles.stepHeader)}>
+    <VStack as="header" xstyle={[styles.header, step !== undefined && styles.stepHeader]}>
       <div {...stylex.props(styles.copy)}>
-        <h2 id={headingId} {...stylex.props(styles.heading)}>
+        <Heading level={2} id={headingId} xstyle={styles.heading}>
           {step !== undefined && (
             <span {...stylex.props(styles.step)} aria-hidden="true">
               {step}
             </span>
           )}
           <span {...stylex.props(styles.title)}>{title}</span>
-        </h2>
+        </Heading>
         {description !== undefined && <p {...stylex.props(styles.description)}>{description}</p>}
       </div>
       {actions !== undefined && (
@@ -36,13 +38,14 @@ export function SectionHeader({
           {actions}
         </div>
       )}
-    </header>
+    </VStack>
   )
 }
 
 const styles = stylex.create({
   header: {
     display: 'flex',
+    flexDirection: 'row',
     minHeight: 'var(--surface-header-min-height)',
     alignItems: 'center',
     justifyContent: 'space-between',

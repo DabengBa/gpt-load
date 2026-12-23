@@ -6,7 +6,7 @@ import {
   SegmentedControlItem,
   Skeleton,
   TextInput,
-  Tooltip,
+  Tooltip, Icon,
 } from '@astryxdesign/core'
 import { CircleDollarSign, Radar, RefreshCw, Search } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -112,7 +112,7 @@ function DiscoveryFilters({
         label={labels.search}
         isLabelHidden
         placeholder={labels.search}
-        startIcon={<Search size={14} aria-hidden />}
+        startIcon={<Icon icon={Search} size="sm" />}
         value={value}
         hasClear
         size="sm"
@@ -175,7 +175,7 @@ function DiscoveryState({
               size="sm"
               isDisabled={blocked}
               onClick={onRetry}
-              icon={<RefreshCw size={15} aria-hidden />}
+              icon={<Icon icon={RefreshCw} size="sm" />}
               label={labels.retry}
             />
           }
@@ -229,7 +229,7 @@ function DiscoveryCandidateRow({
               role="img"
               aria-label={labels.sources.live}
             >
-              <Radar size={17} strokeWidth={1.9} aria-hidden />
+              <Icon icon={Radar} size="md" />
             </span>
           </Tooltip>
         )}
@@ -240,7 +240,7 @@ function DiscoveryCandidateRow({
               role="img"
               aria-label={labels.pricingDiscovered(candidate.pricing_source)}
             >
-              <CircleDollarSign size={17} strokeWidth={1.9} aria-hidden />
+              <Icon icon={CircleDollarSign} size="md" />
             </span>
           </Tooltip>
         )}
@@ -272,13 +272,13 @@ function DiscoveryCandidateList({
       <div {...stylex.props(styles.legend)} role="group" aria-label={labels.legendLabel}>
         <span {...stylex.props(styles.legendItem)}>
           <span {...stylex.props(styles.statusIcon, styles.statusIconLive)} aria-hidden>
-            <Radar size={15} strokeWidth={1.9} aria-hidden />
+            <Icon icon={Radar} size="sm" />
           </span>
           {labels.sources.live}
         </span>
         <span {...stylex.props(styles.legendItem)}>
           <span {...stylex.props(styles.statusIcon, styles.statusIconPricing)} aria-hidden>
-            <CircleDollarSign size={15} strokeWidth={1.9} aria-hidden />
+            <Icon icon={CircleDollarSign} size="sm" />
           </span>
           {labels.pricingLegend}
         </span>

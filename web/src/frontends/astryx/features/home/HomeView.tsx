@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { Button, EmptyState, Skeleton } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Heading } from '@astryxdesign/core'
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
@@ -234,13 +234,13 @@ export function HomeView() {
   } else if (baseQuery.isError && !base) {
     content = (
       <section {...stylex.props(styles.error)} aria-labelledby="home-title">
-        <h1 id="home-title" data-shell-page-title {...stylex.props(styles.title)}>
+        <Heading level={1} id="home-title" data-shell-page-title xstyle={styles.title}>
           {t('home.ledger.title')}
-        </h1>
+        </Heading>
         <div role="alert">
           <EmptyState
             title={t('home.ledger.baseError')}
-            icon={<TriangleAlert size={20} />}
+            icon={<Icon icon={TriangleAlert} size="md" />}
             actions={
               <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retryBase} />
             }
@@ -255,7 +255,7 @@ export function HomeView() {
       <>
         {baseQuery.isError && (
           <div {...stylex.props(styles.banner, styles.bannerWarning)} role="status">
-            <TriangleAlert size={13} aria-hidden />
+            <Icon icon={TriangleAlert} size="xsm" />
             <span>{t('home.ledger.baseError')}</span>
             <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retryBase} />
           </div>

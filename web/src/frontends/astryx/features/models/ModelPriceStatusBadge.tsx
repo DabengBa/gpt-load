@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Tooltip } from '@astryxdesign/core'
+import { Badge, Tooltip, Icon } from '@astryxdesign/core'
 import { CircleAlert, CircleCheck, CircleOff, Info, Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -34,41 +34,41 @@ export function ModelPriceStatusBadge({
   const t = useT()
 
   const presentation = ((): Presentation => {
-    const icon = { size: 12, 'aria-hidden': true } as const
+    const icon = { size: 'xsm' } as const
     switch (price.method) {
       case 'auto_sync':
         return price.match_source === 'provider_priority_fallback'
           ? {
-              icon: <Info {...icon} />,
+              icon: <Icon icon={Info} {...icon} />,
               label: t('modelPrices.method.reference_price'),
               variant: 'info',
             }
           : {
-              icon: <CircleCheck {...icon} />,
+              icon: <Icon icon={CircleCheck} {...icon} />,
               label: t('modelPrices.method.auto_sync'),
               variant: 'success',
             }
       case 'user_set':
         return {
-          icon: <Pencil {...icon} />,
+          icon: <Icon icon={Pencil} {...icon} />,
           label: t('modelPrices.method.user_set'),
           variant: 'neutral',
         }
       case 'user_marked_unpriced':
         return {
-          icon: <CircleOff {...icon} />,
+          icon: <Icon icon={CircleOff} {...icon} />,
           label: t('modelPrices.status.unpriced'),
           variant: 'neutral',
         }
       default:
         return price.pricing_status === 'pending'
           ? {
-              icon: <CircleAlert {...icon} />,
+              icon: <Icon icon={CircleAlert} {...icon} />,
               label: t('modelPrices.status.pending'),
               variant: 'warning',
             }
           : {
-              icon: <CircleCheck {...icon} />,
+              icon: <Icon icon={CircleCheck} {...icon} />,
               label: t('modelPrices.status.configured'),
               variant: 'success',
             }

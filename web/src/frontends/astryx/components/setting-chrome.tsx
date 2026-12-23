@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
-import { Badge, IconButton, Tooltip } from '@astryxdesign/core'
+import { Badge, IconButton, Tooltip, Icon, VStack } from '@astryxdesign/core'
 import { CircleAlert, CircleHelp, CircleOff, PencilLine, RotateCcw } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
@@ -169,7 +169,7 @@ function HintButton({ label, help }: { label: string; help: string }) {
     <Tooltip content={help}>
       <IconButton
         label={`${label} · ${help}`}
-        icon={<CircleHelp size={13} aria-hidden />}
+        icon={<Icon icon={CircleHelp} size="xsm" />}
         variant="ghost"
         size="sm"
         type="button"
@@ -199,7 +199,7 @@ function ActionButton({
       <IconButton
         label={`${actionLabel} · ${label}`}
         icon={
-          overridden ? <RotateCcw size={14} aria-hidden /> : <PencilLine size={14} aria-hidden />
+          overridden ? <Icon icon={RotateCcw} size="sm" /> : <Icon icon={PencilLine} size="sm" />
         }
         variant="ghost"
         size="sm"
@@ -272,7 +272,7 @@ export function SettingRow({
             variant={locked ? 'neutral' : 'warning'}
             label={sourceLabel}
             icon={
-              locked ? <CircleOff size={12} aria-hidden /> : <CircleAlert size={12} aria-hidden />
+              locked ? <Icon icon={CircleOff} size="xsm" /> : <Icon icon={CircleAlert} size="xsm" />
             }
           />
         )}
@@ -321,7 +321,7 @@ export function SettingBlock({
 }: SettingBlockProps) {
   return (
     <article {...stylex.props(styles.block, overridden && styles.blockEditing)}>
-      <header {...stylex.props(styles.blockHeading)}>
+      <VStack as="header" xstyle={styles.blockHeading}>
         <div {...stylex.props(styles.blockIdentity)}>
           <strong {...stylex.props(styles.blockTitle, overridden && styles.blockTitleEditing)}>
             {title}
@@ -334,7 +334,7 @@ export function SettingBlock({
             <Badge
               variant="warning"
               label={sourceLabel}
-              icon={<CircleAlert size={12} aria-hidden />}
+              icon={<Icon icon={CircleAlert} size="xsm" />}
             />
           )}
           <ActionButton
@@ -346,7 +346,7 @@ export function SettingBlock({
             onToggle={onToggle}
           />
         </div>
-      </header>
+      </VStack>
       {children}
     </article>
   )

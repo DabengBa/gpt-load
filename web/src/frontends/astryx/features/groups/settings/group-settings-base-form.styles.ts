@@ -16,6 +16,7 @@ export const groupSettingsBaseFormStyles = stylex.create({
   },
   cardHeader: {
     display: 'flex',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',

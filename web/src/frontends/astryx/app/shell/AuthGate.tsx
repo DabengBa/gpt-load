@@ -1,3 +1,5 @@
+import { VStack } from '@astryxdesign/core/VStack'
+import { Heading } from '@astryxdesign/core/Heading'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
@@ -90,11 +92,11 @@ export function AuthGate({
   }
 
   return (
-    <main ref={gateRef} {...stylex.props(styles.gate)}>
+    <VStack as="main" ref={gateRef} xstyle={styles.gate}>
       <Card {...stylex.props(styles.card)} aria-labelledby="auth-gate-title">
-        <h1 id="auth-gate-title" {...stylex.props(styles.title)}>
+        <Heading level={1} id="auth-gate-title" xstyle={styles.title}>
           {t('common.appName')}
-        </h1>
+        </Heading>
 
         {state.phase === 'validating' && <Banner status="info" title={t('auth.checking')} />}
 
@@ -137,6 +139,6 @@ export function AuthGate({
           </>
         )}
       </Card>
-    </main>
+    </VStack>
   )
 }

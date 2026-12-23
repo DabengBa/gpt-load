@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { motionStyles } from '../../theme/motion.styles'
-import { Button, EmptyState, Skeleton } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Heading } from '@astryxdesign/core'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
@@ -158,9 +158,9 @@ const styles = stylex.create({
 function InvalidGroupIdView({ t }: { t: ReturnType<typeof useT> }) {
   return (
     <div {...stylex.props(styles.invalid)} role="alert">
-      <h1 id="group-detail-title" {...stylex.props(styles.invalidHeading)}>
+      <Heading level={1} id="group-detail-title" xstyle={styles.invalidHeading}>
         {t('group.invalidTitle')}
-      </h1>
+      </Heading>
       <p {...stylex.props(styles.invalidText)}>{t('group.invalidDescription')}</p>
       <RouteLink to={pagePath('groups')}>{t('group.backToGroups')}</RouteLink>
     </div>
@@ -170,7 +170,7 @@ function InvalidGroupIdView({ t }: { t: ReturnType<typeof useT> }) {
 function SummaryRefreshing({ t }: { t: ReturnType<typeof useT> }) {
   return (
     <div role="status" aria-label={t('group.loading')} {...stylex.props(styles.refreshing)}>
-      <RefreshCw size={13} aria-hidden {...stylex.props(motionStyles.spin)} />
+      <Icon icon={RefreshCw} size="xsm" xstyle={motionStyles.spin} />
     </div>
   )
 }
@@ -180,7 +180,7 @@ function GroupLoadError({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry():
     <div role="alert">
       <EmptyState
         title={t('group.loadFailed')}
-        icon={<TriangleAlert size={20} />}
+        icon={<Icon icon={TriangleAlert} size="md" />}
         actions={
           <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
         }
@@ -192,7 +192,7 @@ function GroupLoadError({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry():
 function GroupStaleBanner({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry(): void }) {
   return (
     <div {...stylex.props(styles.staleBanner)} role="status">
-      <TriangleAlert size={13} aria-hidden />
+      <Icon icon={TriangleAlert} size="xsm" />
       <span>{t('group.stale')}</span>
       <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
     </div>

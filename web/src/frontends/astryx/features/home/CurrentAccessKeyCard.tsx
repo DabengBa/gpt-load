@@ -1,8 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Tooltip } from '@astryxdesign/core'
+import { Badge, Tooltip, Icon, Heading, VStack } from '@astryxdesign/core'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Gauge, KeyRound, LockKeyhole } from 'lucide-react'
-import { type CSSProperties } from 'react'
 import { useIntl } from 'react-intl'
 
 import type {
@@ -135,6 +134,7 @@ const styles = stylex.create({
   },
   limitsHeader: {
     display: 'flex',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 'var(--space-3)',
@@ -252,13 +252,6 @@ const styles = stylex.create({
   },
 })
 
-type QuotaProgressTokens = CSSProperties & {
-  '--color-background-muted': string
-  '--color-text-success': string
-  '--color-text-warning': string
-  '--color-text-error': string
-}
-
 function remainingPercent(rule: AccessKeyCostLimitRuleStatusDto): number {
   if (rule.status === 'inactive') return 100
   const limit = Number(rule.limit_usd)
@@ -283,27 +276,6 @@ const ruleStateVariants = {
   inactive: 'neutral',
   exhausted: 'error',
 } as const
-
-const quotaProgressTokens: Record<'success' | 'warning' | 'danger', QuotaProgressTokens> = {
-  success: {
-    '--color-background-muted': 'var(--color-success-bg)',
-    '--color-text-success': 'var(--color-success)',
-    '--color-text-warning': 'var(--color-warning)',
-    '--color-text-error': 'var(--color-danger)',
-  },
-  warning: {
-    '--color-background-muted': 'var(--color-warning-bg)',
-    '--color-text-success': 'var(--color-success)',
-    '--color-text-warning': 'var(--color-warning)',
-    '--color-text-error': 'var(--color-danger)',
-  },
-  danger: {
-    '--color-background-muted': 'var(--color-danger-bg)',
-    '--color-text-success': 'var(--color-success)',
-    '--color-text-warning': 'var(--color-warning)',
-    '--color-text-error': 'var(--color-danger)',
-  },
-}
 
 export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollectionItemDto }) {
   const intl = useIntl()
@@ -331,24 +303,24 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
 
   return (
     <section {...stylex.props(styles.section)} aria-labelledby="current-access-key-title">
-      <header {...stylex.props(styles.header)}>
+      <VStack as="header" xstyle={styles.header}>
         <div {...stylex.props(styles.title)}>
-          <KeyRound {...stylex.props(styles.titleIcon)} size={16} aria-hidden="true" />
+          <Icon icon={KeyRound} xstyle={styles.titleIcon} size="sm" />
           <div>
             <p {...stylex.props(styles.eyebrow)}>{t('home.ledger.currentAccessKey.eyebrow')}</p>
-            <h2 id="current-access-key-title" {...stylex.props(styles.name)}>
+            <Heading level={2} id="current-access-key-title" xstyle={styles.name}>
               {keyRecord.name}
-            </h2>
+            </Heading>
           </div>
         </div>
         <div {...stylex.props(styles.identity)}>
           <Badge variant="success" label={t('home.ledger.currentAccessKey.active')} />
           <code {...stylex.props(styles.maskedKey)}>{keyRecord.masked_key}</code>
         </div>
-      </header>
+      </VStack>
 
       <div {...stylex.props(styles.boundary)}>
-        <LockKeyhole {...stylex.props(styles.boundaryIcon)} size={14} aria-hidden="true" />
+        <Icon icon={LockKeyhole} xstyle={styles.boundaryIcon} size="sm" />
         <span>{t('home.ledger.currentAccessKey.readOnly')}</span>
       </div>
 
@@ -454,12 +426,12 @@ function CurrentAccessKeyCostLimits({
     costLimits !== null &&
     costLimits.rules.length > 0 && (
       <section {...stylex.props(styles.limits)} aria-labelledby="cost-limits-title">
-        <header {...stylex.props(styles.limitsHeader)}>
+        <VStack as="header" xstyle={styles.limitsHeader}>
           <div {...stylex.props(styles.limitsTitle)}>
-            <Gauge size={15} aria-hidden="true" />
-            <h3 id="cost-limits-title" {...stylex.props(styles.limitsHeading)}>
+            <Icon icon={Gauge} size="sm" />
+            <Heading level={3} id="cost-limits-title" xstyle={styles.limitsHeading}>
               {t('home.ledger.currentAccessKey.costLimits.title')}
-            </h3>
+            </Heading>
           </div>
           <Badge
             variant={costLimits.allowed ? 'success' : 'error'}
@@ -469,7 +441,7 @@ function CurrentAccessKeyCostLimits({
                 : 'home.ledger.currentAccessKey.costLimits.blocked',
             )}
           />
-        </header>
+        </VStack>
 
         <div {...stylex.props(styles.limitList)}>
           {costLimits.rules.map((rule) => {
@@ -497,6 +469,7 @@ function CurrentAccessKeyCostLimits({
                     styles.limitProgress,
                     tone === 'success' ? styles.limitProgressSuccess : limitProgressStyles[tone],
                   )}
+                  data-quota-tone={tone}
                 >
                   <Tooltip content={usage}>
                     <span {...stylex.props(styles.limitUsage)}>{usage}</span>
@@ -514,7 +487,6 @@ function CurrentAccessKeyCostLimits({
                       })
                     }
                     isLabelHidden
-                    style={quotaProgressTokens[tone]}
                     xstyle={styles.limitProgressBar}
                   />
                 </div>

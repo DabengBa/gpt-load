@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Selector, TextInput } from '@astryxdesign/core'
+import { Button, Selector, TextInput, Icon } from '@astryxdesign/core'
 import { RefreshCw } from 'lucide-react'
 import { useMemo, type FormEvent, type JSX } from 'react'
 
@@ -292,7 +292,7 @@ export function UsageFilterBar({
           variant="secondary"
           size="sm"
           isLoading={refreshPending}
-          icon={<RefreshCw size={14} aria-hidden />}
+          icon={<Icon icon={RefreshCw} size="sm" />}
           label={t('monitor.usage.filters.refresh')}
           onClick={onRefresh}
         />

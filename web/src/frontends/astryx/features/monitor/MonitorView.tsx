@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core/Heading'
 import * as stylex from '@stylexjs/stylex'
 
 import { useNavigate, useRouterState } from '@tanstack/react-router'
@@ -97,9 +98,9 @@ export function MonitorView() {
 
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="monitor-title">
-      <h1 id="monitor-title" data-shell-page-title {...stylex.props(styles.title)}>
+      <Heading level={1} id="monitor-title" data-shell-page-title xstyle={styles.title}>
         {t('monitor.title')}
-      </h1>
+      </Heading>
 
       {isCanonicalQuery && (
         <UsageTab

@@ -22,6 +22,38 @@
    Used for descendant-targeted parity rules StyleX cannot express — keep it
    tiny and attribute-keyed. */
 @layer app.base {
+  /* DetailPanel responsive gutter: 24px desktop, 18px under 521px. */
+  [data-detail-panel] .astryx-layout {
+    --layout-padding-outer-x: var(--spacing-6);
+    --layout-padding-inner-x: var(--spacing-6);
+    --layout-padding-outer-y: var(--spacing-6);
+    --layout-padding-inner-y: var(--spacing-6);
+  }
+  @media (width < 521px) {
+    [data-detail-panel] .astryx-layout {
+      --layout-padding-outer-x: var(--space-4-5);
+      --layout-padding-inner-x: var(--space-4-5);
+      --layout-padding-outer-y: var(--space-4-5);
+      --layout-padding-inner-y: var(--space-4-5);
+    }
+  }
+
+  /* Quota progress bars inherit theme status tokens on the bar itself. */
+  [data-quota-tone] [role='progressbar'] {
+    --color-text-success: var(--color-success);
+    --color-text-warning: var(--color-warning);
+    --color-text-error: var(--color-danger);
+  }
+  [data-quota-tone='success'] [role='progressbar'] {
+    --color-background-muted: var(--color-success-bg);
+  }
+  [data-quota-tone='warning'] [role='progressbar'] {
+    --color-background-muted: var(--color-warning-bg);
+  }
+  [data-quota-tone='danger'] [role='progressbar'] {
+    --color-background-muted: var(--color-danger-bg);
+  }
+
   /* The shell supplies the visible page name on desktop. Keep the content
      heading in the accessibility tree and restore it with the mobile nav. */
   @media (min-width: 861px) {
@@ -70,17 +102,6 @@
   [data-app-table][data-schedule-candidates] > :is(thead, tbody, tfoot) > tr > th,
   [data-app-table][data-schedule-candidates] > [role='row'] > [role='columnheader'] {
     border-bottom: 0;
-  }
-
-  /* <details>/<summary> parity rules the StyleX per-element model cannot
-     express: hide WebKit's native disclosure marker (Firefox/Chromium already
-     honor list-style-type: none on the summary) and rotate the chevron while
-     the scope is open — same zero-JS behavior as the classic scoped styles. */
-  [data-details-chevron-scope] > summary::-webkit-details-marker {
-    display: none;
-  }
-  [data-details-chevron-scope][open] > summary [data-details-chevron] {
-    transform: rotate(90deg);
   }
 
   /* Reserve the same activation area as adjacent schedule actions without enlarging the track. */

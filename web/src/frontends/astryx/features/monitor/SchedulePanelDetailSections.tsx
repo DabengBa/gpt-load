@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { AlertDialog, Button } from '@astryxdesign/core'
+import { AlertDialog, Button, Icon, Heading, VStack } from '@astryxdesign/core'
 import { TriangleAlert } from 'lucide-react'
 import type { JSX } from 'react'
 import { StickySaveBar } from '../../components/StickySaveBar'
@@ -47,9 +47,9 @@ export function SchedulePanelDetailSections(props: SchedulePanelDetailViewProps)
   const config = detail === undefined ? undefined : scheduleRowConfig(props, detail)
   return (
     <section {...stylex.props(styles.detail)} aria-labelledby="schedule-detail-title">
-      <h2 id="schedule-detail-title" {...stylex.props(styles.srOnly)}>
+      <Heading level={2} id="schedule-detail-title" xstyle={styles.srOnly}>
         {text('title')}
-      </h2>
+      </Heading>
       <ScheduleDetailHeader
         t={t}
         text={text}
@@ -166,7 +166,7 @@ function ScheduleDetailFeedback({
           aria-atomic="true"
         >
           <span {...stylex.props(styles.inlineGlyph)} aria-hidden="true">
-            <TriangleAlert size={16} aria-hidden />
+            <Icon icon={TriangleAlert} size="sm" />
           </span>
           <span {...stylex.props(styles.inlineMessage)}>
             {writeBlocks.get(contextKey(detail))?.kind === 'unknown'
@@ -301,7 +301,7 @@ function ScheduleDetailHeader({
   | 'probeVisibleRows'
 >): JSX.Element {
   return (
-    <header {...stylex.props(styles.header)}>
+    <VStack as="header" xstyle={styles.header}>
       {contextControl}
       <div {...stylex.props(styles.headerActions)}>
         {observedLabel !== '' && <span {...stylex.props(styles.observed)}>{observedLabel}</span>}
@@ -327,6 +327,6 @@ function ScheduleDetailHeader({
           />
         )}
       </div>
-    </header>
+    </VStack>
   )
 }

@@ -1,3 +1,4 @@
+import { Icon } from '@astryxdesign/core/Icon'
 import * as stylex from '@stylexjs/stylex'
 import { TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -124,7 +125,7 @@ export function CostIntegrityNotice({
 
   return (
     <div {...stylex.props(styles.strip)} role="status" data-testid="cost-integrity-notice">
-      <TriangleAlert size={13} aria-hidden="true" {...stylex.props(styles.icon)} />
+      <Icon icon={TriangleAlert} size="xsm" xstyle={styles.icon} />
       <span {...stylex.props(styles.label)}>{t('home.ledger.costIntegrity.summary')}</span>
       <span {...stylex.props(styles.links)}>
         {items.map((entry) => {
@@ -190,7 +191,7 @@ export function CostIntegrityRowValue({
         {completelyUnpricedOrMissing ? t('home.ledger.costIntegrity.unavailable') : formattedCost}
       </span>
       <RouteLink to={href} title={hint} aria-label={hint} {...stylex.props(styles.rowMarker)}>
-        <TriangleAlert size={12} aria-hidden="true" />
+        <Icon icon={TriangleAlert} size="xsm" />
         <span>{formatInteger(counts[primary.field], intl.locale)}</span>
       </RouteLink>
     </span>

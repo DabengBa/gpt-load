@@ -1,4 +1,4 @@
-import { IconButton } from '@astryxdesign/core'
+import { IconButton, Icon } from '@astryxdesign/core'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import * as stylex from '@stylexjs/stylex'
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Trash2 } from 'lucide-react'
@@ -78,11 +78,7 @@ export function ParameterOverrideRuleCard({
           aria-controls={`${instanceId}-rule-${row.key}`}
           onClick={() => onToggleOpen(row)}
         >
-          <ChevronDown
-            size={15}
-            aria-hidden="true"
-            {...stylex.props(styles.chevron, row.open && styles.chevronOpen)}
-          />
+          <Icon icon={ChevronDown} size="sm" xstyle={[styles.chevron, row.open && styles.chevronOpen]} />
           <span {...stylex.props(styles.index)}>{index + 1}</span>
           <span {...stylex.props(styles.match)}>
             <span {...stylex.props(styles.tag, !row.protocol && styles.tagAny)}>
@@ -123,7 +119,7 @@ export function ParameterOverrideRuleCard({
             label={tr('group.settings.parameterOverrides.moveUp')}
             isDisabled={disabled || index === 0}
             onClick={() => onMove(index, -1)}
-            icon={<ArrowUp size={15} aria-hidden="true" />}
+            icon={<Icon icon={ArrowUp} size="sm" />}
           />
           <IconButton
             variant="ghost"
@@ -131,7 +127,7 @@ export function ParameterOverrideRuleCard({
             label={tr('group.settings.parameterOverrides.moveDown')}
             isDisabled={disabled || index === count - 1}
             onClick={() => onMove(index, 1)}
-            icon={<ArrowDown size={15} aria-hidden="true" />}
+            icon={<Icon icon={ArrowDown} size="sm" />}
           />
           <span {...stylex.props(styles.toolsGap)} aria-hidden="true" />
           <IconButton
@@ -140,7 +136,7 @@ export function ParameterOverrideRuleCard({
             label={tr('group.settings.parameterOverrides.copy')}
             isDisabled={disabled}
             onClick={() => onCopy(index)}
-            icon={<Copy size={15} aria-hidden="true" />}
+            icon={<Icon icon={Copy} size="sm" />}
           />
           <IconButton
             variant="ghost"
@@ -148,7 +144,7 @@ export function ParameterOverrideRuleCard({
             label={tr('group.settings.parameterOverrides.deleteRule')}
             isDisabled={disabled}
             onClick={() => onRemove(index)}
-            icon={<Trash2 size={15} aria-hidden="true" />}
+            icon={<Icon icon={Trash2} size="sm" />}
             xstyle={styles.dangerIcon}
           />
         </div>

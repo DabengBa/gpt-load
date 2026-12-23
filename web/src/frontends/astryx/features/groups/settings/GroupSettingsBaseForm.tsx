@@ -1,4 +1,4 @@
-import { Button, Selector, Switch, TextInput, useCollapsible } from '@astryxdesign/core'
+import { Button, Selector, Switch, TextInput, useCollapsible, Heading, VStack } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
 import { type ReactNode } from 'react'
@@ -434,9 +434,9 @@ function EnabledSwitchRow({ props, t }: { props: BaseFormProps; t: BaseFormTrans
 function BaseFormHeader({ props, t }: { props: BaseFormProps; t: BaseFormTranslate }) {
   if (props.unified) {
     return (
-      <header {...stylex.props(styles.cardHeader)}>
+      <VStack as="header" xstyle={styles.cardHeader}>
         <div {...stylex.props(styles.headerGroup)}>
-          <h3 {...stylex.props(styles.sectionHeading)}>{t('group.settings.base.cardTitle')}</h3>
+          <Heading level={3} xstyle={styles.sectionHeading}>{t('group.settings.base.cardTitle')}</Heading>
           {(props.selectedChannel || props.channelId) && (
             <span {...stylex.props(styles.channelBadge)}>
               {props.selectedChannel?.name || props.channelId}
@@ -444,19 +444,19 @@ function BaseFormHeader({ props, t }: { props: BaseFormProps; t: BaseFormTransla
           )}
         </div>
         <div {...stylex.props(styles.headerGroup)}>{props.siteAccessHeader}</div>
-      </header>
+      </VStack>
     )
   }
   if (!props.showTitle && !props.showDescription) return null
   return (
-    <header>
+    <VStack as="header">
       {props.showTitle && (
-        <h3 {...stylex.props(styles.sectionHeading)}>{t('group.settings.sections.general')}</h3>
+        <Heading level={3} xstyle={styles.sectionHeading}>{t('group.settings.sections.general')}</Heading>
       )}
       {props.showDescription && (
         <p {...stylex.props(styles.sectionDescription)}>{t('group.settings.base.description')}</p>
       )}
-    </header>
+    </VStack>
   )
 }
 
@@ -603,9 +603,9 @@ function TemporaryKeyControls({
   const t = useT()
   return (
     <div {...stylex.props(styles.temporaryKeyPanel)}>
-      <h4 {...stylex.props(styles.temporaryKeyTitle)}>
+      <Heading level={4} xstyle={styles.temporaryKeyTitle}>
         {t('group.settings.baseURLHint.temporaryKeyTitle')}
-      </h4>
+      </Heading>
       <p {...stylex.props(styles.hint)}>{t('group.settings.baseURLHint.temporaryKeyHelp')}</p>
       <TextInput
         label={t('group.settings.baseURLHint.credential')}

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, Skeleton } from '@astryxdesign/core'
+import { Badge, Button, Skeleton, Icon, Heading } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import { TriangleAlert } from 'lucide-react'
 
@@ -76,7 +76,7 @@ function AdminKeyBlock() {
   return (
     <div {...stylex.props(styles.adminBlock)}>
       <div>
-        <h3 {...stylex.props(styles.heading)}>{t('settings.credentials.adminTitle')}</h3>
+        <Heading level={3} xstyle={styles.heading}>{t('settings.credentials.adminTitle')}</Heading>
         <p {...stylex.props(styles.headingDescription)}>
           {t('settings.credentials.adminDescription')}
         </p>
@@ -85,7 +85,7 @@ function AdminKeyBlock() {
         <Skeleton height={28} radius={2} />
       ) : systemInfo.isError || authKey === undefined ? (
         <div {...stylex.props(styles.adminError)} role="alert">
-          <TriangleAlert size={15} aria-hidden />
+          <Icon icon={TriangleAlert} size="sm" />
           <span>{t('settings.credentials.adminLoadFailed')}</span>
           <Button
             variant="secondary"

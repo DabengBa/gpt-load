@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Collapsible, LayoutFooter, Switch } from '@astryxdesign/core'
+import { Badge, Banner, Button, Collapsible, LayoutFooter, Switch, Icon, Heading, VStack } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { motionStyles } from '../../theme/motion.styles'
 import { LoaderCircle } from 'lucide-react'
@@ -57,7 +57,7 @@ export function ProbeBanners({
     <>
       {pending && results.length === 0 && (
         <div {...stylex.props(styles.loading)} role="status">
-          <LoaderCircle size={18} aria-hidden="true" {...stylex.props(motionStyles.spin)} />
+          <Icon icon={LoaderCircle} size="md" xstyle={motionStyles.spin} />
           <span>{t('monitor.modelProbe.loading')}</span>
         </div>
       )}
@@ -207,16 +207,9 @@ export function ProbeConclusion({
   return (
     <>
       <section {...stylex.props(styles.conclusion)} aria-live="polite">
-        <h3
-          {...stylex.props(
-            styles.conclusionTitle,
-            tone(detail) === 'success' && styles.conclusionSuccess,
-            tone(detail) === 'danger' && styles.conclusionDanger,
-            tone(detail) === 'warning' && styles.conclusionWarning,
-          )}
-        >
+        <Heading level={3} xstyle={[styles.conclusionTitle, tone(detail) === 'success' && styles.conclusionSuccess, tone(detail) === 'danger' && styles.conclusionDanger, tone(detail) === 'warning' && styles.conclusionWarning]}>
           {outcomeLabel(detail)}
-        </h3>
+        </Heading>
         <p {...stylex.props(styles.conclusionMeta)}>
           {groupLabel(detail)} · {detail.model}
           {isDisabledGroup(detail) && (
@@ -260,11 +253,11 @@ export function ProbeResultRows({
 }) {
   const { t, tone, outcomeLabel, reasonLabel, routeModeLabel, groupLabel, isDisabledGroup } = labels
   return (
-    <ul {...stylex.props(styles.list)}>
+    <VStack as="ul" xstyle={styles.list}>
       {results.map((result) => {
         const logId = result.log_id
         return (
-          <li key={`${result.group_id}:${result.model}`}>
+          <VStack as="li" key={`${result.group_id}:${result.model}`}>
             <div {...stylex.props(styles.row)}>
               <span {...stylex.props(styles.identity)}>
                 {groupLabel(result)} · {result.model}
@@ -312,10 +305,10 @@ export function ProbeResultRows({
               )}
               {logId && <LogIdActions logId={logId} layout="trailing" onViewLog={onViewLog} />}
             </div>
-          </li>
+          </VStack>
         )
       })}
-    </ul>
+    </VStack>
   )
 }
 
@@ -345,9 +338,9 @@ export function ProbeToggleSection({
   const { t, groupToggleLabel } = labels
   return (
     <section {...stylex.props(styles.toggle)} aria-labelledby="model-probe-toggle-title">
-      <h3 id="model-probe-toggle-title" {...stylex.props(styles.toggleTitle)}>
+      <Heading level={3} id="model-probe-toggle-title" xstyle={styles.toggleTitle}>
         {t('monitor.modelProbe.toggle.title')}
-      </h3>
+      </Heading>
       <p {...stylex.props(styles.toggleHint)}>{t('monitor.modelProbe.toggle.hint')}</p>
       <div {...stylex.props(styles.toggleActions)}>
         <Button
@@ -369,9 +362,9 @@ export function ProbeToggleSection({
           onClick={resetProposedGroups}
         />
       </div>
-      <ul {...stylex.props(styles.toggleList)}>
+      <VStack as="ul" xstyle={styles.toggleList}>
         {groups.map((group) => (
-          <li key={group.group_id} {...stylex.props(styles.toggleRow)}>
+          <VStack as="li" key={group.group_id} xstyle={styles.toggleRow}>
             <span {...stylex.props(styles.toggleIdentity)}>
               {group.group_name === '' ? `#${group.group_id}` : group.group_name}
             </span>
@@ -395,9 +388,9 @@ export function ProbeToggleSection({
               isDisabled={applying}
               onChange={(checked) => setProposed(group.group_id, checked)}
             />
-          </li>
+          </VStack>
         ))}
-      </ul>
+      </VStack>
       <div {...stylex.props(styles.toggleFooter)}>
         <Button
           variant="primary"

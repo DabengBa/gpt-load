@@ -61,7 +61,7 @@ for (const viewport of [
     const candidates = dialog.locator('ol')
     await expect(candidates).toHaveAttribute('tabindex', '0')
     expect(await candidates.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
-    await dialog.locator('summary').focus()
+    await dialog.locator('[aria-expanded]').first().focus()
     await page.keyboard.press('Tab')
     await expect(candidates).toBeFocused()
     expect(await candidates.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none')

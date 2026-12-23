@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, EmptyState, Skeleton } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Heading, VStack } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, TriangleAlert, Zap } from 'lucide-react'
 import { useImperativeHandle, type Ref } from 'react'
@@ -392,7 +392,7 @@ function UpstreamDrawerBody({
           size="sm"
           isLoading={syncSnapshot.pending}
           isDisabled={pending || changed}
-          icon={<RefreshCw size={15} aria-hidden />}
+          icon={<Icon icon={RefreshCw} size="sm" />}
           label={t('models.actions.sync')}
           onClick={() => void priceSync.controller.run()}
         />
@@ -447,10 +447,10 @@ function UpstreamDrawerBody({
       )}
 
       <section {...stylex.props(styles.section)}>
-        <h3 {...stylex.props(styles.sectionTitle)}>
+        <Heading level={3} xstyle={styles.sectionTitle}>
           {t('models.drawer.prices')}
           <span {...stylex.props(styles.eyebrow)}>{t('modelPrices.matrix.unit')}</span>
-        </h3>
+        </Heading>
         {matchedPattern !== null && (
           <div {...stylex.props(styles.warningBanner)} role="status">
             {t('modelPrices.rules.patternMatchedBanner', { pattern: matchedPattern })}
@@ -472,12 +472,12 @@ function UpstreamDrawerBody({
         />
         {hasFastSchedule && (
           <div {...stylex.props(styles.modeHeading)}>
-            <h3 {...stylex.props(styles.modeHeadingTitle)}>
+            <Heading level={3} xstyle={styles.modeHeadingTitle}>
               <span {...stylex.props(styles.modeHeadingIcon)}>
-                <Zap size={13} aria-hidden />
+                <Icon icon={Zap} size="xsm" />
               </span>
               {t('models.drawer.fastPrices')}
-            </h3>
+            </Heading>
             <span {...stylex.props(styles.eyebrow)}>{t('modelPrices.matrix.unit')}</span>
           </div>
         )}
@@ -496,16 +496,13 @@ function UpstreamDrawerBody({
       </section>
 
       <section {...stylex.props(styles.section)}>
-        <h3 {...stylex.props(styles.sectionTitle)}>{t('models.drawer.relationships')}</h3>
+        <Heading level={3} xstyle={styles.sectionTitle}>{t('models.drawer.relationships')}</Heading>
         <p {...stylex.props(styles.faint)}>
           {t('models.drawer.relationshipsHelp', { count: price.reference_count })}
         </p>
-        <ul {...stylex.props(styles.associations)}>
+        <VStack as="ul" xstyle={styles.associations}>
           {detail.associations.map((association) => (
-            <li
-              key={`${association.client_model}:${association.group.id}`}
-              {...stylex.props(styles.association)}
-            >
+            <VStack as="li" key={`${association.client_model}:${association.group.id}`} xstyle={styles.association}>
               <span
                 {...stylex.props(styles.mapping)}
                 aria-label={
@@ -539,9 +536,9 @@ function UpstreamDrawerBody({
                   <span {...stylex.props(styles.groupTag)}>{t('models.detail.groupDisabled')}</span>
                 )}
               </span>
-            </li>
+            </VStack>
           ))}
-        </ul>
+        </VStack>
       </section>
     </div>
   )
@@ -684,7 +681,7 @@ export function ModelUpstreamDrawer({
         <div {...stylex.props(styles.body)}>
           <EmptyState
             title={t('models.drawer.loadFailed')}
-            icon={<TriangleAlert size={20} />}
+            icon={<Icon icon={TriangleAlert} size="md" />}
             actions={
               <Button
                 variant="secondary"

@@ -1,3 +1,6 @@
+import { VStack } from '@astryxdesign/core/VStack'
+import { Heading } from '@astryxdesign/core/Heading'
+import { Icon } from '@astryxdesign/core/Icon'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Collapsible } from '@astryxdesign/core/Collapsible'
@@ -82,6 +85,7 @@ const styles = stylex.create({
   },
   capability: {
     display: 'flex',
+    flexDirection: 'row',
     gap: '12px',
     alignItems: 'baseline',
   },
@@ -377,17 +381,17 @@ function LoginBody({
   const feedbackMessage = loginFeedbackMessage(t, login.fieldError, login.feedback, login.seconds)
   const feedbackTone = login.feedback === 'locked' ? 'warning' : 'error'
   return (
-    <main {...stylex.props(styles.frame)} aria-labelledby="login-intro-title">
+    <VStack as="main" xstyle={styles.frame} aria-labelledby="login-intro-title">
       <div {...stylex.props(styles.sheet)}>
         <section {...stylex.props(styles.intro)} aria-labelledby="login-intro-title">
-          <h1 id="login-intro-title" {...stylex.props(styles.headline)}>
+          <Heading level={1} id="login-intro-title" xstyle={styles.headline}>
             {t('auth.headline')}
-          </h1>
+          </Heading>
           <p {...stylex.props(styles.lead)}>{t('auth.lead')}</p>
 
-          <ol {...stylex.props(styles.capabilities)}>
+          <VStack as="ol" xstyle={styles.capabilities}>
             {([1, 2, 3] as const).map((number) => (
-              <li key={number} {...stylex.props(styles.capability)}>
+              <VStack as="li" key={number} xstyle={styles.capability}>
                 <span aria-hidden {...stylex.props(styles.capabilityIndex)}>
                   {String(number).padStart(2, '0')}
                 </span>
@@ -399,16 +403,16 @@ function LoginBody({
                     {t(`auth.capabilities.${number}.description`)}
                   </p>
                 </div>
-              </li>
+              </VStack>
             ))}
-          </ol>
+          </VStack>
         </section>
 
         <section {...stylex.props(styles.auth)} aria-labelledby="login-title">
           <div {...stylex.props(styles.authInner)}>
-            <h2 id="login-title" {...stylex.props(styles.authTitle)}>
+            <Heading level={2} id="login-title" xstyle={styles.authTitle}>
               {t('auth.loginTitle')}
-            </h2>
+            </Heading>
             <p {...stylex.props(styles.authDescription)}>{t('auth.loginDescription')}</p>
 
             <form {...stylex.props(styles.form)} noValidate onSubmit={login.onSubmit}>
@@ -437,7 +441,7 @@ function LoginBody({
                 <IconButton
                   xstyle={styles.reveal}
                   label={visible ? t('auth.conceal') : t('auth.reveal')}
-                  icon={visible ? <EyeOff size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
+                  icon={visible ? <Icon icon={EyeOff} size="sm" /> : <Icon icon={Eye} size="sm" />}
                   variant="ghost"
                   size="sm"
                   isDisabled={controlsDisabled}
@@ -534,6 +538,6 @@ function LoginBody({
           </div>
         </section>
       </div>
-    </main>
+    </VStack>
   )
 }

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Banner, Button } from '@astryxdesign/core'
+import { Banner, Button, Icon, Heading } from '@astryxdesign/core'
 import { KeyRound, Plus } from 'lucide-react'
 
 import { useT } from '../../app/i18n'
@@ -45,15 +45,15 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
     <div ref={viewRootRef} {...stylex.props(styles.panel)} aria-busy={collectionBusy || undefined}>
       <div {...stylex.props(styles.headerRow)}>
         <div>
-          <h3 {...stylex.props(styles.heading)}>{t('settings.credentials.accessTitle')}</h3>
+          <Heading level={3} xstyle={styles.heading}>{t('settings.credentials.accessTitle')}</Heading>
           <p {...stylex.props(styles.headingDescription)}>
             {t('settings.credentials.accessDescription')}
           </p>
         </div>
         <Button
-          className="access-key-create"
+          data-access-key-create=""
           size="sm"
-          icon={<Plus size={15} aria-hidden />}
+          icon={<Icon icon={Plus} size="sm" />}
           label={t('accessKeys.create')}
           onClick={state.createKey}
         />
@@ -65,7 +65,7 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
       <div {...stylex.props(styles.loginNotice)}>
         <Banner
           status="info"
-          icon={<KeyRound size={13} aria-hidden />}
+          icon={<Icon icon={KeyRound} size="xsm" />}
           title={t('accessKeys.loginNotice.title')}
           description={t('accessKeys.loginNotice.description')}
         />

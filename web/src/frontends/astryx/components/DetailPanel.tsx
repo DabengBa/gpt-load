@@ -19,18 +19,17 @@ import { useEffect, useRef, type ReactNode } from 'react'
 // pickers stay on the compact default.
 const COMPACT_WIDTH = 'min(92vw, 520px)'
 const COMPLEX_WIDTH = 'min(92vw, 640px)'
-const drawerGutter = { default: 'var(--spacing-6)', '@media (width < 521px)': 'var(--space-4-5)' }
 
 const styles = stylex.create({
-  panel: {
+  panel: (surfaceWidth: string) => ({
     // The dialog's own maxWidth keeps spacing-token gutters; a drawer goes
     // full-bleed under 520px like the classic one, so the clamp must lift.
     width: {
-      default: 'var(--detail-panel-surface-width)',
+      default: surfaceWidth,
       '@media (max-width: 520px)': '100vw',
     },
     maxWidth: {
-      default: 'var(--detail-panel-surface-width)',
+      default: surfaceWidth,
       '@media (max-width: 520px)': '100vw',
     },
     height: '100dvh',
@@ -41,16 +40,9 @@ const styles = stylex.create({
     borderStyle: 'solid',
     borderColor: 'var(--color-border-subtle)',
     boxShadow: 'var(--shadow-overlay)',
-  },
+  }),
   layout: {
     height: '100%',
-  },
-  // Layout padding steps do not express the responsive 18px gutter.
-  gutters: {
-    '--layout-padding-outer-x': drawerGutter,
-    '--layout-padding-inner-x': drawerGutter,
-    '--layout-padding-outer-y': drawerGutter,
-    '--layout-padding-inner-y': drawerGutter,
   },
   headerBand: {
     minWidth: 0,
@@ -184,7 +176,6 @@ export function DetailPanel({
     <Dialog
       ref={dialogRef}
       isOpen={isOpen}
-      style={{ '--detail-panel-surface-width': surfaceWidth } as React.CSSProperties}
       onKeyDown={containKeyDown}
       // 'info' allows Escape + scrim; 'required' swallows both like the
       // classic non-dismissible contract (the close button also disappears).
@@ -195,12 +186,10 @@ export function DetailPanel({
       maxHeight="100dvh"
       padding={0}
       data-detail-panel=""
-      xstyle={styles.panel}
+      xstyle={styles.panel(surfaceWidth)}
     >
       <Layout
         xstyle={styles.layout}
-        // StyleX `StyleXStyles` rejects `--*` custom properties on `xstyle`.
-        className={stylex.props(styles.gutters).className}
         header={
           <DialogHeader
             title={<span {...stylex.props(styles.title)}>{title}</span>}

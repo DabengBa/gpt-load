@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
-import { Button, Popover, TextInput } from '@astryxdesign/core'
+import { Button, Popover, TextInput, Icon, Heading } from '@astryxdesign/core'
 import { ChevronDown, Search } from 'lucide-react'
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 
@@ -410,9 +410,9 @@ function PickerStatus({
     <>
       {!hideHeader && (
         <div {...stylex.props(styles.header)}>
-          <h2 id="channel-picker-heading" {...stylex.props(styles.heading)}>
+          <Heading level={2} id="channel-picker-heading" xstyle={styles.heading}>
             {titleLabel}
-          </h2>
+          </Heading>
           {selectedChannel && (
             <span {...stylex.props(styles.current)}>
               <span>{currentLabel}</span>
@@ -528,7 +528,7 @@ function PickerSearch({
             onChange={onQueryChange}
             onKeyDown={onKeyDown}
             hasClear
-            startIcon={<Search size={14} aria-hidden="true" />}
+            startIcon={<Icon icon={Search} size="sm" />}
             size="sm"
             role="combobox"
             aria-autocomplete="list"
@@ -596,11 +596,7 @@ function PickerSearch({
         >
           {extraChannel && <ChannelIcon icon={extraChannel.icon} mark={extraChannel.mark} />}
           <span>{extraChannel ? channelName(extraChannel) : moreLabel}</span>
-          <ChevronDown
-            size={13}
-            aria-hidden="true"
-            {...stylex.props(styles.caret, open && styles.caretOpen)}
-          />
+          <Icon icon={ChevronDown} size="xsm" xstyle={[styles.caret, open && styles.caretOpen]} />
         </button>
       )}
     </Popover>

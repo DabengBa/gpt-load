@@ -1,3 +1,5 @@
+import { VStack } from '@astryxdesign/core/VStack'
+import { Heading } from '@astryxdesign/core/Heading'
 import { Button } from '@astryxdesign/core/Button'
 import * as stylex from '@stylexjs/stylex'
 import { useLocation, useRouter } from '@tanstack/react-router'
@@ -171,7 +173,7 @@ export function NotFoundView() {
   return (
     <div {...stylex.props(styles.frame)}>
       <article {...stylex.props(styles.sheet)}>
-        <aside {...stylex.props(styles.code)}>
+        <VStack as="aside" xstyle={styles.code}>
           <div>
             <strong {...stylex.props(styles.codeNumber)}>404</strong>
             <p {...stylex.props(styles.codeMeta)}>
@@ -181,13 +183,13 @@ export function NotFoundView() {
             </p>
           </div>
           <span {...stylex.props(styles.codeFooter)}>{t('common.appName')} · Console</span>
-        </aside>
+        </VStack>
 
         <section {...stylex.props(styles.content)} aria-labelledby="not-found-title">
           <p {...stylex.props(styles.eyebrow)}>{t('notFound.eyebrow')}</p>
-          <h1 id="not-found-title" tabIndex={-1} {...stylex.props(styles.title)}>
+          <Heading level={1} id="not-found-title" tabIndex={-1} xstyle={styles.title}>
             {t('notFound.title')}
-          </h1>
+          </Heading>
           <p {...stylex.props(styles.description)}>{t('notFound.description')}</p>
 
           <div {...stylex.props(styles.path)}>
