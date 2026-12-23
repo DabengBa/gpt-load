@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { TextInput } from '@astryxdesign/core'
+import { Button, TextInput } from '@astryxdesign/core'
 import { ccSwitchTargets, type CCSwitchTargetID } from '@shared/domain/home/gateway-clients'
 import type { MessageId } from '@shared/i18n/message-ids'
 import { ChannelIcon } from '../../../components/ChannelIcon'
@@ -37,22 +37,25 @@ export function GatewayCcSwitch({
           aria-label={t('home.ledger.connection.targetApplication')}
         >
           {ccSwitchTargets.map((target) => (
-            <button
+            <Button
               key={target.id}
-              {...stylex.props(
+              variant="ghost"
+              size="sm"
+              type="button"
+              label={t(`home.ledger.connection.ccSwitchTargets.${target.id}` as MessageId)}
+              icon={
+                <span {...stylex.props(styles.targetIcon)}>
+                  <ChannelIcon icon={target.icon} mark={target.mark} />
+                </span>
+              }
+              xstyle={[
                 styles.target,
                 target.id === ccSwitchTargetID && styles.targetSelected,
-              )}
-              type="button"
-              disabled={actionBusy || !selectedProtocolSet.has(target.requiredProtocol)}
+              ]}
+              isDisabled={actionBusy || !selectedProtocolSet.has(target.requiredProtocol)}
               aria-pressed={target.id === ccSwitchTargetID}
               onClick={() => onSelectTarget(target.id)}
-            >
-              <span {...stylex.props(styles.targetIcon)}>
-                <ChannelIcon icon={target.icon} mark={target.mark} />
-              </span>
-              <span>{t(`home.ledger.connection.ccSwitchTargets.${target.id}` as MessageId)}</span>
-            </button>
+            />
           ))}
         </div>
       </div>

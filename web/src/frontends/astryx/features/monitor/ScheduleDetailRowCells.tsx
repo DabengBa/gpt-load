@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import type { JSX } from 'react'
 import { styles } from './parts/schedulePanelDetailStyles'
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
-import { Selector } from '@astryxdesign/core'
+import { Button, Selector } from '@astryxdesign/core'
 import { RouteLink } from '../../app/route-link'
 import { ScheduleNumberInput } from './ScheduleNumberInput'
 import { FIELD_BOUNDS, ROW_NUMBER_FIELDS, fieldKey, groupDetailHref } from './schedule-detail-model'
@@ -32,18 +32,19 @@ export function ScheduleIdentityCell({
       <strong
         {...stylex.props(styles.cellStrong, (!group.enabled || !enabled) && styles.disabledContent)}
       >
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
+          label={entry.model_id}
           aria-label={rowLabel}
           aria-pressed={selectedRow === rowKeyValue}
-          {...stylex.props(styles.selectRow)}
+          xstyle={styles.selectRow}
           onClick={(event) => {
             event.stopPropagation()
             onRowChange(rowKeyValue)
           }}
-        >
-          {entry.model_id}
-        </button>
+        />
       </strong>
       <RouteLink
         to={groupDetailHref(group.group_id)}

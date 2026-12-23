@@ -1,3 +1,4 @@
+import { Button } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { useIntl } from 'react-intl'
 
@@ -25,30 +26,35 @@ export function GroupCollectionSummary({
   return (
     <section {...stylex.props(styles.summary)} aria-label={t('groups.collection.summary.region')}>
       {items.map((item) => (
-        <button
+        <Button
           key={item.value ?? 'all'}
           type="button"
+          variant="ghost"
+          size="sm"
+          label={item.label}
           aria-pressed={status === item.value}
-          {...stylex.props(
+          xstyle={[
             styles.summaryFilter,
             status === item.value && styles.summaryFilterActive,
-          )}
+          ]}
+          icon={
+            <span
+              {...stylex.props(
+                styles.summaryDot,
+                item.tone === 'success'
+                  ? styles.dotSuccess
+                  : item.tone === 'danger'
+                    ? styles.dotDanger
+                    : undefined,
+              )}
+              aria-hidden="true"
+            />
+          }
+          endContent={
+            <span {...stylex.props(styles.summaryCount)}>{intl.formatNumber(item.count)}</span>
+          }
           onClick={() => onSelect(item.value)}
-        >
-          <span
-            {...stylex.props(
-              styles.summaryDot,
-              item.tone === 'success'
-                ? styles.dotSuccess
-                : item.tone === 'danger'
-                  ? styles.dotDanger
-                  : undefined,
-            )}
-            aria-hidden="true"
-          />
-          <span>{item.label}</span>
-          <span {...stylex.props(styles.summaryCount)}>{intl.formatNumber(item.count)}</span>
-        </button>
+        />
       ))}
     </section>
   )

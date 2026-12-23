@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import * as stylex from '@stylexjs/stylex'
 
-import { IconButton, TextInput, Icon } from '@astryxdesign/core'
+import { Button, IconButton, TextInput, Icon } from '@astryxdesign/core'
 import { ChevronDown, ChevronRight, X } from 'lucide-react'
 
 import { ledgerRecordStyles } from '../../components/ledger-record.styles'
@@ -153,21 +153,23 @@ export function AliasEditorGroupRow<T extends ModelDraftValue>({
       aria-rowindex={renderIndex + 2}
     >
       <td colSpan={columnCount} {...stylex.props(ledgerRecordStyles.cell, styles.groupCell)}>
-        <button
+        <Button
           type="button"
-          {...stylex.props(styles.groupToggle)}
+          variant="ghost"
+          size="sm"
+          label={render.group.clientModel}
+          xstyle={styles.groupToggle}
           aria-expanded={!collapsedGroups.has(render.group.clientModel)}
-          disabled={disabled}
+          isDisabled={disabled}
+          icon={
+            <Icon
+              icon={collapsedGroups.has(render.group.clientModel) ? ChevronRight : ChevronDown}
+              size="sm"
+            />
+          }
+          endContent={<span {...stylex.props(styles.groupCount)}>{render.group.rows.length}</span>}
           onClick={() => toggleGroup(render.group.clientModel)}
-        >
-          {collapsedGroups.has(render.group.clientModel) ? (
-            <Icon icon={ChevronRight} size="sm" />
-          ) : (
-            <Icon icon={ChevronDown} size="sm" />
-          )}
-          <strong>{render.group.clientModel}</strong>
-          <span {...stylex.props(styles.groupCount)}>{render.group.rows.length}</span>
-        </button>
+        />
       </td>
     </tr>
   )
