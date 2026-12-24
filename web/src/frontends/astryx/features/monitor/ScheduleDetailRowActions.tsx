@@ -3,6 +3,7 @@ import type { JSX } from 'react'
 import { styles } from './parts/schedulePanelDetailStyles'
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
 import { Button, Popover, Switch, Icon } from '@astryxdesign/core'
+import { TableCell } from '@astryxdesign/core/Table'
 import { Ellipsis } from 'lucide-react'
 import { ScheduleNumberInput } from './ScheduleNumberInput'
 import { FIELD_BOUNDS, fieldKey } from './schedule-detail-model'
@@ -150,7 +151,7 @@ export function ScheduleActionsCell({
 >): JSX.Element {
   const { t, text, group, entry, rowKeyValue, pending, derived, needsRecovery, requestProbe } = menu
   return (
-    <td {...stylex.props(styles.cell, styles.actions)} onClick={(event) => event.stopPropagation()}>
+    <TableCell xstyle={[styles.cell, styles.actions]} onClick={(event) => event.stopPropagation()}>
       <div title={toggleLabel} {...stylex.props(styles.entrySwitch)} data-schedule-entry-switch>
         <Switch
           value={enabled}
@@ -194,6 +195,6 @@ export function ScheduleActionsCell({
         />
       )}
       <ScheduleRowMenu {...menu} />
-    </td>
+    </TableCell>
   )
 }

@@ -3,6 +3,7 @@ import type { JSX } from 'react'
 import { styles } from './parts/schedulePanelDetailStyles'
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
 import { Button, Selector } from '@astryxdesign/core'
+import { TableCell } from '@astryxdesign/core/Table'
 import { RouteLink } from '../../app/route-link'
 import { ScheduleNumberInput } from './ScheduleNumberInput'
 import { FIELD_BOUNDS, ROW_NUMBER_FIELDS, fieldKey, groupDetailHref } from './schedule-detail-model'
@@ -28,7 +29,7 @@ export function ScheduleIdentityCell({
   detail: NonNullable<SchedulePanelDetailViewProps['detail']>
 }): JSX.Element {
   return (
-    <td {...stylex.props(styles.cell, styles.identity)}>
+    <TableCell xstyle={[styles.cell, styles.identity]}>
       <strong
         {...stylex.props(styles.cellStrong, (!group.enabled || !enabled) && styles.disabledContent)}
       >
@@ -59,7 +60,7 @@ export function ScheduleIdentityCell({
           <span {...stylex.props(styles.cellSmall)}>{entry.alias}</span>
         )}
       {derived && <span {...stylex.props(styles.cellSmall)}>{text('derivedReadOnly')}</span>}
-    </td>
+    </TableCell>
   )
 }
 
@@ -79,7 +80,7 @@ export function ScheduleStatusCell({
   labels: Partial<SchedulePanelDetailViewProps['labels']>
 }): JSX.Element {
   return (
-    <td {...stylex.props(styles.cell, styles.statusCell)}>
+    <TableCell xstyle={[styles.cell, styles.statusCell]}>
       {eligibility !== null && (
         <span
           {...stylex.props(
@@ -128,7 +129,7 @@ export function ScheduleStatusCell({
           {` · ${entry.recovery_cycle} · ${entry.recovery_occupancy}`}
         </span>
       )}
-    </td>
+    </TableCell>
   )
 }
 
@@ -141,7 +142,7 @@ export function ScheduleMetricsCell({
   group: SchedulePanelDetailViewProps['rows'][number]['group']
 }): JSX.Element {
   return (
-    <td {...stylex.props(styles.cell, styles.metrics)}>
+    <TableCell xstyle={[styles.cell, styles.metrics]}>
       <span {...stylex.props(styles.metricValue)}>
         <span {...stylex.props(styles.metricLabel)}>{text('calls24h')}</span>
         {formatCount(group.request_count)}
@@ -150,7 +151,7 @@ export function ScheduleMetricsCell({
         <span {...stylex.props(styles.metricLabel)}>{text('successRate24h')}</span>
         {group.request_count === 0 ? '—' : formatRate(group.success_rate)}
       </span>
-    </td>
+    </TableCell>
   )
 }
 
@@ -186,9 +187,9 @@ export function ScheduleSettingsCell({
   rowLabel: string
 }): JSX.Element {
   return (
-    <td
+    <TableCell
       data-schedule-settings
-      {...stylex.props(styles.cell, styles.settings)}
+      xstyle={[styles.cell, styles.settings]}
       onClick={(event) => event.stopPropagation()}
     >
       {/* Priority then weight: one definition so the visible
@@ -228,7 +229,7 @@ export function ScheduleSettingsCell({
           onChange={(value) => setEntryReasoning(group.group_id, entry, value)}
         />
       </div>
-    </td>
+    </TableCell>
   )
 }
 
@@ -243,12 +244,12 @@ export function ScheduleShareCell({
   displayedShare: string
 }): JSX.Element {
   return (
-    <td
-      {...stylex.props(
+    <TableCell
+      xstyle={[
         styles.cell,
         styles.cellShare,
         (!group.enabled || !enabled) && styles.disabledContent,
-      )}
+      ]}
     >
       <span {...stylex.props(styles.shareLabel)}>{text('share')} </span>
       {`${displayedShare}%`}
@@ -260,6 +261,6 @@ export function ScheduleShareCell({
           )}
         />
       </div>
-    </td>
+    </TableCell>
   )
 }

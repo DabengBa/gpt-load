@@ -1,3 +1,4 @@
+import { TableCell, TableRow } from '@astryxdesign/core/Table'
 import * as stylex from '@stylexjs/stylex'
 import { Fragment, type JSX } from 'react'
 import { rowKey } from './schedule-detail-model'
@@ -103,26 +104,26 @@ export function ScheduleRow({
   return (
     <Fragment>
       {showPriority && (
-        <tr {...stylex.props(styles.priorityGroup)} data-priority-group={entry.priority}>
-          <th scope="row" colSpan={6} {...stylex.props(styles.priorityGroupLabel)}>
+        <TableRow xstyle={[styles.priorityGroup]} data-priority-group={entry.priority}>
+          <TableCell role="rowheader" colSpan={6} xstyle={styles.priorityGroupLabel}>
             <span>
               {text('priority')} {entry.priority}
             </span>
             <span aria-hidden="true" {...stylex.props(styles.priorityRule)} />
-          </th>
-        </tr>
+          </TableCell>
+        </TableRow>
       )}
-      <tr
+      <TableRow
         data-row-key={rowKeyValue}
         onClick={() => onRowChange(rowKeyValue)}
-        {...stylex.props(
+        xstyle={[
           styles.row,
           selectedRow === rowKeyValue
             ? styles.rowSelected
             : rowChanged
               ? styles.rowChanged
               : styles.rowHover,
-        )}
+        ]}
       >
         <ScheduleIdentityCell
           text={text}
@@ -202,7 +203,7 @@ export function ScheduleRow({
           toggleEntryEnabled={toggleEntryEnabled}
           recover={recover}
         />
-      </tr>
+      </TableRow>
     </Fragment>
   )
 }

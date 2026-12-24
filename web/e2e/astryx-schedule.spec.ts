@@ -2959,7 +2959,7 @@ test('sticky schedule header has opaque background over scrolled rows', async ({
   await waitForScheduleDetailReady(page)
   const table = page.getByRole('table', { name: 'Schedule detail' })
   const header = table.getByRole('row').first()
-  const wrap = page.locator('[data-app-table][data-schedule-candidates]').locator('xpath=..')
+  const wrap = page.locator('[data-schedule-table-wrap]')
   await wrap.evaluate((element) => {
     element.style.height = '90px'
     element.style.maxHeight = '90px'
@@ -2975,7 +2975,7 @@ test('sticky schedule header has opaque background over scrolled rows', async ({
     const css = getComputedStyle(element)
     const rect = element.getBoundingClientRect()
     const tableElement = element.closest('table')!
-    const wrapper = tableElement.parentElement!
+    const wrapper = element.closest('[data-schedule-table-wrap]')!
     const top = wrapper.getBoundingClientRect().top + wrapper.clientTop
     const probe = document.createElement('span')
     probe.style.backgroundColor = 'var(--color-surface-sunken)'

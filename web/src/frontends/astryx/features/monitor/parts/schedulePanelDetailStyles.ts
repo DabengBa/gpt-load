@@ -123,7 +123,7 @@ export const styles = stylex.create({
       [narrow]: 'minmax(0, 1fr) minmax(0, 1fr) 148px',
     },
     // Native <td> default padding (1px) adds to the card height vs div rows.
-    padding: { [narrow]: 0 },
+    padding: { default: null, [narrow]: 0 },
     gridTemplateAreas: {
       default: '"identity status metrics settings share actions"',
       [narrow]:
@@ -177,7 +177,10 @@ export const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     gap: 10,
-    padding: 0,
+    paddingBlock: 0,
+    paddingInline: 0,
+    borderBottomWidth: 0,
+    backgroundColor: 'transparent',
     color: 'inherit',
     fontSize: 'inherit',
     fontWeight: 'inherit',
@@ -189,10 +192,29 @@ export const styles = stylex.create({
     backgroundColor: 'var(--color-border-subtle)',
   },
   // Native td/th carry UA padding; reset so grid rows keep the div-cell box model.
-  headerCell: { minWidth: 0, padding: 0, textAlign: 'start', fontWeight: 600, lineHeight: 1.35 },
-  headerCentered: { textAlign: 'center', justifyContent: 'center' },
+  headerCell: {
+    minWidth: 0,
+    paddingBlock: 0,
+    paddingInline: 0,
+    borderBottomWidth: 0,
+    backgroundColor: 'transparent',
+    textAlign: 'start',
+    fontWeight: 600,
+    lineHeight: 1.35,
+  },
+  headerCentered: {
+    textAlign: { default: 'center', '@media all': 'center' },
+    justifyContent: 'center',
+  },
 
-  cell: { minWidth: 0, padding: 0, color: 'var(--color-text)', fontSize: 'var(--text-body)' },
+  cell: {
+    minWidth: 0,
+    paddingBlock: 0,
+    paddingInline: 0,
+    borderBottomWidth: 0,
+    color: 'var(--color-text)',
+    fontSize: 'var(--text-body)',
+  },
   identity: { gridArea: 'identity' },
   statusCell: { gridArea: 'status', textAlign: { default: 'center', [narrow]: 'right' } },
   eligibility: {

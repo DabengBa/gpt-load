@@ -112,6 +112,18 @@
     }
   }
 
+  /* Compact numeric TextInput centers and stretches its inner <input>, which controlXstyle cannot target directly. */
+  [data-schedule-settings] input[data-input-inner] {
+    text-align: center;
+    align-self: stretch;
+    min-height: 32px;
+  }
+  @media (max-width: 767px), (pointer: coarse) {
+    [data-schedule-settings] input[data-input-inner] {
+      min-height: 44px;
+    }
+  }
+
   /* Route-change View Transitions (TanStack Router defaultViewTransition):
      bind view-transition-name only while a route-change transition is active
      so #main-content never holds a permanent stacking context at rest.
