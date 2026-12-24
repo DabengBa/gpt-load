@@ -105,12 +105,18 @@ export const styles = stylex.create({
     minHeight: 0,
     borderWidth: 0,
     backgroundColor: 'transparent',
-    color: { default: 'var(--color-action)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-hover)' } },
+    color: {
+      default: 'var(--color-action)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-hover)' },
+    },
     padding: 0,
     verticalAlign: 'baseline',
     cursor: 'pointer',
     fontSize: 'inherit',
-    textDecorationLine: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
+    textDecorationLine: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
   },
   errorContent: {
     display: 'inline-flex',

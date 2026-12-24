@@ -79,10 +79,10 @@ export function AccessKeyPolicyFields({
   sourceMode: 'all' | 'restricted'
   allowedCidrs: string[]
   disabled: boolean
-  onExpirationModeChange(value: 'never' | 'specified'): void
-  onExpiresAtChange(value: number | null): void
-  onSourceModeChange(value: 'all' | 'restricted'): void
-  onAllowedCidrsChange(value: string[]): void
+  onExpirationModeChange: (value: 'never' | 'specified') => void
+  onExpiresAtChange: (value: number | null) => void
+  onSourceModeChange: (value: 'all' | 'restricted') => void
+  onAllowedCidrsChange: (value: string[]) => void
 }) {
   const t = useT()
 
@@ -194,7 +194,9 @@ export function AccessKeyPolicyFields({
       <div {...stylex.props(styles.row)}>
         <div>
           <strong {...stylex.props(styles.rowLabelTitle)}>{t('accessKeys.drawer.sourceIP')}</strong>
-          <Text as="p" display="block" xstyle={styles.rowLabelText}>{t('accessKeys.drawer.sourceIPDescription')}</Text>
+          <Text as="p" display="block" xstyle={styles.rowLabelText}>
+            {t('accessKeys.drawer.sourceIPDescription')}
+          </Text>
         </div>
         <Selector
           label={t('accessKeys.drawer.sourceIP')}
@@ -222,7 +224,9 @@ export function AccessKeyPolicyFields({
             controlXstyle={styles.cidrField}
             onChange={setCIDRs}
           />
-          <Text as="p" display="block" xstyle={styles.cidrWarning}>{t('accessKeys.drawer.proxyIPWarning')}</Text>
+          <Text as="p" display="block" xstyle={styles.cidrWarning}>
+            {t('accessKeys.drawer.proxyIPWarning')}
+          </Text>
         </div>
       )}
     </div>

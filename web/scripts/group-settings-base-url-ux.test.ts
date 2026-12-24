@@ -16,7 +16,7 @@ const formSource = readSource(
 const enSource = readSource('../src/shared/i18n/locales/en-US/group.ts')
 const zhSource = readSource('../src/shared/i18n/locales/zh-CN/group.ts')
 
-test('R3 draft preview, lightweight test and apply are owned by GroupSettingsTab', () => {
+void test('R3 draft preview, lightweight test and apply are owned by GroupSettingsTab', () => {
   assert.match(tabSource, /previewModelListRequestURL/)
   assert.match(tabSource, /discoverModels\(apiClient,\s*request,\s*controller\.signal\)/)
   assert.match(tabSource, /credentials_mode:\s*'saved'/)
@@ -35,7 +35,7 @@ test('R3 draft preview, lightweight test and apply are owned by GroupSettingsTab
   assert.doesNotMatch(formSource, /discoverModels/)
 })
 
-test('R3 lightweight test reuses safe proxy context and avoids saved secrets', () => {
+void test('R3 lightweight test reuses safe proxy context and avoids saved secrets', () => {
   assert.match(tabSource, /startBaseURLTest\(temporaryCredentialInput = ''\)/)
   assert.match(tabSource, /const temporaryCredential = temporaryCredentialInput\.trim\(\)/)
   assert.match(tabSource, /credentials_mode:\s*'saved'/)
@@ -64,7 +64,7 @@ test('R3 lightweight test reuses safe proxy context and avoids saved secrets', (
   assert.match(tabSource, /const identity = \+\+baseURLTestIdentityRef\.current/)
 })
 
-test('R3 form renders endpoint preview, migration hint and test action', () => {
+void test('R3 form renders endpoint preview, migration hint and test action', () => {
   assert.match(formSource, /baseURLPreview/)
   assert.match(formSource, /baseURLVersionWarning/)
   assert.match(formSource, /baseURLMigrationWarning/)
@@ -90,7 +90,7 @@ test('R3 form renders endpoint preview, migration hint and test action', () => {
   assert.doesNotMatch(tabSource, /GroupApiKeyEditor/)
 })
 
-test('R3 exposes only group locale keys in both locales', () => {
+void test('R3 exposes only group locale keys in both locales', () => {
   for (const source of [enSource, zhSource]) {
     assert.match(source, /baseURLHint:\s*\{/)
     assert.match(source, /proxyEditRequired:\s*'/)

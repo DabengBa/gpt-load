@@ -75,12 +75,7 @@ export interface DebugCaptureListDto {
 }
 
 export type DebugCaptureStatus =
-  | 'downloadable'
-  | 'capturing'
-  | 'incomplete'
-  | 'not_available'
-  | 'unavailable'
-  | 'disabled'
+  'downloadable' | 'capturing' | 'incomplete' | 'not_available' | 'unavailable' | 'disabled'
 
 export interface DebugCaptureProjectionContext {
   requestID?: string
@@ -205,22 +200,24 @@ export function debugCapturesQueryOptions(
       requestID === undefined
         ? controlQueryKeys.debugCaptures.requests()
         : controlQueryKeys.debugCaptures.request(requestID),
-    queryFn: ({ signal }: QueryFunctionContext) =>
-      listDebugCaptures(client, requestID, {}, signal),
+    queryFn: ({ signal }: QueryFunctionContext) => listDebugCaptures(client, requestID, {}, signal),
     select: (data: DebugCaptureListDto): DebugCaptureListDto => ({
       ...data,
       items: data.items.map((session) => ({
         ...session,
         attempts: session.attempts.map((attempt) => {
-          const linked = attempt.logical_attempt_sequence !== null &&
+          const linked =
+            attempt.logical_attempt_sequence !== null &&
             (context.validAttemptSequences === undefined ||
               context.validAttemptSequences.includes(attempt.logical_attempt_sequence))
-          return linked ? attempt : {
-            ...attempt,
-            logical_attempt_ref: null,
-            logical_attempt_sequence: null,
-            link_state: 'unlinked',
-          }
+          return linked
+            ? attempt
+            : {
+                ...attempt,
+                logical_attempt_ref: null,
+                logical_attempt_sequence: null,
+                link_state: 'unlinked',
+              }
         }),
       })),
     }),

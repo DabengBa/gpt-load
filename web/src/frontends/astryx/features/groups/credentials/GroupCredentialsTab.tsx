@@ -22,8 +22,8 @@ interface CredentialRunContext {
   groupId: number
   busyRef: { current: boolean }
   mountedRef: { current: boolean }
-  setPending(pending: string): void
-  setError(error: string): void
+  setPending: (pending: string) => void
+  setError: (error: string) => void
 }
 
 async function runCredentialOperation(

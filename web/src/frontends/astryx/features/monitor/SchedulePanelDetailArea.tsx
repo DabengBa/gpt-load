@@ -26,8 +26,8 @@ export function SchedulePanelDetailArea({
   drafts: ScheduleDrafts
   locale: string
   contextControl: JSX.Element
-  onDraftChange(drafts: ScheduleDrafts): void
-  onRowChange(row: string | undefined): void
+  onDraftChange: (drafts: ScheduleDrafts) => void
+  onRowChange: (row: string | undefined) => void
   model: SchedulePanelViewModel
 }): JSX.Element {
   const {

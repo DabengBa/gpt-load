@@ -5,7 +5,7 @@ import { QueryClient } from '@tanstack/query-core'
 import { controlQueryKeys } from '../src/shared/control/query-keys.ts'
 import * as credentials from '../src/shared/control/resources/credentials.ts'
 
-test('single credential actions call singular endpoints', async () => {
+void test('single credential actions call singular endpoints', async () => {
   const calls: string[] = []
   const stopped = new Error('request recorded')
   const client: ApiClient = {
@@ -40,12 +40,14 @@ const item = {
   recovery: { mode: 'none' as const, automatic: false, at_ms: null },
 }
 
-test('real HTTP client sends singular edit/delete contracts', async () => {
+void test('real HTTP client sends singular edit/delete contracts', async () => {
   const requests: { path: string; options: RequestInit }[] = []
   let response: unknown = item
   const client = createApiClient({
     fetch: async (input, options) => {
-      requests.push({ path: String(input), options: options ?? {} })
+      const path =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+      requests.push({ path, options: options ?? {} })
       return new Response(JSON.stringify({ code: 0, message: 'ok', data: response }), {
         headers: { 'Content-Type': 'application/json' },
       })
@@ -60,7 +62,8 @@ test('real HTTP client sends singular edit/delete contracts', async () => {
   )
   assert.equal(requests.at(-1)?.path, '/api/groups/7/credential')
   assert.equal(requests.at(-1)?.options.method, 'PUT')
-  assert.deepEqual(JSON.parse(String(requests.at(-1)?.options.body)), {
+  const lastBody = requests.at(-1)?.options.body
+  assert.deepEqual(JSON.parse(typeof lastBody === 'string' ? lastBody : ''), {
     credential: 'fixture-value',
   })
   response = null
@@ -76,7 +79,7 @@ test('real HTTP client sends singular edit/delete contracts', async () => {
   assert.equal(requests.at(-1)?.path, '/api/groups/7/credential')
 })
 
-test('single credential update writes the detail cache without collection shape', async () => {
+void test('single credential update writes the detail cache without collection shape', async () => {
   const client = new QueryClient()
   await credentials.cacheCredentialItem(client, 7, item)
   assert.deepEqual(client.getQueryData(controlQueryKeys.groups.credentialsAll(7)), {
@@ -85,13 +88,13 @@ test('single credential update writes the detail cache without collection shape'
   client.clear()
 })
 
-test('empty group detail is nullable', async () => {
+void test('empty group detail is nullable', async () => {
   assert.deepEqual(credentials.projectCredentialDetail({ credential: null }), {
     credential: null,
   })
 })
 
-test('actions project successful responses and reject malformed upstream results', async () => {
+void test('actions project successful responses and reject malformed upstream results', async () => {
   let response: unknown = item
   const client = createApiClient({
     fetch: async () => new Response(JSON.stringify({ code: 0, message: 'ok', data: response })),
@@ -119,8 +122,10 @@ test('actions project successful responses and reject malformed upstream results
   assert.deepEqual(await credentials.testCredentialConnection(client, 7, 11), response)
 })
 
-test('item mutations reject a response for a different credential', async () => {
-  const client: ApiClient = { request: async () => ({ ...item, credential_id: 12 }) }
+void test('item mutations reject a response for a different credential', async () => {
+  const client: ApiClient = {
+    request: async <T = unknown>() => ({ ...item, credential_id: 12 }) as T,
+  }
   for (const invoke of [
     () => credentials.updateCredential(client, 7, 11, { credential: 'fixture-value' }),
     () => credentials.restoreCredential(client, 7, 11),

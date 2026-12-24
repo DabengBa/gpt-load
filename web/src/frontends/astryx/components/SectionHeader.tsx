@@ -32,7 +32,11 @@ export function SectionHeader({
           )}
           <span {...stylex.props(styles.title)}>{title}</span>
         </Heading>
-        {description !== undefined && <Text as="p" display="block" xstyle={styles.description}>{description}</Text>}
+        {description !== undefined && (
+          <Text as="p" display="block" xstyle={styles.description}>
+            {description}
+          </Text>
+        )}
       </div>
       {actions !== undefined && (
         <div {...stylex.props(styles.actions, step !== undefined && styles.stepActions)}>

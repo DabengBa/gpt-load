@@ -41,7 +41,10 @@ for (const width of [390, 1440]) {
     const addButtonBox = await modelPanel
       .getByRole('button', { name: 'Add model', exact: true })
       .boundingBox()
-    const recordBox = await modelPanel.getByTestId('model-alias-editor__record').last().boundingBox()
+    const recordBox = await modelPanel
+      .getByTestId('model-alias-editor__record')
+      .last()
+      .boundingBox()
     expect(addButtonBox!.x + addButtonBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width)
     expect(recordBox!.x + recordBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

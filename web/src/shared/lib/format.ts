@@ -40,8 +40,7 @@ export function formatISOInstant(ms: number): string | undefined {
   return validDate(ms)?.toISOString()
 }
 
-export function formatLocalTime(ms: number, locale: string): string {
-  void locale
+export function formatLocalTime(ms: number, _locale: string): string {
   const date = validDate(ms)
   if (!date) return '—'
   return formatZonedDateTime(date, currentTimeZone(), true).slice(11)
@@ -52,8 +51,7 @@ export function formatLocalInstantWithSeconds(ms: number, timeZone = currentTime
   return date ? formatZonedDateTime(date, timeZone, true) : '—'
 }
 
-export function formatDuration(startedAtMs: number, nowMs: number, locale: string): string {
-  void locale
+export function formatDuration(startedAtMs: number, nowMs: number, _locale: string): string {
   if (!Number.isSafeInteger(startedAtMs) || !Number.isSafeInteger(nowMs)) {
     return '—'
   }

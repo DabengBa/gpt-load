@@ -1,5 +1,16 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, Collapsible, Skeleton, Icon, Heading, VStack, HStack, Stack, Text } from '@astryxdesign/core'
+import {
+  Badge,
+  Button,
+  Collapsible,
+  Skeleton,
+  Icon,
+  Heading,
+  VStack,
+  HStack,
+  Stack,
+  Text,
+} from '@astryxdesign/core'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -34,7 +45,9 @@ export function DrawerSkeleton({ initialLoading, t }: { initialLoading: boolean;
       aria-busy={initialLoading ? true : undefined}
       aria-hidden={initialLoading ? undefined : true}
     >
-      <Text as="span" type="inherit" xstyle={styles.srOnly}>{t('monitor.logs.drawer.loading')}</Text>
+      <Text as="span" type="inherit" xstyle={styles.srOnly}>
+        {t('monitor.logs.drawer.loading')}
+      </Text>
       <Skeleton width="46%" height={32} radius={2} aria-hidden="true" />
       <Skeleton height={72} radius={2} aria-hidden="true" />
       <Skeleton height={50} radius={2} aria-hidden="true" />
@@ -49,7 +62,9 @@ export function DrawerError({ t, onRetry }: { t: T; onRetry: () => void }) {
   return (
     <HStack role="alert" xstyle={[styles.queryFeedback, styles.queryFeedbackError]}>
       <Icon icon={TriangleAlert} size="md" />
-      <Text as="span" type="inherit" xstyle={styles.queryFeedbackText}>{t('monitor.logs.drawer.loadFailed')}</Text>
+      <Text as="span" type="inherit" xstyle={styles.queryFeedbackText}>
+        {t('monitor.logs.drawer.loadFailed')}
+      </Text>
       <Button
         type="button"
         variant="ghost"
@@ -301,7 +316,9 @@ export function DrawerFinal(props: DrawerFinalProps) {
   const { upstreamProtocolLabel, upstreamReasoningLabel } = labels
   return (
     <section {...stylex.props(styles.section)} data-testid="log-detail__section">
-      <Heading level={3} xstyle={styles.sectionTitle}>{t('monitor.logs.drawer.finalExecution')}</Heading>
+      <Heading level={3} xstyle={styles.sectionTitle}>
+        {t('monitor.logs.drawer.finalExecution')}
+      </Heading>
       <dl {...stylex.props(styles.grid)}>
         <DrawerFinalRoute
           log={log}
@@ -358,7 +375,9 @@ export function DrawerUsage({ log, selfScoped, t, locale, cost }: DrawerUsagePro
         chevronPosition="start"
         trigger={
           <Text as="span" type="inherit" xstyle={styles.chainSummary}>
-            <Text as="span" type="inherit">{t('monitor.logs.drawer.usage.title')}</Text>
+            <Text as="span" type="inherit">
+              {t('monitor.logs.drawer.usage.title')}
+            </Text>
           </Text>
         }
         xstyle={styles.attemptChain}
@@ -429,7 +448,9 @@ export function DrawerUsage({ log, selfScoped, t, locale, cost }: DrawerUsagePro
             <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
               <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.usage.estimatedCost')}</dt>
               <dd {...stylex.props(styles.description, styles.cost)}>
-                <Text as="span" type="inherit">{costAmountLabel}</Text>
+                <Text as="span" type="inherit">
+                  {costAmountLabel}
+                </Text>
                 <PricingModeIndicator
                   mode={log.pricing_mode}
                   contextThresholdTokens={log.context_threshold_tokens}

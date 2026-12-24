@@ -36,14 +36,14 @@ function collection(duplicate: boolean) {
   return { client, pages }
 }
 
-test('reconciliation validates the entire collection even after finding the target', async () => {
+void test('reconciliation validates the entire collection even after finding the target', async () => {
   const { client, pages } = collection(false)
   const key = await findAccessKeyForReconciliation(client, 1, new AbortController().signal)
   assert.equal(key?.id, 1)
   assert.deepEqual(pages, [1, 2, 3])
 })
 
-test('a duplicate across pages stops reconciliation before requesting another page', async () => {
+void test('a duplicate across pages stops reconciliation before requesting another page', async () => {
   const { client, pages } = collection(true)
   await assert.rejects(
     findAccessKeyForReconciliation(client, 1, new AbortController().signal),

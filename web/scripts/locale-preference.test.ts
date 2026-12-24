@@ -24,23 +24,23 @@ function resolveLocale(stored: string | null, languages: string[], language = la
   }
 }
 
-test('only Chinese and English are offered', () => {
+void test('only Chinese and English are offered', () => {
   assert.deepEqual(supportedLocales, ['zh-CN', 'en-US'])
 })
 
-test('obsolete Japanese preference falls through to browser languages', () => {
+void test('obsolete Japanese preference falls through to browser languages', () => {
   assert.equal(resolveLocale('ja-JP', ['ja-JP', 'zh-TW', 'en-US']), 'zh-CN')
   assert.equal(resolveLocale('ja-JP', ['ja-JP']), 'en-US')
 })
 
-test('browser selection skips Japanese and preserves Chinese and English priority', () => {
+void test('browser selection skips Japanese and preserves Chinese and English priority', () => {
   assert.equal(resolveLocale(null, ['ja-JP', 'en-GB', 'zh-CN']), 'en-US')
   assert.equal(resolveLocale(null, ['ja-JP', 'zh-TW', 'en-US']), 'zh-CN')
   assert.equal(resolveLocale(null, ['ja-JP']), 'en-US')
   assert.equal(resolveLocale(null, ['fr'], 'zh-CN'), 'zh-CN')
 })
 
-test('supported stored preferences still take precedence over browser languages', () => {
+void test('supported stored preferences still take precedence over browser languages', () => {
   assert.equal(resolveLocale('en-US', ['zh-CN']), 'en-US')
   assert.equal(resolveLocale('zh-CN', ['en-US']), 'zh-CN')
 })

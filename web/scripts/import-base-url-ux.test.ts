@@ -19,7 +19,7 @@ const importDiscovery = read('../src/frontends/astryx/features/import/newGroupIm
 const suggestionNotice = read('../src/frontends/astryx/features/import/BaseURLSuggestionNotice.tsx')
 const existingGroupImport = read('../src/frontends/astryx/features/import/ExistingGroupImport.tsx')
 
-test('R1: the base URL field previews the actual model-list request URL', () => {
+void test('R1: the base URL field previews the actual model-list request URL', () => {
   assert.match(connectionSection, /previewModelListRequestURL/)
   assert.match(connectionSection, /channelId: channel\.channel_id/)
   assert.match(connectionSection, /defaultBaseURL: channel\.default_base_url/)
@@ -32,7 +32,7 @@ test('R1: the base URL field previews the actual model-list request URL', () => 
   )
 })
 
-test('R2: a suggestion is applied only through an explicit control', () => {
+void test('R2: a suggestion is applied only through an explicit control', () => {
   assert.match(suggestionNotice, /classifyBaseURLSuggestion/)
   assert.match(suggestionNotice, /onClick=\{\(\) => onApply\(suggestion\.base_url\)\}/)
   assert.doesNotMatch(suggestionNotice, /useEffect/)
@@ -41,17 +41,17 @@ test('R2: a suggestion is applied only through an explicit control', () => {
   assert.match(suggestionNotice, /import\.connection\.baseURLSuggestionApplyDisabled/)
 })
 
-test('R3: verified and unverified suggestions use different copy', () => {
+void test('R3: verified and unverified suggestions use different copy', () => {
   assert.match(suggestionNotice, /import\.connection\.baseURLSuggestionVerified/)
   assert.match(suggestionNotice, /import\.connection\.baseURLSuggestionUnverified/)
   assert.match(suggestionNotice, /String\(suggestion\.status_code\)/)
 })
 
-test('R4: the suggestion card disappears once the draft already uses it', () => {
+void test('R4: the suggestion card disappears once the draft already uses it', () => {
   assert.match(suggestionNotice, /currentBaseURL\.trim\(\) === suggestion\.base_url/)
 })
 
-test('R5: new-group import holds the suggestion and clears it on invalidation', () => {
+void test('R5: new-group import holds the suggestion and clears it on invalidation', () => {
   assert.match(
     importState,
     /const \[discoveryBaseURLSuggestion, setDiscoveryBaseURLSuggestion\] =\s*useState<ModelDiscoveryBaseURLSuggestion \| null>\(null\)/,
@@ -63,7 +63,7 @@ test('R5: new-group import holds the suggestion and clears it on invalidation', 
   assert.match(invalidate, /setDiscoveryBaseURLSuggestion\(null\)/)
 })
 
-test('R6: a stale discovery response never stores its suggestion', () => {
+void test('R6: a stale discovery response never stores its suggestion', () => {
   const startDiscovery = importEditing.slice(
     importEditing.indexOf('function startDiscovery'),
     importEditing.indexOf('function confirmCandidates'),
@@ -82,7 +82,7 @@ test('R6: a stale discovery response never stores its suggestion', () => {
   assert.ok(store > guard, 'the suggestion must be stored after the identity guard')
 })
 
-test('R7: applying a suggestion writes only the draft base_url', () => {
+void test('R7: applying a suggestion writes only the draft base_url', () => {
   const handler = importEditing.slice(
     importEditing.indexOf('function applyBaseURLSuggestion'),
     importEditing.indexOf('function startDiscovery'),
@@ -91,6 +91,6 @@ test('R7: applying a suggestion writes only the draft base_url', () => {
   assert.doesNotMatch(handler, /discoverGroupModels|updateGroupSettings/)
 })
 
-test('R8: only the new-group flow exposes editable base URL parameters', () => {
+void test('R8: only the new-group flow exposes editable base URL parameters', () => {
   assert.doesNotMatch(existingGroupImport, /ImportConnectionSection|param_fields/)
 })

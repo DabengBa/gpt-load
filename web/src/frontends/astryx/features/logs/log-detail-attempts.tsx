@@ -102,7 +102,9 @@ export function AttemptChain(props: AttemptChainProps) {
           ))}
         </Collapsible>
       ) : (
-        <Text as="p" display="block" xstyle={styles.empty}>{t('monitor.logs.drawer.noAttempts')}</Text>
+        <Text as="p" display="block" xstyle={styles.empty}>
+          {t('monitor.logs.drawer.noAttempts')}
+        </Text>
       )}
     </section>
   )

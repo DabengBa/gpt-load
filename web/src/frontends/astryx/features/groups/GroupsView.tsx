@@ -36,7 +36,7 @@ type CollectionBodyProps = {
   data: NonNullable<GroupCollectionController['data']>
   sortSelectOptions: GroupSortOption[]
   showNoResults: boolean
-  onRetry(): void
+  onRetry: () => void
 }
 
 function CollectionBody({

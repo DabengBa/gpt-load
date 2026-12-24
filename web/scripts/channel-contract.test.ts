@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { sameStringMembers } from '../src/shared/control/resources/channel-contract.ts'
 
-test('channel protocol membership does not depend on route declaration order', () => {
+void test('channel protocol membership does not depend on route declaration order', () => {
   assert.equal(
     sameStringMembers(
       ['openai-completions', 'openai-responses', 'openai-images', 'openai-embeddings'],

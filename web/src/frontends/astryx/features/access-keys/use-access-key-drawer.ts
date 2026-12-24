@@ -8,11 +8,11 @@ import type { PendingAccessKeyEditOperation } from '@shared/domain/access-keys/a
 import { useAppServices } from '@app/app/services'
 
 export interface AccessKeyDrawerControllerOptions {
-  isOpen(): boolean
-  onSaved(kind: 'created' | 'updated', name: string): void
-  onDeleted(name: string): void
-  onCreateOperation(operation: PendingAccessKeyCreateOperation | null): void
-  onEditOperation(operation: PendingAccessKeyEditOperation | null): void
+  isOpen: () => boolean
+  onSaved: (kind: 'created' | 'updated', name: string) => void
+  onDeleted: (name: string) => void
+  onCreateOperation: (operation: PendingAccessKeyCreateOperation | null) => void
+  onEditOperation: (operation: PendingAccessKeyEditOperation | null) => void
 }
 
 /**

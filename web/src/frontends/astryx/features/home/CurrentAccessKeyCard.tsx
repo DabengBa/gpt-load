@@ -307,7 +307,9 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
         <HStack xstyle={styles.title}>
           <Icon icon={KeyRound} xstyle={styles.titleIcon} size="sm" />
           <Text as="div" type="inherit" display="block">
-            <Text as="p" display="block" xstyle={styles.eyebrow}>{t('home.ledger.currentAccessKey.eyebrow')}</Text>
+            <Text as="p" display="block" xstyle={styles.eyebrow}>
+              {t('home.ledger.currentAccessKey.eyebrow')}
+            </Text>
             <Heading level={2} id="current-access-key-title" xstyle={styles.name}>
               {keyRecord.name}
             </Heading>
@@ -321,7 +323,9 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
 
       <HStack xstyle={styles.boundary}>
         <Icon icon={LockKeyhole} xstyle={styles.boundaryIcon} size="sm" />
-        <Text as="span" type="inherit">{t('home.ledger.currentAccessKey.readOnly')}</Text>
+        <Text as="span" type="inherit">
+          {t('home.ledger.currentAccessKey.readOnly')}
+        </Text>
       </HStack>
 
       <dl {...stylex.props(styles.facts)}>
@@ -333,7 +337,9 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
           <dt {...stylex.props(styles.factTerm)}>{t('home.ledger.currentAccessKey.protocols')}</dt>
           <dd {...stylex.props(styles.factValue)}>
             <Tooltip content={protocols}>
-              <Text as="span" type="inherit">{protocols}</Text>
+              <Text as="span" type="inherit">
+                {protocols}
+              </Text>
             </Tooltip>
           </dd>
         </Text>
@@ -341,7 +347,9 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
           <dt {...stylex.props(styles.factTerm)}>{t('home.ledger.currentAccessKey.groups')}</dt>
           <dd {...stylex.props(styles.factValue)}>
             <Tooltip content={groups}>
-              <Text as="span" type="inherit">{groups}</Text>
+              <Text as="span" type="inherit">
+                {groups}
+              </Text>
             </Tooltip>
           </dd>
         </Text>
@@ -349,7 +357,9 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
           <dt {...stylex.props(styles.factTerm)}>{t('home.ledger.currentAccessKey.models')}</dt>
           <dd {...stylex.props(styles.factValue)}>
             <Tooltip content={models}>
-              <Text as="span" type="inherit">{models}</Text>
+              <Text as="span" type="inherit">
+                {models}
+              </Text>
             </Tooltip>
           </dd>
         </Text>
@@ -363,7 +373,9 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
                 {formatLocalInstant(keyRecord.last_request_at_ms, intl.locale)}
               </time>
             ) : (
-              <Text as="span" type="inherit">{t('home.ledger.currentAccessKey.neverRequested')}</Text>
+              <Text as="span" type="inherit">
+                {t('home.ledger.currentAccessKey.neverRequested')}
+              </Text>
             )}
           </dd>
         </Text>
@@ -465,11 +477,16 @@ function CurrentAccessKeyCostLimits({
                   />
                 </HStack>
                 <Stack
-                  xstyle={[styles.limitProgress, tone === 'success' ? styles.limitProgressSuccess : limitProgressStyles[tone]]}
+                  xstyle={[
+                    styles.limitProgress,
+                    tone === 'success' ? styles.limitProgressSuccess : limitProgressStyles[tone],
+                  ]}
                   data-quota-tone={tone}
                 >
                   <Tooltip content={usage}>
-                    <Text as="span" type="inherit" xstyle={styles.limitUsage}>{usage}</Text>
+                    <Text as="span" type="inherit" xstyle={styles.limitUsage}>
+                      {usage}
+                    </Text>
                   </Tooltip>
                   <strong {...stylex.props(styles.limitPercent)}>
                     {intl.formatNumber(percent)}%

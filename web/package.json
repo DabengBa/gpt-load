@@ -3,9 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
-    "node": ">=24.11.0",
-    "pnpm": ">=12.1.0"
+    "node": ">=26.15.1",
+    "pnpm": ">=12.30.1"
   },
   "scripts": {
     "astryx": "pnpm exec astryx",
@@ -19,7 +20,8 @@
     "e2e": "PLAYWRIGHT_PORT=$(node -e \"const net=require('node:net');const server=net.createServer();server.listen(0,'127.0.0.1',()=>{console.log(server.address().port);server.close()})\") playwright test --config playwright.config.ts",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
-    "lint": "eslint . --max-warnings=0 && node scripts/verify-i18n-icu.mjs && node scripts/verify-theme-build.mjs",
+    "lint": "node scripts/run-lint.mjs",
+    "lint:oxlint": "oxlint --type-aware --type-check --deny-warnings",
     "test": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs --test \"scripts/*.test.ts\" scripts/register-typescript.test.mjs",
     "test:astryx-routes": "node --import ./scripts/register-typescript.mjs --test scripts/astryx-routes.test.ts",
     "test:channel-contract": "node --import ./scripts/register-typescript.mjs --test scripts/channel-contract.test.ts",
@@ -35,7 +37,7 @@
     "test:settings-route": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs --test scripts/settings-route.test.ts",
     "theme:build": "astryx theme build src/frontends/astryx/theme/gptload.theme.ts -o src/frontends/astryx/theme/gptload.theme.css",
     "theme:check": "node scripts/verify-theme-build.mjs",
-    "type-check": "tsc --noEmit -p tsconfig.astryx.json && tsc --noEmit -p tsconfig.node.json",
+    "type-check": "tsc --noEmit -p tsconfig.astryx.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.scripts.json && tsc --noEmit -p tsconfig.e2e.json",
     "verify:astryx-i18n": "node scripts/verify-astryx-i18n.mjs",
     "verify:astryx-purity": "node scripts/verify-astryx-purity.mjs",
     "verify:group-collection": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs scripts/verify-group-collection.mjs",
@@ -64,31 +66,23 @@
     "@astryxdesign/cli": "0.7.30",
     "@babel/core": "8.0.9",
     "@formatjs/icu-messageformat-parser": "3.5.22",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.1",
     "@rolldown/plugin-babel": "0.2.4",
     "@stylexjs/eslint-plugin": "0.19.1",
     "@stylexjs/unplugin": "0.19.1",
     "@types/node": "24.13.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@typescript/native": "npm:typescript@7.0.2",
     "@vitejs/plugin-react": "6.1.2",
     "babel-plugin-react-compiler": "1.0.0",
-    "eslint": "10.13.0",
-    "eslint-config-prettier": "10.1.8",
     "eslint-plugin-react-hooks": "7.1.1",
-    "prettier": "3.9.10",
-    "typescript": "npm:@typescript/typescript6@6.0.2",
-    "typescript-eslint": "8.72.1",
+    "oxlint": "1.99.0",
+    "prettier": "3.10.3",
+    "tsrs": "7.1.0",
+    "typescript": "7.1.2",
     "vite": "8.3.6"
   },
   "browserslist": [
     "chrome >= 125"
-  ],
-  "overrides": {
-    "brace-expansion@5.0.8": "5.0.9",
-    "minimatch@9.0.9": "10.2.5",
-    "nanoid@3.3.16": "3.3.18",
-    "postcss@8.5.21": "8.5.23"
-  }
+  ]
 }

@@ -88,17 +88,17 @@ export function isFingerprintDialogOpen(state: FingerprintRunState): boolean {
 }
 
 export interface FingerprintRunner {
-  getState(): FingerprintRunState
-  start(target: ModelFingerprintTargetDto): void
-  retryChallenge(request: ModelFingerprintChallengeRetryDto): void
-  close(): void
+  getState: () => FingerprintRunState
+  start: (target: ModelFingerprintTargetDto) => void
+  retryChallenge: (request: ModelFingerprintChallengeRetryDto) => void
+  close: () => void
 }
 
 export interface FingerprintRunnerDeps {
-  run(target: ModelFingerprintTargetDto): Promise<ModelFingerprintResultDto>
-  retry?(request: ModelFingerprintChallengeRetryDto): Promise<ModelFingerprintResultDto>
-  describeFailure(cause: unknown): FingerprintRunFailure
-  onChange(state: FingerprintRunState): void
+  run: (target: ModelFingerprintTargetDto) => Promise<ModelFingerprintResultDto>
+  retry?: (request: ModelFingerprintChallengeRetryDto) => Promise<ModelFingerprintResultDto>
+  describeFailure: (cause: unknown) => FingerprintRunFailure
+  onChange: (state: FingerprintRunState) => void
 }
 
 /**

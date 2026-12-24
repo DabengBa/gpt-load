@@ -60,7 +60,10 @@ const styles = stylex.create({
     transitionProperty: 'color, background-color',
     transitionDuration: durationVars['--duration-fast'],
     transitionTimingFunction: easeVars['--ease-standard'],
-    backgroundColor: { default: null, '@media (hover: hover)': { default: null, ':hover': 'var(--color-warning-bg)' } },
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-warning-bg)' },
+    },
   },
 })
 

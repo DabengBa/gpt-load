@@ -5,7 +5,7 @@ import { projectChannelList } from '../src/shared/control/resources/channels.ts'
 import { channelOperations } from '../src/shared/control/resources/channel-contract.ts'
 import { projectRequestLogDetail } from '../src/shared/control/resources/request-logs.ts'
 
-test('Codex standalone search is no longer a channel operation', () => {
+void test('Codex standalone search is no longer a channel operation', () => {
   assert.equal((channelOperations as readonly string[]).includes('web_search'), false)
 })
 
@@ -49,7 +49,7 @@ const channel = {
   client_protocols: ['openai-responses'],
 }
 
-test('channel projection rejects a retired standalone search route', () => {
+void test('channel projection rejects a retired standalone search route', () => {
   assert.throws(() => projectChannelList({ items: [channel], total: 1 }))
   assert.deepEqual(
     projectChannelList({ items: [{ ...channel, routes: [channel.routes[0]] }], total: 1 }).items[0]
@@ -148,7 +148,7 @@ function logDetail(overrides: Record<string, unknown>) {
   }
 }
 
-test('request log projection rejects retired retry and operation values', () => {
+void test('request log projection rejects retired retry and operation values', () => {
   assert.equal(
     projectRequestLogDetail(logDetail({})).attempts[0]?.retry_directive,
     'next_candidate',

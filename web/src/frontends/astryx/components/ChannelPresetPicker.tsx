@@ -152,7 +152,10 @@ const styles = stylex.create({
     gap: 'var(--space-2)',
     borderWidth: 0,
     borderRadius: 'var(--radius-control)',
-    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
+    backgroundColor: {
+      default: 'transparent',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
     paddingBlock: '6px',
     paddingInline: '8px',
     textAlign: 'start',
@@ -203,8 +206,8 @@ export interface ChannelPresetPickerProps {
   disabled?: boolean
   hideHeader?: boolean
   compact?: boolean
-  onSelect(channel: ChannelDto): void
-  onRetry(): void
+  onSelect: (channel: ChannelDto) => void
+  onRetry: () => void
 }
 
 interface ChannelPickerData {
@@ -319,7 +322,7 @@ function usePickerModel({
   selectedChannel: ChannelDto | null
   query: string
   activeIndex: number
-  channelName(channel: ChannelDto): string
+  channelName: (channel: ChannelDto) => string
   identity: string
 }): PickerModel {
   const { featuredChannels, otherChannels } = organizeChannels(channels)
@@ -364,13 +367,13 @@ interface PickerSearchProps {
   activeOptionId: string | undefined
   listId: string
   compatibleHelpId: string
-  optionId(id: string): string
-  channelName(channel: ChannelDto): string
-  onQueryChange(query: string): void
-  onOpenChange(open: boolean): void
-  onKeyDown(event: KeyboardEvent<HTMLInputElement>): void
-  onChoose(channel: ChannelDto): void
-  onActiveIndexChange(index: number): void
+  optionId: (id: string) => string
+  channelName: (channel: ChannelDto) => string
+  onQueryChange: (query: string) => void
+  onOpenChange: (open: boolean) => void
+  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
+  onChoose: (channel: ChannelDto) => void
+  onActiveIndexChange: (index: number) => void
   searchLabel: string
   moreLabel: string
   noMatchesLabel: string
@@ -395,7 +398,7 @@ function PickerStatus({
 }: {
   hideHeader: boolean
   selectedChannel: ChannelDto | null
-  channelName(channel: ChannelDto): string
+  channelName: (channel: ChannelDto) => string
   titleLabel: string
   currentLabel: string
   loadingLabel: string
@@ -404,7 +407,7 @@ function PickerStatus({
   initialLoading: boolean
   loadFailed: boolean
   refreshing: boolean
-  onRetry(): void
+  onRetry: () => void
 }) {
   return (
     <>
@@ -450,8 +453,8 @@ function PickerSelector({
   extraChannel: ChannelDto | null
   disabled: boolean
   value: string | null
-  channelName(channel: ChannelDto): string
-  choose(channel: ChannelDto): void
+  channelName: (channel: ChannelDto) => string
+  choose: (channel: ChannelDto) => void
   search: ReactNode
 }) {
   const selected = (channel: ChannelDto) => value === channel.channel_id

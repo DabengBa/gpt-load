@@ -243,9 +243,9 @@ export function ParameterOverrideRulesEditor({
   protocols: AccessProtocol[]
   models: GroupModelItemDto[]
   disabled?: boolean
-  onChange(value: ParameterOverrideRuleDto[]): void
-  onValidChange(value: boolean): void
-  onInvalidEditsChange(value: boolean): void
+  onChange: (value: ParameterOverrideRuleDto[]) => void
+  onValidChange: (value: boolean) => void
+  onInvalidEditsChange: (value: boolean) => void
 }) {
   const t = useT()
   const instanceId = useId()
@@ -404,7 +404,7 @@ interface RulesListProps {
   modelMatchCounts: Map<number, number | undefined>
   switchBlocked: Map<number, boolean>
   options: ParameterRuleOptions
-  translate(id: MessageId): string
+  translate: (id: MessageId) => string
   updateRule: (key: number, patch: Partial<RuleRow>) => void
   updateParam: (rowKey: number, paramKey: number, patch: Partial<ParamRow>) => void
   setParamOp: (row: RuleRow, param: ParamRow, value: string) => void

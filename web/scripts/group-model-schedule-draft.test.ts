@@ -18,7 +18,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { controlQueryKeys } from '../src/shared/control/query-keys.ts'
 import type { ApiClient } from '../src/shared/http/client.ts'
 
-test('recovered settings cache cannot be overwritten by an older pending poll', async () => {
+void test('recovered settings cache cannot be overwritten by an older pending poll', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const key = controlQueryKeys.groups.settings(1)
   let resolve!: (value: unknown) => void
@@ -39,7 +39,7 @@ test('recovered settings cache cannot be overwritten by an older pending poll', 
   client.clear()
 })
 
-test('combined settings and models use one atomic request', async () => {
+void test('combined settings and models use one atomic request', async () => {
   const calls: unknown[] = []
   const api: ApiClient = {
     request: async (url, options) => {
@@ -58,7 +58,7 @@ test('combined settings and models use one atomic request', async () => {
   ])
 })
 
-test('uncertain sync adopts fresh server membership and routing', () => {
+void test('uncertain sync adopts fresh server membership and routing', () => {
   const row = (id: string, entry_id: string, key: number) => ({
     id,
     entry_id,
@@ -76,7 +76,7 @@ test('uncertain sync adopts fresh server membership and routing', () => {
   assert.equal(result.conflict, false)
 })
 
-test('uncertain new-row commit keeps its identity and later schedule edits', () => {
+void test('uncertain new-row commit keeps its identity and later schedule edits', () => {
   const row = {
     id: 'new',
     key: 1,
@@ -96,7 +96,7 @@ test('uncertain new-row commit keeps its identity and later schedule edits', () 
   assert.equal(result.conflict, true)
 })
 
-test('ambiguous new-row identity cannot be silently retried', () => {
+void test('ambiguous new-row identity cannot be silently retried', () => {
   const row = {
     id: 'new',
     key: 1,
@@ -113,7 +113,7 @@ test('ambiguous new-row identity cannot be silently retried', () => {
   assert.equal(reconcileUncertainModels([], [row], remote, 'save').conflict, true)
 })
 
-test('uncertain save merges independent remote routing changes and keeps local edit', () => {
+void test('uncertain save merges independent remote routing changes and keeps local edit', () => {
   const base = {
     id: 'm',
     entry_id: 'e1',
@@ -137,7 +137,7 @@ test('uncertain save merges independent remote routing changes and keeps local e
   assert.equal(result.draft[0].enabled, false)
 })
 
-test('committed new row is matched and can be safely saved again', () => {
+void test('committed new row is matched and can be safely saved again', () => {
   const row = {
     id: 'new',
     key: 1,
@@ -155,7 +155,7 @@ test('committed new row is matched and can be safely saved again', () => {
   assert.equal(result.saved[0].key, row.key)
 })
 
-test('committed new row matches server defaults without losing identity', () => {
+void test('committed new row matches server defaults without losing identity', () => {
   const row = {
     id: 'new',
     key: 1,
@@ -187,7 +187,7 @@ test('committed new row matches server defaults without losing identity', () => 
   assert.equal(result.draft[0].entry_id, 'e1')
 })
 
-test('concurrent reorder is not silently rolled back after an uncertain save', () => {
+void test('concurrent reorder is not silently rolled back after an uncertain save', () => {
   const make = (id: string, key: number) => ({
     id,
     entry_id: id,
@@ -204,7 +204,7 @@ test('concurrent reorder is not silently rolled back after an uncertain save', (
   assert.equal(result.conflict, true)
 })
 
-test('late model GET cannot overwrite successful replacement cache', async () => {
+void test('late model GET cannot overwrite successful replacement cache', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   const key = controlQueryKeys.groups.models(1)
@@ -226,7 +226,7 @@ test('late model GET cannot overwrite successful replacement cache', async () =>
   client.clear()
 })
 
-test('sync retains rows without sending unchanged routing settings', () => {
+void test('sync retains rows without sending unchanged routing settings', () => {
   const saved = [
     {
       key: 1,
@@ -246,7 +246,7 @@ test('sync retains rows without sending unchanged routing settings', () => {
   assert.equal(Object.hasOwn(wire, 'priority'), false)
 })
 
-test('schedule edits are dirty and reverting restores equality', () => {
+void test('schedule edits are dirty and reverting restores equality', () => {
   const saved = [
     {
       key: 1,
@@ -266,7 +266,7 @@ test('schedule edits are dirty and reverting restores equality', () => {
   assert.equal(sameModels(saved, saved), true)
 })
 
-test('schedule wire opt-in projects values', async () => {
+void test('schedule wire opt-in projects values', async () => {
   const urls: string[] = []
   const payload = {
     items: [
@@ -289,9 +289,9 @@ test('schedule wire opt-in projects values', async () => {
     pending: 1,
   }
   const api: ApiClient = {
-    request: async (url) => {
+    request: async <T = unknown>(url: `/api/${string}`) => {
       urls.push(url)
-      return payload
+      return payload as T
     },
   }
   const response = await getGroupModels(api, 1)
@@ -305,7 +305,7 @@ test('schedule wire opt-in projects values', async () => {
   ])
 })
 
-test('replacement sends only schedule fields changed relative to baseline, including new rows', () => {
+void test('replacement sends only schedule fields changed relative to baseline, including new rows', () => {
   const saved = [
     {
       key: 1,
@@ -348,7 +348,7 @@ test('replacement sends only schedule fields changed relative to baseline, inclu
   ])
 })
 
-test('replacement omits unchanged routing settings to preserve concurrent edits', () => {
+void test('replacement omits unchanged routing settings to preserve concurrent edits', () => {
   const saved = [
     {
       key: 1,

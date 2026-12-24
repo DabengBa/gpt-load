@@ -21,8 +21,8 @@ export interface BaseURLSuggestionNoticeProps {
   /** Base URL currently in the draft; the notice hides once it matches. */
   currentBaseURL: string
   disabled?: boolean
-  onApply(baseURL: string): void
-  onDismiss?(): void
+  onApply: (baseURL: string) => void
+  onDismiss?: () => void
 }
 
 /**

@@ -19,8 +19,8 @@ export function useScheduleNavigationGuard({
   schedulePath: string
   panelRef: RefObject<SchedulePanelHandle | null>
   promptStore: {
-    get(): ScheduleNavigationPrompt | null
-    set(prompt: ScheduleNavigationPrompt): void
+    get: () => ScheduleNavigationPrompt | null
+    set: (prompt: ScheduleNavigationPrompt) => void
   }
   latestStateRef: RefObject<ScheduleMonitorState>
   isAdmin: boolean

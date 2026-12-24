@@ -68,15 +68,15 @@ export interface AccessKeyDrawerRootProps {
   rotateActionDisabled: boolean
   rotateOpen: boolean
   deleteOpen: boolean
-  onRotateOpenChange(open: boolean): void
-  onDeleteOpenChange(open: boolean): void
-  onRotateOperationChange(operation: PendingAccessKeyRotateOperation | null): void
-  onRotated(next: AccessKeyDto): void
-  onDeleted(name: string): void
-  onFocusBlocker(): void
-  onSetOpen(open: boolean): void
-  onSave(): void
-  onNameTouched(): void
+  onRotateOpenChange: (open: boolean) => void
+  onDeleteOpenChange: (open: boolean) => void
+  onRotateOperationChange: (operation: PendingAccessKeyRotateOperation | null) => void
+  onRotated: (next: AccessKeyDto) => void
+  onDeleted: (name: string) => void
+  onFocusBlocker: () => void
+  onSetOpen: (open: boolean) => void
+  onSave: () => void
+  onNameTouched: () => void
 }
 
 export function AccessKeyDrawerRoot({

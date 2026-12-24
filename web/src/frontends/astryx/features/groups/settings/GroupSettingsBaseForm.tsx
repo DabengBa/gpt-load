@@ -1,4 +1,15 @@
-import { Button, Selector, Switch, TextInput, useCollapsible, Heading, VStack, Text, HStack, Stack } from '@astryxdesign/core'
+import {
+  Button,
+  Selector,
+  Switch,
+  TextInput,
+  useCollapsible,
+  Heading,
+  VStack,
+  Text,
+  HStack,
+  Stack,
+} from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
 import { type ReactNode } from 'react'
@@ -32,14 +43,14 @@ type BaseFormProps = {
   baseURLTestHint?: string
   savedCredentialUnavailable?: boolean
   temporaryKeyOpen?: boolean
-  onTemporaryKeyOpenChange(open: boolean): void
+  onTemporaryKeyOpenChange: (open: boolean) => void
   temporaryCredential: string
-  onTemporaryCredentialChange(value: string): void
-  onTestBaseURL(): void
-  onTestBaseURLWithTemporaryKey(): void
+  onTemporaryCredentialChange: (value: string) => void
+  onTestBaseURL: () => void
+  onTestBaseURLWithTemporaryKey: () => void
   connectionPanelOpen?: boolean
   groupConnectionSettings?: ReactNode
-  onApplyBaseURLSuggestion(baseURL: string): void
+  onApplyBaseURLSuggestion: (baseURL: string) => void
 
   enabled: boolean
   enabledPending?: boolean
@@ -56,12 +67,12 @@ type BaseFormProps = {
   siteAccessHeader?: ReactNode
   providerField?: ReactNode
 
-  onParamChange(key: string, value: string | null): void
-  onChannelSelect(channel: ChannelDto): void
-  onChannelsRetry(): void
-  onNameChange(value: string): void
+  onParamChange: (key: string, value: string | null) => void
+  onChannelSelect: (channel: ChannelDto) => void
+  onChannelsRetry: () => void
+  onNameChange: (value: string) => void
 
-  onSetEnabled(value: boolean): void
+  onSetEnabled: (value: boolean) => void
 }
 
 type BaseFormTranslate = ReturnType<typeof useT>
@@ -174,7 +185,13 @@ function TestActionButtons(props: BaseURLTestProps) {
           isDisabled={props.pending || props.paramsDisabled || props.baseURLTestPending}
         />
       </HStack>
-      <Text as="div" type="inherit" display="block" {...disclosure.regionProps} hidden={!disclosure.isOpen}>
+      <Text
+        as="div"
+        type="inherit"
+        display="block"
+        {...disclosure.regionProps}
+        hidden={!disclosure.isOpen}
+      >
         {disclosure.isOpen && (
           <TemporaryKeyControls
             temporaryCredential={props.temporaryCredential}
@@ -300,8 +317,15 @@ function ParamField({
   const label = field.key === 'base_url' ? t('group.settings.base.upstreamUrl') : field.label
   return (
     <Stack key={field.key} xstyle={styles.field}>
-      <Text as="div" type="inherit" display="block" xstyle={compact ? styles.compactLabelRow : styles.fieldLabel}>
-        <Text as="span" type="inherit" xstyle={styles.fieldLabel}>{label}</Text>
+      <Text
+        as="div"
+        type="inherit"
+        display="block"
+        xstyle={compact ? styles.compactLabelRow : styles.fieldLabel}
+      >
+        <Text as="span" type="inherit" xstyle={styles.fieldLabel}>
+          {label}
+        </Text>
         {compact && (
           <FillDefaultButton
             field={field}
@@ -372,7 +396,9 @@ function ChannelField({
   return (
     <Stack xstyle={styles.field}>
       {compact && (
-        <Text as="span" type="inherit" xstyle={styles.compactLabelRow}>{t('group.settings.base.channel')}</Text>
+        <Text as="span" type="inherit" xstyle={styles.compactLabelRow}>
+          {t('group.settings.base.channel')}
+        </Text>
       )}
       <Selector
         id="settings-channel"
@@ -436,7 +462,9 @@ function BaseFormHeader({ props, t }: { props: BaseFormProps; t: BaseFormTransla
     return (
       <VStack as="header" xstyle={styles.cardHeader}>
         <HStack xstyle={styles.headerGroup}>
-          <Heading level={3} xstyle={styles.sectionHeading}>{t('group.settings.base.cardTitle')}</Heading>
+          <Heading level={3} xstyle={styles.sectionHeading}>
+            {t('group.settings.base.cardTitle')}
+          </Heading>
           {(props.selectedChannel || props.channelId) && (
             <Text as="span" type="inherit" xstyle={styles.channelBadge}>
               {props.selectedChannel?.name || props.channelId}
@@ -451,10 +479,14 @@ function BaseFormHeader({ props, t }: { props: BaseFormProps; t: BaseFormTransla
   return (
     <VStack as="header">
       {props.showTitle && (
-        <Heading level={3} xstyle={styles.sectionHeading}>{t('group.settings.sections.general')}</Heading>
+        <Heading level={3} xstyle={styles.sectionHeading}>
+          {t('group.settings.sections.general')}
+        </Heading>
       )}
       {props.showDescription && (
-        <Text as="p" display="block" xstyle={styles.sectionDescription}>{t('group.settings.base.description')}</Text>
+        <Text as="p" display="block" xstyle={styles.sectionDescription}>
+          {t('group.settings.base.description')}
+        </Text>
       )}
     </VStack>
   )
@@ -507,7 +539,11 @@ function BaseFormGrid({ props, t }: { props: BaseFormProps; t: BaseFormTranslate
     <Stack xstyle={[styles.grid, props.unified && styles.cardGrid]}>
       {!props.connectionPanelOpen && (
         <Stack xstyle={styles.field}>
-          <Text as="span" type="inherit" xstyle={props.unified ? styles.compactLabelRow : styles.fieldLabel}>
+          <Text
+            as="span"
+            type="inherit"
+            xstyle={props.unified ? styles.compactLabelRow : styles.fieldLabel}
+          >
             {t('group.settings.base.name')}
           </Text>
           <TextInput
@@ -542,7 +578,9 @@ function BaseFormGrid({ props, t }: { props: BaseFormProps; t: BaseFormTranslate
           .filter((field) => field.key === 'base_url')
           .map((field) => renderParam(field, true))}
       {props.providerField && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.cardProvider}>{props.providerField}</Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.cardProvider}>
+          {props.providerField}
+        </Text>
       )}
       {props.siteAccessFields}
 
@@ -597,8 +635,8 @@ function TemporaryKeyControls({
   paramsDisabled: boolean
   baseURLTestPending: boolean
   baseURLTestHint?: string
-  onTemporaryCredentialChange(value: string): void
-  onTestBaseURLWithTemporaryKey(): void
+  onTemporaryCredentialChange: (value: string) => void
+  onTestBaseURLWithTemporaryKey: () => void
 }) {
   const t = useT()
   return (
@@ -606,7 +644,9 @@ function TemporaryKeyControls({
       <Heading level={4} xstyle={styles.temporaryKeyTitle}>
         {t('group.settings.baseURLHint.temporaryKeyTitle')}
       </Heading>
-      <Text as="p" display="block" xstyle={styles.hint}>{t('group.settings.baseURLHint.temporaryKeyHelp')}</Text>
+      <Text as="p" display="block" xstyle={styles.hint}>
+        {t('group.settings.baseURLHint.temporaryKeyHelp')}
+      </Text>
       <TextInput
         label={t('group.settings.baseURLHint.credential')}
         isLabelHidden

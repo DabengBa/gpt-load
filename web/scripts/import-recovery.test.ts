@@ -41,7 +41,7 @@ function attempt(value: unknown) {
       },
     } as Storage,
     now: () => 1000,
-    setTimer: () => 0 as ReturnType<typeof setTimeout>,
+    setTimer: () => 0 as unknown as ReturnType<typeof setTimeout>,
     clearTimer: () => {},
   })
 
@@ -63,7 +63,7 @@ function rejects(value: unknown) {
   assert.equal(stored, false)
 }
 
-test('recovery preserves channel drafts without staging fields', () => {
+void test('recovery preserves channel drafts without staging fields', () => {
   for (const channel_id of ['openai', 'anthropic', 'azure', 'vertex', 'bedrock', 'cliproxyapi']) {
     const value = { ...draft(), channel_id, credentials: '{"api_key":"test-only"}' }
     assert.deepEqual(roundTrip(value), value)
@@ -74,7 +74,7 @@ test('recovery preserves channel drafts without staging fields', () => {
   assert.deepEqual(roundTrip(channelNotSelected), channelNotSelected)
 })
 
-test('recovery keeps drafts written before the site user id field existed', () => {
+void test('recovery keeps drafts written before the site user id field existed', () => {
   for (const channel_id of ['openai', 'anthropic', 'azure', 'vertex', 'bedrock', 'cliproxyapi']) {
     const value = { ...legacyDraft(), channel_id, credentials: '{"api_key":"test-only"}' }
     assert.deepEqual(roundTrip(value), { ...value, site_user_id: '' })
@@ -83,14 +83,14 @@ test('recovery keeps drafts written before the site user id field existed', () =
   assert.deepEqual(roundTrip(legacyNotSelected), { ...legacyNotSelected, site_user_id: '' })
 })
 
-test('recovery rejects drafts that carry site access secrets', () => {
+void test('recovery rejects drafts that carry site access secrets', () => {
   rejects({ ...draft(), site_access_token: 'not-persisted' })
   rejects({ ...draft(), access_token: 'not-persisted' })
   rejects({ ...draft(), encrypted_access_token: 'not-persisted' })
   rejects({ ...legacyDraft(), site_access_token: 'not-persisted' })
 })
 
-test('recovery rejects retired connection kinds and staging fields', () => {
+void test('recovery rejects retired connection kinds and staging fields', () => {
   rejects({ ...draft(), connection_type: 'api_key' })
   rejects({ ...draft(), staged_credential: null })
   rejects({ ...draft(), staged_credentials: [] })

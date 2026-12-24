@@ -21,11 +21,11 @@ type MutationDeps = {
   toast: ReturnType<typeof useAppServices>['toast']
   t: ReturnType<typeof useT>
   navigate: ReturnType<typeof useNavigate>
-  setOptimisticEnabled(
+  setOptimisticEnabled: (
     update: (prev: ReadonlyMap<number, boolean>) => ReadonlyMap<number, boolean>,
-  ): void
-  setTogglingGroupIDs(update: (prev: ReadonlySet<number>) => ReadonlySet<number>): void
-  setCopyingGroupIDs(update: (prev: ReadonlySet<number>) => ReadonlySet<number>): void
+  ) => void
+  setTogglingGroupIDs: (update: (prev: ReadonlySet<number>) => ReadonlySet<number>) => void
+  setCopyingGroupIDs: (update: (prev: ReadonlySet<number>) => ReadonlySet<number>) => void
 }
 
 async function runToggle(

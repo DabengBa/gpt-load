@@ -31,21 +31,21 @@ function between(source: string, start: string, end: string): string {
   return source.slice(from, to)
 }
 
-test('R1: the read-only test sends the Group address with the entered key', () => {
+void test('R1: the read-only test sends the Group address with the entered key', () => {
   const start = between(actions, 'function startBaseURLTest', 'async function selectGroup')
   assert.match(start, /group_id: selectedGroup\.id/)
   assert.match(start, /credentials: credential/)
   assert.match(runTest, /discoverModels\(apiClient, request, controller\.signal\)/)
 })
 
-test('R2: the test is never sent for an occupied Group or without a single key', () => {
+void test('R2: the test is never sent for an occupied Group or without a single key', () => {
   const start = between(actions, 'function startBaseURLTest', 'async function selectGroup')
   assert.match(start, /!baseURLTestable \|\|/)
   assert.match(existingGroupImport, /credential_configured === false/)
   assert.match(start, /credential === null/)
 })
 
-test('R3: a stale response cannot publish its candidate', () => {
+void test('R3: a stale response cannot publish its candidate', () => {
   assert.match(actions, /baseURLTestIdentityRef\.current === currentIdentity/)
   assert.match(actions, /baseURLTestControllerRef\.current === currentController/)
   const guard = runTest.indexOf('if (!controls.isCurrent(identity, controller)) return')
@@ -54,26 +54,26 @@ test('R3: a stale response cannot publish its candidate', () => {
   assert.ok(store > guard, 'the candidate must be stored after the identity guard')
 })
 
-test('R4: the flow stays read-only — no apply, no group mutation', () => {
+void test('R4: the flow stays read-only — no apply, no group mutation', () => {
   assert.doesNotMatch(existingGroupImport, /BaseURLSuggestionNotice/)
   assert.doesNotMatch(existingGroupImport, /onApplyBaseURLSuggestion/)
   assert.doesNotMatch(existingGroupImport, /updateGroupSettings/)
 })
 
-test('R5: the candidate links to Group Settings instead of being applied here', () => {
+void test('R5: the candidate links to Group Settings instead of being applied here', () => {
   assert.match(existingGroupImport, /import\.connection\.baseURLSuggestionSettings/)
   assert.match(existingGroupImport, /tab=settings/)
   assert.match(existingGroupImport, /String\(model\.baseURLSuggestion\.status_code\)/)
 })
 
-test('R6: the credential submit path is untouched', () => {
+void test('R6: the credential submit path is untouched', () => {
   const submit = between(actions, 'async function submit', 'async function abandonOperation')
   assert.match(submit, /beginImportCredentials/)
   assert.doesNotMatch(submit, /discoverModels|baseURLTest/)
   assert.match(existingGroupImport, /import\.existing\.submit/)
 })
 
-test('R7: verification state clears when the target or key changes', () => {
+void test('R7: verification state clears when the target or key changes', () => {
   assert.match(
     existingGroupImport,
     /baseURLTestSignature = JSON\.stringify\(\[\s*selectedGroup\?\.id/,

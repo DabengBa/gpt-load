@@ -74,9 +74,7 @@ export function SystemRuntimePanel() {
   const intl = useIntl()
   const { apiClient } = useAppServices()
   const runtimeQuery = useQuery(systemRuntimeQueryOptions(apiClient))
-  const initialLoading = useStableLoading(
-    runtimeQuery.isPending && runtimeQuery.data === undefined,
-  )
+  const initialLoading = useStableLoading(runtimeQuery.isPending && runtimeQuery.data === undefined)
   const runtime = runtimeQuery.data
   const captureDrops = runtime
     ? runtime.debug_capture.dropped_sessions_total +
@@ -179,7 +177,9 @@ export function SystemRuntimePanel() {
             detail: (
               <span {...stylex.props(styles.inline)}>
                 <Badge
-                  variant={runtime.request_log.access_quota_checkpoint_degraded ? 'error' : 'success'}
+                  variant={
+                    runtime.request_log.access_quota_checkpoint_degraded ? 'error' : 'success'
+                  }
                   label={
                     runtime.request_log.access_quota_checkpoint_degraded
                       ? t('settings.system.runtime.degraded')
@@ -261,7 +261,13 @@ export function SystemRuntimePanel() {
           label={t('settings.system.runtime.refresh')}
           isDisabled={runtimeQuery.isFetching}
           onClick={() => void runtimeQuery.refetch()}
-          icon={<Icon icon={RefreshCw} size="xsm" xstyle={runtimeQuery.isFetching && motionStyles.spin} />}
+          icon={
+            <Icon
+              icon={RefreshCw}
+              size="xsm"
+              xstyle={runtimeQuery.isFetching && motionStyles.spin}
+            />
+          }
         />
       </div>
 

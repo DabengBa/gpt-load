@@ -90,7 +90,9 @@ export function SystemInfoSection() {
               />
             </dl>
           </div>
-          <Text as="p" display="block" xstyle={styles.securityNote}>{t('settings.system.securityNote')}</Text>
+          <Text as="p" display="block" xstyle={styles.securityNote}>
+            {t('settings.system.securityNote')}
+          </Text>
         </>
       ) : null}
       <SystemRuntimePanel />

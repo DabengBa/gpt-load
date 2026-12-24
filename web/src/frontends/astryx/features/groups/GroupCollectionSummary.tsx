@@ -18,7 +18,7 @@ export function GroupCollectionSummary({
 }: {
   items: readonly GroupSummaryItem[]
   status: GroupCollectionStatus | undefined
-  onSelect(status: GroupCollectionStatus | undefined): void
+  onSelect: (status: GroupCollectionStatus | undefined) => void
 }) {
   const t = useT()
   const intl = useIntl()
@@ -33,10 +33,7 @@ export function GroupCollectionSummary({
           size="sm"
           label={item.label}
           aria-pressed={status === item.value}
-          xstyle={[
-            styles.summaryFilter,
-            status === item.value && styles.summaryFilterActive,
-          ]}
+          xstyle={[styles.summaryFilter, status === item.value && styles.summaryFilterActive]}
           icon={
             <span
               {...stylex.props(

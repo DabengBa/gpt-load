@@ -159,7 +159,7 @@ function baseDetail() {
 }
 
 interface PriceJourneyRequests {
-  puts: Record<string, unknown>[]
+  puts: ModelPriceUpdateRequest[]
   resets: number[]
   syncs: number
   syncOutcome: 'ok' | 'fail'
@@ -599,7 +599,9 @@ test('price tools drawer swaps tabs with ViewSwap and respects prefers-reduced-m
     win.__vtCount = 0
     const orig = document.startViewTransition?.bind(document)
     if (orig) {
-      document.startViewTransition = ((...args: Parameters<typeof document.startViewTransition>) => {
+      document.startViewTransition = ((
+        ...args: Parameters<typeof document.startViewTransition>
+      ) => {
         win.__vtCount = (win.__vtCount ?? 0) + 1
         return orig(...args)
       }) as typeof document.startViewTransition

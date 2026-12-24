@@ -35,8 +35,74 @@ const MODEL_ROW = {
   pricing_status: 'configured',
 }
 
+export interface FingerprintChallengeFixture {
+  id: string
+  expected_count: number
+  outcome: string
+  reason: string | null
+  log_id: string | null
+  latency_ms: number
+  status_code: number | null
+  retryable?: boolean
+}
+
+export interface FingerprintSuccessFixture {
+  run_id?: string
+  group_id: number
+  group_name: string
+  model: string
+  challenges: FingerprintChallengeFixture[]
+  analysis: {
+    decision: string
+    prediction: string
+    prediction_name: string
+    probability: number
+    family_prediction: string
+    family_prediction_name: string
+    ranking_score: number
+    probability_status: string
+    probability_scope: string
+    calibration: { method: string; run: string; tau: number; sha256: string | null }
+    used_outputs: number
+    method: string
+    results: Array<{
+      model: string
+      display_name: string
+      family: string
+      family_name: string
+      score: number
+      probability: number
+    }>
+    diagnostics: Array<{
+      index: number
+      accepted: boolean
+      parsed_numbers: number
+      minimum_numbers: number
+      raw_out_of_range_count: number
+    }>
+    sequence: { autocorrelation: number; small_step_share: number; model_like: boolean }
+    model_version: { base_sha256: string }
+    evidence: {
+      insufficient: boolean
+      label: string
+      reason: string
+      threshold: number | null
+      method: string
+    }
+  }
+  failure: string | null
+  context_check: {
+    status: string
+    expected_input_tokens: number
+    reported_input_tokens: number | null
+    delta: number | null
+    log_id: string | null
+  }
+  tested_at_ms: number
+}
+
 // Mirrors control.ModelTraceProbeResponse with the analysis/failure either-or.
-export function fingerprintSuccess() {
+export function fingerprintSuccess(): FingerprintSuccessFixture {
   return {
     group_id: 1,
     group_name: 'Fingerprint Group',
@@ -136,9 +202,9 @@ export function fingerprintSuccess() {
 export interface FingerprintMock {
   calls: unknown[]
   retryCalls: unknown[]
-  run(result: unknown): void
-  failNext(code: string): void
-  retry(result: unknown, options?: { fail?: boolean; wait?: Promise<void> }): void
+  run: (result: unknown) => void
+  failNext: (code: string) => void
+  retry: (result: unknown, options?: { fail?: boolean; wait?: Promise<void> }) => void
 }
 
 export async function mockGroupFingerprint(page: Page): Promise<FingerprintMock> {
@@ -154,7 +220,7 @@ export async function mockGroupFingerprint(page: Page): Promise<FingerprintMock>
   await page.route('**/api/**', async (route: Route) => {
     const request = route.request()
     const path = new URL(request.url()).pathname
-    const fulfill = (data: unknown, status = 200, code = 0, message = 'ok') =>
+    const fulfill = (data: unknown, status = 200, code: number | string = 0, message = 'ok') =>
       route.fulfill({
         status,
         contentType: 'application/json',

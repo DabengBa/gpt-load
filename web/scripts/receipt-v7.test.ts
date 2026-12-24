@@ -4,7 +4,7 @@ import test from 'node:test'
 import { projectRequestLogDetail } from '../src/shared/control/resources/request-logs.ts'
 import { projectGroupSummary } from '../src/shared/control/resources/groups.ts'
 
-test('group DTO rejects retired price_multiplier', () => {
+void test('group DTO rejects retired price_multiplier', () => {
   const group = {
     id: 1,
     name: 'group',
@@ -120,7 +120,7 @@ function detail(receipt: Record<string, unknown>) {
   }
 }
 
-test('accepts only schema 7 receipts without multiplier totals', () => {
+void test('accepts only schema 7 receipts without multiplier totals', () => {
   const receipt = {
     schema_version: 7,
     method: 'unit_rate_sum',
@@ -136,7 +136,7 @@ test('accepts only schema 7 receipts without multiplier totals', () => {
   assert.equal(projected.attempts[0]?.pricing_receipt?.schema_version, 7)
 })
 
-test('rejects legacy receipt schemas and multiplier fields', () => {
+void test('rejects legacy receipt schemas and multiplier fields', () => {
   const base = {
     schema_version: 7,
     method: 'unit_rate_sum',

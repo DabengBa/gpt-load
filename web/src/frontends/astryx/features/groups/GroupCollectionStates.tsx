@@ -22,7 +22,7 @@ export function GroupCollectionSkeleton({ rows, height }: { rows: number; height
   )
 }
 
-export function GroupCollectionError({ onRetry }: { onRetry(): void }) {
+export function GroupCollectionError({ onRetry }: { onRetry: () => void }) {
   const t = useT()
   return (
     <div {...stylex.props(styles.errorBox)} role="alert">
@@ -47,7 +47,7 @@ export function GroupCollectionError({ onRetry }: { onRetry(): void }) {
  * A failed background refetch keeps the last good rows on screen; the banner
  * is the only hint that they may be stale.
  */
-export function GroupCollectionStaleBanner({ onRetry }: { onRetry(): void }) {
+export function GroupCollectionStaleBanner({ onRetry }: { onRetry: () => void }) {
   const t = useT()
   return (
     <div {...stylex.props(styles.staleBanner)} role="status">
@@ -72,7 +72,7 @@ export function GroupCollectionEmpty({
   onReset,
 }: {
   variant: 'empty' | 'noResults'
-  onReset(): void
+  onReset: () => void
 }) {
   const t = useT()
   if (variant === 'noResults') {

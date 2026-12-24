@@ -1,20 +1,26 @@
 import { readFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
-import ts from 'typescript'
+import { createRequire, registerHooks } from 'node:module'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const require = createRequire(import.meta.url)
+const vitePackagePath = require.resolve('vite/package.json')
+const { transformSync } = await import(
+  pathToFileURL(require.resolve('rolldown/utils', { paths: [vitePackagePath] })).href
+)
 
 registerHooks({
   load(url, context, nextLoad) {
-    if (!url.endsWith('.ts')) return nextLoad(url, context)
+    if (!url.startsWith('file://')) return nextLoad(url, context)
+    const cleanUrl = url.split(/[?#]/, 1)[0]
+    if (!cleanUrl.endsWith('.ts')) return nextLoad(url, context)
 
-    const source = readFileSync(new URL(url), 'utf8')
-    const output = ts.transpileModule(source, {
-      compilerOptions: {
-        module: ts.ModuleKind.ESNext,
-        target: ts.ScriptTarget.ES2022,
-      },
-      fileName: new URL(url).pathname,
-    })
+    const filePath = fileURLToPath(cleanUrl)
+    const source = readFileSync(filePath, 'utf8')
+    const output = transformSync(filePath, source, { lang: 'ts' })
+    if (output.errors.length > 0) {
+      throw new SyntaxError(output.errors.map((error) => error.message).join('\n'))
+    }
 
-    return { format: 'module', source: output.outputText, shortCircuit: true }
+    return { format: 'module', source: output.code, shortCircuit: true }
   },
 })

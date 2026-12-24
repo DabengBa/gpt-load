@@ -67,19 +67,19 @@ export interface SchedulePanelDetailProps {
   selectedRow?: string
   sourceGroupId?: number
   drafts?: ScheduleDrafts
-  onRefresh(): void
-  onSaved(snapshotRevision: number, clearDrafts: boolean): void
-  onRecovered(groupId: number, entryId: string): void
-  onProbe(groupId: number, modelId: string, disabled: boolean): void
-  onProbeAll(targets: ModelProbeTargetDto[], disabledGroupIds: number[]): void
-  onOpenPrice(groupId: number, modelId: string): void
-  onDraftChange(drafts: ScheduleDrafts): void
-  onRowChange(row: string | undefined): void
+  onRefresh: () => void
+  onSaved: (snapshotRevision: number, clearDrafts: boolean) => void
+  onRecovered: (groupId: number, entryId: string) => void
+  onProbe: (groupId: number, modelId: string, disabled: boolean) => void
+  onProbeAll: (targets: ModelProbeTargetDto[], disabledGroupIds: number[]) => void
+  onOpenPrice: (groupId: number, modelId: string) => void
+  onDraftChange: (drafts: ScheduleDrafts) => void
+  onRowChange: (row: string | undefined) => void
 }
 
 export interface SchedulePanelDetailHandle {
-  save(): Promise<boolean>
-  discard(): void
+  save: () => Promise<boolean>
+  discard: () => void
   readonly invalid: boolean
   readonly pending: boolean
 }

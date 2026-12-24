@@ -98,7 +98,7 @@ export interface CredentialTextareaProps {
   hideHeader?: boolean
   compact?: boolean
   rows?: number
-  onChange(value: string): void
+  onChange: (value: string) => void
 }
 
 export function CredentialTextarea({
@@ -214,7 +214,7 @@ function CredentialTextareaView({
   compact: boolean
   rows: number
   t: Translate
-  onChange(value: string): void
+  onChange: (value: string) => void
 }) {
   return (
     <section
@@ -277,7 +277,11 @@ function CredentialTextareaHeader({
       <Heading level={2} id="channel-credentials-heading" xstyle={styles.heading}>
         {title}
       </Heading>
-      {show && <Text as="p" display="block" xstyle={styles.headerDescription}>{description}</Text>}
+      {show && (
+        <Text as="p" display="block" xstyle={styles.headerDescription}>
+          {description}
+        </Text>
+      )}
     </VStack>
   )
 }
@@ -305,7 +309,7 @@ function CredentialTextareaControlSection({
   value: string
   disabled: boolean
   rows: number
-  onChange(value: string): void
+  onChange: (value: string) => void
 }) {
   const controlDescription = storageDescription ?? (hideHeader ? description : undefined)
   const status = error ? ({ type: 'error', message: error } as const) : undefined

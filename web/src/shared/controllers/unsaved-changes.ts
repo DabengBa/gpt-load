@@ -1,10 +1,10 @@
 export interface UnsavedChangesController {
-  getDialogOpen(): boolean
-  subscribe(listener: () => void): () => void
-  bypassNext(): void
-  consumeBypass(): boolean
-  requestConfirmation(): Promise<boolean>
-  resolveConfirmation(confirmed: boolean): void
+  getDialogOpen: () => boolean
+  subscribe: (listener: () => void) => () => void
+  bypassNext: () => void
+  consumeBypass: () => boolean
+  requestConfirmation: () => Promise<boolean>
+  resolveConfirmation: (confirmed: boolean) => void
 }
 
 export function createUnsavedChangesController(): UnsavedChangesController {

@@ -40,7 +40,7 @@ export interface AppServicesOptions {
   // this to router navigation because services are created before the router.
   // Returning the navigation promise lets the caller keep the unsaved-changes
   // bypass armed until the blocker has evaluated the redirect.
-  onSessionCleared(currentHref: string): unknown
+  onSessionCleared: (currentHref: string) => unknown
   // The resolved locale controller — created before services in main.tsx so
   // the api client's locale header follows locale switches.
   i18n: AppI18n

@@ -39,9 +39,7 @@ const strictCounts = {
   disallowedStylesheetImport: 0,
 }
 
-const allowedStyleImports = new Set([
-  'src/frontends/astryx/entry.css',
-])
+const allowedStyleImports = new Set(['src/frontends/astryx/entry.css'])
 
 function isAllowedStyleImport(importerFile, specifier) {
   if (allowedStyleImports.has(specifier)) return true

@@ -49,18 +49,18 @@ export function GroupModelTable({
   scheduleChannelId: string
   groupId: number
   savedModelIDByKey: Map<number, string>
-  scheduleHrefFor(item: ModelDraftItem): string
+  scheduleHrefFor: (item: ModelDraftItem) => string
   nativeProbeProtocols: ReadonlySet<ProtocolValue>
   probeProtocolOptions: { value: string; label: string }[]
   probeProtocol: ProtocolValue | ''
-  setProbeProtocol(value: ProtocolValue | ''): void
+  setProbeProtocol: (value: ProtocolValue | '') => void
   probePending: boolean
   probeRowTarget: RowTarget
-  probeRow(item: ModelDraftItem): void
+  probeRow: (item: ModelDraftItem) => void
   supportsModelFingerprint: boolean
   fingerprintRowTarget: RowTarget
   fingerprintRunning: boolean
-  fingerprintRow(item: ModelDraftItem): void
+  fingerprintRow: (item: ModelDraftItem) => void
 }) {
   const t = useT()
   return (
@@ -218,9 +218,7 @@ export function GroupModelTable({
             {supportsModelFingerprint && (
               <Tooltip
                 content={
-                  fingerprintRowTarget(item) === null
-                    ? t('monitor.modelFingerprint.draftHint')
-                    : ''
+                  fingerprintRowTarget(item) === null ? t('monitor.modelFingerprint.draftHint') : ''
                 }
               >
                 <Button

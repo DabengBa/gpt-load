@@ -51,19 +51,19 @@ export interface SchedulePanelViewModel {
   priceTarget: { groupID: number; modelID: string } | undefined
   probe: ProbeState
   probeDisabledGroupIds: number[]
-  setSelectorOpen(open: boolean): void
-  setSearch(value: string): void
-  setModel(value: string): void
-  refreshIndex(): void
-  refreshDetail(): void
-  moveModelFocus(event: KeyboardEvent<HTMLElement>, index?: number): void
-  retryPrice(): void
-  viewProbeLog(logID: string): void
-  handleSaved(revision: number, clearDrafts: boolean): void
-  handleRecovered(groupID: number, entryID: string): void
-  probeRow(groupID: number, modelID: string, disabled: boolean): void
-  probeRows(targets: ModelProbeTargetDto[], disabledGroupIds: number[]): void
-  openPrice(groupID: number, modelID: string): void
+  setSelectorOpen: (open: boolean) => void
+  setSearch: (value: string) => void
+  setModel: (value: string) => void
+  refreshIndex: () => void
+  refreshDetail: () => void
+  moveModelFocus: (event: KeyboardEvent<HTMLElement>, index?: number) => void
+  retryPrice: () => void
+  viewProbeLog: (logID: string) => void
+  handleSaved: (revision: number, clearDrafts: boolean) => void
+  handleRecovered: (groupID: number, entryID: string) => void
+  probeRow: (groupID: number, modelID: string, disabled: boolean) => void
+  probeRows: (targets: ModelProbeTargetDto[], disabledGroupIds: number[]) => void
+  openPrice: (groupID: number, modelID: string) => void
 }
 
 export function SchedulePanelView({

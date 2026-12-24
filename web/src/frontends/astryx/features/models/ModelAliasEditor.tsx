@@ -21,8 +21,8 @@ import {
 } from './ModelAliasEditorParts'
 
 export interface ModelAliasEditorHandle {
-  addManual(): Promise<void>
-  focusFirstInvalid(): Promise<void>
+  addManual: () => Promise<void>
+  focusFirstInvalid: () => Promise<void>
 }
 function aliasEditorGrid(extraColumn: boolean, splitRoutingColumns: boolean) {
   if (splitRoutingColumns) {
@@ -54,8 +54,8 @@ export interface ModelAliasEditorProps<T extends ModelDraftValue> {
   removeIcon?: ReactNode
   renderThirdColumn?: (item: T, index: number) => ReactNode
   renderRowActions?: (item: T, index: number) => ReactNode
-  onChange(value: T[]): void
-  onSearchChange?(value: string): void
+  onChange: (value: T[]) => void
+  onSearchChange?: (value: string) => void
   modelTouch?: ModelTouch
   ref?: Ref<ModelAliasEditorHandle>
 }

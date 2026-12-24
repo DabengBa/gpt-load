@@ -39,23 +39,23 @@ export interface DrawerContentProps {
   modelMismatch: boolean
   groupCatalogState: GroupCatalogState
   modelInput: string
-  setScopeMode(dimension: AccessKeyScopeDimension, mode: AccessKeyScopeMode): void
-  setGroups(ids: number[]): void
-  setProtocols(protocols: AccessProtocol[]): void
-  setModels(models: string[]): void
-  addModel(): void
-  onModelInputChange(value: string): void
+  setScopeMode: (dimension: AccessKeyScopeDimension, mode: AccessKeyScopeMode) => void
+  setGroups: (ids: number[]) => void
+  setProtocols: (protocols: AccessProtocol[]) => void
+  setModels: (models: string[]) => void
+  addModel: () => void
+  onModelInputChange: (value: string) => void
   formFieldsRef: RefObject<AccessKeyFormFieldsHandle | null>
-  onNameChange(value: string): void
-  onStatusChange(value: DrawerSnapshot['draft']['status']): void
-  onRpmLimitChange(value: number): void
-  onConcurrencyLimitChange(value: number): void
-  onCostLimitChange(value: DrawerSnapshot['draft']['costLimitRules']): void
-  onExpirationModeChange(value: DrawerSnapshot['draft']['expirationMode']): void
-  onExpiresAtChange(value: DrawerSnapshot['draft']['expires_at_ms']): void
-  onSourceModeChange(value: DrawerSnapshot['draft']['sourceMode']): void
-  onAllowedCidrsChange(value: DrawerSnapshot['draft']['filters']['allowed_cidrs']): void
-  onSubmit(): void
+  onNameChange: (value: string) => void
+  onStatusChange: (value: DrawerSnapshot['draft']['status']) => void
+  onRpmLimitChange: (value: number) => void
+  onConcurrencyLimitChange: (value: number) => void
+  onCostLimitChange: (value: DrawerSnapshot['draft']['costLimitRules']) => void
+  onExpirationModeChange: (value: DrawerSnapshot['draft']['expirationMode']) => void
+  onExpiresAtChange: (value: DrawerSnapshot['draft']['expires_at_ms']) => void
+  onSourceModeChange: (value: DrawerSnapshot['draft']['sourceMode']) => void
+  onAllowedCidrsChange: (value: DrawerSnapshot['draft']['filters']['allowed_cidrs']) => void
+  onSubmit: () => void
 }
 
 export function DrawerContent({
@@ -148,7 +148,9 @@ export function DrawerContent({
       </section>
 
       <section {...stylex.props(styles.section)}>
-        <Heading level={3} xstyle={styles.sectionTitle}>{t('accessKeys.drawer.accessPolicy')}</Heading>
+        <Heading level={3} xstyle={styles.sectionTitle}>
+          {t('accessKeys.drawer.accessPolicy')}
+        </Heading>
         <Text as="p" display="block" xstyle={styles.sectionDescription}>
           {t('accessKeys.drawer.accessPolicyDescription')}
         </Text>
@@ -167,7 +169,9 @@ export function DrawerContent({
       </section>
 
       <section id="access-key-scope" {...stylex.props(styles.section)}>
-        <Heading level={3} xstyle={styles.sectionTitle}>{t('accessKeys.drawer.permissionScope')}</Heading>
+        <Heading level={3} xstyle={styles.sectionTitle}>
+          {t('accessKeys.drawer.permissionScope')}
+        </Heading>
         <Text as="p" display="block" xstyle={styles.sectionDescription}>
           {t('accessKeys.drawer.permissionScopeDescription')}
         </Text>

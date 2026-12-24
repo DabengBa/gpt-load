@@ -3,6 +3,8 @@ import test from 'node:test'
 import {
   QueryClient,
   QueryObserver,
+  type QueryKey,
+  type QueryObserverOptions,
   environmentManager,
   focusManager,
   timeoutManager,
@@ -36,9 +38,10 @@ const collection = {
   pagination: { page: 1, page_size: 100, total_items: 0, total_pages: 0 },
 }
 
-test('historical provider URLs with oversized ports remain readable', async () => {
+void test('historical provider URLs with oversized ports remain readable', async () => {
   const api: ApiClient = {
-    request: async () => ({ ...summary, provider_url: 'https://example.com:99999/path' }),
+    request: async <T = unknown>() =>
+      ({ ...summary, provider_url: 'https://example.com:99999/path' }) as T,
   }
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   try {
@@ -51,7 +54,7 @@ test('historical provider URLs with oversized ports remain readable', async () =
 
 for (const resource of ['collection', 'summary', 'options'] as const) {
   for (const trigger of ['mount', 'focus', 'reconnect'] as const) {
-    test(`${resource}: stale ${trigger} refresh retains cached data`, async () => {
+    void test(`${resource}: stale ${trigger} refresh retains cached data`, async () => {
       const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       let calls = 0
       let resolve!: (value: unknown) => void
@@ -59,23 +62,24 @@ for (const resource of ['collection', 'summary', 'options'] as const) {
         resolve = done
       })
       const api: ApiClient = {
-        request: async () => {
+        request: async <T = unknown>() => {
           calls++
-          return response
+          return (await response) as T
         },
       }
       const options =
         resource === 'collection'
-          ? groupCollectionQueryOptions(api, {})
+          ? groupCollectionQueryOptions(api, { sort: 'recent', page: 1, page_size: 100 })
           : resource === 'summary'
             ? groupSummaryQueryOptions(api, 1)
             : groupOptionsQueryOptions(api)
       const data = resource === 'collection' ? collection : resource === 'summary' ? summary : []
       cache.setQueryData(options.queryKey, data, { updatedAt: Date.now() - 60_000 })
       // Heterogeneous DTOs share only the observer lifecycle under test.
-      const observer = new QueryObserver(cache, {
-        ...options,
-        refetchOnMount: trigger === 'mount' ? options.refetchOnMount : false,
+      const observerOptions = options as unknown as QueryObserverOptions<unknown>
+      const observer = new QueryObserver<unknown>(cache, {
+        ...observerOptions,
+        refetchOnMount: trigger === 'mount' ? observerOptions.refetchOnMount : false,
       })
       const unsubscribe = observer.subscribe(() => {})
       try {
@@ -96,13 +100,13 @@ for (const resource of ['collection', 'summary', 'options'] as const) {
   }
 }
 
-test('fresh prefetched summary is reused on mount, focus and reconnect', async () => {
+void test('fresh prefetched summary is reused on mount, focus and reconnect', async () => {
   const cache = new QueryClient()
   let calls = 0
   const api: ApiClient = {
-    request: async () => {
+    request: async <T = unknown>() => {
       calls++
-      return summary
+      return summary as T
     },
   }
   const options = groupSummaryQueryOptions(api, 1)
@@ -120,13 +124,13 @@ test('fresh prefetched summary is reused on mount, focus and reconnect', async (
   }
 })
 
-test('options retain forced mount refresh even while fresh', async () => {
+void test('options retain forced mount refresh even while fresh', async () => {
   const cache = new QueryClient()
   let calls = 0
   const api: ApiClient = {
-    request: async () => {
+    request: async <T = unknown>() => {
       calls++
-      return []
+      return [] as T
     },
   }
   const options = groupOptionsQueryOptions(api)
@@ -143,7 +147,7 @@ test('options retain forced mount refresh even while fresh', async () => {
 })
 
 for (const factory of [groupSettingsQueryOptions, groupModelsQueryOptions]) {
-  test(`${factory.name}: old editable snapshots stay manual`, () => {
+  void test(`${factory.name}: old editable snapshots stay manual`, () => {
     const cache = new QueryClient()
     let calls = 0
     const api: ApiClient = {
@@ -154,7 +158,10 @@ for (const factory of [groupSettingsQueryOptions, groupModelsQueryOptions]) {
     }
     const options = factory(api, 1)
     cache.setQueryData(options.queryKey, { draftSource: true }, { updatedAt: 1 })
-    const observer = new QueryObserver(cache, options)
+    const observer = new QueryObserver<unknown>(
+      cache,
+      options as unknown as QueryObserverOptions<unknown>,
+    )
     const unsubscribe = observer.subscribe(() => {})
     try {
       cache.getQueryCache().onFocus()
@@ -247,31 +254,33 @@ function settingsWith(fetchedAt: number, name: string) {
   }
 }
 
-function observeWithClock<T extends { queryKey: readonly unknown[] }>(
+function observeWithClock<TData, TKey extends QueryKey>(
   cache: QueryClient,
-  options: T,
+  options: QueryObserverOptions<TData, Error, TData, TData, TKey>,
 ) {
   const observer = new QueryObserver(cache, { ...options, gcTime: Infinity })
   const unsubscribe = observer.subscribe(() => {})
   return { observer, unsubscribe }
 }
 
-test('a visible group list picks up a backend sync that lands mid-interval', async () => {
+void test('a visible group list picks up a backend sync that lands mid-interval', async () => {
   let calls = 0
   const api: ApiClient = {
-    request: async () => {
+    request: async <T = unknown>() => {
       calls++
       // The 60 minute backend sync has just written a newer snapshot; a client that
       // polled on its own 60 minute phase would not see it for almost an hour.
-      return calls === 1
-        ? collectionWith(1_700_000_000_000, 'before sync')
-        : collectionWith(1_700_000_060_000, 'after sync')
+      return (
+        calls === 1
+          ? collectionWith(1_700_000_000_000, 'before sync')
+          : collectionWith(1_700_000_060_000, 'after sync')
+      ) as T
     },
   }
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const { observer, unsubscribe } = observeWithClock(
     cache,
-    groupCollectionQueryOptions(api, { page: 1 }),
+    groupCollectionQueryOptions(api, { sort: 'recent', page: 1, page_size: 100 }),
   )
   try {
     await flush()
@@ -294,14 +303,16 @@ test('a visible group list picks up a backend sync that lands mid-interval', asy
   }
 })
 
-test('an open group settings page picks up a backend sync without a reload', async () => {
+void test('an open group settings page picks up a backend sync without a reload', async () => {
   let calls = 0
   const api: ApiClient = {
-    request: async () => {
+    request: async <T = unknown>() => {
       calls++
-      return calls === 1
-        ? settingsWith(1_700_000_000_000, 'before sync')
-        : settingsWith(1_700_000_060_000, 'after sync')
+      return (
+        calls === 1
+          ? settingsWith(1_700_000_000_000, 'before sync')
+          : settingsWith(1_700_000_060_000, 'after sync')
+      ) as T
     },
   }
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -328,23 +339,23 @@ test('an open group settings page picks up a backend sync without a reload', asy
   }
 })
 
-test('a pending site info still follows the fast cadence and then slows to a minute', async () => {
+void test('a pending site info still follows the fast cadence and then slows to a minute', async () => {
   let calls = 0
   const api: ApiClient = {
-    request: async () => {
+    request: async <T = unknown>() => {
       calls++
       if (calls === 1) {
         const pending = collectionWith(1_700_000_000_000, 'pending group')
         pending.items[0].site_info.status = 'pending'
-        return pending
+        return pending as T
       }
-      return collectionWith(1_700_000_060_000, 'synced group')
+      return collectionWith(1_700_000_060_000, 'synced group') as T
     },
   }
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const { observer, unsubscribe } = observeWithClock(
     cache,
-    groupCollectionQueryOptions(api, { page: 1 }),
+    groupCollectionQueryOptions(api, { sort: 'recent', page: 1, page_size: 100 }),
   )
   try {
     await flush()

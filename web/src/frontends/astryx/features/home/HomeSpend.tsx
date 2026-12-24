@@ -33,7 +33,10 @@ const styles = stylex.create({
     fontSize: 'var(--text-meta)',
     fontWeight: 600,
     whiteSpace: 'nowrap',
-    textDecoration: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
+    textDecoration: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
   },
   value: {
     margin: '10px 0 16px',
@@ -90,8 +93,14 @@ const styles = stylex.create({
     whiteSpace: 'nowrap',
   },
   modelLink: {
-    color: { default: 'inherit', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' } },
-    textDecoration: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
+    color: {
+      default: 'inherit',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
+    },
+    textDecoration: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
   },
   empty: {
     color: 'var(--color-text-faint)',
@@ -232,7 +241,9 @@ export function HomeSpend({
         </div>
       ) : (
         <>
-          <Text as="p" display="block" xstyle={styles.value}>{totalCost}</Text>
+          <Text as="p" display="block" xstyle={styles.value}>
+            {totalCost}
+          </Text>
           {snapshot !== null && (
             <div {...stylex.props(styles.noticeWrap)}>
               <CostIntegrityNotice
@@ -247,7 +258,9 @@ export function HomeSpend({
 
       <div {...stylex.props(styles.tableWrap)} aria-busy={loading ? 'true' : undefined}>
         {!loading && rows.length === 0 ? (
-          <Text as="p" display="block" xstyle={styles.empty}>{t('home.ledger.spend.empty')}</Text>
+          <Text as="p" display="block" xstyle={styles.empty}>
+            {t('home.ledger.spend.empty')}
+          </Text>
         ) : (
           <Table<SpendRow>
             data={rows}

@@ -755,7 +755,7 @@ test('renders summary chips, toolbar, and server-paginated rows', async ({ page 
   await expect(table).toBeVisible()
   await expect(table.getByRole('row')).toHaveCount(101) // header + 100 rows
   await expect(page.getByLabel('Filter Groups')).toContainText('Showing 100 / 150 Groups')
-  await expect(seen.at(-1)).toMatchObject({ page: 1, page_size: 100 })
+  expect(seen.at(-1)).toMatchObject({ page: 1, page_size: 100 })
 })
 
 test('search and status chip hit the server', async ({ page }) => {
@@ -767,7 +767,7 @@ test('search and status chip hit the server', async ({ page }) => {
   await page.getByLabel('Search').fill('group 0007')
   await expect(page).toHaveURL(/q=group(\+|%20)0007/, { timeout: 3_000 })
   await expect.poll(() => seen.at(-1)?.q).toBe('group 0007')
-  await expect(seen.at(-1)).toMatchObject({ page: 1 })
+  expect(seen.at(-1)).toMatchObject({ page: 1 })
 
   const table = collectionTable(page)
   await expect(table.getByRole('row')).toHaveCount(2) // header + single match

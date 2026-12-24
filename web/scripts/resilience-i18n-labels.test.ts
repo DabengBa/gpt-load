@@ -14,7 +14,7 @@ function flatten(value: unknown, prefix = ''): Record<string, string> {
   return result
 }
 
-test('affinity detail labels resolve without interpolation values in every locale', () => {
+void test('affinity detail labels resolve without interpolation values in every locale', () => {
   for (const messages of [enMessages, zhMessages]) {
     const flat = flatten(messages)
     for (const key of [

@@ -42,7 +42,9 @@ export function AdvancedFilterRequestSection({
   const o = options!
   return (
     <section {...stylex.props(styles.section)}>
-      <Heading level={3} xstyle={styles.sectionTitle}>{t('monitor.logs.filters.sections.request')}</Heading>
+      <Heading level={3} xstyle={styles.sectionTitle}>
+        {t('monitor.logs.filters.sections.request')}
+      </Heading>
       <div {...stylex.props(styles.grid)}>
         {selfScoped !== true && (
           <Selector

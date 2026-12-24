@@ -6,7 +6,7 @@ import {
   costIntegrityLogFilterPatch,
 } from '../src/shared/routing/logs-route.ts'
 
-test('buildLogsFilterHref preserves admin scope and maps cost integrity kinds', () => {
+void test('buildLogsFilterHref preserves admin scope and maps cost integrity kinds', () => {
   const href = buildLogsFilterHref({
     from_ms: 1000,
     to_ms: 2000,
@@ -27,7 +27,7 @@ test('buildLogsFilterHref preserves admin scope and maps cost integrity kinds', 
   assert.equal(url.searchParams.get('cost_state'), 'unpriced')
 })
 
-test('buildLogsFilterHref strips admin-only fields for access keys', () => {
+void test('buildLogsFilterHref strips admin-only fields for access keys', () => {
   const href = buildLogsFilterHref(
     {
       from_ms: 1000,
@@ -49,7 +49,7 @@ test('buildLogsFilterHref strips admin-only fields for access keys', () => {
   assert.equal(url.searchParams.get('usage_state'), 'missing')
 })
 
-test('costIntegrityLogFilterPatch maps partial pricing and partial usage', () => {
+void test('costIntegrityLogFilterPatch maps partial pricing and partial usage', () => {
   assert.deepEqual(costIntegrityLogFilterPatch('pricing_partial'), {
     pricing_completeness: 'partial',
   })

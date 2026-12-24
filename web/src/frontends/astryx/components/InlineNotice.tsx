@@ -255,18 +255,15 @@ export function InlineNotice({
 
   if (appearance === 'default') {
     return (
-      <DefaultBanner tone={tone} soft={soft} glyph={glyph} action={action} children={children} />
+      <DefaultBanner tone={tone} soft={soft} glyph={glyph} action={action}>
+        {children}
+      </DefaultBanner>
     )
   }
 
   return (
-    <StyledNotice
-      tone={tone}
-      soft={soft}
-      appearance={appearance}
-      glyph={glyph}
-      action={action}
-      children={children}
-    />
+    <StyledNotice tone={tone} soft={soft} appearance={appearance} glyph={glyph} action={action}>
+      {children}
+    </StyledNotice>
   )
 }

@@ -236,12 +236,16 @@ async function mockAccessKeys(
     if (path === '/api/access-keys' && request.method() === 'POST') {
       const body = request.postDataJSON() as Record<string, unknown>
       requests.posts.push(body)
-      const created = accessKey(nextID++, String(body.name ?? 'unnamed'), {
+      const created = accessKey(nextID++, typeof body.name === 'string' ? body.name : 'unnamed', {
         filters: body.filters ?? { groups: [], protocols: [], models: [], allowed_cidrs: [] },
         rpm_limit: body.rpm_limit ?? 0,
       })
       items = [created, ...items]
-      await fulfill({ ...metadataOnly(created), key: `sk-e2e-new-${created.id}`, replayed: false })
+      await fulfill({
+        ...metadataOnly(created),
+        key: `sk-e2e-new-${String(created.id)}`,
+        replayed: false,
+      })
       return
     }
     const itemMatch = /^\/api\/access-keys\/(\d+)(?:\/(reveal|rotate|cost-limits\/reset))?$/.exec(
@@ -260,7 +264,7 @@ async function mockAccessKeys(
         requests.rotates.push(id)
         if (target) Object.assign(target, { updated_at_ms: now })
         await fulfill({
-          ...metadataOnly(target),
+          ...(target ? metadataOnly(target) : {}),
           key: `sk-e2e-rotated-${id}`,
           replayed: false,
           updated_at_ms: now,
@@ -297,7 +301,7 @@ async function mockAccessKeys(
       requests.agentCredentialPosts.push(body)
       const created = {
         id: nextAgentID++,
-        name: String(body.name ?? 'agent'),
+        name: typeof body.name === 'string' ? body.name : 'agent',
         scopes: body.scopes ?? ['diagnostics:read'],
         status: 'active',
         expires_at_ms: body.expires_at_ms ?? null,

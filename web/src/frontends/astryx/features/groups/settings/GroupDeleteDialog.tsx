@@ -7,7 +7,8 @@ import {
   Layout,
   LayoutContent,
   LayoutFooter,
-  IconButton, Icon,
+  IconButton,
+  Icon,
 } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -38,11 +39,11 @@ interface DeleteRequestContext {
   groupName: string
   context: 'detail' | 'list'
   signal: AbortSignal
-  onDeleted?(): void
-  close(): void
-  setReferences(refs: AccessKeyReferenceDto[]): void
-  setGenericError(): void
-  setPending(pending: boolean): void
+  onDeleted?: () => void
+  close: () => void
+  setReferences: (refs: AccessKeyReferenceDto[]) => void
+  setGenericError: () => void
+  setPending: (pending: boolean) => void
 }
 
 async function runGroupDeletion(ctx: DeleteRequestContext): Promise<void> {
@@ -101,8 +102,8 @@ export function GroupDeleteDialog({
   groupName: string
   disabled?: boolean
   context?: 'detail' | 'list'
-  onDeleted?(): void
-  onPendingChange?(pending: boolean): void
+  onDeleted?: () => void
+  onPendingChange?: (pending: boolean) => void
 }) {
   const t = useT()
   const { apiClient } = useAppServices()

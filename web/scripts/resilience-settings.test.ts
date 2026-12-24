@@ -11,11 +11,19 @@ import {
 } from '../src/shared/domain/settings/settings-patch.ts'
 import { runtimeSettingKeys, type SettingsDto } from '../src/shared/control/resources/settings.ts'
 
-const newKeys = ['failover_timeout_seconds', 'retry_budget_percent', 'recovery_duration_seconds'] as const
+const newKeys = [
+  'failover_timeout_seconds',
+  'retry_budget_percent',
+  'recovery_duration_seconds',
+] as const
 
-test('three resilience settings are runtime keys with valid defaults', () => {
+void test('three resilience settings are runtime keys with valid defaults', () => {
   for (const key of newKeys) {
-    assert.equal((runtimeSettingKeys as readonly string[]).includes(key), true, `missing key ${key}`)
+    assert.equal(
+      (runtimeSettingKeys as readonly string[]).includes(key),
+      true,
+      `missing key ${key}`,
+    )
   }
 })
 
@@ -40,10 +48,13 @@ function makeDraft(): { base: SettingsDto; draft: SettingsDraft } {
     overrides: [],
     read_only: [],
   }
-  return { base: base as unknown as SettingsDto, draft: createSettingsDraft(base as unknown as SettingsDto) }
+  return {
+    base: base as unknown as SettingsDto,
+    draft: createSettingsDraft(base as unknown as SettingsDto),
+  }
 }
 
-test('resilience settings patch can be built and section validates', () => {
+void test('resilience settings patch can be built and section validates', () => {
   const { base, draft } = makeDraft()
   for (const key of newKeys) {
     draft.overrides.add(key)
@@ -54,7 +65,7 @@ test('resilience settings patch can be built and section validates', () => {
   for (const key of newKeys) assert.equal(Object.hasOwn(patch, key), true, `missing patch ${key}`)
 })
 
-test('invalid percent and non-positive seconds are rejected', () => {
+void test('invalid percent and non-positive seconds are rejected', () => {
   const { draft } = makeDraft()
   for (const key of newKeys) draft.overrides.add(key)
   draft.values.retry_budget_percent = 101
@@ -72,9 +83,11 @@ test('invalid percent and non-positive seconds are rejected', () => {
   for (const key of newKeys) assert.ok(uiSource.includes(key), `reliability UI missing ${key}`)
 })
 
-test('both locales document the three resilience settings', () => {
+void test('both locales document the three resilience settings', () => {
   for (const locale of ['en-US', 'zh-CN']) {
-    const path = fileURLToPath(new URL(`../src/shared/i18n/locales/${locale}/settings.ts`, import.meta.url))
+    const path = fileURLToPath(
+      new URL(`../src/shared/i18n/locales/${locale}/settings.ts`, import.meta.url),
+    )
     const source = readFileSync(path, 'utf8')
     for (const key of newKeys) {
       assert.ok(source.includes(key), `${locale} missing ${key}`)

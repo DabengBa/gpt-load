@@ -5,7 +5,8 @@ import {
   DialogHeader,
   Layout,
   LayoutContent,
-  LayoutFooter, Icon,
+  LayoutFooter,
+  Icon,
 } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { RotateCcw, Trash2 } from 'lucide-react'

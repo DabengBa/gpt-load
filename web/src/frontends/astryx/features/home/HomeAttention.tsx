@@ -95,10 +95,7 @@ function runtimeItemHref(item: RuntimeAttentionItem): string {
     : `${pagePath('settings')}?section=system`
 }
 
-function runtimeItemText(
-  t: ReturnType<typeof useT>,
-  item: RuntimeAttentionItem,
-): string {
+function runtimeItemText(t: ReturnType<typeof useT>, item: RuntimeAttentionItem): string {
   switch (item.kind) {
     case 'checkpoint_degraded':
       return t('home.ledger.attention.checkpointDegraded', { count: item.count })
@@ -139,7 +136,10 @@ export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
         <RouteLink
           key={`runtime-${item.kind}`}
           to={runtimeItemHref(item)}
-          {...stylex.props(styles.row, item.tone === 'warning' ? styles.rowWarning : styles.rowDanger)}
+          {...stylex.props(
+            styles.row,
+            item.tone === 'warning' ? styles.rowWarning : styles.rowDanger,
+          )}
         >
           <Icon icon={CircleAlert} xstyle={styles.icon} size="sm" />
           <span>{runtimeItemText(t, item)}</span>

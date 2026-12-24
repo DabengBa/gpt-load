@@ -61,7 +61,9 @@ export function GroupInUseFeedback({ references }: { references: AccessKeyRefere
       <Icon icon={TriangleAlert} size="md" />
       <div>
         <strong {...stylex.props(styles.strong)}>{t('group.settings.delete.inUseTitle')}</strong>
-        <Text as="p" display="block" xstyle={styles.paragraph}>{t('group.settings.delete.inUseDescription')}</Text>
+        <Text as="p" display="block" xstyle={styles.paragraph}>
+          {t('group.settings.delete.inUseDescription')}
+        </Text>
         <VStack as="ul" xstyle={styles.list}>
           {references.map((reference) => (
             <VStack as="li" key={reference.id} xstyle={styles.item}>

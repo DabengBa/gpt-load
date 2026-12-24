@@ -11,7 +11,7 @@ import {
 // same rules through its re-export adapter, so drift here diverges both
 // frontends.
 
-test('bare /import parses as new mode with defaults', () => {
+void test('bare /import parses as new mode with defaults', () => {
   assert.deepEqual(parseImportRouteQuery({}), {
     mode: 'new',
     panel: undefined,
@@ -21,14 +21,14 @@ test('bare /import parses as new mode with defaults', () => {
   })
 })
 
-test('group_id presence forces existing mode even when mode=new', () => {
+void test('group_id presence forces existing mode even when mode=new', () => {
   assert.equal(parseImportRouteQuery({ group_id: '7' }).mode, 'existing')
   assert.equal(parseImportRouteQuery({ mode: 'new', group_id: '7' }).mode, 'existing')
   assert.equal(parseImportRouteQuery({ group_id: '7' }).groupID, 7)
   assert.equal(parseImportRouteQuery({ mode: 'existing' }).mode, 'existing')
 })
 
-test('existing mode drops new-mode params on parse and serialize', () => {
+void test('existing mode drops new-mode params on parse and serialize', () => {
   const state = parseImportRouteQuery({
     mode: 'existing',
     group_id: '4',
@@ -45,7 +45,7 @@ test('existing mode drops new-mode params on parse and serialize', () => {
   })
 })
 
-test('new mode round-trips model_q and the discovery panel state', () => {
+void test('new mode round-trips model_q and the discovery panel state', () => {
   const state = parseImportRouteQuery({
     mode: 'new',
     model_q: '  gpt-5  ',
@@ -69,7 +69,7 @@ test('new mode round-trips model_q and the discovery panel state', () => {
   })
 })
 
-test('discovery params only survive while panel=discovery', () => {
+void test('discovery params only survive while panel=discovery', () => {
   assert.deepEqual(parseImportRouteQuery({ discovery_q: 'x', discovery_filter: 'all' }), {
     mode: 'new',
     panel: undefined,
@@ -81,7 +81,7 @@ test('discovery params only survive while panel=discovery', () => {
   assert.equal(parseImportRouteQuery({ panel: 'bogus' }).panel, undefined)
 })
 
-test('canonical check compares the sparse serialized form', () => {
+void test('canonical check compares the sparse serialized form', () => {
   const state = parseImportRouteQuery({})
   assert.equal(isCanonicalImportRouteQuery({ mode: 'new' }, state), true)
   assert.equal(isCanonicalImportRouteQuery({ mode: 'new', junk: '1' }, state), false)

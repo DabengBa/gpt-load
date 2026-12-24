@@ -141,8 +141,14 @@ export function AnnouncementItemList({
               })}
             </time>
           </div>
-          <Text as="p" display="block" xstyle={styles.content}>{item.content}</Text>
-          {item.extra && <Text as="p" display="block" xstyle={[styles.content, styles.extra]}>{item.extra}</Text>}
+          <Text as="p" display="block" xstyle={styles.content}>
+            {item.content}
+          </Text>
+          {item.extra && (
+            <Text as="p" display="block" xstyle={[styles.content, styles.extra]}>
+              {item.extra}
+            </Text>
+          )}
         </article>
       ))}
     </div>

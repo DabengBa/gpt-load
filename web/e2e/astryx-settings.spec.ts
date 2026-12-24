@@ -526,7 +526,6 @@ test('default header rule edits save, echo, and persist the fallback value', asy
     .filter({ hasNot: page.getByRole('article') })
   await expect(reloadedBlock.getByLabel('Header name').first()).toHaveValue('User-Agent')
   await expect(reloadedBlock.getByLabel('Header value').first()).toHaveValue('gpt-load-browser/1.0')
-
 })
 
 test('response rule saves without request-only defaults', async ({ page }) => {

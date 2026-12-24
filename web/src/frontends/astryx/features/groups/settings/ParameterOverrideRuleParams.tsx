@@ -1,4 +1,15 @@
-import { Button, IconButton, Selector, TextArea, TextInput, Tooltip, Icon, HStack, Stack, Text } from '@astryxdesign/core'
+import {
+  Button,
+  IconButton,
+  Selector,
+  TextArea,
+  TextInput,
+  Tooltip,
+  Icon,
+  HStack,
+  Stack,
+  Text,
+} from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Plus, X } from 'lucide-react'
 
@@ -25,15 +36,15 @@ export interface ParameterRuleOptions {
 }
 
 export interface ParameterRuleHandlers {
-  onUpdateRule(key: number, patch: Partial<RuleRow>): void
-  onUpdateParam(rowKey: number, paramKey: number, patch: Partial<ParamRow>): void
-  onSetParamOp(row: RuleRow, param: ParamRow, value: string): void
-  onSetParamKind(row: RuleRow, param: ParamRow, value: string): void
-  onSetParamValue(row: RuleRow, param: ParamRow, text: string): void
-  onRemoveParam(row: RuleRow, key: number): void
-  onAddParam(row: RuleRow): void
-  onToggleJSON(row: RuleRow): void
-  onFormatSetText(row: RuleRow): void
+  onUpdateRule: (key: number, patch: Partial<RuleRow>) => void
+  onUpdateParam: (rowKey: number, paramKey: number, patch: Partial<ParamRow>) => void
+  onSetParamOp: (row: RuleRow, param: ParamRow, value: string) => void
+  onSetParamKind: (row: RuleRow, param: ParamRow, value: string) => void
+  onSetParamValue: (row: RuleRow, param: ParamRow, text: string) => void
+  onRemoveParam: (row: RuleRow, key: number) => void
+  onAddParam: (row: RuleRow) => void
+  onToggleJSON: (row: RuleRow) => void
+  onFormatSetText: (row: RuleRow) => void
 }
 
 interface ParameterOverrideRuleParamsProps extends ParameterRuleHandlers {
@@ -84,7 +95,9 @@ function MatchFields(props: RuleParamsProps) {
             size="sm"
             value={row.model}
             placeholder={tr('group.settings.parameterOverrides.allModels')}
-            status={errors?.model !== undefined ? { type: 'error', message: errors.model } : undefined}
+            status={
+              errors?.model !== undefined ? { type: 'error', message: errors.model } : undefined
+            }
             isDisabled={disabled}
             autoComplete="off"
             onChange={(value) => onUpdateRule(row.key, { model: value })}
@@ -192,7 +205,11 @@ function ParamsFoot(props: RuleParamsProps) {
             size="sm"
             xstyle={styles.hint}
             label={tr('group.settings.parameterOverrides.pathHint')}
-            icon={<Text as="span" type="inherit" aria-hidden="true">?</Text>}
+            icon={
+              <Text as="span" type="inherit" aria-hidden="true">
+                ?
+              </Text>
+            }
           />
         </Tooltip>
       </Text>

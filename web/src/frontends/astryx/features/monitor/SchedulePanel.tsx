@@ -33,12 +33,12 @@ export interface SchedulePanelProps {
   drafts?: ScheduleDrafts
   labels?: Partial<SchedulePanelLabels>
   locale?: string
-  onChangeContext(context: { externalModel?: string }): void
-  onDraftChange(drafts: ScheduleDrafts): void
-  onRowChange(row: string | undefined): void
-  onSaved(snapshotRevision: number, clearDrafts: boolean): void
-  onRecovered(groupId: number, entryId: string): void
-  onOpenPrice(priceID: number): void
+  onChangeContext: (context: { externalModel?: string }) => void
+  onDraftChange: (drafts: ScheduleDrafts) => void
+  onRowChange: (row: string | undefined) => void
+  onSaved: (snapshotRevision: number, clearDrafts: boolean) => void
+  onRecovered: (groupId: number, entryId: string) => void
+  onOpenPrice: (priceID: number) => void
 }
 
 export function SchedulePanel(props: SchedulePanelProps): JSX.Element {

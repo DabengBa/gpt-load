@@ -238,8 +238,9 @@ export function useSchedulePanelModel({
   function moveModelFocus(event: KeyboardEvent<HTMLElement>, currentIndex = -1): void {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     event.preventDefault()
-    const options =
-      modelOptionsRef.current?.querySelectorAll<HTMLButtonElement>('[data-schedule-model-option]')
+    const options = modelOptionsRef.current?.querySelectorAll<HTMLButtonElement>(
+      '[data-schedule-model-option]',
+    )
     if (!options?.length) return
     const nextIndex =
       currentIndex === -1

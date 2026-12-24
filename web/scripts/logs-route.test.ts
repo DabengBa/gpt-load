@@ -23,7 +23,7 @@ import {
 const VALID_ID = 'aaaaaaaa-1111-4111-8111-111111111111'
 const VALID_AFFINITY = '0123456789abcdef****fedcba9876543210'
 
-test('default parse yields the 48h default window and limit 20', () => {
+void test('default parse yields the 48h default window and limit 20', () => {
   const { filters, invalidAffinityKey } = parseAppliedLogFilterState({})
   assert.equal(filters.limit, 20)
   assert.ok(filters.from_ms !== undefined && filters.to_ms !== undefined)
@@ -32,18 +32,18 @@ test('default parse yields the 48h default window and limit 20', () => {
   assert.equal(invalidAffinityKey, undefined)
 })
 
-test('from >= to falls back to the default window', () => {
+void test('from >= to falls back to the default window', () => {
   const { filters } = parseAppliedLogFilterState({ from_ms: '200', to_ms: '100' })
   assert.ok(filters.from_ms! < filters.to_ms!)
 })
 
-test('unsupported limit values normalize to 20', () => {
+void test('unsupported limit values normalize to 20', () => {
   assert.equal(parseAppliedLogFilterState({ limit: '50' }).filters.limit, 50)
   assert.equal(parseAppliedLogFilterState({ limit: '37' }).filters.limit, 20)
   assert.equal(parseAppliedLogFilterState({ limit: '-1' }).filters.limit, 20)
 })
 
-test('enum and typed params parse; garbage is dropped', () => {
+void test('enum and typed params parse; garbage is dropped', () => {
   const { filters } = parseAppliedLogFilterState({
     status: 'incomplete',
     retry_state: 'retried',
@@ -77,7 +77,7 @@ test('enum and typed params parse; garbage is dropped', () => {
   assert.equal(garbage.client_model, undefined)
 })
 
-test('invalid affinity key stays out of filters but surfaces as invalidAffinityKey', () => {
+void test('invalid affinity key stays out of filters but surfaces as invalidAffinityKey', () => {
   const parsed = parseAppliedLogFilterState({ affinity_key: 'not-a-key' })
   assert.equal(parsed.filters.affinity_key, undefined)
   assert.equal(parsed.invalidAffinityKey, 'not-a-key')
@@ -87,7 +87,7 @@ test('invalid affinity key stays out of filters but surfaces as invalidAffinityK
   assert.equal(valid.invalidAffinityKey, undefined)
 })
 
-test('serializeAppliedLogFilters writes every set field as string', () => {
+void test('serializeAppliedLogFilters writes every set field as string', () => {
   const query = serializeAppliedLogFilters({
     ...defaultRequestLogFilters(),
     group_id: 3,
@@ -100,7 +100,7 @@ test('serializeAppliedLogFilters writes every set field as string', () => {
   assert.equal(query.limit, '20')
 })
 
-test('draft round-trip keeps cost USD<->nanoUSD and returns equal filters', () => {
+void test('draft round-trip keeps cost USD<->nanoUSD and returns equal filters', () => {
   const filters = {
     ...defaultRequestLogFilters(),
     cost_min_nano_usd: '1500000000',
@@ -115,7 +115,7 @@ test('draft round-trip keeps cost USD<->nanoUSD and returns equal filters', () =
   assert.equal(applied.affinity_key, VALID_AFFINITY)
 })
 
-test('validateLogFilterDraft flags inverted ranges and malformed ids', () => {
+void test('validateLogFilterDraft flags inverted ranges and malformed ids', () => {
   const draft = createLogFilterDraft()
   draft.from = '2030-01-02T00:00:00'
   draft.to = '2030-01-01T00:00:00'
@@ -132,7 +132,7 @@ test('validateLogFilterDraft flags inverted ranges and malformed ids', () => {
   assert.equal(errors.affinity_key, 'monitor.logs.errors.affinityKey')
 })
 
-test('selected_request_id accepts only UUIDv4', () => {
+void test('selected_request_id accepts only UUIDv4', () => {
   assert.equal(parseSelectedRequestID({ selected_request_id: VALID_ID }), VALID_ID)
   // v1 shape and non-uuid are dropped.
   assert.equal(
@@ -143,7 +143,7 @@ test('selected_request_id accepts only UUIDv4', () => {
   assert.equal(parseSelectedRequestID({ selected_request_id: [VALID_ID, VALID_ID] }), undefined)
 })
 
-test('cursor history parses bounded unique valid cursors', () => {
+void test('cursor history parses bounded unique valid cursors', () => {
   const state = parseLogsMonitorState({ log_cursors: '["a","b-2","c_3"]' })
   assert.deepEqual(state.cursorHistory, ['a', 'b-2', 'c_3'])
 
@@ -157,7 +157,7 @@ test('cursor history parses bounded unique valid cursors', () => {
   assert.deepEqual(parseLogsMonitorState({ log_cursors: huge }).cursorHistory, [])
 })
 
-test('logsMonitorQuery serializes detail, panel and cursors; clears when absent', () => {
+void test('logsMonitorQuery serializes detail, panel and cursors; clears when absent', () => {
   const query = logsMonitorQuery(
     { ...defaultRequestLogFilters(), group_id: 2 },
     {
@@ -180,7 +180,7 @@ test('logsMonitorQuery serializes detail, panel and cursors; clears when absent'
   assert.equal(cleared.selected_request_id, undefined)
 })
 
-test('serialized cursor history keeps at most the last 50 valid cursors', () => {
+void test('serialized cursor history keeps at most the last 50 valid cursors', () => {
   const query = logsMonitorQuery(defaultRequestLogFilters(), {
     filtersOpen: false,
     cursorHistory: [...Array.from({ length: 55 }, (_, i) => `c${i}`), 'bad cursor'],
@@ -192,7 +192,7 @@ test('serialized cursor history keeps at most the last 50 valid cursors', () => 
   assert.equal(parsed.includes('bad cursor'), false)
 })
 
-test('scopeAccessKeyLogFilters strips every admin-only dimension', () => {
+void test('scopeAccessKeyLogFilters strips every admin-only dimension', () => {
   const scoped = scopeAccessKeyLogFilters({
     ...defaultRequestLogFilters(),
     group_id: 1,

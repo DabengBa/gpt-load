@@ -1,5 +1,12 @@
 import * as stylex from '@stylexjs/stylex'
-import { InternationalizationProvider, Pagination, Selector, useLocale, VStack, Text } from '@astryxdesign/core'
+import {
+  InternationalizationProvider,
+  Pagination,
+  Selector,
+  useLocale,
+  VStack,
+  Text,
+} from '@astryxdesign/core'
 import { useMemo } from 'react'
 
 import type { RequestLogPageSize } from '@shared/control/resources/request-logs'
@@ -53,7 +60,12 @@ export function LogsPagination({
     [t],
   )
   return (
-    <VStack as="nav" xstyle={styles.pagination} aria-label={t('common.pagination.label')} aria-busy={busy || undefined}>
+    <VStack
+      as="nav"
+      xstyle={styles.pagination}
+      aria-label={t('common.pagination.label')}
+      aria-busy={busy || undefined}
+    >
       {resultCount > 0 && (
         <Text as="p" display="block" xstyle={styles.summary} data-testid="logs-result-summary">
           {t('monitor.logs.resultSummary', { count: resultCount })}

@@ -97,7 +97,7 @@ export function ModelPriceCatalogPicker({
 }: {
   initialQuery?: string
   disabled?: boolean
-  onApply(candidate: ModelPriceCatalogCandidateDto): void
+  onApply: (candidate: ModelPriceCatalogCandidateDto) => void
 }) {
   const t = useT()
   const { apiClient } = useAppServices()
@@ -177,7 +177,11 @@ export function ModelPriceCatalogPicker({
       {items.length > 0 && (
         <VStack as="ul" xstyle={styles.results}>
           {items.map((item) => (
-            <VStack as="li" key={`${item.source}:${item.provider_id}:${item.model_id}`} xstyle={styles.item}>
+            <VStack
+              as="li"
+              key={`${item.source}:${item.provider_id}:${item.model_id}`}
+              xstyle={styles.item}
+            >
               <div {...stylex.props(styles.itemMeta)}>
                 <div {...stylex.props(styles.itemHead)}>
                   <code {...stylex.props(styles.modelCode)}>{item.model_id}</code>

@@ -88,10 +88,10 @@ export function useProbeStateSync({
   failed: boolean
   results: readonly ModelProbeResultDto[]
   initialized: boolean
-  setInitialized(value: boolean): void
-  setProposedEnabled(value: ReadonlyMap<number, boolean>): void
-  setConfirmRetry(value: boolean): void
-  currentEnabled(groupId: number): boolean
+  setInitialized: (value: boolean) => void
+  setProposedEnabled: (value: ReadonlyMap<number, boolean>) => void
+  setConfirmRetry: (value: boolean) => void
+  currentEnabled: (groupId: number) => boolean
 }): void {
   const [wasOpen, setWasOpen] = useState(open)
   if (wasOpen !== open) {

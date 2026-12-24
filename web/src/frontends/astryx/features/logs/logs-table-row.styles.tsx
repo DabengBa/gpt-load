@@ -227,8 +227,14 @@ export const styles = stylex.create({
     padding: 0,
     cursor: 'help',
     marginLeft: 5,
-    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
-    color: { default: 'var(--color-text-faint)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' } },
+    backgroundColor: {
+      default: 'transparent',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
+    color: {
+      default: 'var(--color-text-faint)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
+    },
   },
   hintCompact: {
     width: { default: 18, [CARD]: 44 },
@@ -237,7 +243,10 @@ export const styles = stylex.create({
     marginLeft: 0,
   },
   hintMismatch: {
-    color: { default: 'var(--color-warning)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-warning)' } },
+    color: {
+      default: 'var(--color-warning)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-warning)' },
+    },
   },
   costLine: {
     display: 'flex',

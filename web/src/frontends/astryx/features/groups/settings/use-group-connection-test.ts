@@ -22,9 +22,9 @@ interface BaseURLTestContext {
   apiClient: ApiClient
   identityRef: { current: number }
   controllerRef: { current: AbortController | undefined }
-  setSuggestion(suggestion: ModelDiscoveryBaseURLSuggestion | null): void
-  setResult(result: 'success' | 'error' | null): void
-  setPending(pending: boolean): void
+  setSuggestion: (suggestion: ModelDiscoveryBaseURLSuggestion | null) => void
+  setResult: (result: 'success' | 'error' | null) => void
+  setPending: (pending: boolean) => void
 }
 
 async function runBaseURLTest(

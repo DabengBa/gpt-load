@@ -42,34 +42,34 @@ export interface ModelPriceEditorSnapshot {
 }
 
 export interface ModelPriceEditorController {
-  getBaseline(): ModelPriceDto
-  getDraft(): ModelPriceDraft
-  getErrors(): ModelPriceFormErrors
-  isPending(): boolean
-  getFailure(): string
-  getUnpricedConfirmOpen(): boolean
+  getBaseline: () => ModelPriceDto
+  getDraft: () => ModelPriceDraft
+  getErrors: () => ModelPriceFormErrors
+  isPending: () => boolean
+  getFailure: () => string
+  getUnpricedConfirmOpen: () => boolean
   /**
    * Memoized store snapshot for useSyncExternalStore. Render-time reads must
    * go through it: React Compiler can otherwise cache a stable controller's
    * method results and serve stale state inside transition-mounted views.
    */
-  getSnapshot(): ModelPriceEditorSnapshot
-  setUnpricedConfirmOpen(open: boolean): void
-  hasChanged(): boolean
-  isAllNull(): boolean
-  canSave(): boolean
-  subscribe(listener: () => void): () => void
+  getSnapshot: () => ModelPriceEditorSnapshot
+  setUnpricedConfirmOpen: (open: boolean) => void
+  hasChanged: () => boolean
+  isAllNull: () => boolean
+  canSave: () => boolean
+  subscribe: (listener: () => void) => () => void
   /** Row-watch parity: id 变化强制重建;updated_at_ms 变化仅在无草稿改动时重建。 */
-  setRow(row: ModelPriceDto): void
-  setDraft(draft: ModelPriceDraft): void
+  setRow: (row: ModelPriceDto) => void
+  setDraft: (draft: ModelPriceDraft) => void
   /** 默认调度传 `undefined`;具名 mode(如 `fast`)传其 key。 */
-  setScheduleDraft(mode: string | undefined, schedule: ModelPriceScheduleDraft): void
-  addTier(mode?: string): void
-  removeTier(key: string, mode?: string): void
-  requestSave(): void
-  confirmUnpricedSave(): void
-  cancel(): void
-  dispose(): void
+  setScheduleDraft: (mode: string | undefined, schedule: ModelPriceScheduleDraft) => void
+  addTier: (mode?: string) => void
+  removeTier: (key: string, mode?: string) => void
+  requestSave: () => void
+  confirmUnpricedSave: () => void
+  cancel: () => void
+  dispose: () => void
 }
 
 export function createModelPriceEditorController(

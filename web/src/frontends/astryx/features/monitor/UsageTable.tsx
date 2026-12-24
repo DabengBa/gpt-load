@@ -156,7 +156,7 @@ export interface UsageColumn<Row> {
   numeric?: boolean
   primary?: boolean
   title?: string
-  cell(row: Row): ReactNode
+  cell: (row: Row) => ReactNode
 }
 
 export function UsageTable<Row>({
@@ -171,10 +171,10 @@ export function UsageTable<Row>({
   caption: string
   rows: Row[]
   visibleColumns: UsageColumn<Row>[]
-  rowKey(row: Row): string
+  rowKey: (row: Row) => string
   sort?: UsageBreakdownSort
   sortDirection?: UsageBreakdownSortDirection
-  onSort(key: UsageBreakdownSort, direction: UsageBreakdownSortDirection): void
+  onSort: (key: UsageBreakdownSort, direction: UsageBreakdownSortDirection) => void
 }) {
   const t = useT()
   const lastColumnIndex = visibleColumns.length - 1

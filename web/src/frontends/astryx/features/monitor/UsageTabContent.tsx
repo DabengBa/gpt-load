@@ -55,10 +55,10 @@ export function UsageTabContent({
   groups: GroupOptionDto[]
   sort: UsageBreakdownSort
   sortDirection: UsageBreakdownSortDirection
-  onPage(page: number): void
-  onPageSize(size: 20 | 50 | 100): void
-  onSort(sort: UsageBreakdownSort, direction: UsageBreakdownSortDirection): void
-  onRetry(): void
+  onPage: (page: number) => void
+  onPageSize: (size: 20 | 50 | 100) => void
+  onSort: (sort: UsageBreakdownSort, direction: UsageBreakdownSortDirection) => void
+  onRetry: () => void
 }): JSX.Element {
   const [view, setView] = useState('details')
   const id = useId()

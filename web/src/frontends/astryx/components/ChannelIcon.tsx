@@ -73,9 +73,7 @@ export function ChannelIcon({ icon, mark }: { icon: string; mark: string }) {
 
   if (image !== null) {
     if (image.mode === 'mask') {
-      return (
-        <HStack as="span" aria-hidden="true" xstyle={[styles.root, styles.mask(image.src)]} />
-      )
+      return <HStack as="span" aria-hidden="true" xstyle={[styles.root, styles.mask(image.src)]} />
     }
     return (
       <HStack as="span" aria-hidden="true" xstyle={styles.root}>

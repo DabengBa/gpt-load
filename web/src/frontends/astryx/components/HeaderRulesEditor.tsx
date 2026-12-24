@@ -1,4 +1,11 @@
-import { Button, IconButton, TextInput, ToggleButton, ToggleButtonGroup, Icon } from '@astryxdesign/core'
+import {
+  Button,
+  IconButton,
+  TextInput,
+  ToggleButton,
+  ToggleButtonGroup,
+  Icon,
+} from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Plus, X } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'

@@ -172,7 +172,7 @@ test('W05 header rules list animates mutations with theme duration and skips und
     const win = window as unknown as { __aaCount?: number; __aaDurations?: number[] }
     win.__aaCount = 0
     win.__aaDurations = []
-    const orig = Element.prototype.animate
+    const orig = Reflect.get(Element.prototype, 'animate') as typeof Element.prototype.animate
     Element.prototype.animate = function (...args) {
       const rowsEl = document.querySelector('#w05 [aria-label="Header rules"] > div')
       if (rowsEl !== null && (this === rowsEl || this.parentElement === rowsEl)) {
@@ -247,7 +247,7 @@ test('W05 header rules list lazily attaches auto-animate when reduced motion tur
   await page.addInitScript(() => {
     const win = window as unknown as { __aaCount?: number }
     win.__aaCount = 0
-    const orig = Element.prototype.animate
+    const orig = Reflect.get(Element.prototype, 'animate') as typeof Element.prototype.animate
     Element.prototype.animate = function (...args) {
       const rowsEl = document.querySelector('#w05 [aria-label="Header rules"] > div')
       if (rowsEl !== null && (this === rowsEl || this.parentElement === rowsEl)) {
@@ -265,9 +265,9 @@ test('W05 header rules list lazily attaches auto-animate when reduced motion tur
   await page.evaluate(
     () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
   )
-  expect(await page.evaluate(() => (window as unknown as { __aaCount?: number }).__aaCount ?? 0)).toBe(
-    0,
-  )
+  expect(
+    await page.evaluate(() => (window as unknown as { __aaCount?: number }).__aaCount ?? 0),
+  ).toBe(0)
 
   // Dynamically turning reduced motion off attaches auto-animate without remounting.
   await page.emulateMedia({ reducedMotion: 'no-preference' })

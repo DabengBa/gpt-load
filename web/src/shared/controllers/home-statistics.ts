@@ -39,7 +39,7 @@ export interface HomeStatisticsSnapshot {
 // read straight from the query state (fetchStatus), so only `refetch` needs
 // an observer-bound op.
 interface HomeStatisticsQueryOps {
-  refetch(): Promise<unknown>
+  refetch: () => Promise<unknown>
 }
 
 interface HandledQueryUpdates {
@@ -54,13 +54,13 @@ export interface HomeStatisticsControllerOptions {
 }
 
 export interface HomeStatisticsController {
-  getSnapshot(): HomeStatisticsSnapshot
-  subscribe(listener: () => void): () => void
-  setQueryOps(ops: HomeStatisticsQueryOps): void
-  reconcile(): void
-  selectRange(range: HomeRange): void
-  retry(): Promise<void>
-  dispose(): void
+  getSnapshot: () => HomeStatisticsSnapshot
+  subscribe: (listener: () => void) => () => void
+  setQueryOps: (ops: HomeStatisticsQueryOps) => void
+  reconcile: () => void
+  selectRange: (range: HomeRange) => void
+  retry: () => Promise<void>
+  dispose: () => void
 }
 
 function beginHomeStatisticsRange(

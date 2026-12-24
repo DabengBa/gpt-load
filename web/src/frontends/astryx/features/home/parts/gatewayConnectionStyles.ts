@@ -19,7 +19,10 @@ export const styles = stylex.create({
   createLink: {
     color: 'var(--color-action)',
     fontWeight: 600,
-    textDecoration: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
+    textDecoration: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
   },
   toolbar: {
     display: 'flex',

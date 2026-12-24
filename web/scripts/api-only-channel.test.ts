@@ -44,7 +44,7 @@ const channel = {
   client_protocols: ['openai-completions'],
 }
 
-test('external CPA and ordinary/cloud channel schemas project without connection kind', () => {
+void test('external CPA and ordinary/cloud channel schemas project without connection kind', () => {
   for (const channel_id of [
     'cliproxyapi',
     'openai',
@@ -59,7 +59,7 @@ test('external CPA and ordinary/cloud channel schemas project without connection
   }
 })
 
-test('a catalog containing Gemini Interactions keeps existing channels selectable', () => {
+void test('a catalog containing Gemini Interactions keeps existing channels selectable', () => {
   const interactions = {
     ...channel,
     channel_id: 'gemini-interactions',
@@ -75,7 +75,7 @@ test('a catalog containing Gemini Interactions keeps existing channels selectabl
   assert.deepEqual(projectChannelList(catalog), catalog)
 })
 
-test('channel connection rejects any input kind beyond batch text', () => {
+void test('channel connection rejects any input kind beyond batch text', () => {
   assert.throws(() =>
     projectChannelList({
       items: [{ ...channel, connection: { credential_input: 'authorization' } }],

@@ -18,8 +18,14 @@ const styles = stylex.create({
     height: '18px',
     borderWidth: 0,
     borderRadius: 'var(--radius-tag)',
-    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
-    color: { default: 'var(--color-text-faint)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' } },
+    backgroundColor: {
+      default: 'transparent',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
+    color: {
+      default: 'var(--color-text-faint)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
+    },
     padding: 0,
     cursor: 'help',
     outlineWidth: { ':focus-visible': '2px' },
@@ -192,7 +198,7 @@ function ActionButton({
   overridden: boolean
   disabled: boolean
   reveal: boolean
-  onToggle(): void
+  onToggle: () => void
 }) {
   return (
     <Tooltip content={actionLabel}>
@@ -228,7 +234,7 @@ export interface SettingRowProps {
   locked?: boolean
   disabled?: boolean
   divided?: boolean
-  onToggle(): void
+  onToggle: () => void
   control?: ReactNode
 }
 
@@ -303,7 +309,7 @@ export interface SettingBlockProps {
   overridden?: boolean
   pendingRestore?: boolean
   disabled?: boolean
-  onToggle(): void
+  onToggle: () => void
   children?: ReactNode
 }
 

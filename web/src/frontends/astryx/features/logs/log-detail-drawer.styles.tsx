@@ -381,12 +381,18 @@ export const styles = stylex.create({
     minHeight: 0,
     borderWidth: 0,
     backgroundColor: 'transparent',
-    color: { default: 'var(--color-action)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-hover)' } },
+    color: {
+      default: 'var(--color-action)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-hover)' },
+    },
     padding: 0,
     // The astryx reset already applies `font: inherit` to buttons.
     verticalAlign: 'baseline',
     cursor: 'pointer',
-    textDecorationLine: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
+    textDecorationLine: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
   },
   pricingModeIndicator: {
     display: 'inline-flex',
@@ -397,8 +403,14 @@ export const styles = stylex.create({
     justifyContent: 'center',
     borderWidth: 0,
     borderRadius: 'var(--radius-tag)',
-    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
-    color: { default: 'var(--color-text-faint)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' } },
+    backgroundColor: {
+      default: 'transparent',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
+    color: {
+      default: 'var(--color-text-faint)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
+    },
     padding: 0,
     cursor: 'help',
     outlineWidth: { ':focus-visible': '2px' },
@@ -428,8 +440,14 @@ export const styles = stylex.create({
     gap: 7,
     borderWidth: 0,
     borderRadius: 'var(--radius-tag)',
-    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
-    color: { default: 'var(--color-text-faint)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' } },
+    backgroundColor: {
+      default: 'transparent',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
+    color: {
+      default: 'var(--color-text-faint)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
+    },
     paddingBlock: 3,
     paddingInline: 0,
     fontFamily: 'var(--font-mono)',

@@ -13,11 +13,11 @@ const cases = JSON.parse(
   ),
 ) as { input: string; valid: boolean }[]
 for (const { input, valid } of cases) {
-  test(`provider URL ${input}`, () => {
+  void test(`provider URL ${input}`, () => {
     assert.equal(isValidProviderUrlForWrite(input), valid)
   })
 }
 
-test('historical oversized provider ports remain readable', () => {
+void test('historical oversized provider ports remain readable', () => {
   assert.equal(extractSiteRootUrl('https://example.com:99999/path'), 'https://example.com:99999')
 })

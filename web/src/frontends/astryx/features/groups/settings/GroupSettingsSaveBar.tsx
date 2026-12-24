@@ -65,10 +65,10 @@ export function GroupSettingsSaveBar({
   valid: boolean
   deletePending: boolean
   deleted: boolean
-  onDeletePendingChange(pending: boolean): void
-  onDeleted(): void
-  onDiscard(): void
-  onSave(): void
+  onDeletePendingChange: (pending: boolean) => void
+  onDeleted: () => void
+  onDiscard: () => void
+  onSave: () => void
 }) {
   const t = useT()
   const disabled = blocked || !dirty || deletePending

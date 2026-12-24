@@ -63,8 +63,8 @@ export function AccessKeyDeleteDialog({
   keyRecord: AccessKeyDto
   total: number
   open: boolean
-  onOpenChange(open: boolean): void
-  onDeleted(name: string): void
+  onOpenChange: (open: boolean) => void
+  onDeleted: (name: string) => void
 }) {
   const t = useT()
   const { apiClient } = useAppServices()

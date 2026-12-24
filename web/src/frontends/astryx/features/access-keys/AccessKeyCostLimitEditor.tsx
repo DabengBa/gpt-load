@@ -1,5 +1,16 @@
 import * as stylex from '@stylexjs/stylex'
-import { IconButton, Selector, Switch, TextInput, Icon, Heading, VStack, Text, HStack, Stack } from '@astryxdesign/core'
+import {
+  IconButton,
+  Selector,
+  Switch,
+  TextInput,
+  Icon,
+  Heading,
+  VStack,
+  Text,
+  HStack,
+  Stack,
+} from '@astryxdesign/core'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Plus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -46,7 +57,11 @@ function InputGroup({
   const [focused, setFocused] = useState(false)
   return (
     <Stack
-      xstyle={[styles.inputGroup, periodic ? styles.inputGroupPeriodic : styles.inputGroupTotal, focused && styles.inputGroupFocused]}
+      xstyle={[
+        styles.inputGroup,
+        periodic ? styles.inputGroupPeriodic : styles.inputGroupTotal,
+        focused && styles.inputGroupFocused,
+      ]}
       role="group"
       aria-label={label}
       onFocusCapture={() => setFocused(true)}
@@ -85,7 +100,11 @@ function AmountCell({
       size="sm"
       value={rule.limit_usd}
       isDisabled={disabled}
-      startIcon={<Text as="span" type="inherit" aria-hidden="true">$</Text>}
+      startIcon={
+        <Text as="span" type="inherit" aria-hidden="true">
+          $
+        </Text>
+      }
       controlXstyle={[styles.embeddedCell, styles.embeddedTextInput]}
       controlStyle={monoInputStyle}
       inputMode="decimal"
@@ -161,7 +180,11 @@ function RuleRuntime({
         <strong {...stylex.props(styles.runtimeValue, tail === undefined && styles.runtimeTail)}>
           {valueText}
         </strong>
-        {tail !== undefined && <Text as="span" type="inherit" xstyle={styles.runtimeTail}>{tail}</Text>}
+        {tail !== undefined && (
+          <Text as="span" type="inherit" xstyle={styles.runtimeTail}>
+            {tail}
+          </Text>
+        )}
       </Stack>
       <Text as="div" type="inherit" display="block">
         {t('accessKeys.costLimits.amounts', {
@@ -266,7 +289,9 @@ export function AccessKeyCostLimitEditor({
       <section {...stylex.props(styles.section)}>
         <VStack as="header" xstyle={styles.sectionHeader}>
           <Text as="div" type="inherit" display="block" xstyle={styles.sectionIntro}>
-            <Heading level={3} xstyle={styles.sectionTitle}>{totalLabel}</Heading>
+            <Heading level={3} xstyle={styles.sectionTitle}>
+              {totalLabel}
+            </Heading>
             <Text as="p" display="block" xstyle={styles.sectionDescription}>
               {t('accessKeys.drawer.costLimits.totalDescription')}
             </Text>
@@ -286,7 +311,9 @@ export function AccessKeyCostLimitEditor({
         {totalCount > 0 && (
           <Stack xstyle={styles.sectionContent}>
             <Stack xstyle={[styles.fieldsHeader, styles.fieldsHeaderTotal]}>
-              <Text as="span" type="inherit">{amountLabel}</Text>
+              <Text as="span" type="inherit">
+                {amountLabel}
+              </Text>
             </Stack>
             {totalRules.map((rule) => {
               const runtime = runtimeFor(rule)
@@ -321,7 +348,9 @@ export function AccessKeyCostLimitEditor({
       <section {...stylex.props(styles.section, styles.sectionSibling)}>
         <VStack as="header" xstyle={styles.sectionHeader}>
           <Text as="div" type="inherit" display="block" xstyle={styles.sectionIntro}>
-            <Heading level={3} xstyle={styles.sectionTitle}>{periodicLabel}</Heading>
+            <Heading level={3} xstyle={styles.sectionTitle}>
+              {periodicLabel}
+            </Heading>
             <Text as="p" display="block" xstyle={styles.sectionDescription}>
               {t('accessKeys.drawer.costLimits.periodicDescription')}
             </Text>
@@ -341,9 +370,15 @@ export function AccessKeyCostLimitEditor({
         {periodicCount > 0 && (
           <Stack xstyle={styles.sectionContent}>
             <Stack xstyle={[styles.fieldsHeader, styles.fieldsHeaderPeriodic]}>
-              <Text as="span" type="inherit">{amountLabel}</Text>
-              <Text as="span" type="inherit">{periodLabel}</Text>
-              <Text as="span" type="inherit">{unitLabel}</Text>
+              <Text as="span" type="inherit">
+                {amountLabel}
+              </Text>
+              <Text as="span" type="inherit">
+                {periodLabel}
+              </Text>
+              <Text as="span" type="inherit">
+                {unitLabel}
+              </Text>
               <Stack as="span" aria-hidden="true" />
             </Stack>
             <Stack xstyle={styles.ruleList}>

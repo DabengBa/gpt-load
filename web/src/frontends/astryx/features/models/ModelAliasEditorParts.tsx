@@ -148,11 +148,7 @@ export function AliasEditorGroupRow<T extends ModelDraftValue>({
   toggleGroup: (clientModel: string) => void
 }) {
   return (
-    <TableRow
-      key={render.key}
-      xstyle={[ledgerRecordStyles.record]}
-      aria-rowindex={renderIndex + 2}
-    >
+    <TableRow key={render.key} xstyle={[ledgerRecordStyles.record]} aria-rowindex={renderIndex + 2}>
       <TableCell colSpan={columnCount} xstyle={[ledgerRecordStyles.cell, styles.groupCell]}>
         <Button
           type="button"
@@ -306,10 +302,7 @@ function AliasEditorActionsCell<T extends ModelDraftValue>(props: AliasEditorRow
   const { render, disabled, labels, removeIcon, renderRowActions } = props
   return (
     <TableCell
-      xstyle={[
-        ledgerRecordStyles.cell,
-        renderRowActions ? styles.expandedActions : styles.actions,
-      ]}
+      xstyle={[ledgerRecordStyles.cell, renderRowActions ? styles.expandedActions : styles.actions]}
     >
       {renderRowActions?.(render.item, render.index)}
       <IconButton

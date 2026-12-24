@@ -15,7 +15,7 @@ interface ScheduleNumberInputProps {
   min?: number
   max?: number
   disabled?: boolean
-  onChange(value: string): void
+  onChange: (value: string) => void
 }
 
 const styles = stylex.create({

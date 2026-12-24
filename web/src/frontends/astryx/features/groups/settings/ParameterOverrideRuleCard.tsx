@@ -28,10 +28,10 @@ export interface ParameterOverrideRuleCardProps extends ParameterRuleHandlers {
   switchBlocked: boolean
   options: ParameterRuleOptions
   tr: Translate
-  onToggleOpen(row: RuleRow): void
-  onMove(index: number, offset: -1 | 1): void
-  onCopy(index: number): void
-  onRemove(index: number): void
+  onToggleOpen: (row: RuleRow) => void
+  onMove: (index: number, offset: -1 | 1) => void
+  onCopy: (index: number) => void
+  onRemove: (index: number) => void
 }
 
 /**
@@ -80,7 +80,11 @@ export function ParameterOverrideRuleCard({
           aria-controls={`${instanceId}-rule-${row.key}`}
           onClick={() => onToggleOpen(row)}
         >
-          <Icon icon={ChevronDown} size="sm" xstyle={[styles.chevron, row.open && styles.chevronOpen]} />
+          <Icon
+            icon={ChevronDown}
+            size="sm"
+            xstyle={[styles.chevron, row.open && styles.chevronOpen]}
+          />
           <span {...stylex.props(styles.index)}>{index + 1}</span>
           <span {...stylex.props(styles.match)}>
             <span {...stylex.props(styles.tag, !row.protocol && styles.tagAny)}>

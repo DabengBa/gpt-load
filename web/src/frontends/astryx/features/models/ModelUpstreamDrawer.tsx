@@ -1,5 +1,15 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, EmptyState, Skeleton, Icon, Heading, VStack, Text, HStack, Stack } from '@astryxdesign/core'
+import {
+  Button,
+  EmptyState,
+  Skeleton,
+  Icon,
+  Heading,
+  VStack,
+  Text,
+  HStack,
+  Stack,
+} from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, TriangleAlert, Zap } from 'lucide-react'
 import { useImperativeHandle, type Ref } from 'react'
@@ -265,11 +275,11 @@ const styles = stylex.create({
 })
 
 export interface ModelUpstreamDrawerHandle {
-  requestClose(): Promise<void>
-  confirmDiscardSwitch(): Promise<boolean>
-  runWithoutPrompt<T>(navigate: () => Promise<T>): Promise<T>
-  discardChanges(): void
-  hasUnsavedChanges(): boolean
+  requestClose: () => Promise<void>
+  confirmDiscardSwitch: () => Promise<boolean>
+  runWithoutPrompt: <T>(navigate: () => Promise<T>) => Promise<T>
+  discardChanges: () => void
+  hasUnsavedChanges: () => boolean
 }
 
 const placeholderPrice: UpstreamModelDetailDto['price'] = {
@@ -396,7 +406,9 @@ function UpstreamDrawerBody({
           label={t('models.actions.sync')}
           onClick={() => void priceSync.controller.run()}
         />
-        <Text as="span" type="inherit" xstyle={styles.syncScope}>{t('models.drawer.syncScope')}</Text>
+        <Text as="span" type="inherit" xstyle={styles.syncScope}>
+          {t('models.drawer.syncScope')}
+        </Text>
       </HStack>
       {syncSnapshot.succeeded && (
         <HStack xstyle={[styles.banner, styles.bannerSuccess]} role="status">
@@ -405,7 +417,9 @@ function UpstreamDrawerBody({
       )}
       {syncSnapshot.failed && (
         <HStack xstyle={[styles.banner, styles.bannerDanger]} role="alert">
-          <Text as="span" type="inherit">{t('models.sync.failed')}</Text>
+          <Text as="span" type="inherit">
+            {t('models.sync.failed')}
+          </Text>
           <Button
             variant="ghost"
             size="sm"
@@ -425,7 +439,9 @@ function UpstreamDrawerBody({
                 <ChannelIcon icon={price.channel_icon} mark={price.channel_mark} />
               </Text>
             )}
-            <Text as="span" type="inherit" xstyle={styles.channelName}>{channelName}</Text>
+            <Text as="span" type="inherit" xstyle={styles.channelName}>
+              {channelName}
+            </Text>
           </dd>
         </Stack>
         <Stack xstyle={styles.identityItem}>
@@ -449,7 +465,9 @@ function UpstreamDrawerBody({
       <section {...stylex.props(styles.section)}>
         <Heading level={3} xstyle={styles.sectionTitle}>
           {t('models.drawer.prices')}
-          <Text as="span" type="inherit" xstyle={styles.eyebrow}>{t('modelPrices.matrix.unit')}</Text>
+          <Text as="span" type="inherit" xstyle={styles.eyebrow}>
+            {t('modelPrices.matrix.unit')}
+          </Text>
         </Heading>
         {matchedPattern !== null && (
           <Text as="div" type="inherit" display="block" xstyle={styles.warningBanner} role="status">
@@ -478,7 +496,9 @@ function UpstreamDrawerBody({
               </Text>
               {t('models.drawer.fastPrices')}
             </Heading>
-            <Text as="span" type="inherit" xstyle={styles.eyebrow}>{t('modelPrices.matrix.unit')}</Text>
+            <Text as="span" type="inherit" xstyle={styles.eyebrow}>
+              {t('modelPrices.matrix.unit')}
+            </Text>
           </HStack>
         )}
         {hasFastSchedule && (
@@ -496,14 +516,22 @@ function UpstreamDrawerBody({
       </section>
 
       <section {...stylex.props(styles.section)}>
-        <Heading level={3} xstyle={styles.sectionTitle}>{t('models.drawer.relationships')}</Heading>
+        <Heading level={3} xstyle={styles.sectionTitle}>
+          {t('models.drawer.relationships')}
+        </Heading>
         <Text as="p" display="block" xstyle={styles.faint}>
           {t('models.drawer.relationshipsHelp', { count: price.reference_count })}
         </Text>
         <VStack as="ul" xstyle={styles.associations}>
           {detail.associations.map((association) => (
-            <VStack as="li" key={`${association.client_model}:${association.group.id}`} xstyle={styles.association}>
-              <Text as="span" type="inherit"
+            <VStack
+              as="li"
+              key={`${association.client_model}:${association.group.id}`}
+              xstyle={styles.association}
+            >
+              <Text
+                as="span"
+                type="inherit"
                 xstyle={styles.mapping}
                 aria-label={
                   association.alias_applied
@@ -519,13 +547,17 @@ function UpstreamDrawerBody({
                 <code {...stylex.props(styles.mappingCode)}>{association.client_model}</code>
                 {association.alias_applied && (
                   <>
-                    <Text as="span" type="inherit" aria-hidden>→</Text>
+                    <Text as="span" type="inherit" aria-hidden>
+                      →
+                    </Text>
                     <code {...stylex.props(styles.mappingCode)}>{detail.model_id}</code>
                   </>
                 )}
               </Text>
               <Text as="span" type="inherit" xstyle={styles.group}>
-                <Text as="span" type="inherit" xstyle={styles.eyebrow}>{t('models.drawer.group')}</Text>
+                <Text as="span" type="inherit" xstyle={styles.eyebrow}>
+                  {t('models.drawer.group')}
+                </Text>
                 <RouteLink
                   to={`${pagePath('groups')}/${association.group.id}?tab=models`}
                   {...stylex.props(styles.groupLink)}
@@ -533,7 +565,9 @@ function UpstreamDrawerBody({
                   {association.group.name}
                 </RouteLink>
                 {!association.group.enabled && (
-                  <Text as="span" type="inherit" xstyle={styles.groupTag}>{t('models.detail.groupDisabled')}</Text>
+                  <Text as="span" type="inherit" xstyle={styles.groupTag}>
+                    {t('models.detail.groupDisabled')}
+                  </Text>
                 )}
               </Text>
             </VStack>
@@ -666,11 +700,7 @@ export function ModelUpstreamDrawer({
       footer={footer}
     >
       {(isOpen && detailQuery.isPending) || initialLoading ? (
-        <Stack
-          xstyle={styles.skeletonStack}
-          role="status"
-          aria-label={t('models.drawer.loading')}
-        >
+        <Stack xstyle={styles.skeletonStack} role="status" aria-label={t('models.drawer.loading')}>
           <Skeleton height={28} radius={2} />
           <Skeleton height={64} radius={2} />
           <Skeleton height={120} radius={2} />

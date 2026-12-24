@@ -60,17 +60,17 @@ interface SettingsSaveContext {
   active: AbortController
   patch: ReturnType<typeof buildGroupSettingsPatch>
   proxyValue: ReturnType<typeof useGroupProxyDraft>['proxyState']['value']
-  isCurrent(): boolean
-  clearController(): void
-  setPending(pending: boolean): void
-  clearSavedFeedback(): void
-  setError(message: string): void
-  clearConfirmation(): void
-  requireConfirmation(): void
-  resetSavedDraft(result: GroupSettingsDto): void
-  cacheResult(result: GroupSettingsDto): void
-  invalidateDependents(): Promise<unknown>
-  showSavedFeedback(): void
+  isCurrent: () => boolean
+  clearController: () => void
+  setPending: (pending: boolean) => void
+  clearSavedFeedback: () => void
+  setError: (message: string) => void
+  clearConfirmation: () => void
+  requireConfirmation: () => void
+  resetSavedDraft: (result: GroupSettingsDto) => void
+  cacheResult: (result: GroupSettingsDto) => void
+  invalidateDependents: () => Promise<unknown>
+  showSavedFeedback: () => void
 }
 
 async function saveGroupSettings(ctx: SettingsSaveContext): Promise<void> {
@@ -110,10 +110,10 @@ interface EnabledToggleContext {
   t: ReturnType<typeof useT>
   groupId: number
   next: boolean
-  saveEnabled(result: GroupSettingsDto): void
-  clearDraftEnabled(): void
-  setEnabledPending(pending: boolean): void
-  setError(message: string): void
+  saveEnabled: (result: GroupSettingsDto) => void
+  clearDraftEnabled: () => void
+  setEnabledPending: (pending: boolean) => void
+  setError: (message: string) => void
 }
 
 async function toggleGroupEnabled(ctx: EnabledToggleContext): Promise<void> {
@@ -252,8 +252,8 @@ type GroupSettingsEditorSyncInput = {
   deleted: boolean
   blocked: boolean
   unified: boolean
-  resetSavedDraft(settings: GroupSettingsDto): void
-  clearSavedFeedback(): void
+  resetSavedDraft: (settings: GroupSettingsDto) => void
+  clearSavedFeedback: () => void
 }
 
 function useGroupSettingsEditorSync({
@@ -341,7 +341,7 @@ type GroupSettingsEditorActionsInput = {
   queryClient: ReturnType<typeof useQueryClient>
   t: ReturnType<typeof useT>
   groupId: number
-  onStateChange(state: GroupEditorState): void
+  onStateChange: (state: GroupEditorState) => void
   ref?: Ref<GroupSettingsEditorHandle>
   saved: GroupSettingsDto | undefined
   draft: GroupSettingsDraft | undefined
@@ -352,11 +352,11 @@ type GroupSettingsEditorActionsInput = {
   setDeleted: Dispatch<SetStateAction<boolean>>
   error: string
   savedFeedback: boolean
-  setError(message: string): void
-  setRecovery(recovery: 'checking' | 'failed' | 'review' | null): void
-  setForceSiteRootConfirmation(value: boolean): void
-  clearSavedFeedback(): void
-  showSavedFeedback(): void
+  setError: (message: string) => void
+  setRecovery: (recovery: 'checking' | 'failed' | 'review' | null) => void
+  setForceSiteRootConfirmation: (value: boolean) => void
+  clearSavedFeedback: () => void
+  showSavedFeedback: () => void
   patch: ReturnType<typeof buildGroupSettingsPatch>
   proxyState: ReturnType<typeof useGroupProxyDraft>['proxyState']
   mutationPending: boolean
@@ -367,9 +367,9 @@ type GroupSettingsEditorActionsInput = {
   channelParamsDisabled: boolean
   displayedHeaderRules: ReturnType<typeof useGroupOverrideFlags>['displayedHeaderRules']
   stateRef: ReturnType<typeof useGroupSettingsEditorSync>['stateRef']
-  consumeCurrentQuery(): void
-  resetSavedDraft(settings: GroupSettingsDto): void
-  invalidateBaseURLTest(): void
+  consumeCurrentQuery: () => void
+  resetSavedDraft: (settings: GroupSettingsDto) => void
+  invalidateBaseURLTest: () => void
   updateParam: ReturnType<typeof useGroupSettingsFieldsMutators>['updateParam']
 }
 
@@ -573,7 +573,7 @@ type SettingsViewProps = {
   refreshing: boolean
   loading: boolean
   failed: boolean
-  retry(): void
+  retry: () => void
   unsavedChangesDialog: ReactNode
   editor: ComponentProps<typeof GroupSettingsView>['editor']
 }
@@ -609,7 +609,7 @@ type GroupSettingsTabProps = {
   unified?: boolean
   blocked?: boolean
   advancedFooter?: ReactNode
-  onStateChange(state: GroupEditorState): void
+  onStateChange: (state: GroupEditorState) => void
   ref?: Ref<GroupSettingsEditorHandle>
 }
 
@@ -662,6 +662,7 @@ function useGroupSettingsEditorModel({
   const proxySupported = selectedChannel?.capabilities.outbound_proxy ?? false
   const parameterOverrideProtocols = selectParameterOverrideProtocols(selectedChannel)
 
+  const proxyDraft = useGroupProxyDraft({ saved, proxySupported, t })
   const {
     proxyMode,
     proxyEndpoint,
@@ -671,8 +672,9 @@ function useGroupSettingsEditorModel({
     proxyPendingRestore,
     proxyValue,
     toggleProxyOverride,
-    resetProxyDraft,
-  } = useGroupProxyDraft({ saved, proxySupported, t })
+  } = proxyDraft
+  const resetProxyDraft: typeof proxyDraft.resetProxyDraft = (mode) =>
+    proxyDraft.resetProxyDraft(mode)
 
   const patch =
     saved && draft ? buildGroupSettingsPatch(saved, draft, forceSiteRootConfirmation) : {}

@@ -27,15 +27,15 @@ export interface DrawerFooterProps {
   rotateOperation: Parameters<typeof DrawerOperations>[0]['rotateOperation']
   rotateOpen: boolean
   deleteOpen: boolean
-  onRotateOpenChange(open: boolean): void
-  onDeleteOpenChange(open: boolean): void
-  onRotatePendingChange(value: boolean): void
+  onRotateOpenChange: (open: boolean) => void
+  onDeleteOpenChange: (open: boolean) => void
+  onRotatePendingChange: (value: boolean) => void
   onRotateOperationChange: Parameters<typeof DrawerOperations>[0]['onRotateOperationChange']
   onRotated: Parameters<typeof DrawerOperations>[0]['onRotated']
-  onDeleted(name: string): void
-  onFocusBlocker(): void
-  onCancel(): void
-  onSave(): void
+  onDeleted: (name: string) => void
+  onFocusBlocker: () => void
+  onCancel: () => void
+  onSave: () => void
 }
 
 export function DrawerFooter({
@@ -87,7 +87,10 @@ export function DrawerFooter({
           onDeleted={onDeleted}
         />
       )}
-      <Text as="div" type="inherit" display="block"
+      <Text
+        as="div"
+        type="inherit"
+        display="block"
         id="access-key-save-blocker"
         xstyle={styles.saveBlocker}
         role="status"

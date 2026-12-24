@@ -102,7 +102,7 @@ for (const c of CASES) {
     actual =
       err instanceof InvalidResponseError
         ? 'InvalidResponseError'
-        : `threw:${err?.constructor?.name ?? err}`
+        : `threw:${err?.constructor?.name ?? String(err)}`
     if (c.expect !== 'invalid') {
       detail = err instanceof Error ? err.message : String(err)
     }
@@ -134,7 +134,7 @@ if (payloadIndex !== -1 && payloadIndex + 1 < process.argv.length) {
     const actual =
       err instanceof InvalidResponseError
         ? 'InvalidResponseError'
-        : `threw:${err?.constructor?.name ?? err}`
+        : `threw:${err?.constructor?.name ?? String(err)}`
     console.log(`FAIL  --payload ${payloadPath}: expected=success actual=${actual}`)
   }
 }

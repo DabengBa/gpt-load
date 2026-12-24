@@ -9,10 +9,10 @@ import { CopyFallbackDialog } from '../components/CopyButton'
 type ClipboardCopyResult = 'success' | 'fallback' | 'cancelled'
 
 export interface ClipboardCopy {
-  copy(source: string | (() => string | Promise<string>)): Promise<ClipboardCopyResult>
+  copy: (source: string | (() => string | Promise<string>)) => Promise<ClipboardCopyResult>
   fallbackText: string | undefined
   pending: boolean
-  reset(): void
+  reset: () => void
   dialog: ReactNode
 }
 

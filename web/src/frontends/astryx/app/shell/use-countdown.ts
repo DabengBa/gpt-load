@@ -5,7 +5,7 @@ import { normalizeSeconds } from '@shared/lib/time'
 export interface Countdown {
   seconds: number
   active: boolean
-  reset(value: number): void
+  reset: (value: number) => void
 }
 
 // React port of the classic use-countdown composable: one tick per second to

@@ -6,7 +6,8 @@ import {
   Table,
   pixel,
   proportional,
-  type TableColumn, Icon,
+  type TableColumn,
+  Icon,
 } from '@astryxdesign/core'
 import { ArrowRight, RotateCcw, Trash2 } from 'lucide-react'
 import {
@@ -108,7 +109,7 @@ export interface AccessKeyCollectionHandle {
    * Abort every in-flight key reveal and remount the copy chips so transient
    * copy feedback/fallback state is cleared (classic conceal()).
    */
-  conceal(): void
+  conceal: () => void
 }
 
 export function AccessKeyCollection({
@@ -134,10 +135,10 @@ export function AccessKeyCollection({
   pageSize: number
   busyIds: ReadonlySet<number>
   lockedIds: ReadonlySet<number>
-  onOpen(accessKey: AccessKeyCollectionItemDto, trigger: HTMLElement): void
-  onToggle(accessKey: AccessKeyCollectionItemDto): void
-  onDeleted(name: string): void
-  onReset(name: string): void
+  onOpen: (accessKey: AccessKeyCollectionItemDto, trigger: HTMLElement) => void
+  onToggle: (accessKey: AccessKeyCollectionItemDto) => void
+  onDeleted: (name: string) => void
+  onReset: (name: string) => void
   ref?: Ref<AccessKeyCollectionHandle>
 }) {
   const t = useT()
@@ -368,10 +369,10 @@ function AccessKeyRowActions({
   total: number
   busy: boolean
   locked: boolean
-  onToggle(accessKey: AccessKeyCollectionItemDto): void
-  onReset(name: string): void
-  onDeleted(name: string): void
-  onOpen(accessKey: AccessKeyCollectionItemDto, trigger: HTMLElement): void
+  onToggle: (accessKey: AccessKeyCollectionItemDto) => void
+  onReset: (name: string) => void
+  onDeleted: (name: string) => void
+  onOpen: (accessKey: AccessKeyCollectionItemDto, trigger: HTMLElement) => void
 }) {
   const t = useT()
   const [resetOpen, setResetOpen] = useState(false)

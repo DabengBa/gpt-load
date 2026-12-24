@@ -1,8 +1,8 @@
 export interface TransientFlagController {
-  getValue(): boolean
-  subscribe(listener: () => void): () => void
-  show(): void
-  clear(): void
+  getValue: () => boolean
+  subscribe: (listener: () => void) => () => void
+  show: () => void
+  clear: () => void
 }
 
 export function createTransientFlag(durationMs: number): TransientFlagController {

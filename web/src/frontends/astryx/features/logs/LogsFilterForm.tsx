@@ -4,7 +4,8 @@ import {
   DateTimeInput,
   Selector,
   TextInput,
-  type ISODateTimeString, Icon,
+  type ISODateTimeString,
+  Icon,
   Text,
 } from '@astryxdesign/core'
 import { ListFilter, X } from 'lucide-react'

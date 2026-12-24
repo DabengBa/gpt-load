@@ -13,7 +13,7 @@ import {
 // ---------------------------------------------------------------------------
 
 // R1 — 紧凑 JSON 与格式化多行 JSON 返回 trim 后的 baseURL/apiKey。
-test('R1: parses a compact New API connection object', () => {
+void test('R1: parses a compact New API connection object', () => {
   assert.deepEqual(
     parseConnectionJSON(
       '{"_type":"newapi_channel_conn","key":"sk-placeholder-compact","url":"https://gateway.example.invalid"}',
@@ -22,7 +22,7 @@ test('R1: parses a compact New API connection object', () => {
   )
 })
 
-test('R1: parses a formatted multi-line New API connection object and trims values', () => {
+void test('R1: parses a formatted multi-line New API connection object and trims values', () => {
   const formatted = [
     '{',
     '  "_type": "newapi_channel_conn",',
@@ -37,7 +37,7 @@ test('R1: parses a formatted multi-line New API connection object and trims valu
   })
 })
 
-test('R1: keeps a structurally valid result when the URL is not a valid URL', () => {
+void test('R1: keeps a structurally valid result when the URL is not a valid URL', () => {
   assert.deepEqual(
     parseConnectionJSON(
       '{"_type":"newapi_channel_conn","key":"sk-placeholder-badurl","url":"not-a-url"}',
@@ -47,12 +47,12 @@ test('R1: keeps a structurally valid result when the URL is not a valid URL', ()
 })
 
 // R3 — 普通 Key、其他 JSON 与控制字符保持不转换。
-test('R3: rejects a plain API key', () => {
+void test('R3: rejects a plain API key', () => {
   assert.equal(parseConnectionJSON('sk-placeholder-plain'), null)
   assert.equal(parseConnectionJSON('  sk-placeholder-plain  '), null)
 })
 
-test('R3: rejects other JSON payloads', () => {
+void test('R3: rejects other JSON payloads', () => {
   assert.equal(parseConnectionJSON('{"url":"https://gateway.example.invalid","key":"sk-x"}'), null)
   assert.equal(
     parseConnectionJSON(
@@ -62,7 +62,7 @@ test('R3: rejects other JSON payloads', () => {
   )
 })
 
-test('R3: rejects control characters in credentials', () => {
+void test('R3: rejects control characters in credentials', () => {
   assert.equal(
     parseConnectionJSON(
       '{"_type":"newapi_channel_conn","key":"sk-placeholder\\u0000","url":"https://gateway.example.invalid"}',
@@ -77,7 +77,7 @@ test('R3: rejects control characters in credentials', () => {
   )
 })
 
-test('R3: rejects Unicode C1 control characters in key and URL', () => {
+void test('R3: rejects Unicode C1 control characters in key and URL', () => {
   for (const control of ['\u0080', '\u0085', '\u009f']) {
     const codePoint = `U+${control.charCodeAt(0).toString(16).toUpperCase()}`
     assert.equal(
@@ -117,7 +117,7 @@ test('R3: rejects Unicode C1 control characters in key and URL', () => {
   )
 })
 
-test('rejects non-object JSON shapes', () => {
+void test('rejects non-object JSON shapes', () => {
   for (const raw of [
     '[]',
     '["newapi_channel_conn"]',
@@ -136,7 +136,7 @@ test('rejects non-object JSON shapes', () => {
   }
 })
 
-test('rejects objects with the wrong key shape', () => {
+void test('rejects objects with the wrong key shape', () => {
   const cases: Record<string, string> = {
     'missing key': '{"_type":"newapi_channel_conn","url":"https://gateway.example.invalid"}',
     'missing url': '{"_type":"newapi_channel_conn","key":"sk-placeholder"}',
@@ -184,7 +184,7 @@ function schema(
 }
 
 // R1 — 标准单字段 API Key 渠道：URL 写 base_url，凭据写纯 API Key。
-test('R1: standard single api_key channel maps URL to base_url and credentials to plain key', () => {
+void test('R1: standard single api_key channel maps URL to base_url and credentials to plain key', () => {
   assert.deepEqual(
     mapConnectionToChannel(
       parsed,
@@ -195,7 +195,7 @@ test('R1: standard single api_key channel maps URL to base_url and credentials t
 })
 
 // R1 — Azure 类多字段 API Key 渠道：URL 写 endpoint，凭据写结构化 JSON。
-test('R1: azure-like multi-field channel maps URL to endpoint and credentials to structured JSON', () => {
+void test('R1: azure-like multi-field channel maps URL to endpoint and credentials to structured JSON', () => {
   const result = mapConnectionToChannel(
     parsed,
     schema([{ key: 'endpoint', input_kind: 'url' }], [{ key: 'api_key' }, { key: 'entra_token' }]),
@@ -205,7 +205,7 @@ test('R1: azure-like multi-field channel maps URL to endpoint and credentials to
 })
 
 // R1 — AWS Bedrock 类：无 URL 参数，只收敛 api_key 凭据。
-test('R1: channel without URL param maps URL to null and still writes credentials', () => {
+void test('R1: channel without URL param maps URL to null and still writes credentials', () => {
   const result = mapConnectionToChannel(
     parsed,
     schema([{ key: 'region', input_kind: 'text' }], [{ key: 'api_key' }, { key: 'access_key' }]),
@@ -215,7 +215,7 @@ test('R1: channel without URL param maps URL to null and still writes credential
 })
 
 // R1 — 无 api_key 目标字段（例如 service-account 专用结构）保留原输入。
-test('R1: channel without api_key credential field returns null credentials to preserve raw input', () => {
+void test('R1: channel without api_key credential field returns null credentials to preserve raw input', () => {
   const result = mapConnectionToChannel(
     parsed,
     schema([{ key: 'location', input_kind: 'text' }], [{ key: 'service_account_json' }]),
@@ -225,7 +225,7 @@ test('R1: channel without api_key credential field returns null credentials to p
 })
 
 // R1 — URL 参数选择第一个 input_kind === 'url' 的字段。
-test('R1: selects the first url-kind param field when multiple exist', () => {
+void test('R1: selects the first url-kind param field when multiple exist', () => {
   const result = mapConnectionToChannel(
     parsed,
     schema(
@@ -241,7 +241,7 @@ test('R1: selects the first url-kind param field when multiple exist', () => {
 })
 
 // R1 — endpoint 优先于 base_url 时仍取第一个 url 字段。
-test('R1: endpoint channel selects endpoint as the url param', () => {
+void test('R1: endpoint channel selects endpoint as the url param', () => {
   const result = mapConnectionToChannel(
     parsed,
     schema([{ key: 'endpoint', input_kind: 'url' }], [{ key: 'api_key' }, { key: 'entra_token' }]),

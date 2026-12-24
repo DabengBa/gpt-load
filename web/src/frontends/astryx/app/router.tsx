@@ -293,7 +293,9 @@ function RouteLoadError({ reset }: ErrorComponentProps) {
   const t = useT()
   return (
     <div role="alert">
-      <Text as="p" display="block">{t('common.asyncLoadFailed')}</Text>
+      <Text as="p" display="block">
+        {t('common.asyncLoadFailed')}
+      </Text>
       <Button
         type="button"
         label={t('common.retry')}

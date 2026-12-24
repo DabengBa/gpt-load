@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 import { projectRequestLogItemRecord } from '../src/shared/control/resources/request-logs/projections.ts'
 
-test('request log item projection defaults omitted dispatch_reason_summary to empty string', () => {
+void test('request log item projection defaults omitted dispatch_reason_summary to empty string', () => {
   const base = {
     request_id: '00000000-0000-4000-8000-000000000001',
     completed_at_ms: 1_700_000_000_000,
@@ -69,7 +69,8 @@ test('request log item projection defaults omitted dispatch_reason_summary to em
   assert.equal(omitted.dispatch_reason_summary, '')
   const present = projectRequestLogItemRecord({
     ...base,
-    dispatch_reason_summary: '{"static":"no_route_target","capacity_blocked":true,"reasons":{"group_disabled":1}}',
+    dispatch_reason_summary:
+      '{"static":"no_route_target","capacity_blocked":true,"reasons":{"group_disabled":1}}',
   })
   assert.equal(
     present.dispatch_reason_summary,
@@ -77,13 +78,10 @@ test('request log item projection defaults omitted dispatch_reason_summary to em
   )
 })
 
-test('log-detail-summary uses schedule_model deep link and exports parseDispatchReasonSummary', () => {
+void test('log-detail-summary uses schedule_model deep link and exports parseDispatchReasonSummary', () => {
   const summarySource = readFileSync(
     fileURLToPath(
-      new URL(
-        '../src/frontends/astryx/features/logs/log-detail-summary.tsx',
-        import.meta.url,
-      ),
+      new URL('../src/frontends/astryx/features/logs/log-detail-summary.tsx', import.meta.url),
     ),
     'utf8',
   )

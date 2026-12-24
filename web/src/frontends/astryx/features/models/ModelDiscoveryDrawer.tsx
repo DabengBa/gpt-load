@@ -6,7 +6,8 @@ import {
   SegmentedControlItem,
   Skeleton,
   TextInput,
-  Tooltip, Icon,
+  Tooltip,
+  Icon,
   HStack,
   Stack,
   Text,
@@ -105,8 +106,8 @@ function DiscoveryFilters({
   filter: DiscoveryFilter
   disabled: boolean
   labels: ModelDiscoveryDrawerLabels
-  onSearchChange(value: string): void
-  onFilterChange(filter: DiscoveryFilter): void
+  onSearchChange: (value: string) => void
+  onFilterChange: (filter: DiscoveryFilter) => void
 }) {
   return (
     <HStack xstyle={styles.filters}>
@@ -153,7 +154,7 @@ function DiscoveryState({
   error: string
   blocked: boolean
   labels: ModelDiscoveryDrawerLabels
-  onRetry(): void
+  onRetry: () => void
 }) {
   if (loading || loadingVisible) {
     return (
@@ -204,7 +205,7 @@ function DiscoveryCandidateRow({
   selected: boolean
   disabled: boolean
   labels: ModelDiscoveryDrawerLabels
-  onSelect(checked: boolean): void
+  onSelect: (checked: boolean) => void
 }) {
   return (
     <label {...stylex.props(styles.candidate, added && styles.candidateAdded)}>
@@ -227,7 +228,9 @@ function DiscoveryCandidateRow({
       <Text as="span" type="inherit" xstyle={styles.evidence}>
         {candidate.sources.includes('live') && (
           <Tooltip content={labels.sources.live}>
-            <Text as="span" type="inherit"
+            <Text
+              as="span"
+              type="inherit"
               xstyle={[styles.statusIcon, styles.statusIconLive]}
               role="img"
               aria-label={labels.sources.live}
@@ -238,7 +241,9 @@ function DiscoveryCandidateRow({
         )}
         {candidate.pricing_source && (
           <Tooltip content={labels.pricingDiscovered(candidate.pricing_source)}>
-            <Text as="span" type="inherit"
+            <Text
+              as="span"
+              type="inherit"
               xstyle={[styles.statusIcon, styles.statusIconPricing]}
               role="img"
               aria-label={labels.pricingDiscovered(candidate.pricing_source)}
@@ -267,20 +272,30 @@ function DiscoveryCandidateList({
   currentIds: Set<string>
   blocked: boolean
   labels: ModelDiscoveryDrawerLabels
-  onSelect(candidate: ModelCandidate, checked: boolean): void
+  onSelect: (candidate: ModelCandidate, checked: boolean) => void
 }) {
   return (
     <fieldset {...stylex.props(styles.candidateList)}>
       <legend {...stylex.props(styles.srOnly)}>{labels.filterLabel}</legend>
       <HStack xstyle={styles.legend} role="group" aria-label={labels.legendLabel}>
         <Text as="span" type="inherit" xstyle={styles.legendItem}>
-          <Text as="span" type="inherit" xstyle={[styles.statusIcon, styles.statusIconLive]} aria-hidden>
+          <Text
+            as="span"
+            type="inherit"
+            xstyle={[styles.statusIcon, styles.statusIconLive]}
+            aria-hidden
+          >
             <Icon icon={Radar} size="sm" />
           </Text>
           {labels.sources.live}
         </Text>
         <Text as="span" type="inherit" xstyle={styles.legendItem}>
-          <Text as="span" type="inherit" xstyle={[styles.statusIcon, styles.statusIconPricing]} aria-hidden>
+          <Text
+            as="span"
+            type="inherit"
+            xstyle={[styles.statusIcon, styles.statusIconPricing]}
+            aria-hidden
+          >
             <Icon icon={CircleDollarSign} size="sm" />
           </Text>
           {labels.pricingLegend}
@@ -339,11 +354,11 @@ export function ModelDiscoveryDrawer({
   filter?: DiscoveryFilter
   diagnostic?: ReactNode
   footerActions?: ReactNode
-  onOpenChange(open: boolean): void
-  onSearchChange(search: string): void
-  onFilterChange(filter: DiscoveryFilter): void
-  onRetry(): void
-  onConfirm(candidates: ModelCandidate[]): void
+  onOpenChange: (open: boolean) => void
+  onSearchChange: (search: string) => void
+  onFilterChange: (filter: DiscoveryFilter) => void
+  onRetry: () => void
+  onConfirm: (candidates: ModelCandidate[]) => void
 }) {
   const loadingVisible = useStableLoading(loading)
   const {
@@ -421,7 +436,9 @@ export function ModelDiscoveryDrawer({
               onClick={toggleVisibleCandidates}
               label={allVisibleSelected ? labels.deselectAll : labels.selectAll}
             />
-            <Text as="span" type="inherit" aria-live="polite">{labels.selected(selectedIds.length)}</Text>
+            <Text as="span" type="inherit" aria-live="polite">
+              {labels.selected(selectedIds.length)}
+            </Text>
             <Text as="span" type="inherit" xstyle={styles.selectionDetail} aria-live="polite">
               {labels.selectedDetail(
                 selectableVisible.filter(({ id }) => selected.has(id)).length,

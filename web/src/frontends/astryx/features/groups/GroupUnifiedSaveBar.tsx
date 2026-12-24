@@ -20,7 +20,7 @@ interface UnifiedSaveContext {
   modelsEditor: GroupModelsEditorHandle
   settings: ReturnType<GroupSettingsEditorHandle['prepareCombined']>
   models: ReturnType<GroupModelsEditorHandle['prepareCombined']>
-  onCombinedPendingChange(pending: boolean): void
+  onCombinedPendingChange: (pending: boolean) => void
 }
 
 interface UnifiedSaveViewProps {
@@ -32,9 +32,9 @@ interface UnifiedSaveViewProps {
   status: 'idle' | 'saved' | 'error'
   errorActionLabel: string
   saved: boolean
-  onErrorAction(): void
-  onDiscard(): void
-  onSave(): void
+  onErrorAction: () => void
+  onDiscard: () => void
+  onSave: () => void
 }
 
 function UnifiedSaveView({
@@ -107,7 +107,7 @@ interface UnifiedSaveHandlersProps {
   modelsState: GroupEditorState
   settingsEditorRef: RefObject<GroupSettingsEditorHandle | null>
   modelsEditorRef: RefObject<GroupModelsEditorHandle | null>
-  onCombinedPendingChange(pending: boolean): void
+  onCombinedPendingChange: (pending: boolean) => void
 }
 
 interface UnifiedSavePresentation {
@@ -225,7 +225,7 @@ export interface GroupUnifiedSaveBarProps {
   settingsEditorRef: RefObject<GroupSettingsEditorHandle | null>
   modelsEditorRef: RefObject<GroupModelsEditorHandle | null>
   combinedPending: boolean
-  onCombinedPendingChange(pending: boolean): void
+  onCombinedPendingChange: (pending: boolean) => void
 }
 
 const styles = stylex.create({

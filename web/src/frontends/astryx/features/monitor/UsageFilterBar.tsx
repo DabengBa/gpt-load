@@ -88,11 +88,11 @@ export interface UsageFilterBarProps {
   errors: UsageFilterErrors
   groups: GroupOptionDto[]
   groupsFailed: boolean
-  onFieldChange(field: keyof UsageFilterDraft, value: string): void
-  onApply(): void
-  onReset(): void
+  onFieldChange: (field: keyof UsageFilterDraft, value: string) => void
+  onApply: () => void
+  onReset: () => void
   refreshPending: boolean
-  onRefresh(): void
+  onRefresh: () => void
   /**
    * Access-key session view: hides the Group selector and swaps the
    * model Selector for a free-text input, matching LogsFilterForm.
@@ -298,7 +298,9 @@ export function UsageFilterBar({
         />
       </div>
       {firstError !== undefined && (
-        <Text as="p" display="block"
+        <Text
+          as="p"
+          display="block"
           id={
             errors.group_id !== undefined && errors.group_id !== ''
               ? 'usage-filter-error-group'

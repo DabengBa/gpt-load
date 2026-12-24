@@ -28,26 +28,26 @@ interface AuthState {
 }
 
 export interface AuthSession {
-  getState(): AuthState
-  subscribe(listener: () => void): () => void
-  getAuthKey(): string
-  getPrincipalType(): AuthPrincipalType | null
-  hasCredential(): boolean
-  ensureValidated(): Promise<void>
-  login(candidate: string): Promise<void>
-  retryValidation(): Promise<void>
-  clear(): void
+  getState: () => AuthState
+  subscribe: (listener: () => void) => () => void
+  getAuthKey: () => string
+  getPrincipalType: () => AuthPrincipalType | null
+  hasCredential: () => boolean
+  ensureValidated: () => Promise<void>
+  login: (candidate: string) => Promise<void>
+  retryValidation: () => Promise<void>
+  clear: () => void
 }
 
 export interface AuthSessionDependencies {
   storage?: Storage
   queryClient: QueryClient
-  onClear?(): void
-  validate(
+  onClear?: () => void
+  validate: (
     key: string,
     globalUnauthorized: boolean,
     signal?: AbortSignal,
-  ): Promise<AuthSessionPayload>
+  ) => Promise<AuthSessionPayload>
 }
 
 function readStoredCredential(storage?: Storage): string {
@@ -161,7 +161,7 @@ interface AuthValidationContext {
   revision: number
   deps: AuthSessionDependencies
   core: ReturnType<typeof createAuthSessionCore>
-  applyValidationError(error: unknown): void
+  applyValidationError: (error: unknown) => void
 }
 
 function runAuthValidation(context: AuthValidationContext): Promise<void> {
@@ -253,7 +253,7 @@ export function createAuthSession(deps: AuthSessionDependencies): AuthSession {
 
   return {
     getState: core.getState,
-    subscribe: core.subscribe,
+    subscribe: (listener) => core.subscribe(listener),
     getAuthKey: core.getCredential,
     getPrincipalType: () => core.getState().principalType,
     hasCredential: () => core.getCredential().length > 0,

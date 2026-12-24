@@ -1,5 +1,19 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, EmptyState, Selector, Tab, TabList, TextInput, Icon, Heading, VStack, Text, HStack, Stack } from '@astryxdesign/core'
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Selector,
+  Tab,
+  TabList,
+  TextInput,
+  Icon,
+  Heading,
+  VStack,
+  Text,
+  HStack,
+  Stack,
+} from '@astryxdesign/core'
 import { Plus, Search, Trash2 } from 'lucide-react'
 import { startTransition, useEffect, useId, useState } from 'react'
 
@@ -170,8 +184,8 @@ export function ModelPriceToolsDrawer({
   onEditPrice,
 }: {
   isOpen: boolean
-  onClose(): void
-  onEditPrice(priceID: number): void
+  onClose: () => void
+  onEditPrice: (priceID: number) => void
 }) {
   const t = useT()
   const id = useId()
@@ -402,302 +416,320 @@ export function ModelPriceToolsDrawer({
 
         <ViewSwap swapKey={tab}>
           {tab === 'search' ? (
-            <Text as="div" type="inherit" display="block" id={`${id}-search`} role="tabpanel" xstyle={styles.tabPanel}>
+            <Text
+              as="div"
+              type="inherit"
+              display="block"
+              id={`${id}-search`}
+              role="tabpanel"
+              xstyle={styles.tabPanel}
+            >
               <Stack xstyle={styles.body}>
-              <Stack xstyle={styles.filterRow}>
-                <TextInput
-                  label={t('modelPrices.search.label')}
-                  placeholder={t('modelPrices.search.placeholder')}
-                  size="sm"
-                  value={priceSearch}
-                  hasClear
-                  startIcon={<Icon icon={Search} size="sm" />}
-                  onChange={setPriceSearch}
-                />
-                <Selector
-                  label={t('modelPrices.search.statusLabel')}
-                  size="sm"
-                  value={priceStatus}
-                  options={[
-                    { value: 'all', label: t('modelPrices.search.statusAll') },
-                    { value: 'pending', label: t('modelPrices.search.statusPending') },
-                    { value: 'configured', label: t('modelPrices.search.statusConfigured') },
-                  ]}
-                  onChange={(value) => setPriceStatus(value as 'all' | 'pending' | 'configured')}
-                />
-              </Stack>
-              {priceLoading && (
-                <Text as="p" display="block" xstyle={styles.note} role="status">
-                  {t('modelPrices.search.loading')}
-                </Text>
-              )}
-              {priceError !== '' && (
-                <Text as="p" display="block" xstyle={styles.error} role="alert">
-                  {priceError}
-                </Text>
-              )}
-              {!priceLoading && priceError === '' && priceItems.length === 0 && (
-                <EmptyState title={t('modelPrices.search.empty')} />
-              )}
-              {priceItems.length > 0 && (
-                <VStack as="ul" xstyle={styles.list}>
-                  {priceItems.map((item) => (
-                    <VStack as="li" key={item.id} xstyle={styles.card}>
-                      <HStack xstyle={styles.cardHead}>
-                        <HStack xstyle={styles.identity}>
-                          <code {...stylex.props(styles.code)}>{item.model_id}</code>
-                          <ModelPriceStatusBadge price={item} />
-                          <Text as="span" type="inherit" xstyle={styles.meta}>
-                            {item.channel_name || item.channel_id}
-                          </Text>
-                        </HStack>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          label={t('modelPrices.search.edit')}
-                          onClick={() => onEditPrice(item.id)}
-                        />
-                      </HStack>
-                      <Text as="span" type="inherit" xstyle={styles.meta}>
-                        {t('modelPrices.rules.slotSummary', {
-                          input: slotText(item.prices.input),
-                          output: slotText(item.prices.output),
-                          cacheRead: slotText(item.prices.cache_read),
-                          cacheWrite: slotText(item.prices.cache_write),
-                        })}
-                      </Text>
-                    </VStack>
-                  ))}
-                </VStack>
-              )}
-              </Stack>
-            </Text>
-          ) : (
-            <Text as="div" type="inherit" display="block" id={`${id}-rules`} role="tabpanel" xstyle={styles.tabPanel}>
-              <Stack xstyle={styles.body}>
-              <Text as="p" display="block" xstyle={styles.note}>{t('modelPrices.rules.description')}</Text>
-
-              <Stack xstyle={styles.formBox}>
-                <Heading level={3} xstyle={styles.formTitle}>{t('modelPrices.rules.previewTitle')}</Heading>
-                <Stack xstyle={styles.previewRow}>
+                <Stack xstyle={styles.filterRow}>
+                  <TextInput
+                    label={t('modelPrices.search.label')}
+                    placeholder={t('modelPrices.search.placeholder')}
+                    size="sm"
+                    value={priceSearch}
+                    hasClear
+                    startIcon={<Icon icon={Search} size="sm" />}
+                    onChange={setPriceSearch}
+                  />
                   <Selector
-                    label={t('modelPrices.rules.channelLabel')}
+                    label={t('modelPrices.search.statusLabel')}
                     size="sm"
-                    value={previewChannel}
-                    options={previewChannelOptions}
-                    onChange={setPreviewChannel}
-                  />
-                  <TextInput
-                    label={t('modelPrices.rules.previewModelLabel')}
-                    placeholder={t('modelPrices.rules.previewModelPlaceholder')}
-                    size="sm"
-                    value={previewModel}
-                    onChange={setPreviewModel}
-                  />
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    isLoading={previewPending}
-                    isDisabled={previewChannel === '' || previewModel.trim() === ''}
-                    label={t('modelPrices.rules.previewAction')}
-                    onClick={() => void runPreview()}
+                    value={priceStatus}
+                    options={[
+                      { value: 'all', label: t('modelPrices.search.statusAll') },
+                      { value: 'pending', label: t('modelPrices.search.statusPending') },
+                      { value: 'configured', label: t('modelPrices.search.statusConfigured') },
+                    ]}
+                    onChange={(value) => setPriceStatus(value as 'all' | 'pending' | 'configured')}
                   />
                 </Stack>
-                {previewError !== '' && (
+                {priceLoading && (
+                  <Text as="p" display="block" xstyle={styles.note} role="status">
+                    {t('modelPrices.search.loading')}
+                  </Text>
+                )}
+                {priceError !== '' && (
                   <Text as="p" display="block" xstyle={styles.error} role="alert">
-                    {previewError}
+                    {priceError}
                   </Text>
                 )}
-                {previewResult !== null && (
-                  <Text as="p" display="block" xstyle={styles.previewStatus} role="status">
-                    {previewResult.match_kind === 'exact'
-                      ? t('modelPrices.rules.previewExact')
-                      : previewResult.match_kind === 'pattern'
-                        ? t('modelPrices.rules.previewPattern', {
-                            pattern: previewResult.matched_pattern ?? '',
-                          })
-                        : t('modelPrices.rules.previewNone')}
-                    {previewResult.prices
-                      ? ` · ${t('modelPrices.rules.slotSummary', {
-                          input: slotText(previewResult.prices.input),
-                          output: slotText(previewResult.prices.output),
-                          cacheRead: slotText(previewResult.prices.cache_read),
-                          cacheWrite: slotText(previewResult.prices.cache_write),
-                        })}`
-                      : ''}
-                  </Text>
+                {!priceLoading && priceError === '' && priceItems.length === 0 && (
+                  <EmptyState title={t('modelPrices.search.empty')} />
                 )}
-              </Stack>
-
-              <Stack xstyle={styles.formBox}>
-                <Heading level={3} xstyle={styles.formTitle}>
-                  {ruleForm.id === null
-                    ? t('modelPrices.rules.addTitle')
-                    : t('modelPrices.rules.editTitle')}
-                </Heading>
-                <Stack xstyle={styles.gridTwo}>
-                  <TextInput
-                    label={t('modelPrices.rules.patternLabel')}
-                    placeholder={t('modelPrices.rules.patternPlaceholder')}
-                    size="sm"
-                    value={ruleForm.pattern}
-                    onChange={(value) => setRuleForm((prev) => ({ ...prev, pattern: value }))}
-                  />
-                  <TextInput
-                    label={t('modelPrices.rules.priorityLabel')}
-                    size="sm"
-                    value={ruleForm.priority}
-                    inputMode="numeric"
-                    onChange={(value) => setRuleForm((prev) => ({ ...prev, priority: value }))}
-                  />
-                </Stack>
-                <Selector
-                  label={t('modelPrices.rules.channelLabel')}
-                  size="sm"
-                  value={ruleForm.channel_id}
-                  options={channelOptions}
-                  onChange={(value) => setRuleForm((prev) => ({ ...prev, channel_id: value }))}
-                />
-                <ModelPriceCatalogPicker disabled={ruleSaving} onApply={applyCatalogToRule} />
-                <Stack xstyle={styles.gridFour}>
-                  <TextInput
-                    label={t('modelPrices.fields.input')}
-                    size="sm"
-                    value={ruleForm.input}
-                    inputMode="decimal"
-                    onChange={(value) => setRuleForm((prev) => ({ ...prev, input: value }))}
-                  />
-                  <TextInput
-                    label={t('modelPrices.fields.output')}
-                    size="sm"
-                    value={ruleForm.output}
-                    inputMode="decimal"
-                    onChange={(value) => setRuleForm((prev) => ({ ...prev, output: value }))}
-                  />
-                  <TextInput
-                    label={t('modelPrices.fields.cache_read')}
-                    size="sm"
-                    value={ruleForm.cache_read}
-                    inputMode="decimal"
-                    onChange={(value) => setRuleForm((prev) => ({ ...prev, cache_read: value }))}
-                  />
-                  <TextInput
-                    label={t('modelPrices.fields.cache_write')}
-                    size="sm"
-                    value={ruleForm.cache_write}
-                    inputMode="decimal"
-                    onChange={(value) => setRuleForm((prev) => ({ ...prev, cache_write: value }))}
-                  />
-                </Stack>
-                {ruleFormError !== '' && (
-                  <Text as="p" display="block" xstyle={styles.error} role="alert">
-                    {ruleFormError}
-                  </Text>
-                )}
-                <HStack xstyle={styles.actions}>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    isLoading={ruleSaving}
-                    icon={ruleForm.id === null ? <Icon icon={Plus} size="sm" /> : undefined}
-                    label={
-                      ruleForm.id === null
-                        ? t('modelPrices.rules.create')
-                        : t('modelPrices.rules.save')
-                    }
-                    onClick={() => void saveRule()}
-                  />
-                  {ruleForm.id !== null && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      isDisabled={ruleSaving}
-                      label={t('modelPrices.rules.cancel')}
-                      onClick={() => {
-                        setRuleForm(emptyRuleForm())
-                        setRuleFormError('')
-                      }}
-                    />
-                  )}
-                </HStack>
-              </Stack>
-
-              <TextInput
-                label={t('modelPrices.rules.searchLabel')}
-                placeholder={t('modelPrices.rules.searchPlaceholder')}
-                size="sm"
-                value={ruleSearch}
-                hasClear
-                startIcon={<Icon icon={Search} size="sm" />}
-                onChange={setRuleSearch}
-              />
-              {rulesLoading && (
-                <Text as="p" display="block" xstyle={styles.note} role="status">
-                  {t('modelPrices.rules.loading')}
-                </Text>
-              )}
-              {rulesError !== '' && (
-                <Text as="p" display="block" xstyle={styles.error} role="alert">
-                  {rulesError}
-                </Text>
-              )}
-              {!rulesLoading && rulesError === '' && rules.length === 0 && (
-                <EmptyState title={t('modelPrices.rules.empty')} />
-              )}
-              {rules.length > 0 && (
-                <VStack as="ul" xstyle={styles.list}>
-                  {rules.map((rule) => (
-                    <VStack as="li" key={rule.id} xstyle={styles.card}>
-                      <HStack xstyle={styles.cardHead}>
-                        <HStack xstyle={styles.identity}>
-                          <code {...stylex.props(styles.code)}>{rule.pattern}</code>
-                          <Badge
-                            variant="neutral"
-                            label={rule.channel_name || t('modelPrices.rules.allChannels')}
-                          />
-                          <Badge variant="info" label={`P${rule.priority}`} />
-                        </HStack>
-                        <HStack xstyle={styles.actions}>
+                {priceItems.length > 0 && (
+                  <VStack as="ul" xstyle={styles.list}>
+                    {priceItems.map((item) => (
+                      <VStack as="li" key={item.id} xstyle={styles.card}>
+                        <HStack xstyle={styles.cardHead}>
+                          <HStack xstyle={styles.identity}>
+                            <code {...stylex.props(styles.code)}>{item.model_id}</code>
+                            <ModelPriceStatusBadge price={item} />
+                            <Text as="span" type="inherit" xstyle={styles.meta}>
+                              {item.channel_name || item.channel_id}
+                            </Text>
+                          </HStack>
                           <Button
                             variant="secondary"
                             size="sm"
-                            label={t('modelPrices.rules.edit')}
-                            onClick={() => {
-                              setRuleForm({
-                                id: rule.id,
-                                channel_id: rule.channel_id,
-                                pattern: rule.pattern,
-                                priority: String(rule.priority),
-                                input: rule.prices.input ?? '',
-                                output: rule.prices.output ?? '',
-                                cache_read: rule.prices.cache_read ?? '',
-                                cache_write: rule.prices.cache_write ?? '',
-                              })
-                              setRuleFormError('')
-                            }}
-                          />
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            isLoading={deletingRuleID === rule.id}
-                            icon={<Icon icon={Trash2} size="sm" />}
-                            label={t('modelPrices.rules.delete')}
-                            onClick={() => void removeRule(rule.id)}
+                            label={t('modelPrices.search.edit')}
+                            onClick={() => onEditPrice(item.id)}
                           />
                         </HStack>
-                      </HStack>
-                      <Text as="span" type="inherit" xstyle={styles.meta}>
-                        {t('modelPrices.rules.slotSummary', {
-                          input: slotText(rule.prices.input),
-                          output: slotText(rule.prices.output),
-                          cacheRead: slotText(rule.prices.cache_read),
-                          cacheWrite: slotText(rule.prices.cache_write),
-                        })}
-                      </Text>
-                    </VStack>
-                  ))}
-                </VStack>
-              )}
+                        <Text as="span" type="inherit" xstyle={styles.meta}>
+                          {t('modelPrices.rules.slotSummary', {
+                            input: slotText(item.prices.input),
+                            output: slotText(item.prices.output),
+                            cacheRead: slotText(item.prices.cache_read),
+                            cacheWrite: slotText(item.prices.cache_write),
+                          })}
+                        </Text>
+                      </VStack>
+                    ))}
+                  </VStack>
+                )}
+              </Stack>
+            </Text>
+          ) : (
+            <Text
+              as="div"
+              type="inherit"
+              display="block"
+              id={`${id}-rules`}
+              role="tabpanel"
+              xstyle={styles.tabPanel}
+            >
+              <Stack xstyle={styles.body}>
+                <Text as="p" display="block" xstyle={styles.note}>
+                  {t('modelPrices.rules.description')}
+                </Text>
+
+                <Stack xstyle={styles.formBox}>
+                  <Heading level={3} xstyle={styles.formTitle}>
+                    {t('modelPrices.rules.previewTitle')}
+                  </Heading>
+                  <Stack xstyle={styles.previewRow}>
+                    <Selector
+                      label={t('modelPrices.rules.channelLabel')}
+                      size="sm"
+                      value={previewChannel}
+                      options={previewChannelOptions}
+                      onChange={setPreviewChannel}
+                    />
+                    <TextInput
+                      label={t('modelPrices.rules.previewModelLabel')}
+                      placeholder={t('modelPrices.rules.previewModelPlaceholder')}
+                      size="sm"
+                      value={previewModel}
+                      onChange={setPreviewModel}
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      isLoading={previewPending}
+                      isDisabled={previewChannel === '' || previewModel.trim() === ''}
+                      label={t('modelPrices.rules.previewAction')}
+                      onClick={() => void runPreview()}
+                    />
+                  </Stack>
+                  {previewError !== '' && (
+                    <Text as="p" display="block" xstyle={styles.error} role="alert">
+                      {previewError}
+                    </Text>
+                  )}
+                  {previewResult !== null && (
+                    <Text as="p" display="block" xstyle={styles.previewStatus} role="status">
+                      {previewResult.match_kind === 'exact'
+                        ? t('modelPrices.rules.previewExact')
+                        : previewResult.match_kind === 'pattern'
+                          ? t('modelPrices.rules.previewPattern', {
+                              pattern: previewResult.matched_pattern ?? '',
+                            })
+                          : t('modelPrices.rules.previewNone')}
+                      {previewResult.prices
+                        ? ` · ${t('modelPrices.rules.slotSummary', {
+                            input: slotText(previewResult.prices.input),
+                            output: slotText(previewResult.prices.output),
+                            cacheRead: slotText(previewResult.prices.cache_read),
+                            cacheWrite: slotText(previewResult.prices.cache_write),
+                          })}`
+                        : ''}
+                    </Text>
+                  )}
+                </Stack>
+
+                <Stack xstyle={styles.formBox}>
+                  <Heading level={3} xstyle={styles.formTitle}>
+                    {ruleForm.id === null
+                      ? t('modelPrices.rules.addTitle')
+                      : t('modelPrices.rules.editTitle')}
+                  </Heading>
+                  <Stack xstyle={styles.gridTwo}>
+                    <TextInput
+                      label={t('modelPrices.rules.patternLabel')}
+                      placeholder={t('modelPrices.rules.patternPlaceholder')}
+                      size="sm"
+                      value={ruleForm.pattern}
+                      onChange={(value) => setRuleForm((prev) => ({ ...prev, pattern: value }))}
+                    />
+                    <TextInput
+                      label={t('modelPrices.rules.priorityLabel')}
+                      size="sm"
+                      value={ruleForm.priority}
+                      inputMode="numeric"
+                      onChange={(value) => setRuleForm((prev) => ({ ...prev, priority: value }))}
+                    />
+                  </Stack>
+                  <Selector
+                    label={t('modelPrices.rules.channelLabel')}
+                    size="sm"
+                    value={ruleForm.channel_id}
+                    options={channelOptions}
+                    onChange={(value) => setRuleForm((prev) => ({ ...prev, channel_id: value }))}
+                  />
+                  <ModelPriceCatalogPicker disabled={ruleSaving} onApply={applyCatalogToRule} />
+                  <Stack xstyle={styles.gridFour}>
+                    <TextInput
+                      label={t('modelPrices.fields.input')}
+                      size="sm"
+                      value={ruleForm.input}
+                      inputMode="decimal"
+                      onChange={(value) => setRuleForm((prev) => ({ ...prev, input: value }))}
+                    />
+                    <TextInput
+                      label={t('modelPrices.fields.output')}
+                      size="sm"
+                      value={ruleForm.output}
+                      inputMode="decimal"
+                      onChange={(value) => setRuleForm((prev) => ({ ...prev, output: value }))}
+                    />
+                    <TextInput
+                      label={t('modelPrices.fields.cache_read')}
+                      size="sm"
+                      value={ruleForm.cache_read}
+                      inputMode="decimal"
+                      onChange={(value) => setRuleForm((prev) => ({ ...prev, cache_read: value }))}
+                    />
+                    <TextInput
+                      label={t('modelPrices.fields.cache_write')}
+                      size="sm"
+                      value={ruleForm.cache_write}
+                      inputMode="decimal"
+                      onChange={(value) => setRuleForm((prev) => ({ ...prev, cache_write: value }))}
+                    />
+                  </Stack>
+                  {ruleFormError !== '' && (
+                    <Text as="p" display="block" xstyle={styles.error} role="alert">
+                      {ruleFormError}
+                    </Text>
+                  )}
+                  <HStack xstyle={styles.actions}>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      isLoading={ruleSaving}
+                      icon={ruleForm.id === null ? <Icon icon={Plus} size="sm" /> : undefined}
+                      label={
+                        ruleForm.id === null
+                          ? t('modelPrices.rules.create')
+                          : t('modelPrices.rules.save')
+                      }
+                      onClick={() => void saveRule()}
+                    />
+                    {ruleForm.id !== null && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        isDisabled={ruleSaving}
+                        label={t('modelPrices.rules.cancel')}
+                        onClick={() => {
+                          setRuleForm(emptyRuleForm())
+                          setRuleFormError('')
+                        }}
+                      />
+                    )}
+                  </HStack>
+                </Stack>
+
+                <TextInput
+                  label={t('modelPrices.rules.searchLabel')}
+                  placeholder={t('modelPrices.rules.searchPlaceholder')}
+                  size="sm"
+                  value={ruleSearch}
+                  hasClear
+                  startIcon={<Icon icon={Search} size="sm" />}
+                  onChange={setRuleSearch}
+                />
+                {rulesLoading && (
+                  <Text as="p" display="block" xstyle={styles.note} role="status">
+                    {t('modelPrices.rules.loading')}
+                  </Text>
+                )}
+                {rulesError !== '' && (
+                  <Text as="p" display="block" xstyle={styles.error} role="alert">
+                    {rulesError}
+                  </Text>
+                )}
+                {!rulesLoading && rulesError === '' && rules.length === 0 && (
+                  <EmptyState title={t('modelPrices.rules.empty')} />
+                )}
+                {rules.length > 0 && (
+                  <VStack as="ul" xstyle={styles.list}>
+                    {rules.map((rule) => (
+                      <VStack as="li" key={rule.id} xstyle={styles.card}>
+                        <HStack xstyle={styles.cardHead}>
+                          <HStack xstyle={styles.identity}>
+                            <code {...stylex.props(styles.code)}>{rule.pattern}</code>
+                            <Badge
+                              variant="neutral"
+                              label={rule.channel_name || t('modelPrices.rules.allChannels')}
+                            />
+                            <Badge variant="info" label={`P${rule.priority}`} />
+                          </HStack>
+                          <HStack xstyle={styles.actions}>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              label={t('modelPrices.rules.edit')}
+                              onClick={() => {
+                                setRuleForm({
+                                  id: rule.id,
+                                  channel_id: rule.channel_id,
+                                  pattern: rule.pattern,
+                                  priority: String(rule.priority),
+                                  input: rule.prices.input ?? '',
+                                  output: rule.prices.output ?? '',
+                                  cache_read: rule.prices.cache_read ?? '',
+                                  cache_write: rule.prices.cache_write ?? '',
+                                })
+                                setRuleFormError('')
+                              }}
+                            />
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              isLoading={deletingRuleID === rule.id}
+                              icon={<Icon icon={Trash2} size="sm" />}
+                              label={t('modelPrices.rules.delete')}
+                              onClick={() => void removeRule(rule.id)}
+                            />
+                          </HStack>
+                        </HStack>
+                        <Text as="span" type="inherit" xstyle={styles.meta}>
+                          {t('modelPrices.rules.slotSummary', {
+                            input: slotText(rule.prices.input),
+                            output: slotText(rule.prices.output),
+                            cacheRead: slotText(rule.prices.cache_read),
+                            cacheWrite: slotText(rule.prices.cache_write),
+                          })}
+                        </Text>
+                      </VStack>
+                    ))}
+                  </VStack>
+                )}
               </Stack>
             </Text>
           )}

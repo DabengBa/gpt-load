@@ -45,7 +45,9 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
     <div ref={viewRootRef} {...stylex.props(styles.panel)} aria-busy={collectionBusy || undefined}>
       <div {...stylex.props(styles.headerRow)}>
         <div>
-          <Heading level={3} xstyle={styles.heading}>{t('settings.credentials.accessTitle')}</Heading>
+          <Heading level={3} xstyle={styles.heading}>
+            {t('settings.credentials.accessTitle')}
+          </Heading>
           <Text as="p" display="block" xstyle={styles.headingDescription}>
             {t('settings.credentials.accessDescription')}
           </Text>

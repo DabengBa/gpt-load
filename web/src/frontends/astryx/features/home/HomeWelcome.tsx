@@ -204,7 +204,9 @@ export function HomeWelcome({
       </VStack>
 
       <section {...stylex.props(styles.guide)} aria-labelledby="home-welcome-guide-title">
-        <Text as="p" display="block" xstyle={styles.description}>{t('home.ledger.welcomeDescription')}</Text>
+        <Text as="p" display="block" xstyle={styles.description}>
+          {t('home.ledger.welcomeDescription')}
+        </Text>
         <div {...stylex.props(styles.guideHeader)}>
           <Heading level={2} id="home-welcome-guide-title" xstyle={styles.guideTitle}>
             {t('home.ledger.welcomeGuideTitle')}

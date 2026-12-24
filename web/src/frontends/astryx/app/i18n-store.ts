@@ -10,11 +10,11 @@ interface I18nSnapshot {
 }
 
 export interface AppI18n {
-  subscribe(listener: () => void): () => void
-  getSnapshot(): I18nSnapshot
-  getLocale(): AppLocale
-  setLocale(locale: AppLocale): Promise<void>
-  ensureNamespaces(namespaces: readonly MessageNamespace[]): Promise<void>
+  subscribe: (listener: () => void) => () => void
+  getSnapshot: () => I18nSnapshot
+  getLocale: () => AppLocale
+  setLocale: (locale: AppLocale) => Promise<void>
+  ensureNamespaces: (namespaces: readonly MessageNamespace[]) => Promise<void>
 }
 
 function persistLocale(storage: Storage | undefined, locale: AppLocale): void {
@@ -38,7 +38,10 @@ export async function createAppI18n(): Promise<AppI18n> {
   const locale = getBrowserLocale()
   persistLocale(storage, locale)
 
-  const { catalogs, ensureMerged, ensureRegistered: ensureRegisteredCatalogs } = createAppCatalogs()
+  const appCatalogs = createAppCatalogs()
+  const { catalogs, ensureMerged } = appCatalogs
+  const ensureRegisteredCatalogs = (...args: Parameters<typeof appCatalogs.ensureRegistered>) =>
+    appCatalogs.ensureRegistered(...args)
   const listeners = new Set<() => void>()
   const namespacesToLoad = new Set<MessageNamespace>()
   let requestedLocale = locale

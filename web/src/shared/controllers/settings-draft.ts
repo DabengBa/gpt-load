@@ -30,23 +30,23 @@ export interface SettingsDraftControllerOptions {
 }
 
 export interface SettingsDraftController {
-  getBase(): SettingsResource | null
-  getDraft(): SettingsDraft | null
-  getPatch(): SettingsPatch
-  isDirty(): boolean
-  isValid(): boolean
-  isPending(): boolean
-  hasFailed(): boolean
-  isOperationLocked(): boolean
-  getSavedAt(): Date | null
-  subscribe(listener: () => void): () => void
-  setLocale(next: string): void
-  setResource(next: SettingsResource | null): void
-  setLocalEdits(hasLocalEdits: boolean): void
-  updateDraft(change: SettingsDraftChange): void
-  discard(): void
-  saveAll(extra?: SettingsPatch): Promise<void>
-  dispose(): void
+  getBase: () => SettingsResource | null
+  getDraft: () => SettingsDraft | null
+  getPatch: () => SettingsPatch
+  isDirty: () => boolean
+  isValid: () => boolean
+  isPending: () => boolean
+  hasFailed: () => boolean
+  isOperationLocked: () => boolean
+  getSavedAt: () => Date | null
+  subscribe: (listener: () => void) => () => void
+  setLocale: (next: string) => void
+  setResource: (next: SettingsResource | null) => void
+  setLocalEdits: (hasLocalEdits: boolean) => void
+  updateDraft: (change: SettingsDraftChange) => void
+  discard: () => void
+  saveAll: (extra?: SettingsPatch) => Promise<void>
+  dispose: () => void
 }
 
 function cloneDraft(draft: SettingsDraft): SettingsDraft {

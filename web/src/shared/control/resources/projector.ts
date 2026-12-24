@@ -124,7 +124,10 @@ export function projectEnum<const T extends readonly (string | number)[]>(
   return value as T[number]
 }
 
-export function projectNullableSafeInteger(value: unknown, bounds: NumberBounds = {}): number | null {
+export function projectNullableSafeInteger(
+  value: unknown,
+  bounds: NumberBounds = {},
+): number | null {
   return value === null ? null : projectSafeInteger(value, bounds)
 }
 

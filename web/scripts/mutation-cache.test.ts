@@ -49,7 +49,7 @@ for (const [name, helper, extra] of [
   ],
   ['models', invalidateGroupModelDependents, []],
 ] as const) {
-  test(`${name} helper stales affected reads and leaves unrelated snapshots intact`, async () => {
+  void test(`${name} helper stales affected reads and leaves unrelated snapshots intact`, async () => {
     const client = new QueryClient()
     const affected = [
       collection(1),
@@ -80,7 +80,7 @@ for (const [name, helper, extra] of [
   })
 }
 
-test('settings helper refetches an active home consumer through its mocked request', async () => {
+void test('settings helper refetches an active home consumer through its mocked request', async () => {
   const client = new QueryClient()
   let requests = 0
   const api = createApiClient({
@@ -112,7 +112,7 @@ test('settings helper refetches an active home consumer through its mocked reque
 })
 
 for (const mutation of ['create', 'delete', 'importCredentials'] as const) {
-  test(`${mutation} actual centralized plan covers filtered dependent reads`, async () => {
+  void test(`${mutation} actual centralized plan covers filtered dependent reads`, async () => {
     const client = new QueryClient()
     const affected = [
       collection(1),
@@ -160,7 +160,7 @@ for (const mutation of ['create', 'delete', 'importCredentials'] as const) {
 }
 
 for (const mode of ['logout', '401'] as const) {
-  test(`${mode} cancels an abort-aware protected request and clears protected caches/mutations (verification)`, async () => {
+  void test(`${mode} cancels an abort-aware protected request and clears protected caches/mutations (verification)`, async () => {
     const client = new QueryClient()
     let aborted = false
     let started!: () => void
@@ -222,7 +222,7 @@ for (const mode of ['logout', '401'] as const) {
   })
 }
 
-test('cancellation after an exact or prefix refresh stops the remaining plan', async () => {
+void test('cancellation after an exact or prefix refresh stops the remaining plan', async () => {
   for (const stopAfter of [1, 2, 3]) {
     const client = new QueryClient()
     const calls: string[] = []

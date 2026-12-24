@@ -5,13 +5,13 @@ export interface SectionNavigationControllerOptions {
 }
 
 export interface SectionNavigationController {
-  getActiveSection(): string
-  subscribe(listener: () => void): () => void
-  selectSection(id: string, behavior?: ScrollBehavior): void
-  mount(): () => void
+  getActiveSection: () => string
+  subscribe: (listener: () => void) => () => void
+  selectSection: (id: string, behavior?: ScrollBehavior) => void
+  mount: () => () => void
   /** Push the latest id list — scrollspy reads it on the next sync pass. */
-  updateIds(next: readonly string[]): void
-  notifyUpdated(): void
+  updateIds: (next: readonly string[]) => void
+  notifyUpdated: () => void
 }
 
 export function createSectionNavigationController({

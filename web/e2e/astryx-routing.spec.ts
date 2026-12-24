@@ -117,7 +117,9 @@ test('route navigation uses ViewTransition and skips it under prefers-reduced-mo
     win.__vtCount = 0
     const orig = document.startViewTransition?.bind(document)
     if (orig) {
-      document.startViewTransition = ((...args: Parameters<typeof document.startViewTransition>) => {
+      document.startViewTransition = ((
+        ...args: Parameters<typeof document.startViewTransition>
+      ) => {
         win.__vtCount = (win.__vtCount ?? 0) + 1
         return orig(...args)
       }) as typeof document.startViewTransition
@@ -197,7 +199,9 @@ test('PublicShell to AuthedShell sign-in navigation transitions cleanly', async 
     win.__vtCount = 0
     const orig = document.startViewTransition?.bind(document)
     if (orig) {
-      document.startViewTransition = ((...args: Parameters<typeof document.startViewTransition>) => {
+      document.startViewTransition = ((
+        ...args: Parameters<typeof document.startViewTransition>
+      ) => {
         win.__vtCount = (win.__vtCount ?? 0) + 1
         return orig(...args)
       }) as typeof document.startViewTransition

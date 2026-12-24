@@ -24,8 +24,8 @@ export function GatewayCcSwitch({
   tightViewport: boolean
   quickImportRequiresModel: boolean
   actionBusy: boolean
-  onSelectTarget(id: CCSwitchTargetID): void
-  onModelChange(value: string): void
+  onSelectTarget: (id: CCSwitchTargetID) => void
+  onModelChange: (value: string) => void
 }) {
   return (
     <div {...stylex.props(styles.ccSwitchOptions)}>
@@ -48,10 +48,7 @@ export function GatewayCcSwitch({
                   <ChannelIcon icon={target.icon} mark={target.mark} />
                 </span>
               }
-              xstyle={[
-                styles.target,
-                target.id === ccSwitchTargetID && styles.targetSelected,
-              ]}
+              xstyle={[styles.target, target.id === ccSwitchTargetID && styles.targetSelected]}
               isDisabled={actionBusy || !selectedProtocolSet.has(target.requiredProtocol)}
               aria-pressed={target.id === ccSwitchTargetID}
               onClick={() => onSelectTarget(target.id)}
