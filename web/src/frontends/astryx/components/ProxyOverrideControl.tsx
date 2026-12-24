@@ -1,27 +1,10 @@
-import { SegmentedControl, SegmentedControlItem, TextInput, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { SegmentedControl, SegmentedControlItem, Stack, StackItem, TextInput } from '@astryxdesign/core'
 import { useId } from 'react'
 
 import { useT } from '../app/i18n'
 import type { ProxyConfiguredMode, ProxyViewDto } from '@shared/control/types'
 import { proxyDraftState, proxyPlaceholderURL } from '@shared/control/resources/proxy'
 import { monoInputStyle } from './mono-input-style'
-
-const styles = stylex.create({
-  root: {
-    display: 'flex',
-    minWidth: 0,
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-  },
-  input: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: '190px',
-    minWidth: 0,
-  },
-})
 
 export function ProxyOverrideControl({
   base,
@@ -50,7 +33,7 @@ export function ProxyOverrideControl({
   const placeholder = proxyPlaceholderURL(base) ?? t('common.proxy.placeholder')
 
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
+    <Stack direction="horizontal" wrap="wrap" align="center" gap={2}>
       <SegmentedControl
         value={mode === 'custom' ? 'custom' : 'direct'}
         label={t('common.proxy.modeLabel')}
@@ -65,24 +48,25 @@ export function ProxyOverrideControl({
       </SegmentedControl>
 
       {mode === 'custom' && (
-        <TextInput
-          id={inputId}
-          controlXstyle={styles.input}
-          controlStyle={monoInputStyle}
-          value={endpoint}
-          label={t('common.proxy.urlLabel')}
-          isLabelHidden
-          placeholder={placeholder}
-          size="sm"
-          autoComplete="off"
-          hasAutoCorrect={false}
-          hasSpellCheck={false}
-          isDisabled={disabled}
-          status={error === undefined ? undefined : { type: 'error', message: error }}
-          statusVariant="tooltip"
-          onChange={onEndpointChange}
-        />
+        <StackItem size="fill">
+          <TextInput
+            id={inputId}
+            controlStyle={monoInputStyle}
+            value={endpoint}
+            label={t('common.proxy.urlLabel')}
+            isLabelHidden
+            placeholder={placeholder}
+            size="sm"
+            autoComplete="off"
+            hasAutoCorrect={false}
+            hasSpellCheck={false}
+            isDisabled={disabled}
+            status={error === undefined ? undefined : { type: 'error', message: error }}
+            statusVariant="tooltip"
+            onChange={onEndpointChange}
+          />
+        </StackItem>
       )}
-    </Text>
+    </Stack>
   )
 }
