@@ -1,4 +1,4 @@
-import { IconButton, Icon } from '@astryxdesign/core'
+import { Button, IconButton, Icon } from '@astryxdesign/core'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import * as stylex from '@stylexjs/stylex'
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Trash2 } from 'lucide-react'
@@ -71,9 +71,11 @@ export function ParameterOverrideRuleCard({
       {...stylex.props(styles.rule, ruleInvalid(errors) && styles.ruleInvalid)}
     >
       <div {...stylex.props(styles.ruleHead)}>
-        <button
+        <Button
           type="button"
-          {...stylex.props(styles.summaryButton)}
+          variant="ghost"
+          label={`${index + 1} ${protocolLabel(row.protocol)} ${modelLabel(row)}`}
+          xstyle={styles.summaryButton}
           aria-expanded={row.open}
           aria-controls={`${instanceId}-rule-${row.key}`}
           onClick={() => onToggleOpen(row)}
@@ -111,7 +113,7 @@ export function ParameterOverrideRuleCard({
               <span {...stylex.props(styles.chipMore)}>+{summary.overflow}</span>
             )}
           </span>
-        </button>
+        </Button>
         <div {...stylex.props(styles.tools)}>
           <IconButton
             variant="ghost"

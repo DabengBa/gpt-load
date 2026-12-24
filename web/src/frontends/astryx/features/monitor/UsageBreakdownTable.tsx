@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Collapsible, Pagination } from '@astryxdesign/core'
+import { Collapsible, Pagination, VStack } from '@astryxdesign/core'
 import { UsageTable, type UsageColumn } from './UsageTable'
 import { useIntl } from 'react-intl'
 
@@ -209,15 +209,18 @@ function useBreakdownColumns({
               </span>
             }
           >
-            <ul
-              {...stylex.props(styles.historyList)}
+            <VStack
+              as="ul"
+              xstyle={styles.historyList}
               tabIndex={0}
               aria-label={t('monitor.usage.breakdown.history')}
             >
               {[...buckets].reverse().map((bucket) => (
-                <li key={bucket.start}>{bucket.label}</li>
+                <VStack as="li" key={bucket.start}>
+                  {bucket.label}
+                </VStack>
               ))}
-            </ul>
+            </VStack>
           </Collapsible>
         )
       },

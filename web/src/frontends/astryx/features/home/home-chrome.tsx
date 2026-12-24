@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
-import { Tooltip, Icon, Heading, VStack } from '@astryxdesign/core'
+import { Tooltip, Icon, Heading, Link, VStack } from '@astryxdesign/core'
 import { CircleArrowUp } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useIntl } from 'react-intl'
@@ -103,15 +103,15 @@ export function HomeReleaseUpdateLink({
   })
   return (
     <Tooltip content={tooltip}>
-      <a
-        {...stylex.props(styles.updateLink)}
+      <Link
+        xstyle={styles.updateLink}
         href={update.release_url}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={label}
+        label={label}
       >
         <Icon icon={CircleArrowUp} size="sm" />
-      </a>
+      </Link>
     </Tooltip>
   )
 }

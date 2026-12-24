@@ -1,4 +1,4 @@
-import { Button, Icon, Switch, TextInput, Tooltip, useCollapsible } from '@astryxdesign/core'
+import { Button, Icon, Link, Switch, TextInput, Tooltip, useCollapsible } from '@astryxdesign/core'
 import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import * as stylex from '@stylexjs/stylex'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -303,16 +303,15 @@ function ProviderField({
         )}
         {!!saved.provider_url && (
           <Tooltip content={t('group.openProviderUrl', { url: saved.provider_url })}>
-            <a
+            <Link
               href={saved.provider_url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={t('group.openProviderUrl', { url: saved.provider_url })}
-              title={t('group.openProviderUrl', { url: saved.provider_url })}
-              {...stylex.props(styles.providerLink)}
+              label={t('group.openProviderUrl', { url: saved.provider_url })}
+              xstyle={styles.providerLink}
             >
               <Icon icon="externalLink" size="sm" />
-            </a>
+            </Link>
           </Tooltip>
         )}
         {renderCard && (

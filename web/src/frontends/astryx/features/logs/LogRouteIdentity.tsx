@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Tooltip, Icon } from '@astryxdesign/core'
+import { Button, Tooltip, Icon, Link } from '@astryxdesign/core'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -138,10 +138,10 @@ const styles = stylex.create({
     color: { default: 'var(--color-text-faint)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' } },
   },
   compactActionIcon: {
-    width: { '@media (max-width: 860px)': 44 },
-    height: { '@media (max-width: 860px)': 44 },
-    minWidth: { '@media (max-width: 860px)': 44 },
-    minHeight: { '@media (max-width: 860px)': 44 },
+    width: { default: null, '@media (max-width: 860px)': 44 },
+    height: { default: null, '@media (max-width: 860px)': 44 },
+    minWidth: { default: null, '@media (max-width: 860px)': 44 },
+    minHeight: { default: null, '@media (max-width: 860px)': 44 },
   },
   groupLink: {
     color: { ':focus-visible': 'var(--color-action)' },
@@ -324,21 +324,23 @@ function ProviderLink({
   providerUrl: string | null | undefined
 }) {
   if (!providerUrl) return null
+  const providerLabel = t('monitor.logs.routeIdentity.openProviderUrl', {
+    url: providerUrl,
+  })
   return (
-    <a
-      data-testid="log-route-identity__provider"
-      {...stylex.props(styles.actionIcon, isCompact && styles.compactActionIcon)}
-      href={providerUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={t('monitor.logs.routeIdentity.openProviderUrl', {
-        url: providerUrl,
-      })}
-      title={t('monitor.logs.routeIdentity.openProviderUrl', { url: providerUrl })}
-      onClick={(event) => event.stopPropagation()}
-    >
-      <Icon icon={ExternalLink} size="xsm" />
-    </a>
+    <Tooltip content={providerLabel}>
+      <Link
+        data-testid="log-route-identity__provider"
+        xstyle={[styles.actionIcon, isCompact && styles.compactActionIcon]}
+        href={providerUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        label={providerLabel}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <Icon icon={ExternalLink} size="xsm" />
+      </Link>
+    </Tooltip>
   )
 }
 
