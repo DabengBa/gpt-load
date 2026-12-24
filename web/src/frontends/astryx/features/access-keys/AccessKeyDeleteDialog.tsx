@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Banner, Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, TextInput, Text } from '@astryxdesign/core'
+import { Banner, Button, Card, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, Stack, Text, TextInput } from '@astryxdesign/core'
 import { useEffect, useRef, useState } from 'react'
 
 import { submitDelete } from './accessKeyDialogRequests'
@@ -8,36 +7,6 @@ import { RequestCancelledError } from '@shared/http/errors'
 
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
-
-const styles = stylex.create({
-  body: {
-    display: 'grid',
-    gap: 'var(--space-3)',
-  },
-  summary: {
-    display: 'flex',
-    minWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-3)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-    paddingBlock: 9,
-    paddingInline: 10,
-  },
-  summaryName: {
-    fontSize: 'var(--text-sm)',
-  },
-  summaryKey: {
-    minWidth: 0,
-    color: 'var(--color-code)',
-    fontSize: 'var(--text-label-xs)',
-    overflowWrap: 'anywhere',
-  },
-})
 
 /**
  * Typed-confirmation delete — the Astryx counterpart of classic
@@ -127,11 +96,17 @@ export function AccessKeyDeleteDialog({
         }
         content={
           <LayoutContent isScrollable>
-            <Text as="div" type="inherit" display="block" xstyle={styles.body}>
-              <Text as="div" type="inherit" display="block" xstyle={styles.summary}>
-                <strong {...stylex.props(styles.summaryName)}>{keyRecord.name}</strong>
-                <code {...stylex.props(styles.summaryKey)}>{keyRecord.masked_key}</code>
-              </Text>
+            <Stack gap={3}>
+              <Card variant="muted" padding={2}>
+                <Stack direction="horizontal" align="center" justify="between" gap={3}>
+                  <Text as="span" type="label" weight="semibold">
+                    {keyRecord.name}
+                  </Text>
+                  <Text as="span" type="code" wordBreak="break-all">
+                    {keyRecord.masked_key}
+                  </Text>
+                </Stack>
+              </Card>
               {total === 1 && (
                 <Banner status="warning" title={t('accessKeys.delete.lastWarning')} />
               )}
@@ -147,7 +122,7 @@ export function AccessKeyDeleteDialog({
                 hasSpellCheck={false}
               />
               {failed && <Banner status="error" title={t('accessKeys.delete.failed')} />}
-            </Text>
+            </Stack>
           </LayoutContent>
         }
         footer={

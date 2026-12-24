@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Heading, Text } from '@astryxdesign/core'
+import { Badge, Heading, Stack, Text } from '@astryxdesign/core'
 
 import type { RequestLogDetailDto } from '@shared/control/resources/request-logs'
 import { formatLogDuration } from '@shared/domain/monitor/log-format'
@@ -12,31 +12,6 @@ import { stringifySharedRouteSearch } from '../../app/search-codec'
 import { ErrorMessageToggle } from './log-detail-drawer-parts'
 import { errorMessageNeedsDisclosure, timingTone } from './log-detail-drawer-model'
 import { styles } from './log-detail-drawer.styles'
-
-const dispatchStyles = stylex.create({
-  box: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-    marginTop: 'var(--space-2)',
-    paddingTop: 'var(--space-2)',
-    borderTopWidth: '1px',
-    borderTopStyle: 'dashed',
-    borderTopColor: 'var(--color-border-subtle)',
-  },
-  badges: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: 'var(--space-1-5)',
-  },
-  link: {
-    color: 'var(--color-action)',
-    fontSize: 'var(--text-xs)',
-    fontWeight: 600,
-    textDecoration: 'underline',
-    textUnderlineOffset: '2px',
-    justifySelf: 'start',
-  },
-})
 
 export interface ParsedDispatchSummary {
   staticCode: string
@@ -115,7 +90,7 @@ function DispatchReasonSummary({ raw, clientModel }: { raw: string; clientModel:
   if (dispatchSummary === null) return null
   const scheduleModel = clientModel?.trim() ?? ''
   return (
-    <Text as="div" type="inherit" display="block" xstyle={dispatchStyles.box}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.dispatchBox}>
       <Text as="p" display="block" xstyle={styles.errorMessageLabel}>
         {t('monitor.logs.dispatchReasonTitle')}
       </Text>
@@ -129,7 +104,7 @@ function DispatchReasonSummary({ raw, clientModel }: { raw: string; clientModel:
         </Text>
       )}
       {(dispatchSummary.capacityBlocked || dispatchSummary.reasons.length > 0) && (
-        <Text as="div" type="inherit" display="block" xstyle={dispatchStyles.badges}>
+        <Stack direction="horizontal" wrap="wrap" gap={1.5}>
           {dispatchSummary.capacityBlocked && (
             <Badge variant="warning" label={t('monitor.logs.dispatchReasonCodes.capacity_full')} />
           )}
@@ -143,12 +118,12 @@ function DispatchReasonSummary({ raw, clientModel }: { raw: string; clientModel:
               })}
             />
           ))}
-        </Text>
+        </Stack>
       )}
       {scheduleModel !== '' && (
         <RouteLink
           to={`${pagePath('schedule')}${stringifySharedRouteSearch({ schedule_model: scheduleModel })}`}
-          {...stylex.props(dispatchStyles.link)}
+          {...stylex.props(styles.dispatchLink)}
         >
           {t('monitor.logs.dispatchReasonInspectSchedule')} →
         </RouteLink>

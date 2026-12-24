@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Banner, Button, EmptyState, Skeleton, TabList, Tab, Icon, Text } from '@astryxdesign/core'
+import { Banner, Button, EmptyState, Icon, Skeleton, Stack, Tab, TabList, Text } from '@astryxdesign/core'
 import { Database, TriangleAlert } from 'lucide-react'
 import { useId, useState, type JSX } from 'react'
 
@@ -16,12 +15,6 @@ import { CostIntegrityNotice } from '../../components/CostIntegrityNotice'
 import { UsageBreakdownTable } from './UsageBreakdownTable'
 
 import { AffinityComparison } from './AffinityComparison'
-const styles = stylex.create({
-  root: { display: 'grid', minWidth: 0, gap: '22px' },
-  refreshing: { color: 'var(--color-text-faint)', fontSize: 'var(--text-label-xs)' },
-  skeleton: { display: 'grid', gap: 'var(--space-2)' },
-  section: { display: 'grid', minWidth: 0, gap: '12px' },
-})
 
 export function UsageTabContent({
   groupId,
@@ -64,19 +57,19 @@ export function UsageTabContent({
   const id = useId()
   const [direction, setDirection] = useState<UsageBreakdownSortDirection>()
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
+    <Stack gap={5}>
       {refreshing && (
-        <Text as="span" type="inherit" aria-live="polite" xstyle={styles.refreshing}>
+        <Text as="span" type="supporting" color="secondary" aria-live="polite">
           {t('monitor.usage.loading')}
         </Text>
       )}
       {filterBar}
       <ContentPanel>
         {loading ? (
-          <Text as="div" type="inherit" display="block" xstyle={styles.skeleton} aria-label={t('monitor.usage.loading')}>
+          <Stack gap={2} aria-label={t('monitor.usage.loading')}>
             <Skeleton height={38} radius={2} />
             <Skeleton height={320} radius={2} />
-          </Text>
+          </Stack>
         ) : error && !report ? (
           <Text as="div" type="inherit" display="block" role="alert">
             <EmptyState
@@ -165,7 +158,7 @@ export function UsageTabContent({
           </>
         ) : null}
       </ContentPanel>
-    </Text>
+    </Stack>
   )
 }
 
@@ -209,7 +202,7 @@ function UsageDetails({
       icon={<Icon icon={Database} size="md" />}
     />
   ) : (
-    <section {...stylex.props(styles.section)} aria-label={t('monitor.usage.breakdown.caption')}>
+    <Stack as="section" gap={3} aria-label={t('monitor.usage.breakdown.caption')}>
       <CostIntegrityNotice
         counts={report.breakdown.total}
         baseFilters={baseLogFilters}
@@ -229,6 +222,6 @@ function UsageDetails({
         onPageSize={onPageSize}
         onSort={onSort}
       />
-    </section>
+    </Stack>
   )
 }

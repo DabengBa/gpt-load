@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Badge, Icon, Heading, Text } from '@astryxdesign/core'
+import { Badge, Button, Heading, Icon, Stack, Text } from '@astryxdesign/core'
 import { Download, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
@@ -16,37 +16,6 @@ import { badgeVariants, styles } from './log-detail-drawer.styles'
 import type { StatusTone } from './log-detail-drawer.styles'
 
 type T = (id: MessageId, values?: Record<string, string | number>) => string
-
-const captureStyles = stylex.create({
-  statusLine: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-  },
-  feedback: {
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-  },
-  warning: {
-    color: 'var(--color-danger)',
-    fontSize: 'var(--text-sm)',
-  },
-  actions: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 12,
-  },
-  attemptLine: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: 8,
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-label-xs)',
-  },
-})
 
 const statusMessage: Record<DebugCaptureStatus, MessageId> = {
   downloadable: 'monitor.logs.drawer.capture.downloadable',
@@ -126,37 +95,37 @@ export function DebugCaptureSection({
       <Heading level={3} xstyle={styles.sectionTitle}>
         {t('monitor.logs.drawer.capture.title')}
       </Heading>
-      <Text as="p" display="block" xstyle={[styles.description, captureStyles.feedback]}>
+      <Text as="p" type="supporting" color="secondary" display="block" xstyle={styles.description}>
         {t('monitor.logs.drawer.capture.description')}
       </Text>
-      <Text as="div" type="inherit" display="block" xstyle={captureStyles.statusLine}>
+      <Stack direction="horizontal" wrap="wrap" align="center" gap={2} paddingBlockEnd={3}>
         <Badge
           variant={badgeVariants[statusTone[status]]}
           label={t(statusMessage[status])}
           xstyle={styles.badge}
         />
         {loading && (
-          <Text as="span" type="inherit" xstyle={captureStyles.feedback}>
+          <Text as="span" type="supporting" color="secondary">
             {t('monitor.logs.drawer.capture.loading')}
           </Text>
         )}
-      </Text>
+      </Stack>
       {fetchError && (
-        <Text as="p" display="block" role="status" xstyle={captureStyles.warning}>
+        <Text as="p" display="block" role="status" xstyle={styles.captureWarning}>
           {t('monitor.logs.drawer.capture.unavailable')}
         </Text>
       )}
       {expired && (
-        <Text as="p" display="block" role="status" xstyle={captureStyles.warning}>
+        <Text as="p" display="block" role="status" xstyle={styles.captureWarning}>
           {t('monitor.logs.drawer.capture.expired')}
         </Text>
       )}
       {downloadFailed && (
-        <Text as="p" display="block" role="status" xstyle={captureStyles.warning}>
+        <Text as="p" display="block" role="status" xstyle={styles.captureWarning}>
           {t('monitor.logs.drawer.capture.unavailable')}
         </Text>
       )}
-      <Text as="div" type="inherit" display="block" xstyle={captureStyles.actions}>
+      <Stack direction="horizontal" wrap="wrap" gap={2} paddingBlockStart={3}>
         <Button
           type="button"
           variant="ghost"
@@ -177,9 +146,9 @@ export function DebugCaptureSection({
             onClick={() => void handleDownload(session.capture_id)}
           />
         ))}
-      </Text>
+      </Stack>
       {sessions.length > 0 && (
-        <Text as="p" display="block" xstyle={captureStyles.feedback}>
+        <Text as="p" type="supporting" color="secondary" display="block">
           {t('monitor.logs.drawer.capture.sessionEvidence')}
         </Text>
       )}
@@ -188,9 +157,10 @@ export function DebugCaptureSection({
         .map((attempt) => (
           <Text
             as="p"
+            type="supporting"
+            color="secondary"
             display="block"
             key={attempt.capture_attempt_id}
-            xstyle={captureStyles.attemptLine}
           >
             {attempt.link_state === 'linked' && attempt.logical_attempt_sequence !== null
               ? t('monitor.logs.drawer.capture.linkedAttempt', {

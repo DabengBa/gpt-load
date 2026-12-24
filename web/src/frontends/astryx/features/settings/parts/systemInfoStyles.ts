@@ -131,4 +131,19 @@ export const styles = stylex.create({
     color: 'var(--color-text-muted)',
     fontSize: 'var(--text-label-xs)',
   },
+  runtimeSection: {
+    display: 'grid',
+    gap: 'var(--space-2)',
+    marginTop: 'var(--space-4)',
+    paddingTop: 'var(--space-4)',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: 'var(--color-border-subtle)',
+  },
+  runtimeLink: {
+    color: 'var(--color-action)',
+    fontWeight: 600,
+    textDecoration: 'underline',
+    textUnderlineOffset: '2px',
+  },
 })

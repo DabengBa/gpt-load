@@ -1,4 +1,4 @@
-import { Badge, Button, Skeleton, Icon, Heading, Text } from '@astryxdesign/core'
+import { Badge, Button, Icon, Skeleton, Stack, Text } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import * as stylex from '@stylexjs/stylex'
 import { motionStyles } from '../../theme/motion.styles'
@@ -14,37 +14,6 @@ import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
 import { useAppServices } from '../../app/services'
 import { styles } from './parts/systemInfoStyles'
-
-const panelStyles = stylex.create({
-  section: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-    marginTop: 'var(--space-4)',
-    paddingTop: 'var(--space-4)',
-    borderTopWidth: '1px',
-    borderTopStyle: 'solid',
-    borderTopColor: 'var(--color-border-subtle)',
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-2)',
-  },
-  title: {
-    margin: 0,
-    color: 'var(--color-text)',
-    fontSize: 'var(--text-sm)',
-    fontWeight: 650,
-  },
-  skeleton: { minHeight: 220 },
-  link: {
-    color: 'var(--color-action)',
-    fontWeight: 600,
-    textDecoration: 'underline',
-    textUnderlineOffset: '2px',
-  },
-})
 
 function formatBytesCompact(bytes: number, locale: string): string {
   const formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
@@ -149,7 +118,7 @@ export function SystemRuntimePanel() {
                 {runtime.blocked_access_keys_count > 0 && (
                   <RouteLink
                     to={`${pagePath('settings')}?section=credentials`}
-                    {...stylex.props(panelStyles.link)}
+                    {...stylex.props(styles.runtimeLink)}
                   >
                     {t('settings.system.runtime.manageKeys')}
                   </RouteLink>
@@ -250,11 +219,11 @@ export function SystemRuntimePanel() {
         ]
 
   return (
-    <section {...stylex.props(panelStyles.section)} aria-labelledby="settings-system-runtime">
-      <Text as="div" type="inherit" display="block" xstyle={panelStyles.header}>
-        <Heading level={3} id="settings-system-runtime" xstyle={panelStyles.title}>
+    <section {...stylex.props(styles.runtimeSection)} aria-labelledby="settings-system-runtime">
+      <Stack direction="horizontal" align="center" justify="between" gap={2}>
+        <Text as="h3" type="label" weight="semibold" id="settings-system-runtime">
           {t('settings.system.runtime.title')}
-        </Heading>
+        </Text>
         <Button
           variant="secondary"
           size="sm"
@@ -269,7 +238,7 @@ export function SystemRuntimePanel() {
             />
           }
         />
-      </Text>
+      </Stack>
 
       <Text as="span" type="inherit" aria-live="polite" xstyle={styles.liveRegion}>
         {runtime !== undefined && runtimeQuery.isFetching
@@ -278,16 +247,13 @@ export function SystemRuntimePanel() {
       </Text>
 
       {(runtimeQuery.isPending && runtime === undefined) || initialLoading ? (
-        <Text
-          as="div"
-          type="inherit"
-          display="block"
+        <Stack
+          minHeight={220}
           role="status"
           aria-label={t('settings.system.runtime.loading')}
-          xstyle={panelStyles.skeleton}
         >
           <Skeleton height={220} radius={2} />
-        </Text>
+        </Stack>
       ) : runtimeQuery.isError && runtime === undefined ? (
         <Text as="div" type="inherit" display="block" xstyle={styles.errorBox} role="alert">
           <Icon icon={TriangleAlert} size="sm" />

@@ -495,6 +495,27 @@ export const styles = stylex.create({
     borderColor: 'var(--color-feedback-danger-border, var(--color-danger))',
     color: 'var(--color-danger)',
   },
+  captureWarning: {
+    color: 'var(--color-danger)',
+    fontSize: 'var(--text-sm)',
+  },
+  dispatchBox: {
+    display: 'grid',
+    gap: 'var(--space-2)',
+    marginTop: 'var(--space-2)',
+    paddingTop: 'var(--space-2)',
+    borderTopWidth: '1px',
+    borderTopStyle: 'dashed',
+    borderTopColor: 'var(--color-border-subtle)',
+  },
+  dispatchLink: {
+    color: 'var(--color-action)',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 600,
+    textDecoration: 'underline',
+    textUnderlineOffset: '2px',
+    justifySelf: 'start',
+  },
 })
 
 /** Classic AppDateTime with precision="second". */
