@@ -1,24 +1,13 @@
+import { Table } from '@astryxdesign/core'
+import { TableBody, TableHeader, TableRow } from '@astryxdesign/core/Table'
 import * as stylex from '@stylexjs/stylex'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ledgerListVars } from './ledger-record.stylex'
 
 /**
  * Astryx counterpart of classic `components/collection/LedgerRecordList.vue` —
- * the subgrid ledger table shell (native <table>, sticky-alignment header row,
- * horizontal scroll with accessible hint). The classic component exposes its
- * geometry through `--ledger-record-list-*` custom properties on the root;
- * the React version takes the same tunables as props and emits them as CSS
- * vars so consumers keep the exact grid contracts:
- *
- *   grid            → --ledger-record-list-grid (desktop columns)
- *   cardGrid        → --ledger-record-list-card-grid (≤860px card columns)
- *   recordMinHeight → --ledger-record-list-record-min-height
- *   recordPadding   → --ledger-record-list-record-padding
- *   columnGap       → --ledger-record-list-column-gap
- *
- * Rows are consumer-rendered `<tr>` children; the header slot takes native
- * `<th scope="col">` cells. Record/cell chrome (borders, min-height, hover,
- * mobile card frame) is provided by the companion `ledgerRecordStyles` export
- * — spread it on the row/cell elements.
+ * the subgrid ledger table shell (Astryx Table in children mode, sticky-alignment
+ * header row, horizontal scroll with accessible hint).
  */
 
 const narrow = '@media (max-width: 860px)'
@@ -27,22 +16,21 @@ const ledgerListStyles = stylex.create({
   list: {
     display: 'grid',
     gridTemplateColumns: {
-      default: 'var(--ledger-record-list-grid, minmax(0, 1fr))',
+      default: ledgerListVars.grid,
       [narrow]: 'minmax(0, 1fr)',
     },
-    columnGap: 'var(--ledger-record-list-column-gap, 16px)',
-    gap: { [narrow]: '10px' },
+    columnGap: ledgerListVars.columnGap,
+    rowGap: { default: null, [narrow]: '10px' },
     overflowX: { default: 'auto', [narrow]: 'visible' },
     overflowY: 'hidden',
     borderBottomWidth: { default: '1px', [narrow]: 0 },
     borderBottomStyle: 'solid',
     borderBottomColor: 'var(--color-border-control)',
-    paddingTop: { [narrow]: '10px' },
+    paddingTop: { default: null, [narrow]: '10px' },
   },
   rowGroup: {
     display: 'contents',
   },
-
   header: {
     display: { default: 'grid', [narrow]: 'none' },
     gridColumn: '1 / -1',
@@ -51,24 +39,20 @@ const ledgerListStyles = stylex.create({
     minHeight: '38px',
     paddingBlock: '8px',
   },
-  headerCell: {
-    justifySelf: 'stretch',
-    textAlign: 'start',
-  },
-  varGrid: (value: string) => ({ '--ledger-record-list-grid': value }),
-  varCardGrid: (value: string) => ({ '--ledger-record-list-card-grid': value }),
-  varRecordMinHeight: (value: string) => ({ '--ledger-record-list-record-min-height': value }),
-  varRecordPadding: (value: string) => ({ '--ledger-record-list-record-padding': value }),
-  varColumnGap: (value: string) => ({ '--ledger-record-list-column-gap': value }),
+  varGrid: (value: string) => ({ [ledgerListVars.grid]: value }),
+  varCardGrid: (value: string) => ({ [ledgerListVars.cardGrid]: value }),
+  varRecordMinHeight: (value: string) => ({ [ledgerListVars.recordMinHeight]: value }),
+  varRecordPadding: (value: string) => ({ [ledgerListVars.recordPadding]: value }),
+  varColumnGap: (value: string) => ({ [ledgerListVars.columnGap]: value }),
 })
 
 export interface LedgerRecordListProps {
   label: string
   rowCount?: number
   scrollHint?: string
-  /** Desktop grid template (maps to --ledger-record-list-grid). */
+  /** Desktop grid template (maps to ledgerListVars.grid). */
   grid?: string
-  /** ≤860px card grid template (maps to --ledger-record-list-card-grid). */
+  /** ≤860px card grid template (maps to ledgerListVars.cardGrid). */
   cardGrid?: string
   recordMinHeight?: string
   recordPadding?: string
@@ -100,8 +84,6 @@ export function LedgerRecordList({
     setOverflowing(Boolean(element && element.scrollWidth > element.clientWidth + 1))
   }, [])
 
-  // ResizeObserver fires once on observe() — no rAF fallback needed; the
-  // window listener covers the non-RO path (same contract as classic).
   useEffect(() => {
     const element = containerRef.current
     const observer =
@@ -115,41 +97,42 @@ export function LedgerRecordList({
     }
   }, [updateOverflow])
 
-  // Classic re-measures on every child update (onUpdated) — a layout effect
-  // keyed on children covers row/record churn.
   useEffect(() => {
     updateOverflow()
   })
 
   return (
-    <table
+    <Table
       ref={containerRef}
-      {...stylex.props(
+      density="compact"
+      dividers="none"
+      xstyle={[
         ledgerListStyles.list,
         grid !== undefined && ledgerListStyles.varGrid(grid),
         cardGrid !== undefined && ledgerListStyles.varCardGrid(cardGrid),
         recordMinHeight !== undefined && ledgerListStyles.varRecordMinHeight(recordMinHeight),
         recordPadding !== undefined && ledgerListStyles.varRecordPadding(recordPadding),
         columnGap !== undefined && ledgerListStyles.varColumnGap(columnGap),
-      )}
+      ]}
       data-testid="ledger-record-list"
-      data-app-table
+      data-app-table=""
       aria-label={accessibleLabel}
       aria-rowcount={rowCount}
       tabIndex={overflowing ? 0 : undefined}
     >
       {header != null && (
-        <thead {...stylex.props(ledgerListStyles.rowGroup)}>
-          <tr
-            {...stylex.props(ledgerListStyles.header, headerXstyle)}
+        <TableHeader xstyle={ledgerListStyles.rowGroup}>
+          <TableRow
+            isHeaderRow
+            xstyle={[ledgerListStyles.header, headerXstyle]}
             data-testid="ledger-record-list__header"
             aria-rowindex={1}
           >
             {header}
-          </tr>
-        </thead>
+          </TableRow>
+        </TableHeader>
       )}
-      <tbody {...stylex.props(ledgerListStyles.rowGroup)}>{children}</tbody>
-    </table>
+      <TableBody xstyle={ledgerListStyles.rowGroup}>{children}</TableBody>
+    </Table>
   )
 }
