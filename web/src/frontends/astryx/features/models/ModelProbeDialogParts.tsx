@@ -5,15 +5,13 @@ import {
   Collapsible,
   LayoutFooter,
   Switch,
-  Icon,
   Heading,
   VStack,
   Text,
   HStack,
+  Spinner,
 } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
-import { motionStyles } from '../../theme/motion.styles'
-import { LoaderCircle } from 'lucide-react'
 import type { useIntl } from 'react-intl'
 
 import type { ModelProbeOutcome, ModelProbeResultDto } from '@shared/control/resources/model-probe'
@@ -69,7 +67,7 @@ export function ProbeBanners({
     <>
       {pending && results.length === 0 && (
         <HStack xstyle={styles.loading} role="status">
-          <Icon icon={LoaderCircle} size="md" xstyle={motionStyles.spin} />
+          <Spinner size="md" />
           <Text as="span" type="inherit">
             {t('monitor.modelProbe.loading')}
           </Text>
