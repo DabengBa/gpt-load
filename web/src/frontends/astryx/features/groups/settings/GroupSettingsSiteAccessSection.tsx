@@ -1,4 +1,4 @@
-import { Button, Icon, Link, Switch, TextInput, Tooltip, useCollapsible } from '@astryxdesign/core'
+import { Button, Icon, Link, Switch, TextInput, Tooltip, useCollapsible, HStack, Stack, Text, VStack } from '@astryxdesign/core'
 import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import * as stylex from '@stylexjs/stylex'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -160,30 +160,30 @@ export function GroupSettingsSiteAccessSection({
         />
       </>,
       provider,
-      <div
+      <Text as="div" type="inherit" display="block"
         {...disclosure.regionProps}
         hidden={!disclosure.isOpen}
-        {...stylex.props(styles.disclosureRegion)}
+        xstyle={styles.disclosureRegion}
       >
         {disclosure.isOpen && (
-          <div {...stylex.props(styles.section)}>
-            <div {...stylex.props(styles.credentialsGrid)}>{credentials}</div>
+          <Stack xstyle={styles.section}>
+            <Stack xstyle={styles.credentialsGrid}>{credentials}</Stack>
             {rootConfirmation}
             {status}
-          </div>
+          </Stack>
         )}
-      </div>,
+      </Text>,
     )
   }
   return (
-    <div {...stylex.props(styles.section)}>
-      <div {...stylex.props(styles.grid)}>
+    <Stack xstyle={styles.section}>
+      <Stack xstyle={styles.grid}>
         {provider}
         {credentials}
-      </div>
+      </Stack>
       {rootConfirmation}
       {status}
-    </div>
+    </Stack>
   )
 }
 
@@ -224,7 +224,7 @@ function SiteAccessCardHeader({
         }
         onClick={onRetry}
       />
-      {isError && <span role="alert">{t('siteAccess.status.error')}</span>}
+      {isError && <Text as="span" type="inherit" role="alert">{t('siteAccess.status.error')}</Text>}
     </>
   )
 }
@@ -244,20 +244,16 @@ function SiteAccessSummary({
       ? intl.formatDate(snapshot.fetched_at_ms, { dateStyle: 'short', timeStyle: 'short' })
       : null
   return (
-    <span {...stylex.props(styles.syncSummary)} data-slot="site-access-summary">
-      <span
-        {...stylex.props(
-          styles.syncDot,
-          snapshot?.status === 'error' && styles.errorDot,
-          snapshot?.status !== 'ok' && snapshot?.status !== 'error' && styles.neutralDot,
-        )}
+    <Text as="span" type="inherit" xstyle={styles.syncSummary} data-slot="site-access-summary">
+      <Stack as="span"
+        xstyle={[styles.syncDot, snapshot?.status === 'error' && styles.errorDot, snapshot?.status !== 'ok' && snapshot?.status !== 'error' && styles.neutralDot]}
         aria-hidden="true"
       />
-      <span>{syncLabel}</span>
-      {syncDate && <span {...stylex.props(styles.syncDate)}>· {syncDate}</span>}
-      <span {...stylex.props(styles.summaryDivider)}>·</span>
-      <span>{t('siteAccess.refresh')}</span>
-    </span>
+      <Text as="span" type="inherit">{syncLabel}</Text>
+      {syncDate && <Text as="span" type="inherit" xstyle={styles.syncDate}>· {syncDate}</Text>}
+      <Text as="span" type="inherit" xstyle={styles.summaryDivider}>·</Text>
+      <Text as="span" type="inherit">{t('siteAccess.refresh')}</Text>
+    </Text>
   )
 }
 
@@ -291,15 +287,15 @@ function ProviderField({
   onChange(value: Partial<GroupSettingsDraft>): void
 }) {
   return (
-    <div {...stylex.props(styles.siteField, renderCard && styles.cardField)}>
-      <span {...stylex.props(styles.labelRow, renderCard && styles.providerLabelRow)}>
-        <span {...stylex.props(styles.fieldLabel)} id={`${providerLabelId}-label`}>
+    <VStack xstyle={[styles.siteField, renderCard && styles.cardField]}>
+      <Text as="span" type="inherit" xstyle={[styles.labelRow, renderCard && styles.providerLabelRow]}>
+        <Text as="span" type="inherit" xstyle={styles.fieldLabel} id={`${providerLabelId}-label`}>
           {t('group.settings.base.providerUrl')}
-        </span>
+        </Text>
         {renderCard && (
-          <span {...stylex.props(styles.optional)}>
+          <Text as="span" type="inherit" xstyle={styles.optional}>
             {t('group.settings.base.providerOptional')}
-          </span>
+          </Text>
         )}
         {!!saved.provider_url && (
           <Tooltip content={t('group.openProviderUrl', { url: saved.provider_url })}>
@@ -332,7 +328,7 @@ function ProviderField({
             {...disclosureTriggerProps}
           />
         )}
-      </span>
+      </Text>
       <TextInput
         aria-labelledby={`${providerLabelId}-label`}
         label={t('group.settings.base.providerUrl')}
@@ -350,11 +346,11 @@ function ProviderField({
         onChange={(value) => onChange({ provider_url: value, confirmSiteRootChange: false })}
       />
       {hasDistinctRoot && (
-        <span {...stylex.props(styles.rootText)}>
+        <Text as="span" type="inherit" xstyle={styles.rootText}>
           {t('siteAccess.root')} {root}
-        </span>
+        </Text>
       )}
-    </div>
+    </VStack>
   )
 }
 
@@ -375,10 +371,10 @@ function CredentialFields({
 }) {
   return (
     <>
-      <div {...stylex.props(styles.siteField)}>
-        <span {...stylex.props(styles.labelRow)}>
-          <span {...stylex.props(styles.fieldLabel)}>{t('siteAccess.userId')}</span>
-        </span>
+      <VStack xstyle={styles.siteField}>
+        <Text as="span" type="inherit" xstyle={styles.labelRow}>
+          <Text as="span" type="inherit" xstyle={styles.fieldLabel}>{t('siteAccess.userId')}</Text>
+        </Text>
         <TextInput
           aria-labelledby={undefined}
           label={t('siteAccess.userId')}
@@ -388,25 +384,22 @@ function CredentialFields({
           isDisabled={disabled}
           onChange={(value) => onChange({ siteUserId: value })}
         />
-      </div>
-      <div {...stylex.props(styles.tokenField)}>
-        <span {...stylex.props(styles.labelRow)}>
-          <span {...stylex.props(styles.fieldLabel)} id={`${tokenLabelId}-label`}>
+      </VStack>
+      <VStack xstyle={styles.tokenField}>
+        <Text as="span" type="inherit" xstyle={styles.labelRow}>
+          <Text as="span" type="inherit" xstyle={styles.fieldLabel} id={`${tokenLabelId}-label`}>
             {t('siteAccess.token')}
-          </span>
+          </Text>
           {access.token_configured && (
-            <span
-              {...stylex.props(
-                styles.savedIndicator,
-                draft.clearSiteAccessToken && styles.clearingIndicator,
-              )}
+            <Text as="span" type="inherit"
+              xstyle={[styles.savedIndicator, draft.clearSiteAccessToken && styles.clearingIndicator]}
             >
-              <span
-                {...stylex.props(styles.savedDot, draft.clearSiteAccessToken && styles.clearingDot)}
+              <Stack as="span"
+                xstyle={[styles.savedDot, draft.clearSiteAccessToken && styles.clearingDot]}
                 aria-hidden="true"
               />
               {t(draft.clearSiteAccessToken ? 'siteAccess.clearing' : 'siteAccess.saved')}
-            </span>
+            </Text>
           )}
           {access.token_configured && (
             <Button
@@ -420,7 +413,7 @@ function CredentialFields({
               }
             />
           )}
-        </span>
+        </Text>
         <TextInput
           aria-labelledby={`${tokenLabelId}-label`}
           label={t('siteAccess.token')}
@@ -432,7 +425,7 @@ function CredentialFields({
           autoComplete="new-password"
           onChange={(value) => onChange({ siteAccessToken: value })}
         />
-      </div>
+      </VStack>
     </>
   )
 }
@@ -453,17 +446,17 @@ function RootConfirmation({
   onChange(value: Partial<GroupSettingsDraft>): void
 }) {
   return (
-    <div {...stylex.props(styles.confirm)}>
-      <span>
+    <HStack xstyle={styles.confirm}>
+      <Text as="span" type="inherit">
         {saved.site_access.site_root_url} → {root || '—'}
-      </span>
+      </Text>
       <Switch
         label={t('siteAccess.confirm')}
         value={draft.confirmSiteRootChange}
         isDisabled={disabled}
         onChange={(value) => onChange({ confirmSiteRootChange: value })}
       />
-    </div>
+    </HStack>
   )
 }
 
@@ -482,38 +475,38 @@ function SiteAccessStatus({
 }) {
   return (
     <section aria-label={t('siteAccess.title')} {...stylex.props(styles.statusPanel)}>
-      <div data-slot="site-access-ledger" {...stylex.props(styles.ledger)}>
-        <div {...stylex.props(styles.statusItem)}>
-          <span {...stylex.props(styles.statusLabel)}>{t('siteAccess.balance')}</span>
-          <span {...stylex.props(styles.balanceValue)}>
+      <Stack data-slot="site-access-ledger" xstyle={styles.ledger}>
+        <Stack xstyle={styles.statusItem}>
+          <Text as="span" type="inherit" xstyle={styles.statusLabel}>{t('siteAccess.balance')}</Text>
+          <Text as="span" type="inherit" xstyle={styles.balanceValue}>
             {snapshot.remaining_amount === null
               ? '—'
               : `${snapshot.currency_symbol}${snapshot.remaining_amount.toFixed(2)}`}
-          </span>
-        </div>
-        <div {...stylex.props(styles.groupItem)}>
-          <span {...stylex.props(styles.statusLabel)}>{t('siteAccess.apiKeyGroup')}</span>
-          <div {...stylex.props(styles.groupRow)}>
+          </Text>
+        </Stack>
+        <Stack xstyle={styles.groupItem}>
+          <Text as="span" type="inherit" xstyle={styles.statusLabel}>{t('siteAccess.apiKeyGroup')}</Text>
+          <HStack xstyle={styles.groupRow}>
             <Tooltip content={snapshot.effective_group ?? ''}>
-              <span
-                {...stylex.props(styles.effectiveGroup)}
+              <Text as="span" type="inherit"
+                xstyle={styles.effectiveGroup}
                 tabIndex={snapshot.effective_group ? 0 : undefined}
               >
                 {snapshot.effective_group || '—'}
-              </span>
+              </Text>
             </Tooltip>
             {snapshot.group_ratio !== null && (
-              <span
-                {...stylex.props(styles.ratioChip)}
+              <Text as="span" type="inherit"
+                xstyle={styles.ratioChip}
                 aria-label={`${t('siteAccess.ratioLabel')} ${formatGroupRatio(snapshot.group_ratio)}`}
               >
                 {formatGroupRatio(snapshot.group_ratio)}×
-              </span>
+              </Text>
             )}
-          </div>
-        </div>
-        <div {...stylex.props(styles.statusItem)}>
-          <span {...stylex.props(styles.statusLabel)}>{t('siteAccess.announcements')}</span>
+          </HStack>
+        </Stack>
+        <Stack xstyle={styles.statusItem}>
+          <Text as="span" type="inherit" xstyle={styles.statusLabel}>{t('siteAccess.announcements')}</Text>
           {snapshot.announcement_count > 0 ? (
             <RouteLink
               to={`/announcements?site=${encodeURIComponent(snapshot.site_root_url)}`}
@@ -524,15 +517,15 @@ function SiteAccessStatus({
               <Icon icon="chevronRight" size="sm" />
             </RouteLink>
           ) : (
-            <span {...stylex.props(styles.zeroValue)}>0</span>
+            <Text as="span" type="inherit" xstyle={styles.zeroValue}>0</Text>
           )}
-        </div>
-      </div>
+        </Stack>
+      </Stack>
       {snapshot.status === 'error' && (
-        <div {...stylex.props(styles.errorRow)}>
-          <span {...stylex.props(styles.failureHelp)}>
+        <HStack xstyle={styles.errorRow}>
+          <Text as="span" type="inherit" xstyle={styles.failureHelp}>
             {snapshot.last_error || t('siteAccess.failureHelp')}
-          </span>
+          </Text>
           {!renderCard && (
             <Button
               size="sm"
@@ -542,7 +535,7 @@ function SiteAccessStatus({
               onClick={onRetry}
             />
           )}
-        </div>
+        </HStack>
       )}
     </section>
   )

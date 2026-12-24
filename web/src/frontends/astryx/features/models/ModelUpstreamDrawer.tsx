@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, EmptyState, Skeleton, Icon, Heading, VStack, Text } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Heading, VStack, Text, HStack, Stack } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, TriangleAlert, Zap } from 'lucide-react'
 import { useImperativeHandle, type Ref } from 'react'
@@ -373,20 +373,20 @@ function UpstreamDrawerBody({
     }
   }
   return (
-    <div {...stylex.props(styles.body)}>
-      <div {...stylex.props(styles.meta)}>
+    <Stack xstyle={styles.body}>
+      <HStack xstyle={styles.meta}>
         <ModelPriceStatusBadge
           price={price}
           providerName={detail.catalog_reference?.provider_name}
         />
         {price.updated_at_ms > 0 && (
-          <span {...stylex.props(styles.faint)}>
+          <Text as="span" type="inherit" xstyle={styles.faint}>
             {t('models.drawer.updatedAt')} {formatLocalInstant(price.updated_at_ms, intl.locale)}
-          </span>
+          </Text>
         )}
-      </div>
+      </HStack>
 
-      <div {...stylex.props(styles.syncRow)}>
+      <HStack xstyle={styles.syncRow}>
         <Button
           variant="secondary"
           size="sm"
@@ -396,16 +396,16 @@ function UpstreamDrawerBody({
           label={t('models.actions.sync')}
           onClick={() => void priceSync.controller.run()}
         />
-        <span {...stylex.props(styles.syncScope)}>{t('models.drawer.syncScope')}</span>
-      </div>
+        <Text as="span" type="inherit" xstyle={styles.syncScope}>{t('models.drawer.syncScope')}</Text>
+      </HStack>
       {syncSnapshot.succeeded && (
-        <div {...stylex.props(styles.banner, styles.bannerSuccess)} role="status">
+        <HStack xstyle={[styles.banner, styles.bannerSuccess]} role="status">
           {t('models.sync.succeeded')}
-        </div>
+        </HStack>
       )}
       {syncSnapshot.failed && (
-        <div {...stylex.props(styles.banner, styles.bannerDanger)} role="alert">
-          <span>{t('models.sync.failed')}</span>
+        <HStack xstyle={[styles.banner, styles.bannerDanger]} role="alert">
+          <Text as="span" type="inherit">{t('models.sync.failed')}</Text>
           <Button
             variant="ghost"
             size="sm"
@@ -413,48 +413,48 @@ function UpstreamDrawerBody({
             label={t('common.retry')}
             onClick={() => void priceSync.controller.run()}
           />
-        </div>
+        </HStack>
       )}
 
       <dl {...stylex.props(styles.identity)}>
-        <div {...stylex.props(styles.identityItem)}>
+        <Stack xstyle={styles.identityItem}>
           <dt {...stylex.props(styles.identityTerm)}>{t('models.drawer.pricingChannel')}</dt>
           <dd {...stylex.props(styles.identityValue)}>
             {(price.channel_icon || price.channel_mark) && (
-              <span {...stylex.props(styles.channelIcon)}>
+              <Text as="span" type="inherit" xstyle={styles.channelIcon}>
                 <ChannelIcon icon={price.channel_icon} mark={price.channel_mark} />
-              </span>
+              </Text>
             )}
-            <span {...stylex.props(styles.channelName)}>{channelName}</span>
+            <Text as="span" type="inherit" xstyle={styles.channelName}>{channelName}</Text>
           </dd>
-        </div>
-        <div {...stylex.props(styles.identityItem)}>
+        </Stack>
+        <Stack xstyle={styles.identityItem}>
           <dt {...stylex.props(styles.identityTerm)}>{t('models.drawer.upstreamModel')}</dt>
           <dd {...stylex.props(styles.identityValue)}>
             <code {...stylex.props(styles.identityCode)}>{detail.model_id}</code>
           </dd>
-        </div>
+        </Stack>
       </dl>
 
       {price.reference_count > 1 && (
-        <div {...stylex.props(styles.warningBanner)} role="status">
+        <Text as="div" type="inherit" display="block" xstyle={styles.warningBanner} role="status">
           {t('models.drawer.sharedImpact', {
             references: price.reference_count,
             clients: detail.client_model_count,
             groups: detail.group_count,
           })}
-        </div>
+        </Text>
       )}
 
       <section {...stylex.props(styles.section)}>
         <Heading level={3} xstyle={styles.sectionTitle}>
           {t('models.drawer.prices')}
-          <span {...stylex.props(styles.eyebrow)}>{t('modelPrices.matrix.unit')}</span>
+          <Text as="span" type="inherit" xstyle={styles.eyebrow}>{t('modelPrices.matrix.unit')}</Text>
         </Heading>
         {matchedPattern !== null && (
-          <div {...stylex.props(styles.warningBanner)} role="status">
+          <Text as="div" type="inherit" display="block" xstyle={styles.warningBanner} role="status">
             {t('modelPrices.rules.patternMatchedBanner', { pattern: matchedPattern })}
-          </div>
+          </Text>
         )}
         <ModelPriceCatalogPicker disabled={pending} onApply={applyCatalogCandidate} />
         <ModelPriceMatrix
@@ -471,15 +471,15 @@ function UpstreamDrawerBody({
           onConfirmUnpriced={() => controller.confirmUnpricedSave()}
         />
         {hasFastSchedule && (
-          <div {...stylex.props(styles.modeHeading)}>
+          <HStack xstyle={styles.modeHeading}>
             <Heading level={3} xstyle={styles.modeHeadingTitle}>
-              <span {...stylex.props(styles.modeHeadingIcon)}>
+              <Text as="span" type="inherit" xstyle={styles.modeHeadingIcon}>
                 <Icon icon={Zap} size="xsm" />
-              </span>
+              </Text>
               {t('models.drawer.fastPrices')}
             </Heading>
-            <span {...stylex.props(styles.eyebrow)}>{t('modelPrices.matrix.unit')}</span>
-          </div>
+            <Text as="span" type="inherit" xstyle={styles.eyebrow}>{t('modelPrices.matrix.unit')}</Text>
+          </HStack>
         )}
         {hasFastSchedule && (
           <ModelPriceSlotsEditor
@@ -503,8 +503,8 @@ function UpstreamDrawerBody({
         <VStack as="ul" xstyle={styles.associations}>
           {detail.associations.map((association) => (
             <VStack as="li" key={`${association.client_model}:${association.group.id}`} xstyle={styles.association}>
-              <span
-                {...stylex.props(styles.mapping)}
+              <Text as="span" type="inherit"
+                xstyle={styles.mapping}
                 aria-label={
                   association.alias_applied
                     ? t('models.drawer.aliasMapping', {
@@ -519,13 +519,13 @@ function UpstreamDrawerBody({
                 <code {...stylex.props(styles.mappingCode)}>{association.client_model}</code>
                 {association.alias_applied && (
                   <>
-                    <span aria-hidden>→</span>
+                    <Text as="span" type="inherit" aria-hidden>→</Text>
                     <code {...stylex.props(styles.mappingCode)}>{detail.model_id}</code>
                   </>
                 )}
-              </span>
-              <span {...stylex.props(styles.group)}>
-                <span {...stylex.props(styles.eyebrow)}>{t('models.drawer.group')}</span>
+              </Text>
+              <Text as="span" type="inherit" xstyle={styles.group}>
+                <Text as="span" type="inherit" xstyle={styles.eyebrow}>{t('models.drawer.group')}</Text>
                 <RouteLink
                   to={`${pagePath('groups')}/${association.group.id}?tab=models`}
                   {...stylex.props(styles.groupLink)}
@@ -533,14 +533,14 @@ function UpstreamDrawerBody({
                   {association.group.name}
                 </RouteLink>
                 {!association.group.enabled && (
-                  <span {...stylex.props(styles.groupTag)}>{t('models.detail.groupDisabled')}</span>
+                  <Text as="span" type="inherit" xstyle={styles.groupTag}>{t('models.detail.groupDisabled')}</Text>
                 )}
-              </span>
+              </Text>
             </VStack>
           ))}
         </VStack>
       </section>
-    </div>
+    </Stack>
   )
 }
 
@@ -599,7 +599,7 @@ export function ModelUpstreamDrawer({
       </>
     ) : undefined
     const footer = detail ? (
-      <div {...stylex.props(styles.footer)}>
+      <HStack xstyle={styles.footer}>
         {price.can_reset ? (
           <ModelPriceResetDialog
             row={price}
@@ -608,9 +608,9 @@ export function ModelUpstreamDrawer({
             onCompleted={() => controller.cancel()}
           />
         ) : (
-          <span />
+          <Stack as="span" />
         )}
-        <span {...stylex.props(styles.footerActions)}>
+        <Text as="span" type="inherit" xstyle={styles.footerActions}>
           <Button
             variant="secondary"
             size="sm"
@@ -625,8 +625,8 @@ export function ModelUpstreamDrawer({
             label={t('modelPrices.matrix.save')}
             onClick={() => controller.requestSave()}
           />
-        </span>
-      </div>
+        </Text>
+      </HStack>
     ) : undefined
     return { titleAdornment: titleAdornment, contextNotice, footer }
   })()
@@ -666,8 +666,8 @@ export function ModelUpstreamDrawer({
       footer={footer}
     >
       {(isOpen && detailQuery.isPending) || initialLoading ? (
-        <div
-          {...stylex.props(styles.skeletonStack)}
+        <Stack
+          xstyle={styles.skeletonStack}
           role="status"
           aria-label={t('models.drawer.loading')}
         >
@@ -676,9 +676,9 @@ export function ModelUpstreamDrawer({
           <Skeleton height={120} radius={2} />
           <Skeleton height={160} radius={2} />
           <Skeleton height={140} radius={2} />
-        </div>
+        </Stack>
       ) : detailQuery.isError ? (
-        <div {...stylex.props(styles.body)}>
+        <Stack xstyle={styles.body}>
           <EmptyState
             title={t('models.drawer.loadFailed')}
             icon={<Icon icon={TriangleAlert} size="md" />}
@@ -691,7 +691,7 @@ export function ModelUpstreamDrawer({
               />
             }
           />
-        </div>
+        </Stack>
       ) : detail ? (
         <UpstreamDrawerBody
           t={t}

@@ -9,6 +9,8 @@ import {
   LayoutFooter,
   TextInput, Icon, VStack,
   Text,
+  HStack,
+  Stack,
 } from '@astryxdesign/core'
 import { Plus, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
@@ -204,8 +206,8 @@ function PriceInputGroup({
 }) {
   const [focused, setFocused] = useState(false)
   return (
-    <div
-      {...stylex.props(styles.group, focused && styles.groupFocused, ...(xstyles ?? []))}
+    <Stack
+      xstyle={[styles.group, focused && styles.groupFocused, ...(xstyles ?? [])]}
       role="group"
       aria-label={label}
       onFocusCapture={() => setFocused(true)}
@@ -216,7 +218,7 @@ function PriceInputGroup({
       }}
     >
       {children}
-    </div>
+    </Stack>
   )
 }
 
@@ -255,7 +257,7 @@ function MatrixBaseRow({
     return code ? t(`modelPrices.matrix.errors.${code}`) : undefined
   }
   return (
-    <div {...stylex.props(styles.row, tiered && styles.rowTiered)}>
+    <Stack xstyle={[styles.row, tiered && styles.rowTiered]}>
       {tiered && (
         <PriceInputGroup
           label={t('modelPrices.matrix.baseRow')}
@@ -279,7 +281,7 @@ function MatrixBaseRow({
       >
         {modelPriceFields.map((field, index) => (
           <label key={field} {...stylex.props(styles.field)} htmlFor={`model-price-base-${field}`}>
-            <span {...stylex.props(styles.fieldLabel)}>{t(`modelPrices.fields.${field}`)}</span>
+            <Text as="span" type="inherit" xstyle={styles.fieldLabel}>{t(`modelPrices.fields.${field}`)}</Text>
             <TextInput
               id={`model-price-base-${field}`}
               label={t(`modelPrices.fields.${field}`)}
@@ -304,8 +306,8 @@ function MatrixBaseRow({
         ))}
       </PriceInputGroup>
       {/* 增删都落在同一列:无档位时基础行就是最后一行,由它承载加号。 */}
-      <div {...stylex.props(styles.actions, styles.actionsCell)}>{!tiered && addTierAction}</div>
-    </div>
+      <Stack xstyle={[styles.actions, styles.actionsCell]}>{!tiered && addTierAction}</Stack>
+    </Stack>
   )
 }
 
@@ -323,7 +325,7 @@ function MatrixTierRow({
   const { t, draft, pending, onDraftChange, reorderTiers, tierThresholdError, tierSlotError } =
     context
   return (
-    <div {...stylex.props(styles.row, styles.rowTiered)}>
+    <Stack xstyle={[styles.row, styles.rowTiered]}>
       <PriceInputGroup
         label={t('modelPrices.matrix.thresholdColumn')}
         xstyles={[styles.groupThreshold, styles.thresholdCell]}
@@ -364,7 +366,7 @@ function MatrixTierRow({
             {...stylex.props(styles.field)}
             htmlFor={`model-price-tier-${tier.key}-${field}`}
           >
-            <span {...stylex.props(styles.fieldLabel)}>{t(`modelPrices.fields.${field}`)}</span>
+            <Text as="span" type="inherit" xstyle={styles.fieldLabel}>{t(`modelPrices.fields.${field}`)}</Text>
             <TextInput
               id={`model-price-tier-${tier.key}-${field}`}
               label={t(`modelPrices.fields.${field}`)}
@@ -395,7 +397,7 @@ function MatrixTierRow({
           </label>
         ))}
       </PriceInputGroup>
-      <div {...stylex.props(styles.actions, styles.actionsCell)}>
+      <Stack xstyle={[styles.actions, styles.actionsCell]}>
         <IconButton
           variant="ghost"
           size="sm"
@@ -405,8 +407,8 @@ function MatrixTierRow({
           onClick={() => context.onRemoveTier(tier.key)}
         />
         {index === draft.tiers.length - 1 && addTierAction}
-      </div>
-    </div>
+      </Stack>
+    </Stack>
   )
 }
 
@@ -520,28 +522,28 @@ export function ModelPriceMatrix({
   }
 
   return (
-    <div {...stylex.props(styles.matrix)}>
+    <Stack xstyle={styles.matrix}>
       {failure && !unpricedConfirmOpen && (
-        <div {...stylex.props(styles.failureBanner)} role="alert">
+        <HStack xstyle={styles.failureBanner} role="alert">
           <Icon icon={TriangleAlert} size="xsm" />
-          <span>{failure}</span>
-        </div>
+          <Text as="span" type="inherit">{failure}</Text>
+        </HStack>
       )}
 
-      <div {...stylex.props(styles.grid)}>
+      <Stack xstyle={styles.grid}>
         {/* 纯视觉列标签;每个输入的可访问名称由输入自身的 label 承担。 */}
-        <div
-          {...stylex.props(styles.row, tiered && styles.rowTiered, styles.headerRow)}
+        <Stack
+          xstyle={[styles.row, tiered && styles.rowTiered, styles.headerRow]}
           aria-hidden
         >
-          {tiered && <span>{t('modelPrices.matrix.thresholdColumn')}</span>}
-          <div {...stylex.props(styles.headerCells)}>
+          {tiered && <Text as="span" type="inherit">{t('modelPrices.matrix.thresholdColumn')}</Text>}
+          <Stack xstyle={styles.headerCells}>
             {modelPriceFields.map((field) => (
-              <span key={field}>{t(`modelPrices.fields.${field}`)}</span>
+              <Text as="span" type="inherit" key={field}>{t(`modelPrices.fields.${field}`)}</Text>
             ))}
-          </div>
-          {tiered && <span />}
-        </div>
+          </Stack>
+          {tiered && <Stack as="span" />}
+        </Stack>
 
         <MatrixBaseRow
           t={t}
@@ -555,7 +557,7 @@ export function ModelPriceMatrix({
         <ValidationErrors messages={baseErrors} />
 
         {draft.tiers.map((tier, index) => (
-          <div key={tier.key}>
+          <Text as="div" type="inherit" display="block" key={tier.key}>
             <MatrixTierRow
               tier={tier}
               index={index}
@@ -563,11 +565,11 @@ export function ModelPriceMatrix({
               addTierAction={addTierAction}
             />
             <ValidationErrors messages={tierErrors(tier.key)} />
-          </div>
+          </Text>
         ))}
-      </div>
+      </Stack>
 
-      <div {...stylex.props(styles.rules)}>
+      <Stack xstyle={styles.rules}>
         <Text as="p" display="block" xstyle={styles.cacheRule}>{t('modelPrices.matrix.oneHourRule')}</Text>
         {tierRules.length > 0 && (
           <VStack as="ul" xstyle={styles.tierRules}>
@@ -576,7 +578,7 @@ export function ModelPriceMatrix({
             ))}
           </VStack>
         )}
-      </div>
+      </Stack>
 
       <Dialog isOpen={unpricedConfirmOpen} onOpenChange={onUnpricedConfirmOpenChange} width={440}>
         <Layout
@@ -590,17 +592,17 @@ export function ModelPriceMatrix({
           }
           content={
             <LayoutContent>
-              <div {...stylex.props(styles.dialogMessages)}>
+              <Stack xstyle={styles.dialogMessages}>
                 {failure && (
-                  <div {...stylex.props(styles.failureBanner)} role="alert">
+                  <HStack xstyle={styles.failureBanner} role="alert">
                     <Icon icon={TriangleAlert} size="xsm" />
-                    <span>{failure}</span>
-                  </div>
+                    <Text as="span" type="inherit">{failure}</Text>
+                  </HStack>
                 )}
-                <div {...stylex.props(styles.dialogWarning)} role="status">
+                <Text as="div" type="inherit" display="block" xstyle={styles.dialogWarning} role="status">
                   {t('modelPrices.matrix.unpricedConfirm.warning')}
-                </div>
-              </div>
+                </Text>
+              </Stack>
             </LayoutContent>
           }
           footer={
@@ -622,6 +624,6 @@ export function ModelPriceMatrix({
           }
         />
       </Dialog>
-    </div>
+    </Stack>
   )
 }

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, Collapsible, Skeleton, Icon, Heading, VStack } from '@astryxdesign/core'
+import { Badge, Button, Collapsible, Skeleton, Icon, Heading, VStack, HStack, Stack, Text } from '@astryxdesign/core'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -34,7 +34,7 @@ export function DrawerSkeleton({ initialLoading, t }: { initialLoading: boolean;
       aria-busy={initialLoading ? true : undefined}
       aria-hidden={initialLoading ? undefined : true}
     >
-      <span {...stylex.props(styles.srOnly)}>{t('monitor.logs.drawer.loading')}</span>
+      <Text as="span" type="inherit" xstyle={styles.srOnly}>{t('monitor.logs.drawer.loading')}</Text>
       <Skeleton width="46%" height={32} radius={2} aria-hidden="true" />
       <Skeleton height={72} radius={2} aria-hidden="true" />
       <Skeleton height={50} radius={2} aria-hidden="true" />
@@ -47,9 +47,9 @@ export function DrawerSkeleton({ initialLoading, t }: { initialLoading: boolean;
 
 export function DrawerError({ t, onRetry }: { t: T; onRetry: () => void }) {
   return (
-    <div role="alert" {...stylex.props(styles.queryFeedback, styles.queryFeedbackError)}>
+    <HStack role="alert" xstyle={[styles.queryFeedback, styles.queryFeedbackError]}>
       <Icon icon={TriangleAlert} size="md" />
-      <span {...stylex.props(styles.queryFeedbackText)}>{t('monitor.logs.drawer.loadFailed')}</span>
+      <Text as="span" type="inherit" xstyle={styles.queryFeedbackText}>{t('monitor.logs.drawer.loadFailed')}</Text>
       <Button
         type="button"
         variant="ghost"
@@ -59,7 +59,7 @@ export function DrawerError({ t, onRetry }: { t: T; onRetry: () => void }) {
         icon={<Icon icon={RefreshCw} size="sm" />}
         onClick={onRetry}
       />
-    </div>
+    </HStack>
   )
 }
 
@@ -77,10 +77,10 @@ export function DrawerHeader({ log, t }: { log: RequestLogDetailDto; t: T }) {
         }`}
         xstyle={styles.badge}
       />
-      <span {...stylex.props(styles.time)}>
+      <Text as="span" type="inherit" xstyle={styles.time}>
         <LogInstant instant={log.completed_at_ms} />
-      </span>
-      <span {...stylex.props(styles.requestId)}>
+      </Text>
+      <Text as="span" type="inherit" xstyle={styles.requestId}>
         <OverflowTip content={log.request_id} xstyle={styles.requestIdCode}>
           {log.request_id}
         </OverflowTip>
@@ -91,7 +91,7 @@ export function DrawerHeader({ log, t }: { log: RequestLogDetailDto; t: T }) {
           failureLabel={t('common.copyFailed')}
           xstyle={styles.requestIdCopy}
         />
-      </span>
+      </Text>
     </VStack>
   )
 }
@@ -172,7 +172,7 @@ function DrawerFinalRoute({
   resolveCredentialCopyValue: () => Promise<string>
 }) {
   return (
-    <div {...stylex.props(styles.gridCell, styles.wide)}>
+    <Text as="div" type="inherit" display="block" xstyle={[styles.gridCell, styles.wide]}>
       <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.routeIdentity')}</dt>
       <dd {...stylex.props(styles.description, styles.route)}>
         <LogRouteIdentity
@@ -200,7 +200,7 @@ function DrawerFinalRoute({
           />
         )}
       </dd>
-    </div>
+    </Text>
   )
 }
 
@@ -223,19 +223,19 @@ function DrawerFinalModel({
   )
   return (
     <>
-      <div {...stylex.props(styles.gridCell)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
         <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.upstreamProtocol')}</dt>
         <dd {...stylex.props(styles.description)}>
           {upstreamProtocolLabel(log.upstream_protocol)}
         </dd>
-      </div>
-      <div {...stylex.props(styles.gridCell)}>
+      </Text>
+      <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
         <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.upstreamModel')}</dt>
         <dd {...stylex.props(styles.description)}>
           <code>{log.upstream_model ?? '—'}</code>
           {reasoning !== '' && <small {...stylex.props(styles.reasoning)}>{reasoning}</small>}
         </dd>
-      </div>
+      </Text>
     </>
   )
 }
@@ -245,8 +245,8 @@ function DrawerFinalObservation({ log, t }: { log: RequestLogDetailDto; t: T }) 
   const mismatch = log.model_consistency === 'mismatch'
   const tone = mismatch ? 'warning' : 'neutral'
   return (
-    <div {...stylex.props(styles.modelObservation, mismatch && styles.modelObservationMismatch)}>
-      <div {...stylex.props(styles.modelObservationHeading)}>
+    <Stack xstyle={[styles.modelObservation, mismatch && styles.modelObservationMismatch]}>
+      <HStack xstyle={styles.modelObservationHeading}>
         <strong>{t('monitor.logs.drawer.modelObservation')}</strong>
         <Badge
           variant={badgeVariants[tone]}
@@ -261,24 +261,24 @@ function DrawerFinalObservation({ log, t }: { log: RequestLogDetailDto; t: T }) 
           )}
           xstyle={styles.badge}
         />
-      </div>
+      </HStack>
       <dl {...stylex.props(styles.grid)}>
-        <div {...stylex.props(styles.gridCell)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
           <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.requestedModel')}</dt>
           <dd {...stylex.props(styles.description)}>
             <code>{log.upstream_model ?? '—'}</code>
           </dd>
-        </div>
-        <div {...stylex.props(styles.gridCell)}>
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
           <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.reportedModel')}</dt>
           <dd {...stylex.props(styles.description)}>
             <code>
               {log.upstream_reported_model ?? t('monitor.logs.modelConsistency.notObserved')}
             </code>
           </dd>
-        </div>
+        </Text>
       </dl>
-    </div>
+    </Stack>
   )
 }
 
@@ -357,23 +357,23 @@ export function DrawerUsage({ log, selfScoped, t, locale, cost }: DrawerUsagePro
         defaultIsOpen={false}
         chevronPosition="start"
         trigger={
-          <span {...stylex.props(styles.chainSummary)}>
-            <span>{t('monitor.logs.drawer.usage.title')}</span>
-          </span>
+          <Text as="span" type="inherit" xstyle={styles.chainSummary}>
+            <Text as="span" type="inherit">{t('monitor.logs.drawer.usage.title')}</Text>
+          </Text>
         }
         xstyle={styles.attemptChain}
       >
         <dl {...stylex.props(styles.grid, styles.usageChainGrid)}>
-          <div {...stylex.props(styles.gridCell)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.usage.usageStateLabel')}</dt>
             <dd {...stylex.props(styles.description)}>{usageStateLabel}</dd>
-          </div>
-          <div {...stylex.props(styles.gridCell)}>
+          </Text>
+          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.usage.costStateLabel')}</dt>
             <dd {...stylex.props(styles.description)}>{costStateLabel}</dd>
-          </div>
+          </Text>
           {usageDisplayState === 'reported' && (
-            <div {...stylex.props(styles.gridCell)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
               <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.input')}</dt>
               <dd
                 {...stylex.props(styles.description)}
@@ -381,10 +381,10 @@ export function DrawerUsage({ log, selfScoped, t, locale, cost }: DrawerUsagePro
               >
                 {formatCompactLogTokenCount(log.input_tokens, locale)}
               </dd>
-            </div>
+            </Text>
           )}
           {usageDisplayState === 'reported' && (
-            <div {...stylex.props(styles.gridCell)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
               <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.output')}</dt>
               <dd
                 {...stylex.props(styles.description)}
@@ -392,10 +392,10 @@ export function DrawerUsage({ log, selfScoped, t, locale, cost }: DrawerUsagePro
               >
                 {formatCompactLogTokenCount(log.output_tokens, locale)}
               </dd>
-            </div>
+            </Text>
           )}
           {usageDisplayState === 'reported' && log.thinking_tokens !== undefined && (
-            <div {...stylex.props(styles.gridCell)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
               <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.thinking')}</dt>
               <dd
                 {...stylex.props(styles.description)}
@@ -409,65 +409,65 @@ export function DrawerUsage({ log, selfScoped, t, locale, cost }: DrawerUsagePro
                   ? '—'
                   : formatCompactLogTokenCount(log.thinking_tokens, locale)}
               </dd>
-            </div>
+            </Text>
           )}
           {cacheRows.map((row) => (
-            <div key={row.label} {...stylex.props(styles.gridCell)}>
+            <Text as="div" type="inherit" display="block" key={row.label} xstyle={styles.gridCell}>
               <dt {...stylex.props(styles.term)}>{row.label}</dt>
               <dd {...stylex.props(styles.description)}>
                 {formatLogTokenCount(row.value, locale)}
               </dd>
-            </div>
+            </Text>
           ))}
           {cacheRows.length > 0 && (
-            <div {...stylex.props(styles.gridCell)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
               <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.cacheHitRate')}</dt>
               <dd {...stylex.props(styles.description)}>{cacheRateLabel}</dd>
-            </div>
+            </Text>
           )}
           {costDisplayState !== 'unpriced' && (
-            <div {...stylex.props(styles.gridCell)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
               <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.usage.estimatedCost')}</dt>
               <dd {...stylex.props(styles.description, styles.cost)}>
-                <span>{costAmountLabel}</span>
+                <Text as="span" type="inherit">{costAmountLabel}</Text>
                 <PricingModeIndicator
                   mode={log.pricing_mode}
                   contextThresholdTokens={log.context_threshold_tokens}
                   xstyle={[styles.pricingModeIndicator]}
                 />
               </dd>
-            </div>
+            </Text>
           )}
           {!selfScoped && receipt !== undefined && (
-            <div {...stylex.props(styles.gridCell)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
               <dt {...stylex.props(styles.term)}>{t('monitor.logs.receipt.identity')}</dt>
               <dd {...stylex.props(styles.description)}>
                 <code>{pricingIdentity}</code>
               </dd>
-            </div>
+            </Text>
           )}
 
           {!selfScoped &&
             costDisplayState !== 'unpriced' &&
             receipt !== undefined &&
             usageDisplayState === 'reported' && (
-              <div {...stylex.props(styles.gridCell, styles.wide)}>
+              <Text as="div" type="inherit" display="block" xstyle={[styles.gridCell, styles.wide]}>
                 <dt {...stylex.props(styles.term)}>{t('monitor.logs.receipt.formula')}</dt>
                 <dd {...stylex.props(styles.description, styles.formula)}>
-                  <span>
+                  <Text as="span" type="inherit">
                     {t('monitor.logs.receipt.input')} = {formula.input}
-                  </span>
-                  <span>
+                  </Text>
+                  <Text as="span" type="inherit">
                     {t('monitor.logs.receipt.output')} = {formula.output}
-                  </span>
+                  </Text>
                   <>
-                    <span>
+                    <Text as="span" type="inherit">
                       {t('monitor.logs.receipt.total')} = {receiptTotalLabel}
-                    </span>
+                    </Text>
                     <small>{t('monitor.logs.receipt.rounding')}</small>
                   </>
                 </dd>
-              </div>
+              </Text>
             )}
         </dl>
       </Collapsible>
