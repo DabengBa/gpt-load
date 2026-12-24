@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Tooltip, Icon } from '@astryxdesign/core'
+import { Tooltip, Icon, Text } from '@astryxdesign/core'
 import { ArrowRightLeft } from 'lucide-react'
 
 import type {
@@ -28,10 +28,10 @@ const styles = stylex.create({
         ':hover': 'color-mix(in srgb, var(--color-warning) 10%, transparent)',
       },
     },
-    outlineWidth: { ':focus-visible': 2 },
-    outlineStyle: { ':focus-visible': 'solid' },
-    outlineColor: { ':focus-visible': 'var(--color-focus)' },
-    outlineOffset: { ':focus-visible': 1 },
+    outlineWidth: { default: null, ':focus-visible': 2 },
+    outlineStyle: { default: null, ':focus-visible': 'solid' },
+    outlineColor: { default: null, ':focus-visible': 'var(--color-focus)' },
+    outlineOffset: { default: null, ':focus-visible': 1 },
   },
 })
 
@@ -71,9 +71,9 @@ export function LogProtocolConversion({
 
   return (
     <Tooltip content={tooltip}>
-      <span {...stylex.props(styles.marker)} tabIndex={0} aria-label={label}>
+      <Text as="span" type="inherit" xstyle={styles.marker} tabIndex={0} aria-label={label}>
         <Icon icon={ArrowRightLeft} size="sm" />
-      </span>
+      </Text>
     </Tooltip>
   )
 }

@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout'
@@ -192,7 +193,7 @@ export function DetailPanel({
         xstyle={styles.layout}
         header={
           <DialogHeader
-            title={<span {...stylex.props(styles.title)}>{title}</span>}
+            title={<Text as="span" type="inherit" xstyle={styles.title}>{title}</Text>}
             subtitle={subtitle}
             endContent={titleAdornment}
             onOpenChange={dismissible ? onOpenChange : undefined}
@@ -212,13 +213,13 @@ export function DetailPanel({
             data-autofocus
           >
             {contextNotice !== undefined && contextNotice !== null ? (
-              <div
+              <Text as="div" type="inherit" display="block"
                 data-detail-panel-context-notice
                 tabIndex={-1}
-                {...stylex.props(styles.contextNotice, styles.contextNoticeBleed)}
+                xstyle={[styles.contextNotice, styles.contextNoticeBleed]}
               >
                 {contextNotice}
-              </div>
+              </Text>
             ) : null}
             {children}
           </LayoutContent>

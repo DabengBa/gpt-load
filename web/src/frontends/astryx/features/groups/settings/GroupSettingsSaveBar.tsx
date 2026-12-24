@@ -1,4 +1,4 @@
-import { Button } from '@astryxdesign/core'
+import { Button, Text } from '@astryxdesign/core'
 
 import { useT } from '../../../app/i18n'
 import { StickySaveBar } from '../../../components/StickySaveBar'
@@ -16,7 +16,7 @@ function SaveStatus({
   t: ReturnType<typeof useT>
 }) {
   return (
-    <div>
+    <Text as="div" type="inherit" display="block">
       <strong>
         {pending
           ? t('group.settings.saving')
@@ -26,7 +26,7 @@ function SaveStatus({
               ? t('group.settings.unsaved')
               : t('group.settings.saved')}
       </strong>
-      <span>
+      <Text as="span" type="inherit">
         {pending
           ? t('group.settings.savingNote')
           : savedFeedback
@@ -34,8 +34,8 @@ function SaveStatus({
             : dirty
               ? t('group.settings.dirtyNote')
               : t('group.settings.saveNote')}
-      </span>
-    </div>
+      </Text>
+    </Text>
   )
 }
 

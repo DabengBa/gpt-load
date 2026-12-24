@@ -182,14 +182,14 @@ export function HomeWelcome({
   return (
     <section {...stylex.props(styles.welcome)} aria-labelledby="home-title">
       <VStack as="header" xstyle={styles.header}>
-        <div {...stylex.props(styles.titleRow)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.titleRow}>
           <Heading level={1} id="home-title" xstyle={styles.title}>
             {t('home.ledger.welcomeTitle')}
           </Heading>
           {update !== null && (
             <HomeReleaseUpdateLink currentVersion={base.version} update={update} />
           )}
-        </div>
+        </Text>
         <Button
           variant="primary"
           label={t('home.ledger.importCredentials')}
@@ -207,26 +207,26 @@ export function HomeWelcome({
         <Text as="p" display="block" xstyle={styles.description}>
           {t('home.ledger.welcomeDescription')}
         </Text>
-        <div {...stylex.props(styles.guideHeader)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.guideHeader}>
           <Heading level={2} id="home-welcome-guide-title" xstyle={styles.guideTitle}>
             {t('home.ledger.welcomeGuideTitle')}
           </Heading>
-          <span {...stylex.props(styles.estimate)}>{t('home.ledger.welcomeEstimatedTime')}</span>
-        </div>
+          <Text as="span" type="inherit" xstyle={styles.estimate}>{t('home.ledger.welcomeEstimatedTime')}</Text>
+        </Text>
         <VStack as="ol" xstyle={styles.steps}>
           {stepIds.map((step) => (
             <VStack as="li" key={step} xstyle={styles.step}>
-              <span {...stylex.props(styles.stepNumber)} aria-hidden="true">
+              <Text as="span" type="inherit" xstyle={styles.stepNumber} aria-hidden="true">
                 0{step}
-              </span>
-              <div>
+              </Text>
+              <Text as="div" type="inherit" display="block">
                 <Heading level={3} xstyle={styles.stepTitle}>
                   {t(`home.ledger.welcomeStep${step}Title` as MessageId)}
                 </Heading>
                 <Text as="p" display="block" xstyle={styles.stepDescription}>
                   {t(`home.ledger.welcomeStep${step}Description` as MessageId)}
                 </Text>
-              </div>
+              </Text>
               <Icon icon={ArrowRight} xstyle={styles.stepArrow} size="sm" />
             </VStack>
           ))}

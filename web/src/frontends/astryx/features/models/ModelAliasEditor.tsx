@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, TextInput, Icon } from '@astryxdesign/core'
+import { Button, TextInput, Icon, Text } from '@astryxdesign/core'
 import { Plus, Search } from 'lucide-react'
 import { useId, type ReactNode, type Ref } from 'react'
 
@@ -128,11 +128,11 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
   }
 
   return (
-    <div ref={rootRef} {...stylex.props(styles.root)}>
+    <Text as="div" type="inherit" display="block" ref={rootRef} xstyle={styles.root}>
       {searchable && (
-        <div {...stylex.props(styles.toolbar)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.toolbar}>
           <label {...stylex.props(styles.search)}>
-            <span>{labels.searchLabel}</span>
+            <Text as="span" type="inherit">{labels.searchLabel}</Text>
             <TextInput
               label={labels.search}
               isLabelHidden
@@ -145,10 +145,10 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
               onChange={updateSearch}
             />
           </label>
-          <span {...stylex.props(styles.count)} aria-live="polite">
+          <Text as="span" type="inherit" xstyle={styles.count} aria-live="polite">
             {labels.count(value.length)}
-          </span>
-        </div>
+          </Text>
+        </Text>
       )}
 
       <LedgerRecordList
@@ -234,6 +234,6 @@ export function ModelAliasEditor<T extends ModelDraftValue>({
           onClick={() => void addManual()}
         />
       )}
-    </div>
+    </Text>
   )
 }

@@ -144,7 +144,7 @@ const styles = stylex.create({
     flex: 'none',
     gap: '7px',
     display: { default: 'flex', [ledgerNarrow]: 'grid' },
-    gridTemplateColumns: { [ledgerNarrow]: '1fr 1fr' },
+    gridTemplateColumns: { default: null, [ledgerNarrow]: '1fr 1fr' },
   },
   actionsLedgerCompact: {
     display: { default: null, '@media (max-width: 680px)': 'grid' },
@@ -203,7 +203,7 @@ function SaveBarError({
       role="alert"
     >
       {placement === 'floating' && <Icon icon={TriangleAlert} size="sm" />}
-      <span>{error}</span>
+      <Text as="span" type="inherit">{error}</Text>
       {actionLabel !== '' && (
         <Button variant="ghost" size="sm" label={actionLabel} onClick={onAction} />
       )}
@@ -243,16 +243,14 @@ export function StickySaveBar({
       data-status={visualState}
       aria-busy={pending || undefined}
     >
-      <div
-        {...stylex.props(
-          styles.status,
+      <Text as="div" type="inherit" display="block"
+        xstyle={[styles.status,
           ledger && styles.statusLedger,
-          ledger && ledgerDotClass[visualState],
-        )}
+          ledger && ledgerDotClass[visualState]]}
         aria-live="polite"
       >
         {statusContent}
-      </div>
+      </Text>
       <SaveBarError
         error={error}
         placement={errorPlacement}
@@ -260,15 +258,13 @@ export function StickySaveBar({
         actionLabel={errorActionLabel}
         onAction={onErrorAction}
       />
-      <div
-        {...stylex.props(
-          styles.actions,
+      <Text as="div" type="inherit" display="block"
+        xstyle={[styles.actions,
           ledger && styles.actionsLedger,
-          ledger && compactOnMobile && styles.actionsLedgerCompact,
-        )}
+          ledger && compactOnMobile && styles.actionsLedgerCompact]}
       >
         {actions}
-      </div>
+      </Text>
     </footer>
   )
 }

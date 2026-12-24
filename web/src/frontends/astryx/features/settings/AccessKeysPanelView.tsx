@@ -1,4 +1,3 @@
-import * as stylex from '@stylexjs/stylex'
 import { Banner, Button, Icon, Heading, Text } from '@astryxdesign/core'
 import { KeyRound, Plus } from 'lucide-react'
 
@@ -42,16 +41,16 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
   } = state
 
   return (
-    <div ref={viewRootRef} {...stylex.props(styles.panel)} aria-busy={collectionBusy || undefined}>
-      <div {...stylex.props(styles.headerRow)}>
-        <div>
+    <Text as="div" type="inherit" display="block" ref={viewRootRef} xstyle={styles.panel} aria-busy={collectionBusy || undefined}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.headerRow}>
+        <Text as="div" type="inherit" display="block">
           <Heading level={3} xstyle={styles.heading}>
             {t('settings.credentials.accessTitle')}
           </Heading>
           <Text as="p" display="block" xstyle={styles.headingDescription}>
             {t('settings.credentials.accessDescription')}
           </Text>
-        </div>
+        </Text>
         <Button
           data-access-key-create=""
           size="sm"
@@ -59,19 +58,19 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
           label={t('accessKeys.create')}
           onClick={state.createKey}
         />
-      </div>
-      <span aria-live="polite" {...stylex.props(styles.refreshing)}>
+      </Text>
+      <Text as="span" type="inherit" aria-live="polite" xstyle={styles.refreshing}>
         {pageRefreshing ? t('accessKeys.collection.loading') : ''}
-      </span>
+      </Text>
 
-      <div {...stylex.props(styles.loginNotice)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.loginNotice}>
         <Banner
           status="info"
           icon={<Icon icon={KeyRound} size="xsm" />}
           title={t('accessKeys.loginNotice.title')}
           description={t('accessKeys.loginNotice.description')}
         />
-      </div>
+      </Text>
 
       {drawerOpen && (drawerRoute?.mode === 'create' || selected !== null) && (
         <AccessKeyDrawer
@@ -113,6 +112,6 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
       </Text>
 
       <AccessKeysCollectionContent state={state} />
-    </div>
+    </Text>
   )
 }

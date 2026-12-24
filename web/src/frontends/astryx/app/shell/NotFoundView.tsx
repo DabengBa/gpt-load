@@ -172,18 +172,18 @@ export function NotFoundView() {
   }
 
   return (
-    <div {...stylex.props(styles.frame)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.frame}>
       <article {...stylex.props(styles.sheet)}>
         <VStack as="aside" xstyle={styles.code}>
-          <div>
+          <Text as="div" type="inherit" display="block">
             <strong {...stylex.props(styles.codeNumber)}>404</strong>
             <Text as="p" display="block" xstyle={styles.codeMeta}>
               ROUTE_NOT_FOUND
               <br />
               MANAGEMENT_PLANE
             </Text>
-          </div>
-          <span {...stylex.props(styles.codeFooter)}>{t('common.appName')} · Console</span>
+          </Text>
+          <Text as="span" type="inherit" xstyle={styles.codeFooter}>{t('common.appName')} · Console</Text>
         </VStack>
 
         <section {...stylex.props(styles.content)} aria-labelledby="not-found-title">
@@ -197,21 +197,21 @@ export function NotFoundView() {
             {t('notFound.description')}
           </Text>
 
-          <div {...stylex.props(styles.path)}>
-            <span {...stylex.props(styles.pathLabel)}>{t('notFound.requestedPath')}</span>
+          <Text as="div" type="inherit" display="block" xstyle={styles.path}>
+            <Text as="span" type="inherit" xstyle={styles.pathLabel}>{t('notFound.requestedPath')}</Text>
             <code {...stylex.props(styles.pathValue)} title={displayPath}>
               {displayPath}
             </code>
-          </div>
+          </Text>
 
-          <div {...stylex.props(styles.actions)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
             <RouteLink to={pagePath('home')} {...stylex.props(styles.homeLink)}>
               {t('notFound.backHome')}
             </RouteLink>
             <Button variant="secondary" label={t('notFound.backPrevious')} onClick={goBack} />
-          </div>
+          </Text>
         </section>
       </article>
-    </div>
+    </Text>
   )
 }

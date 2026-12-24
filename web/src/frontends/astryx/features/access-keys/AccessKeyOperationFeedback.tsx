@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Banner } from '@astryxdesign/core'
+import { Banner, Text } from '@astryxdesign/core'
 
 import { useT } from '../../app/i18n'
 import type { MessageId } from '@shared/i18n/message-ids'
@@ -23,7 +23,7 @@ export function AccessKeyOperationFeedback({
   const t = useT()
   if (!failed && mutationFeedbackKey === '') return null
   return (
-    <div {...stylex.props(styles.stack)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.stack}>
       {failed && (
         <Banner
           status="error"
@@ -35,6 +35,6 @@ export function AccessKeyOperationFeedback({
       {mutationFeedbackKey !== '' && (
         <Banner status="warning" title={t(mutationFeedbackKey as MessageId)} />
       )}
-    </div>
+    </Text>
   )
 }

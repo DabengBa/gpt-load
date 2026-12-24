@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
-import { Tooltip, Icon, Heading, Link, VStack } from '@astryxdesign/core'
+import { Tooltip, Icon, Heading, Link, VStack, Text, Stack } from '@astryxdesign/core'
 import { CircleArrowUp } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useIntl } from 'react-intl'
@@ -81,10 +81,10 @@ export function HomeSectionHeading({
   return (
     <VStack as="header" xstyle={styles.heading}>
       <Heading level={2} id={id} xstyle={styles.title}>
-        <span {...stylex.props(styles.dot)} aria-hidden="true" />
+        <Stack as="span" xstyle={styles.dot} aria-hidden="true"  />
         {title}
       </Heading>
-      {actions !== undefined && <div {...stylex.props(styles.actions)}>{actions}</div>}
+      {actions !== undefined && <Text as="div" type="inherit" display="block" xstyle={styles.actions}>{actions}</Text>}
     </VStack>
   )
 }

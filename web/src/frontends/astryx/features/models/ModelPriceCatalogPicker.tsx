@@ -135,7 +135,7 @@ export function ModelPriceCatalogPicker({
   }, [apiClient, query, t])
 
   return (
-    <div {...stylex.props(styles.root)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
       <TextInput
         label={t('modelPrices.catalog.label')}
         placeholder={t('modelPrices.catalog.placeholder')}
@@ -182,8 +182,8 @@ export function ModelPriceCatalogPicker({
               key={`${item.source}:${item.provider_id}:${item.model_id}`}
               xstyle={styles.item}
             >
-              <div {...stylex.props(styles.itemMeta)}>
-                <div {...stylex.props(styles.itemHead)}>
+              <Text as="div" type="inherit" display="block" xstyle={styles.itemMeta}>
+                <Text as="div" type="inherit" display="block" xstyle={styles.itemHead}>
                   <code {...stylex.props(styles.modelCode)}>{item.model_id}</code>
                   <Badge
                     variant={item.source === 'model_price' ? 'info' : 'neutral'}
@@ -193,19 +193,19 @@ export function ModelPriceCatalogPicker({
                         : t('modelPrices.catalog.sourceCatalog')
                     }
                   />
-                  <span {...stylex.props(styles.sub)}>
+                  <Text as="span" type="inherit" xstyle={styles.sub}>
                     {item.provider_name || item.provider_id}
-                  </span>
-                </div>
-                <span {...stylex.props(styles.sub)}>
+                  </Text>
+                </Text>
+                <Text as="span" type="inherit" xstyle={styles.sub}>
                   {t('modelPrices.rules.slotSummary', {
                     input: slotValue(item.prices.input),
                     output: slotValue(item.prices.output),
                     cacheRead: slotValue(item.prices.cache_read),
                     cacheWrite: slotValue(item.prices.cache_write),
                   })}
-                </span>
-              </div>
+                </Text>
+              </Text>
               <Button
                 variant="secondary"
                 size="sm"
@@ -220,6 +220,6 @@ export function ModelPriceCatalogPicker({
           ))}
         </VStack>
       )}
-    </div>
+    </Text>
   )
 }

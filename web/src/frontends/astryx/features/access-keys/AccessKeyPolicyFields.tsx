@@ -152,16 +152,16 @@ export function AccessKeyPolicyFields({
   }
 
   return (
-    <div {...stylex.props(styles.fields)}>
-      <div {...stylex.props(styles.row)}>
-        <div>
+    <Text as="div" type="inherit" display="block" xstyle={styles.fields}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.row}>
+        <Text as="div" type="inherit" display="block">
           <strong {...stylex.props(styles.rowLabelTitle)}>
             {t('accessKeys.drawer.expiration')}
           </strong>
           <Text as="p" display="block" xstyle={styles.rowLabelText}>
             {t('accessKeys.drawer.expirationDescription')}
           </Text>
-        </div>
+        </Text>
         <Selector
           label={t('accessKeys.drawer.expiration')}
           isLabelHidden
@@ -171,7 +171,7 @@ export function AccessKeyPolicyFields({
           isDisabled={disabled}
           onChange={setExpirationMode}
         />
-      </div>
+      </Text>
 
       {expirationMode === 'specified' && (
         <DateTimeInput
@@ -191,13 +191,13 @@ export function AccessKeyPolicyFields({
         />
       )}
 
-      <div {...stylex.props(styles.row)}>
-        <div>
+      <Text as="div" type="inherit" display="block" xstyle={styles.row}>
+        <Text as="div" type="inherit" display="block">
           <strong {...stylex.props(styles.rowLabelTitle)}>{t('accessKeys.drawer.sourceIP')}</strong>
           <Text as="p" display="block" xstyle={styles.rowLabelText}>
             {t('accessKeys.drawer.sourceIPDescription')}
           </Text>
-        </div>
+        </Text>
         <Selector
           label={t('accessKeys.drawer.sourceIP')}
           isLabelHidden
@@ -207,10 +207,10 @@ export function AccessKeyPolicyFields({
           isDisabled={disabled}
           onChange={setSourceMode}
         />
-      </div>
+      </Text>
 
       {sourceMode === 'restricted' && (
-        <div {...stylex.props(styles.fields)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.fields}>
           <TextArea
             label={t('accessKeys.drawer.allowedCIDRs')}
             description={t('accessKeys.drawer.allowedCIDRsDescription')}
@@ -227,8 +227,8 @@ export function AccessKeyPolicyFields({
           <Text as="p" display="block" xstyle={styles.cidrWarning}>
             {t('accessKeys.drawer.proxyIPWarning')}
           </Text>
-        </div>
+        </Text>
       )}
-    </div>
+    </Text>
   )
 }

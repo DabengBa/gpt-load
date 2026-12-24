@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { TableHeader, TableHeaderCell, TableRow } from '@astryxdesign/core/Table'
 import { useT } from '../../app/i18n'
 import type { SchedulePanelDetailLabels } from './schedule-panel-detail-types'
@@ -26,15 +27,15 @@ export function ScheduleTableHeader({
           scope="col"
           xstyle={[styles.headerCell, styles.metrics, styles.headerCentered]}
         >
-          <span>{text('group24h')}</span> <span>{text('callsSuccessRate')}</span>
+          <Text as="span" type="inherit">{text('group24h')}</Text> <Text as="span" type="inherit">{text('callsSuccessRate')}</Text>
         </TableHeaderCell>
         <TableHeaderCell
           scope="col"
           xstyle={[styles.headerCell, styles.settingsHead, styles.headerCentered]}
         >
-          <span>{text('priority')}</span>
-          <span>{text('weight')}</span>
-          <span>{text('reasoning')}</span>
+          <Text as="span" type="inherit">{text('priority')}</Text>
+          <Text as="span" type="inherit">{text('weight')}</Text>
+          <Text as="span" type="inherit">{text('reasoning')}</Text>
         </TableHeaderCell>
         <TableHeaderCell
           scope="col"

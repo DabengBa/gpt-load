@@ -1,4 +1,4 @@
-import { Button, Table, type TableColumn } from '@astryxdesign/core'
+import { Button, Table, type TableColumn, Text } from '@astryxdesign/core'
 import type { TablePlugin } from '@astryxdesign/core/Table'
 import * as stylex from '@stylexjs/stylex'
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
@@ -255,7 +255,7 @@ export function UsageTable<Row>({
                 label={t(column.labelId)}
                 endContent={
                   sort === sortKey ? (
-                    <span aria-hidden="true">{sortDirection === 'desc' ? ' ↓' : ' ↑'}</span>
+                    <Text as="span" type="inherit" aria-hidden="true">{sortDirection === 'desc' ? ' ↓' : ' ↑'}</Text>
                   ) : undefined
                 }
                 xstyle={styles.sort}
@@ -379,9 +379,9 @@ export function UsageTable<Row>({
         aria-label={caption}
         plugins={{ appearance }}
       />
-      <span id={scrollHintId} {...stylex.props(styles.srOnly)}>
+      <Text as="span" type="inherit" id={scrollHintId} xstyle={styles.srOnly}>
         {scrollHint}
-      </span>
+      </Text>
     </>
   )
 }

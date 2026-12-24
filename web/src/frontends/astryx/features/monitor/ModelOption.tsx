@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Tooltip } from '@astryxdesign/core'
+import { Button, Tooltip, Text } from '@astryxdesign/core'
 import { useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent } from 'react'
 import type { ModelRouteScheduleIndexItemDto } from '@shared/control/resources/model-route-schedule'
 
@@ -89,10 +89,10 @@ export function ModelOption({
         onClick={onSelect}
         onKeyDown={onKeyDown}
       >
-        <span ref={nameRef} {...stylex.props(styles.name)} data-testid="schedule-model-name">
+        <Text as="span" type="inherit" ref={nameRef} xstyle={styles.name} data-testid="schedule-model-name">
           {item.external_model}
-        </span>
-        <span {...stylex.props(styles.meta)}>{item.candidate_count}</span>
+        </Text>
+        <Text as="span" type="inherit" xstyle={styles.meta}>{item.candidate_count}</Text>
       </Button>
     </Tooltip>
   )

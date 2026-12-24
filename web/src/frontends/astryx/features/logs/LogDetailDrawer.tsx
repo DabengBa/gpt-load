@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
 import { useMemo } from 'react'
@@ -114,7 +115,7 @@ export function LogDetailDrawer({
       ) : detailQuery.isError || log === undefined ? (
         <DrawerError t={t} onRetry={() => void detailQuery.refetch()} />
       ) : (
-        <div data-testid="log-detail">
+        <Text as="div" type="inherit" display="block" data-testid="log-detail">
           <DrawerHeader log={log} t={t} />
           <DrawerSummary
             log={log}
@@ -177,7 +178,7 @@ export function LogDetailDrawer({
               showAttemptOperation={drawer.showAttemptOperation}
             />
           )}
-        </div>
+        </Text>
       )}
     </DetailPanel>
   )

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Selector, TextInput, Icon } from '@astryxdesign/core'
+import { Button, Selector, TextInput, Icon, Text } from '@astryxdesign/core'
 import { Search } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -44,12 +44,12 @@ export function GroupCollectionToolbar({
   const intl = useIntl()
 
   return (
-    <div
-      {...stylex.props(styles.toolbar)}
+    <Text as="div" type="inherit" display="block"
+      xstyle={styles.toolbar}
       role="group"
       aria-label={t('groups.collection.filters.region')}
     >
-      <div {...stylex.props(styles.toolbarSearch)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.toolbarSearch}>
         <TextInput
           size="sm"
           label={t('groups.collection.filters.searchLabel')}
@@ -60,8 +60,8 @@ export function GroupCollectionToolbar({
           hasClear
           onChange={onSearchChange}
         />
-      </div>
-      <div {...stylex.props(styles.toolbarField)}>
+      </Text>
+      <Text as="div" type="inherit" display="block" xstyle={styles.toolbarField}>
         <Selector
           size="sm"
           variant="input"
@@ -71,16 +71,16 @@ export function GroupCollectionToolbar({
           value={sort}
           onChange={onSortChange}
         />
-      </div>
+      </Text>
       {(showResult || hasChangedConditions) && (
-        <div {...stylex.props(styles.toolbarResult)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.toolbarResult}>
           {showResult && (
-            <span aria-live="polite">
+            <Text as="span" type="inherit" aria-live="polite">
               {t('groups.collection.result', {
                 shown: intl.formatNumber(itemsShown.length),
                 total: intl.formatNumber(totalItems),
               })}
-            </span>
+            </Text>
           )}
           {hasChangedConditions && (
             <Button
@@ -90,9 +90,9 @@ export function GroupCollectionToolbar({
               onClick={onReset}
             />
           )}
-        </div>
+        </Text>
       )}
-    </div>
+    </Text>
   )
 }
 

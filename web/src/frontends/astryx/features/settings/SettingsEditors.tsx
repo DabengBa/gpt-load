@@ -1,5 +1,5 @@
+import { Text } from '@astryxdesign/core'
 import type { ComponentProps } from 'react'
-import * as stylex from '@stylexjs/stylex'
 import { ContentPanel } from '../../components/ContentPanel'
 import { BrowserAccessSection } from './BrowserAccessSection'
 import { ConnectionSection } from './ConnectionSection'
@@ -46,12 +46,12 @@ export function SettingsEditors({
 }: SettingsEditorsProps) {
   return (
     <>
-      <div {...stylex.props(styles.fullWidth)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.fullWidth}>
         <ContentPanel>
           <RoutingSection {...{ base, draft, disabled }} publish={publish} />
         </ContentPanel>
-      </div>
-      <div {...stylex.props(styles.contentSection)}>
+      </Text>
+      <Text as="div" type="inherit" display="block" xstyle={styles.contentSection}>
         <ContentPanel>
           <ConnectionSection
             {...{ base, draft, disabled }}
@@ -63,13 +63,13 @@ export function SettingsEditors({
             onProxyEndpointChange={setProxyEndpoint}
           />
         </ContentPanel>
-      </div>
-      <div {...stylex.props(styles.contentSection)}>
+      </Text>
+      <Text as="div" type="inherit" display="block" xstyle={styles.contentSection}>
         <ContentPanel>
           <ReliabilitySection {...{ base, draft, disabled }} publish={publish} />
         </ContentPanel>
-      </div>
-      <div {...stylex.props(styles.contentSection, styles.fullWidth)}>
+      </Text>
+      <Text as="div" type="inherit" display="block" xstyle={[styles.contentSection, styles.fullWidth]}>
         <ContentPanel>
           <BrowserAccessSection
             {...{ base, draft, disabled }}
@@ -82,12 +82,12 @@ export function SettingsEditors({
             onResponseRulesInvalidEditsChange={setResponseRulesInvalidEdits}
           />
         </ContentPanel>
-      </div>
-      <div {...stylex.props(styles.contentSection, styles.fullWidth)}>
+      </Text>
+      <Text as="div" type="inherit" display="block" xstyle={[styles.contentSection, styles.fullWidth]}>
         <ContentPanel>
           <DataMaintenanceSection {...{ base, draft, disabled }} publish={publish} />
         </ContentPanel>
-      </div>
+      </Text>
     </>
   )
 }

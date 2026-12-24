@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Icon } from '@astryxdesign/core'
+import { Button, Icon, Text } from '@astryxdesign/core'
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -111,7 +111,7 @@ export function CopyChip({
   }
 
   return (
-    <span {...stylex.props(styles.wrap)}>
+    <Text as="span" type="inherit" xstyle={styles.wrap}>
       <Button
         label={label}
         variant="ghost"
@@ -123,19 +123,19 @@ export function CopyChip({
         endContent={<Icon icon={Copy} size="sm" />}
         onClick={() => void copyValue()}
       >
-        <span {...stylex.props(styles.value)}>{value}</span>
+        <Text as="span" type="inherit" xstyle={styles.value}>{value}</Text>
       </Button>
       {state !== 'idle' && (
-        <span
-          {...stylex.props(styles.feedback)}
+        <Text as="span" type="inherit"
+          xstyle={styles.feedback}
           role="status"
           aria-live="polite"
           aria-atomic="true"
         >
           {state === 'success' ? successLabel : failureLabel}
-        </span>
+        </Text>
       )}
       {dialog}
-    </span>
+    </Text>
   )
 }

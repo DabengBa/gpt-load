@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Tooltip } from '@astryxdesign/core'
+import { Tooltip, Text } from '@astryxdesign/core'
 import { useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 
@@ -17,9 +17,9 @@ const styles = stylex.create({
     textDecorationColor: 'var(--color-border-control)',
     textUnderlineOffset: 3,
     whiteSpace: 'nowrap',
-    outline: { ':focus-visible': '2px solid var(--color-focus)' },
-    outlineOffset: { ':focus-visible': 2 },
-    borderRadius: { ':focus-visible': 3 },
+    outline: { default: null, ':focus-visible': '2px solid var(--color-focus)' },
+    outlineOffset: { default: null, ':focus-visible': 2 },
+    borderRadius: { default: null, ':focus-visible': 3 },
   },
 })
 
@@ -86,14 +86,14 @@ export function CostLimitWindowTime({ rule }: { rule: AccessKeyCostLimitRuleStat
 
   return (
     <Tooltip content={previewTooltip}>
-      <span
-        {...stylex.props(styles.preview)}
+      <Text as="span" type="inherit"
+        xstyle={styles.preview}
         tabIndex={0}
         onPointerEnter={() => setPreviewStartedAtMS(Date.now())}
         onFocus={() => setPreviewStartedAtMS(Date.now())}
       >
         {previewLabel}
-      </span>
+      </Text>
     </Tooltip>
   )
 }

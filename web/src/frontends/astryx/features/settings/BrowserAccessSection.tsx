@@ -1,4 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
+import { Text } from '@astryxdesign/core'
 import { useState } from 'react'
 
 import { HeaderRulesEditor } from '../../components/HeaderRulesEditor'
@@ -89,7 +89,7 @@ export function BrowserAccessSection({
       title={t('settings.browserAccess.title')}
       description={t('settings.browserAccess.description')}
     >
-      <div {...stylex.props(styles.blocks)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.blocks}>
         <CorsPolicyBlock {...props} onToggle={() => toggleOverride('cors')} />
 
         <SettingBlock
@@ -153,7 +153,7 @@ export function BrowserAccessSection({
             onInvalidEditsChange={onResponseRulesInvalidEditsChange}
           />
         </SettingBlock>
-      </div>
+      </Text>
     </SettingsSectionFrame>
   )
 }

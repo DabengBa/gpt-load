@@ -1,13 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import {
-  Button,
-  CheckboxInput,
-  Dialog,
-  DialogHeader,
-  Layout,
-  LayoutContent,
-  LayoutFooter,
-} from '@astryxdesign/core'
+import { Button, CheckboxInput, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, Text } from '@astryxdesign/core'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
 
@@ -240,21 +232,19 @@ export function AccessKeyCostLimitResetDialog({
         }
         content={
           <LayoutContent>
-            <div {...stylex.props(styles.body)}>
-              <div ref={ruleListRef} {...stylex.props(styles.rules)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.body}>
+              <Text as="div" type="inherit" display="block" ref={ruleListRef} xstyle={styles.rules}>
                 {keyRecord.cost_limit_rules.map((rule, index) => {
                   const id = `${ruleIdPrefix}-${rule.id}`
                   const nameId = `${id}-name`
                   const amountId = `${id}-amount`
                   const label = ruleLabel(rule)
                   return (
-                    <div
+                    <Text as="div" type="inherit" display="block"
                       key={rule.id}
-                      {...stylex.props(
-                        styles.rule,
+                      xstyle={[styles.rule,
                         index > 0 && styles.ruleDivider,
-                        selectedRuleIDs.has(rule.id) && styles.ruleSelected,
-                      )}
+                        selectedRuleIDs.has(rule.id) && styles.ruleSelected]}
                     >
                       <CheckboxInput
                         id={id}
@@ -275,19 +265,19 @@ export function AccessKeyCostLimitResetDialog({
                           {formatUSD(rule.limit_usd, intl.locale)}
                         </small>
                       </label>
-                    </div>
+                    </Text>
                   )
                 })}
-              </div>
-              <div {...stylex.props(styles.feedback, styles.warning)} role="status">
+              </Text>
+              <Text as="div" type="inherit" display="block" xstyle={[styles.feedback, styles.warning]} role="status">
                 {t('accessKeys.reset.impact')}
-              </div>
+              </Text>
               {failed && (
-                <div {...stylex.props(styles.feedback, styles.danger)} role="alert">
+                <Text as="div" type="inherit" display="block" xstyle={[styles.feedback, styles.danger]} role="alert">
                   {t('accessKeys.reset.failed')}
-                </div>
+                </Text>
               )}
-            </div>
+            </Text>
           </LayoutContent>
         }
         footer={

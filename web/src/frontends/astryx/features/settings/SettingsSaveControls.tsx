@@ -1,12 +1,4 @@
-import {
-  Button,
-  Dialog,
-  DialogHeader,
-  Layout,
-  LayoutContent,
-  LayoutFooter,
-  VStack,
-} from '@astryxdesign/core'
+import { Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, VStack, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { Dispatch, SetStateAction } from 'react'
 
@@ -141,7 +133,7 @@ function SaveStatusContent({
 >) {
   const t = useT()
   return (
-    <span {...stylex.props(styles.statusStack)}>
+    <Text as="span" type="inherit" xstyle={styles.statusStack}>
       <strong {...stylex.props(styles.statusStrong)}>
         {pending
           ? t('settings.saveState.saving')
@@ -151,7 +143,7 @@ function SaveStatusContent({
               ? t('settings.saved')
               : t('settings.saveState.baseline')}
       </strong>
-      <span {...stylex.props(styles.statusDetail)}>
+      <Text as="span" type="inherit" xstyle={styles.statusDetail}>
         {pending
           ? t('settings.saveState.savingNote')
           : dirty
@@ -159,7 +151,7 @@ function SaveStatusContent({
             : saved
               ? t('settings.savedAt', { time: savedAtLabel })
               : t('settings.saveState.baselineNote')}
-      </span>
-    </span>
+      </Text>
+    </Text>
   )
 }

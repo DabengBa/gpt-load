@@ -1,4 +1,4 @@
-import { Button, Link } from '@astryxdesign/core'
+import { Button, Link, Text } from '@astryxdesign/core'
 import { VStack } from '@astryxdesign/core/VStack'
 import { useLinkProps } from '@tanstack/react-router'
 import type { SharedRouteQueryRaw } from '@shared/routing/route-query'
@@ -40,7 +40,7 @@ const styles = stylex.create({
   },
   mobile: {
     position: 'relative',
-    display: { [desktop]: 'none' },
+    display: { default: null, [desktop]: 'none' },
   },
   mobileLedger: {
     display: 'none',
@@ -223,7 +223,7 @@ export function SectionNav({
       }
       aria-label={label}
     >
-      <div {...stylex.props(styles.mobile, ledger && styles.mobileLedger)}>
+      <Text as="div" type="inherit" display="block" xstyle={[styles.mobile, ledger && styles.mobileLedger]}>
         <Button
           ref={triggerRef}
           variant="ghost"
@@ -234,8 +234,8 @@ export function SectionNav({
           aria-controls={optionsId}
           onClick={() => setExpanded((open) => !open)}
         >
-          <span>{current?.label}</span>
-          <span aria-hidden="true">⌄</span>
+          <Text as="span" type="inherit">{current?.label}</Text>
+          <Text as="span" type="inherit" aria-hidden="true">⌄</Text>
         </Button>
         {expanded && (
           <VStack as="ul" xstyle={styles.options} id={optionsId}>
@@ -257,10 +257,10 @@ export function SectionNav({
             ))}
           </VStack>
         )}
-      </div>
+      </Text>
 
       {caption !== undefined && (
-        <span {...stylex.props(styles.caption, ledger && styles.captionLedger)}>{caption}</span>
+        <Text as="span" type="inherit" xstyle={[styles.caption, ledger && styles.captionLedger]}>{caption}</Text>
       )}
       <VStack
         as="ul"

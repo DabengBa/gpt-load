@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { SegmentedControl, SegmentedControlItem, Heading } from '@astryxdesign/core'
+import { SegmentedControl, SegmentedControlItem, Heading, Text } from '@astryxdesign/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
@@ -191,11 +191,11 @@ export function ImportView() {
 
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="import-page-title">
-      <div {...stylex.props(styles.header)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.header}>
         <Heading level={1} id="import-page-title" xstyle={styles.title}>
           {t('import.title')}
         </Heading>
-        <div {...stylex.props(styles.modeControl)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.modeControl}>
           <SegmentedControl
             value={activeMode}
             label={t('import.mode.label')}
@@ -215,8 +215,8 @@ export function ImportView() {
               isDisabled={operationMode !== null && operationMode !== 'existing'}
             />
           </SegmentedControl>
-        </div>
-      </div>
+        </Text>
+      </Text>
       {activeMode === 'new' ? (
         <NewGroupImport initialDraft={recoveredNewDraft} />
       ) : (

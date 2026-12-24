@@ -57,9 +57,9 @@ const styles = stylex.create({
 export function GroupInUseFeedback({ references }: { references: AccessKeyReferenceDto[] }) {
   const t = useT()
   return (
-    <div {...stylex.props(styles.root)} role="alert">
+    <Text as="div" type="inherit" display="block" xstyle={styles.root} role="alert">
       <Icon icon={TriangleAlert} size="md" />
-      <div>
+      <Text as="div" type="inherit" display="block">
         <strong {...stylex.props(styles.strong)}>{t('group.settings.delete.inUseTitle')}</strong>
         <Text as="p" display="block" xstyle={styles.paragraph}>
           {t('group.settings.delete.inUseDescription')}
@@ -68,7 +68,7 @@ export function GroupInUseFeedback({ references }: { references: AccessKeyRefere
           {references.map((reference) => (
             <VStack as="li" key={reference.id} xstyle={styles.item}>
               <Icon icon={KeyRound} size="sm" />
-              <span>{reference.name}</span>
+              <Text as="span" type="inherit">{reference.name}</Text>
               <code {...stylex.props(styles.code)}>#{reference.id}</code>
             </VStack>
           ))}
@@ -79,7 +79,7 @@ export function GroupInUseFeedback({ references }: { references: AccessKeyRefere
         >
           {t('group.settings.delete.manageAccessKeys')}
         </RouteLink>
-      </div>
-    </div>
+      </Text>
+    </Text>
   )
 }

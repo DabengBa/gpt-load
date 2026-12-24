@@ -1,4 +1,4 @@
-import { Banner, Heading } from '@astryxdesign/core'
+import { Banner, Heading, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { AccessKeyOptionDto } from '@shared/control/types'
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -118,7 +118,7 @@ export function LogsViewContent({
 }: LogsViewContentProps) {
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="logs-title">
-      <div {...stylex.props(styles.sheet)} data-testid="logs-tab">
+      <Text as="div" type="inherit" display="block" xstyle={styles.sheet} data-testid="logs-tab">
         <Heading level={1} id="logs-title" data-shell-page-title xstyle={styles.title}>
           {t('shell.logs')}
         </Heading>
@@ -149,9 +149,9 @@ export function LogsViewContent({
           <Banner status="warning" title={t('monitor.logs.options.partialFailed')} />
         )}
 
-        <span aria-live="polite" {...stylex.props(styles.refreshing)}>
+        <Text as="span" type="inherit" aria-live="polite" xstyle={styles.refreshing}>
           {logsRefreshing ? t('monitor.logs.loading') : ''}
-        </span>
+        </Text>
 
         {!listBlocked && (
           <LogsListPanel
@@ -198,7 +198,7 @@ export function LogsViewContent({
             if (!open) setDetailOpen(undefined, false)
           }}
         />
-      </div>
+      </Text>
     </section>
   )
 }

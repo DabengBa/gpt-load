@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { AlertDialog, Dialog, DialogHeader, Layout, LayoutContent } from '@astryxdesign/core'
+import { AlertDialog, Dialog, DialogHeader, Layout, LayoutContent, Text } from '@astryxdesign/core'
 import { useState } from 'react'
 import { useIntl } from 'react-intl'
 
@@ -136,7 +135,7 @@ export function ModelProbeDialog({
           }
           content={
             <LayoutContent isScrollable>
-              <div {...stylex.props(styles.body)}>
+              <Text as="div" type="inherit" display="block" xstyle={styles.body}>
                 <ProbeBanners
                   labels={labels}
                   pending={pending}
@@ -166,7 +165,7 @@ export function ModelProbeDialog({
                     apply={apply}
                   />
                 )}
-              </div>
+              </Text>
             </LayoutContent>
           }
           footer={

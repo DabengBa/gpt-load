@@ -1,4 +1,4 @@
-import { TextInput } from '@astryxdesign/core'
+import { TextInput, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { monoInputStyle } from '../../components/mono-input-style'
 
@@ -41,7 +41,7 @@ export function SettingNumberInput({
 }) {
   const bounds = { min, max, step: '1' }
   return (
-    <div {...stylex.props(numberInputStyles.numberInput)}>
+    <Text as="div" type="inherit" display="block" xstyle={numberInputStyles.numberInput}>
       <TextInput
         id={id}
         type="text"
@@ -59,7 +59,7 @@ export function SettingNumberInput({
         statusVariant="tooltip"
         onChange={onChange}
       />
-      <span aria-hidden="true">{unit}</span>
-    </div>
+      <Text as="span" type="inherit" aria-hidden="true">{unit}</Text>
+    </Text>
   )
 }

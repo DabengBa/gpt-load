@@ -1,15 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import {
-  Button,
-  CheckboxInput,
-  Dialog,
-  DialogHeader,
-  Layout,
-  LayoutContent,
-  LayoutFooter,
-  IconButton,
-  Icon,
-} from '@astryxdesign/core'
+import { Button, CheckboxInput, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, IconButton, Icon, Text } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
@@ -204,7 +194,7 @@ export function GroupDeleteDialog({
           }
           content={
             <LayoutContent isScrollable>
-              <div {...stylex.props(styles.body)}>
+              <Text as="div" type="inherit" display="block" xstyle={styles.body}>
                 <CheckboxInput
                   ref={confirmationRef}
                   label={t('group.settings.delete.confirmPermanent')}
@@ -219,7 +209,7 @@ export function GroupDeleteDialog({
                 ) : genericError ? (
                   <InlineNotice tone="danger">{t('group.settings.delete.failed')}</InlineNotice>
                 ) : null}
-              </div>
+              </Text>
             </LayoutContent>
           }
           footer={

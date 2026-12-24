@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Banner } from '@astryxdesign/core'
+import { Banner, Text } from '@astryxdesign/core'
 import type { ReactNode } from 'react'
 
 type InlineNoticeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
@@ -201,7 +201,7 @@ function DefaultBanner({
       aria-live={soft ? 'polite' : 'assertive'}
       aria-atomic="true"
       title={children}
-      icon={<span aria-hidden="true">{glyph ?? defaultGlyph[tone]}</span>}
+      icon={<Text as="span" type="inherit" aria-hidden="true">{glyph ?? defaultGlyph[tone]}</Text>}
       endContent={action}
     />
   )
@@ -223,18 +223,18 @@ function StyledNotice({
   children: ReactNode
 }) {
   return (
-    <div
-      {...stylex.props(styles.base, ...appearanceStyles(appearance, tone))}
+    <Text as="div" type="inherit" display="block"
+      xstyle={[styles.base, ...appearanceStyles(appearance, tone)]}
       role={soft ? 'status' : 'alert'}
       aria-live={soft ? 'polite' : 'assertive'}
       aria-atomic="true"
     >
-      <span {...stylex.props(styles.glyph, ...glyphStyles(appearance))} aria-hidden="true">
+      <Text as="span" type="inherit" xstyle={[styles.glyph, ...glyphStyles(appearance)]} aria-hidden="true">
         {glyph ?? defaultGlyph[tone]}
-      </span>
-      <span {...stylex.props(styles.message)}>{children}</span>
-      {action !== undefined && <span {...stylex.props(styles.action)}>{action}</span>}
-    </div>
+      </Text>
+      <Text as="span" type="inherit" xstyle={styles.message}>{children}</Text>
+      {action !== undefined && <Text as="span" type="inherit" xstyle={styles.action}>{action}</Text>}
+    </Text>
   )
 }
 

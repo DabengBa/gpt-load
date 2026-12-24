@@ -1,4 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
+import { Text } from '@astryxdesign/core'
 import type { useNewGroupImport } from './NewGroupImport'
 import { NewGroupImportDiscovery } from './NewGroupImportDiscovery'
 import { NewGroupImportConflict } from './NewGroupImportConflict'
@@ -68,8 +68,8 @@ export function NewGroupImportView(props: ReturnType<typeof useNewGroupImport>) 
     unsavedChanges,
   } = props
   return (
-    <div {...stylex.props(styles.root)}>
-      <div {...stylex.props(styles.notice)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.notice}>
         <ImportOperationNotice
           messageKey={operationNoticeKey}
           resourceIdentity={operationResourceIdentity}
@@ -79,9 +79,9 @@ export function NewGroupImportView(props: ReturnType<typeof useNewGroupImport>) 
           onRetry={() => void retryOperation()}
           onAbandon={() => void abandonOperation()}
         />
-      </div>
+      </Text>
 
-      <div {...stylex.props(styles.steps)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.steps}>
         <ChannelStep
           draft={draft}
           channel={selectedChannel}
@@ -142,7 +142,7 @@ export function NewGroupImportView(props: ReturnType<typeof useNewGroupImport>) 
           onModelsChange={updateModels}
           onSearchChange={setModelSearch}
         />
-      </div>
+      </Text>
 
       <SubmissionError
         message={submissionErrorMessage}
@@ -165,6 +165,6 @@ export function NewGroupImportView(props: ReturnType<typeof useNewGroupImport>) 
 
       <NewGroupImportConflict {...props} />
       {unsavedChanges.dialog}
-    </div>
+    </Text>
   )
 }

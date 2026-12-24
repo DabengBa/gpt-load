@@ -1,4 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
+import { Text } from '@astryxdesign/core'
 
 import type { ExistingGroupImportDraft } from '@shared/domain/import/model-draft'
 import {
@@ -29,7 +29,7 @@ export function ExistingGroupImport({
   const actions = useExistingGroupImportActions(model)
   const contentModel = { ...model, ...actions }
   return (
-    <div {...stylex.props(styles.root)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
       <ExistingGroupOperationNotice
         noticeKey={model.operationNoticeKey}
         resourceIdentity={model.operationResourceIdentity}
@@ -77,6 +77,6 @@ export function ExistingGroupImport({
         />
       )}
       {model.unsavedChanges.dialog}
-    </div>
+    </Text>
   )
 }

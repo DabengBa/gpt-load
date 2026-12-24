@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { Icon } from '@astryxdesign/core/Icon'
 import * as stylex from '@stylexjs/stylex'
 import { Button } from '@astryxdesign/core/Button'
@@ -73,12 +74,10 @@ export function ScheduleFeedback({
   onRetry?: () => void
 }): JSX.Element {
   return (
-    <div
-      {...stylex.props(
-        styles.feedback,
+    <Text as="div" type="inherit" display="block"
+      xstyle={[styles.feedback,
         state === 'error' && styles.feedbackError,
-        state === 'stale' && styles.feedbackStale,
-      )}
+        state === 'stale' && styles.feedbackStale]}
       role={state === 'error' ? 'alert' : 'status'}
     >
       {state === 'loading' ? (
@@ -86,7 +85,7 @@ export function ScheduleFeedback({
       ) : (
         <Icon icon={TriangleAlert} size={state === 'stale' ? 'sm' : 'md'} />
       )}
-      <span {...stylex.props(styles.feedbackText)}>{message}</span>
+      <Text as="span" type="inherit" xstyle={styles.feedbackText}>{message}</Text>
       {state !== 'loading' && retryLabel !== undefined && (
         <Button
           type="button"
@@ -98,6 +97,6 @@ export function ScheduleFeedback({
           onClick={onRetry}
         />
       )}
-    </div>
+    </Text>
   )
 }

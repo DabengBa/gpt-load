@@ -172,8 +172,8 @@ export function UsageFilterBar({
       aria-label={t('monitor.usage.filters.label')}
       onSubmit={submit}
     >
-      <div {...stylex.props(styles.row)}>
-        <span {...stylex.props(styles.field)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.row}>
+        <Text as="span" type="inherit" xstyle={styles.field}>
           <Selector
             label={t('monitor.usage.filters.range')}
             isLabelHidden={false}
@@ -183,9 +183,9 @@ export function UsageFilterBar({
             value={draft.range}
             onChange={(value) => onFieldChange('range', String(value))}
           />
-        </span>
+        </Text>
         {selfScoped !== true && (
-          <span {...stylex.props(styles.field)}>
+          <Text as="span" type="inherit" xstyle={styles.field}>
             {groupsFailed ? (
               <TextInput
                 label={groupLabel}
@@ -219,9 +219,9 @@ export function UsageFilterBar({
                 status={fieldError('group_id')}
               />
             )}
-          </span>
+          </Text>
         )}
-        <span {...stylex.props(styles.fieldModel)}>
+        <Text as="span" type="inherit" xstyle={styles.fieldModel}>
           <TextInput
             label={t('monitor.usage.filters.clientModel')}
             isLabelHidden={false}
@@ -239,8 +239,8 @@ export function UsageFilterBar({
             hasAutoCorrect={false}
             hasSpellCheck={false}
           />
-        </span>
-        <span {...stylex.props(styles.fieldModel)}>
+        </Text>
+        <Text as="span" type="inherit" xstyle={styles.fieldModel}>
           {selfScoped === true ? (
             <TextInput
               label={modelLabel}
@@ -274,7 +274,7 @@ export function UsageFilterBar({
               status={fieldError('upstream_model')}
             />
           )}
-        </span>
+        </Text>
         <Button
           type="submit"
           variant="primary"
@@ -296,7 +296,7 @@ export function UsageFilterBar({
           label={t('monitor.usage.filters.refresh')}
           onClick={onRefresh}
         />
-      </div>
+      </Text>
       {firstError !== undefined && (
         <Text
           as="p"
