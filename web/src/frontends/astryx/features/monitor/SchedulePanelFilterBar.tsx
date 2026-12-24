@@ -205,7 +205,7 @@ function ModelList({
 }
 
 export function CompactModelSelector(props: SchedulePanelFilterBarProps) {
-  const { labels, modelListID, selectorOpen, setSelectorOpen, setSearch, selectedModel } = props
+  const { labels, selectorOpen, setSelectorOpen, setSearch, selectedModel } = props
   return (
     <div {...stylex.props(styles.context)}>
       <div {...stylex.props(styles.compact)}>
@@ -236,7 +236,6 @@ export function CompactModelSelector(props: SchedulePanelFilterBarProps) {
               label={labels.selectModel ?? labels.model ?? ''}
               xstyle={styles.selector}
               data-testid="schedule-model-selector"
-              aria-controls={modelListID}
             >
               <span {...stylex.props(styles.name)} data-testid="schedule-model-name">
                 {selectedModel || labels.selectModel}

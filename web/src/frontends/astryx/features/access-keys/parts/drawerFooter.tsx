@@ -87,7 +87,7 @@ export function DrawerFooter({
           onDeleted={onDeleted}
         />
       )}
-      <Text as="p" display="block"
+      <Text as="div" type="inherit" display="block"
         id="access-key-save-blocker"
         xstyle={styles.saveBlocker}
         role="status"

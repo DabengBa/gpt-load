@@ -311,7 +311,7 @@ export function GroupCollectionTable({
             <Text as="span" type="inherit" xstyle={styles.channelCell}>
               <Text as="span" type="inherit" xstyle={styles.channelHeading}>
                 {channel !== undefined && <ChannelIcon icon={channel.icon} mark={channel.mark} />}
-                <Text as="span" type="inherit" xstyle={styles.channelName}>
+                <Text as="span" type="inherit" maxLines={1} xstyle={styles.channelName}>
                   {channelName(group.channel_id)}
                 </Text>
               </Text>

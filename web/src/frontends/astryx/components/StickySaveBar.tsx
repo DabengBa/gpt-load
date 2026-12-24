@@ -191,7 +191,7 @@ function SaveBarError({
 }) {
   if (error === '') return null
   return (
-    <Text as="p" display="block"
+    <Text as="div" type="inherit" display="block"
       xstyle={[styles.error, ledger && styles.errorLedger, placement === 'floating' && styles.errorFloating]}
       role="alert"
     >

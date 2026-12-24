@@ -28,7 +28,7 @@ test('R1: the base URL field previews the actual model-list request URL', () => 
   assert.match(connectionSection, /const isBaseURL = param\.key === 'base_url'/)
   assert.match(
     connectionSection,
-    /\{isBaseURL && \(\s*<p[^>]*>\s*\{baseURLPreview\(channel, params, t\)\}/,
+    /\{isBaseURL && \(\s*<(?:p|Text\s+as="p")[^>]*>\s*\{baseURLPreview\(channel, params, t\)\}/,
   )
 })
 

@@ -41,8 +41,6 @@ const strictCounts = {
 
 const allowedStyleImports = new Set([
   'src/frontends/astryx/entry.css',
-  './entry.css',
-  '../entry.css',
 ])
 
 function isAllowedStyleImport(importerFile, specifier) {
