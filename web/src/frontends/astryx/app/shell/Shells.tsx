@@ -1,4 +1,4 @@
-import { Text } from '@astryxdesign/core'
+import { Text, Tooltip } from '@astryxdesign/core'
 import { Link } from '@astryxdesign/core/Link'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -310,7 +310,7 @@ function MobileNavItems({
             onClick={onNavigate}
             {...stylex.props(styles.mobileNavLink, active && styles.mobileNavLinkActive)}
           >
-            <span>{t(item.labelKey)}</span>
+            <Text as="span" type="inherit">{t(item.labelKey)}</Text>
             {active && <Icon icon={Check} size="sm" />}
           </RouteLink>
         )
@@ -368,7 +368,7 @@ export function AuthedShell({
           {...stylex.props(styles.brand, styles.sidebarBrand)}
         >
           <BrandMark size={24} />
-          <span>{t('common.appName')}</span>
+          <Text as="span" type="inherit">{t('common.appName')}</Text>
         </RouteLink>
 
         <VStack
@@ -393,28 +393,30 @@ export function AuthedShell({
           })}
         </VStack>
       </VStack>
-      <div {...stylex.props(styles.workspace)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.workspace}>
         <VStack as="header" xstyle={styles.topbar}>
-          <div {...stylex.props(styles.topbarInner)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.topbarInner}>
             <RouteLink
               to={pagePath('home')}
               aria-label={`${t('common.appName')} · ${t('shell.home')}`}
               {...stylex.props(styles.brand, styles.mobileBrand)}
             >
               <BrandMark size={24} />
-              <span>{t('common.appName')}</span>
+              <Text as="span" type="inherit">{t('common.appName')}</Text>
             </RouteLink>
             {currentItem && (
-              <span {...stylex.props(styles.currentPage)}>{t(currentItem.labelKey)}</span>
+              <Text as="span" type="inherit" xstyle={styles.currentPage}>{t(currentItem.labelKey)}</Text>
             )}
             {isAccessKey && (
-              <span {...stylex.props(styles.badge)} title={t('shell.accessKeyReadOnlyDescription')}>
-                <Icon icon={LockKeyhole} size="xsm" />
-                <span>{t('shell.accessKeyReadOnly')}</span>
-              </span>
+              <Tooltip content={t('shell.accessKeyReadOnlyDescription')}>
+                <Text as="span" type="inherit" xstyle={styles.badge}>
+                  <Icon icon={LockKeyhole} size="xsm" />
+                  <Text as="span" type="inherit">{t('shell.accessKeyReadOnly')}</Text>
+                </Text>
+              </Tooltip>
             )}
 
-            <div {...stylex.props(styles.actions)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
               {!isAccessKey && (
                 <RouteLink
                   to={pagePath('import')}
@@ -422,7 +424,7 @@ export function AuthedShell({
                   {...stylex.props(styles.importAction)}
                 >
                   <Icon icon={KeyRound} size="sm" />
-                  <span {...stylex.props(styles.importLabel)}>{t('shell.import')}</span>
+                  <Text as="span" type="inherit" xstyle={styles.importLabel}>{t('shell.import')}</Text>
                 </RouteLink>
               )}
               <PreferencesControl
@@ -431,8 +433,8 @@ export function AuthedShell({
                 mobileNav={<MobileNavItems items={items} activeKey={meta?.primaryNav} />}
                 onSignOut={() => void logout()}
               />
-            </div>
-          </div>
+            </Text>
+          </Text>
         </VStack>
         <VStack
           as="main"
@@ -442,7 +444,7 @@ export function AuthedShell({
         >
           {children}
         </VStack>
-      </div>
+      </Text>
     </AuthGate>
   )
 }
@@ -463,11 +465,11 @@ export function PublicShell({ children }: { children: ReactNode }) {
           {...stylex.props(styles.brand)}
         >
           <BrandMark size={24} />
-          <span>{t('common.appName')}</span>
+          <Text as="span" type="inherit">{t('common.appName')}</Text>
         </RouteLink>
-        <div {...stylex.props(styles.actions)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
           <PreferencesControl />
-        </div>
+        </Text>
       </VStack>
       <VStack as="main" id="main-content" tabIndex={-1} xstyle={styles.content}>
         {children}

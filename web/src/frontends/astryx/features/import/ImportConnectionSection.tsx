@@ -178,14 +178,14 @@ export function ImportConnectionSection({
   const proxyError = importProxyError(proxySupported, proxy.mode, proxy.url, t)
 
   return (
-    <div {...stylex.props(styles.root)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
       {channel?.channel_id === 'multi_protocol' && (
         <Text as="p" display="block" xstyle={styles.disabledReason}>
           {t('import.presets.followClientProtocolHelp')}
         </Text>
       )}
-      <div {...stylex.props(styles.fields)}>
-        <div {...stylex.props(styles.minWidth)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.fields}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.minWidth}>
           <TextInput
             value={name}
             isDisabled={disabled}
@@ -195,9 +195,9 @@ export function ImportConnectionSection({
             isOptional
             onChange={onNameChange}
           />
-        </div>
+        </Text>
 
-        <div {...stylex.props(styles.minWidth)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.minWidth}>
           <TextInput
             label={t('group.settings.base.providerUrl')}
             isOptional
@@ -216,10 +216,10 @@ export function ImportConnectionSection({
             }
             onChange={onProviderUrlChange}
           />
-        </div>
+        </Text>
 
         {channel !== null && channel.param_fields.length > 0 && (
-          <div {...stylex.props(styles.params)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.params}>
             {channel.param_fields.map((param) => (
               <ImportParamField
                 key={param.key}
@@ -235,21 +235,21 @@ export function ImportConnectionSection({
                 onApplyBaseURLSuggestion={onApplyBaseURLSuggestion}
               />
             ))}
-          </div>
+          </Text>
         )}
 
         <section {...stylex.props(styles.fullWidth)} aria-labelledby="import-site-access">
-          <div {...stylex.props(styles.siteHeading)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.siteHeading}>
             <Heading level={3} id="import-site-access">
               {t('siteAccess.title')}
             </Heading>
-            <span {...stylex.props(styles.siteRoot)}>
+            <Text as="span" type="inherit" xstyle={styles.siteRoot}>
               {extractSiteRootUrl(providerUrl)
                 ? `${t('siteAccess.root')} ${extractSiteRootUrl(providerUrl)}`
                 : t('siteAccess.missingRoot')}
-            </span>
-          </div>
-          <div {...stylex.props(styles.siteGrid)}>
+            </Text>
+          </Text>
+          <Text as="div" type="inherit" display="block" xstyle={styles.siteGrid}>
             <TextInput
               label={t('siteAccess.userId')}
               value={siteUserId}
@@ -264,7 +264,7 @@ export function ImportConnectionSection({
               isDisabled={disabled}
               onChange={onSiteAccessTokenChange}
             />
-          </div>
+          </Text>
         </section>
 
         {channel && (
@@ -272,13 +272,13 @@ export function ImportConnectionSection({
             defaultIsOpen={proxy.mode !== 'inherit' || Boolean(proxyError)}
             chevronPosition="start"
             trigger={
-              <span {...stylex.props(styles.moreSummary)}>
+              <Text as="span" type="inherit" xstyle={styles.moreSummary}>
                 {t('import.connection.moreOptions')}
-              </span>
+              </Text>
             }
             xstyle={styles.moreDetails}
           >
-            <div {...stylex.props(styles.moreBody)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.moreBody}>
               <ImportProxyField
                 proxySupported={proxySupported}
                 proxy={proxy}
@@ -287,11 +287,11 @@ export function ImportConnectionSection({
                 t={t}
                 onProxyChange={onProxyChange}
               />
-            </div>
+            </Text>
           </Collapsible>
         )}
-      </div>
-    </div>
+      </Text>
+    </Text>
   )
 }
 
@@ -349,8 +349,8 @@ function ImportProxyField({
       inputID="import-group-proxy-mode"
       status={proxyError ? { type: 'error', message: proxyError } : undefined}
     >
-      <div>
-        <div {...stylex.props(styles.proxyControls)}>
+      <Text as="div" type="inherit" display="block">
+        <Text as="div" type="inherit" display="block" xstyle={styles.proxyControls}>
           <Selector
             id="import-group-proxy-mode"
             label={t('common.proxy.modeLabel')}
@@ -379,13 +379,13 @@ function ImportProxyField({
               onChange={updateProxyURL}
             />
           )}
-        </div>
+        </Text>
         {proxyDisabledReason !== undefined && (
           <Text as="p" display="block" xstyle={styles.disabledReason}>
             {proxyDisabledReason}
           </Text>
         )}
-      </div>
+      </Text>
     </Field>
   )
 }
@@ -417,7 +417,7 @@ function ImportParamField({
   const versionWarning = isBaseURL ? baseURLVersionWarning(channel, params, t) : undefined
 
   return (
-    <div {...stylex.props(styles.minWidth)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.minWidth}>
       <TextInput
         label={isBaseURL ? t('import.connection.url') : param.label}
         description={isBaseURL ? baseURLDescription(channel, t) : undefined}
@@ -451,16 +451,16 @@ function ImportParamField({
         </Text>
       )}
       {isBaseURL && baseURLSuggestion !== null && (
-        <div {...stylex.props(styles.suggestion)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.suggestion}>
           <BaseURLSuggestionNotice
             suggestion={baseURLSuggestion}
             currentBaseURL={params.base_url ?? ''}
             disabled={disabled}
             onApply={onApplyBaseURLSuggestion}
           />
-        </div>
+        </Text>
       )}
-    </div>
+    </Text>
   )
 }
 

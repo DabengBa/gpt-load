@@ -115,7 +115,7 @@ function DispatchReasonSummary({ raw, clientModel }: { raw: string; clientModel:
   if (dispatchSummary === null) return null
   const scheduleModel = clientModel?.trim() ?? ''
   return (
-    <div {...stylex.props(dispatchStyles.box)}>
+    <Text as="div" type="inherit" display="block" xstyle={dispatchStyles.box}>
       <Text as="p" display="block" xstyle={styles.errorMessageLabel}>
         {t('monitor.logs.dispatchReasonTitle')}
       </Text>
@@ -129,7 +129,7 @@ function DispatchReasonSummary({ raw, clientModel }: { raw: string; clientModel:
         </Text>
       )}
       {(dispatchSummary.capacityBlocked || dispatchSummary.reasons.length > 0) && (
-        <div {...stylex.props(dispatchStyles.badges)}>
+        <Text as="div" type="inherit" display="block" xstyle={dispatchStyles.badges}>
           {dispatchSummary.capacityBlocked && (
             <Badge variant="warning" label={t('monitor.logs.dispatchReasonCodes.capacity_full')} />
           )}
@@ -143,7 +143,7 @@ function DispatchReasonSummary({ raw, clientModel }: { raw: string; clientModel:
               })}
             />
           ))}
-        </div>
+        </Text>
       )}
       {scheduleModel !== '' && (
         <RouteLink
@@ -153,7 +153,7 @@ function DispatchReasonSummary({ raw, clientModel }: { raw: string; clientModel:
           {t('monitor.logs.dispatchReasonInspectSchedule')} →
         </RouteLink>
       )}
-    </div>
+    </Text>
   )
 }
 
@@ -186,65 +186,65 @@ export function LogDetailSummary(props: LogDetailSummaryProps) {
         {t('monitor.logs.drawer.summary')}
       </Heading>
       <dl {...stylex.props(styles.grid)}>
-        <div {...stylex.props(styles.gridCell)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
           <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.status')}</dt>
           <dd {...stylex.props(styles.description)}>
             {t(`monitor.logs.status.${log.status}` as MessageId)}
             {log.status_code ? ` · ${log.status_code}` : ''}
           </dd>
-        </div>
+        </Text>
         {!selfScoped && (
-          <div {...stylex.props(styles.gridCell)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.attemptCount')}</dt>
             <dd {...stylex.props(styles.description)}>{log.attempt_count}</dd>
-          </div>
+          </Text>
         )}
         {log.stream && (
-          <div {...stylex.props(styles.gridCell)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.requestFirstResponse')}</dt>
             <dd {...stylex.props(styles.description, timingTone(log.feedback_status))}>
               {log.first_response_ms === null ? '—' : formatLogDuration(log.first_response_ms)}
             </dd>
-          </div>
+          </Text>
         )}
-        <div {...stylex.props(styles.gridCell)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
           <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.requestDuration')}</dt>
           <dd {...stylex.props(styles.description, timingTone(log.feedback_status))}>
             {formatLogDuration(log.duration_ms)}
           </dd>
-        </div>
+        </Text>
         {log.affinity_outcome !== undefined && log.affinity_outcome !== 'none' && (
-          <div {...stylex.props(styles.gridCell)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.affinityOutcomeTitle')}</dt>
             <dd {...stylex.props(styles.description)}>
               {t(`monitor.logs.affinityOutcome.${log.affinity_outcome}` as MessageId)}
             </dd>
-          </div>
+          </Text>
         )}
         {log.affinity_fallback_reason !== undefined && log.affinity_fallback_reason !== 'none' && (
-          <div {...stylex.props(styles.gridCell)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.affinityFallbackReasonTitle')}</dt>
             <dd {...stylex.props(styles.description)}>
               {t(
                 `monitor.logs.affinityFallbackReason.${log.affinity_fallback_reason}` as MessageId,
               )}
             </dd>
-          </div>
+          </Text>
         )}
         {log.retry_stop_reason !== undefined && log.retry_stop_reason !== 'none' && (
-          <div {...stylex.props(styles.gridCell)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.retryStopReasonTitle')}</dt>
             <dd {...stylex.props(styles.description)}>
               {t(`monitor.logs.retryStopReason.${log.retry_stop_reason}` as MessageId)}
             </dd>
-          </div>
+          </Text>
         )}
       </dl>
       {!selfScoped && (
         <DispatchReasonSummary raw={log.dispatch_reason_summary} clientModel={log.client_model} />
       )}
       {keyReasonText !== '' && (
-        <div {...stylex.props(styles.errorMessage)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.errorMessage}>
           <Text as="p" display="block" xstyle={styles.errorMessageLabel}>
             {keyReasonLabel}
           </Text>
@@ -268,17 +268,17 @@ export function LogDetailSummary(props: LogDetailSummaryProps) {
           )}
           {keyReasonCode !== '' && (
             <Text as="p" display="block" xstyle={styles.errorMessageCode}>
-              <span>{t('monitor.logs.drawer.errorCode')}</span>
+              <Text as="span" type="inherit">{t('monitor.logs.drawer.errorCode')}</Text>
               <code {...stylex.props(styles.errorMessageCodeValue)}>{keyReasonCode}</code>
             </Text>
           )}
           {requestErrorCode !== '' && (
             <Text as="p" display="block" xstyle={styles.errorMessageCode}>
-              <span>{t('monitor.logs.drawer.requestErrorCode')}</span>
+              <Text as="span" type="inherit">{t('monitor.logs.drawer.requestErrorCode')}</Text>
               <code {...stylex.props(styles.errorMessageCodeValue)}>{requestErrorCode}</code>
             </Text>
           )}
-        </div>
+        </Text>
       )}
     </section>
   )

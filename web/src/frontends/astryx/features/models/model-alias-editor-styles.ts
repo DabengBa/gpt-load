@@ -210,7 +210,7 @@ export const styles = stylex.create({
     width: 'min(100%, 300px)',
     minWidth: 0,
     flexGrow: 1,
-    maxWidth: { [narrow]: 'none' },
+    maxWidth: { default: null, [narrow]: 'none' },
   },
   routeCell: {
     display: 'grid',

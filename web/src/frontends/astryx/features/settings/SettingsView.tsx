@@ -1,4 +1,4 @@
-import { Button, Skeleton, Icon, Heading, VStack } from '@astryxdesign/core'
+import { Button, Skeleton, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { TriangleAlert } from 'lucide-react'
 import { SectionNav } from '../../components/SectionNav'
@@ -59,16 +59,16 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
     handleSaveAll,
   } = state
   return (
-    <div {...stylex.props(styles.page)}>
-      <div {...stylex.props(styles.pageInner)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.page}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.pageInner}>
         <article {...stylex.props(styles.sheet)} aria-labelledby="settings-title">
           <Heading level={1} id="settings-title" data-shell-page-title xstyle={styles.title}>
             {t('settings.title')}
           </Heading>
-          <span aria-live="polite" {...stylex.props(styles.refreshing)}>
+          <Text as="span" type="inherit" aria-live="polite" xstyle={styles.refreshing}>
             {settingsRefreshing ? t('settings.loading') : ''}
-          </span>
-          <div {...stylex.props(styles.layout)}>
+          </Text>
+          <Text as="div" type="inherit" display="block" xstyle={styles.layout}>
             <SectionNav
               value={activeSection}
               items={navItems}
@@ -79,41 +79,44 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
               onSelect={navigateSection}
             />
 
-            <div {...stylex.props(styles.content)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.content}>
               {(settingsQuery.isPending && resource === null) || initialLoading ? (
-                <div
-                  {...stylex.props(styles.skeleton, styles.fullWidth)}
+                <Text
+                  as="div"
+                  type="inherit"
+                  display="block"
+                  xstyle={[styles.skeleton, styles.fullWidth]}
                   role="status"
                   aria-label={t('settings.loading')}
                 >
                   {Array.from({ length: 6 }, (_, index) => (
                     <Skeleton key={index} height={120} radius={2} />
                   ))}
-                </div>
+                </Text>
               ) : settingsQuery.isError && resource === null ? (
-                <div {...stylex.props(styles.errorBox, styles.fullWidth)} role="alert">
+                <Text as="div" type="inherit" display="block" xstyle={[styles.errorBox, styles.fullWidth]} role="alert">
                   <Icon icon={TriangleAlert} size="sm" />
-                  <span>{t('settings.loadFailed')}</span>
+                  <Text as="span" type="inherit">{t('settings.loadFailed')}</Text>
                   <Button
                     variant="secondary"
                     size="sm"
                     label={t('common.retry')}
                     onClick={() => void settingsQuery.refetch()}
                   />
-                </div>
+                </Text>
               ) : base !== null && draft !== null ? (
                 <>
                   {settingsQuery.isError && (
-                    <div {...stylex.props(styles.staleBanner, styles.fullWidth)} role="status">
+                    <Text as="div" type="inherit" display="block" xstyle={[styles.staleBanner, styles.fullWidth]} role="status">
                       <Icon icon={TriangleAlert} size="xsm" />
-                      <span>{t('settings.stale')}</span>
+                      <Text as="span" type="inherit">{t('settings.stale')}</Text>
                       <Button
                         variant="secondary"
                         size="sm"
                         label={t('common.retry')}
                         onClick={() => void settingsQuery.refetch()}
                       />
-                    </div>
+                    </Text>
                   )}
 
                   <SettingsValidation
@@ -141,16 +144,16 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
                 </>
               ) : null}
 
-              <div {...stylex.props(styles.contentSection, styles.fullWidth)}>
+              <Text as="div" type="inherit" display="block" xstyle={[styles.contentSection, styles.fullWidth]}>
                 <CredentialsSection />
-              </div>
-              <div {...stylex.props(styles.contentSection, styles.fullWidth)}>
+              </Text>
+              <Text as="div" type="inherit" display="block" xstyle={[styles.contentSection, styles.fullWidth]}>
                 <ContentPanel>
                   <SystemInfoSection />
                 </ContentPanel>
-              </div>
-            </div>
-          </div>
+              </Text>
+            </Text>
+          </Text>
           <SettingsSaveControls
             discardDialogOpen={discardDialogOpen}
             setDiscardDialogOpen={setDiscardDialogOpen}
@@ -169,9 +172,9 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
             handleSaveAll={handleSaveAll}
           />
         </article>
-      </div>
+      </Text>
       {unsaved.dialog}
-    </div>
+    </Text>
   )
 }
 

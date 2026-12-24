@@ -49,46 +49,46 @@ function AttemptDetailFields(props: AttemptItemProps) {
     <dl {...stylex.props(styles.grid, styles.attemptDetailsGrid)}>
       {!isFinalAttempt(attempt) && (
         <>
-          <div {...stylex.props(styles.gridCell)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.upstreamProtocol')}</dt>
             <dd {...stylex.props(styles.description)}>
               {upstreamProtocolLabel(attempt.upstream_protocol)}
             </dd>
-          </div>
-          <div {...stylex.props(styles.gridCell)}>
+          </Text>
+          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.upstreamModel')}</dt>
             <dd {...stylex.props(styles.description)}>
               <code>{attempt.upstream_model ?? '—'}</code>
             </dd>
-          </div>
+          </Text>
         </>
       )}
       {showAttemptOperation(attempt) && (
-        <div {...stylex.props(styles.gridCell)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
           <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.operation')}</dt>
           <dd {...stylex.props(styles.description)}>{operationLabel(attempt.operation)}</dd>
-        </div>
+        </Text>
       )}
-      <div {...stylex.props(styles.gridCell)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
         <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.dispatchState')}</dt>
         <dd {...stylex.props(styles.description)}>{dispatchStateLabel(attempt)}</dd>
-      </div>
+      </Text>
       {stream && (
-        <div {...stylex.props(styles.gridCell)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
           <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.clientStreamState')}</dt>
           <dd {...stylex.props(styles.description)}>
             {attempt.committed
               ? t('monitor.logs.drawer.clientStreamStarted')
               : t('monitor.logs.drawer.clientStreamNotStarted')}
           </dd>
-        </div>
+        </Text>
       )}
-      <div {...stylex.props(styles.gridCell)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
         <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.attemptDuration')}</dt>
         <dd {...stylex.props(styles.description, timingTone(attempt.feedback_status))}>
           {formatLogDuration(attempt.duration_ms)}
         </dd>
-      </div>
+      </Text>
       {attempt.failure_origin && (
         <TranslatedTerm
           label={t('monitor.logs.drawer.failureOrigin')}
@@ -116,14 +116,14 @@ function AttemptDetailFields(props: AttemptItemProps) {
       {attempt.rule_id && (
         <TranslatedTerm label={t('monitor.logs.drawer.ruleId')} value={attempt.rule_id} />
       )}
-      <div {...stylex.props(styles.gridCell)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
         <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.subsequentAttempt')}</dt>
         <dd {...stylex.props(styles.description)}>
           {attempt.will_retry
             ? t('monitor.logs.drawer.subsequentAttemptOccurred')
             : t('monitor.logs.drawer.noSubsequentAttempt')}
         </dd>
-      </div>
+      </Text>
     </dl>
   )
 }
@@ -135,20 +135,20 @@ function AttemptDetails(props: AttemptItemProps) {
       defaultIsOpen
       chevronPosition="start"
       trigger={
-        <span {...stylex.props(styles.attemptDetailsSummary)}>
+        <Text as="span" type="inherit" xstyle={styles.attemptDetailsSummary}>
           {t('monitor.logs.drawer.attemptDetails')}
-        </span>
+        </Text>
       }
       xstyle={styles.attemptDetails}
     >
       <AttemptDetailFields {...props} />
       {errorCodeNeedsDetails(attempt) && (
-        <div {...stylex.props(styles.errorMessage, styles.errorMessageAttempt)}>
+        <Text as="div" type="inherit" display="block" xstyle={[styles.errorMessage, styles.errorMessageAttempt]}>
           <Text as="p" display="block" xstyle={styles.errorMessageCode}>
-            <span>{t('monitor.logs.drawer.errorCode')}</span>
+            <Text as="span" type="inherit">{t('monitor.logs.drawer.errorCode')}</Text>
             <code {...stylex.props(styles.errorMessageCodeValue)}>{attempt.error_code}</code>
           </Text>
-        </div>
+        </Text>
       )}
     </Collapsible>
   )
@@ -170,7 +170,7 @@ export function AttemptItem(props: AttemptItemProps) {
       )}
     >
       <VStack as="header" xstyle={styles.attemptHeader}>
-        <span>{t('monitor.logs.drawer.attempt', { sequence: attempt.sequence })}</span>
+        <Text as="span" type="inherit">{t('monitor.logs.drawer.attempt', { sequence: attempt.sequence })}</Text>
         <Badge
           variant={badgeVariants[tone]}
           icon={<AttemptIcon size={12} aria-hidden="true" />}
@@ -180,7 +180,7 @@ export function AttemptItem(props: AttemptItemProps) {
           xstyle={styles.badge}
         />
       </VStack>
-      <div {...stylex.props(styles.attemptPrimary)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.attemptPrimary}>
         <LogRouteIdentity
           groupId={attempt.group_id}
           groupName={attempt.group_name}
@@ -194,15 +194,15 @@ export function AttemptItem(props: AttemptItemProps) {
           credentialDeleted={attempt.credential_id !== null && attempt.credential_name === ''}
           appearance="plain"
         />
-        <span {...stylex.props(styles.attemptAction)}>
-          <span {...stylex.props(styles.attemptActionLabel)}>
+        <Text as="span" type="inherit" xstyle={styles.attemptAction}>
+          <Text as="span" type="inherit" xstyle={styles.attemptActionLabel}>
             {t('monitor.logs.drawer.gatewayAction')}
-          </span>
+          </Text>
           {operationLabel(attempt.operation)}
-        </span>
-      </div>
+        </Text>
+      </Text>
       {reasonText !== '' && (
-        <div {...stylex.props(styles.attemptReason)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.attemptReason}>
           <Text as="p" display="block" xstyle={styles.errorMessageLabel}>
             {props.reasonLabel(attempt)}
           </Text>
@@ -227,7 +227,7 @@ export function AttemptItem(props: AttemptItemProps) {
               onClick={() => props.toggleErrorMessage(attempt.sequence)}
             />
           )}
-        </div>
+        </Text>
       )}
       <AttemptDetails {...props} />
     </article>
