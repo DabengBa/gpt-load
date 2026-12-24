@@ -1,9 +1,7 @@
-import * as stylex from '@stylexjs/stylex'
-import { Collapsible, Selector, TextInput, Heading, Text } from '@astryxdesign/core'
+import { Collapsible, Grid, Heading, Selector, Stack, Text, TextInput } from '@astryxdesign/core'
 import type { MessageId } from '@shared/i18n/message-ids'
 
 import { monoInputStyle } from '../../components/mono-input-style'
-import { styles } from './logs-advanced-filter-drawer.styles'
 import {
   rangeFields,
   type AdvancedFilterSectionProps,
@@ -41,11 +39,11 @@ export function AdvancedFilterRequestSection({
 }: AdvancedFilterSectionProps) {
   const o = options!
   return (
-    <section {...stylex.props(styles.section)}>
-      <Heading level={3} xstyle={styles.sectionTitle}>
+    <Stack as="section" gap={3}>
+      <Heading level={3}>
         {t('monitor.logs.filters.sections.request')}
       </Heading>
-      <Text as="div" type="inherit" display="block" xstyle={styles.grid}>
+      <Grid columns={{ minWidth: 200, max: 2 }} gap={3}>
         {selfScoped !== true && (
           <Selector
             id="logs-access-key"
@@ -96,8 +94,8 @@ export function AdvancedFilterRequestSection({
           value={draft.stream}
           onChange={(value) => onUpdateField('stream', value)}
         />
-      </Text>
-    </section>
+      </Grid>
+    </Stack>
   )
 }
 
@@ -114,105 +112,106 @@ export function AdvancedFilterAttemptSection({
   const channelLabel = t('monitor.logs.filters.channel')
   return (
     <Collapsible
-      xstyle={styles.section}
       defaultIsOpen={(activeAttemptFilterCount ?? 0) > 0}
       trigger={
-        <Text as="span" type="inherit" xstyle={styles.sectionTitle}>
+        <Text as="span" type="body" weight="semibold">
           {t('monitor.logs.filters.sections.attempt')}
           {(activeAttemptFilterCount ?? 0) > 0 ? ` · ${activeAttemptFilterCount}` : ''}
         </Text>
       }
     >
-      <Text as="div" type="inherit" display="block" xstyle={styles.grid}>
-        {channelsFailed ? (
+      <Stack paddingBlock={2}>
+        <Grid columns={{ minWidth: 200, max: 2 }} gap={3}>
+          {channelsFailed ? (
+            <FilterTextField
+              id="logs-channel"
+              label={channelLabel}
+              value={draft.channel_id}
+              onChange={(value) => onUpdateField('channel_id', value)}
+              status={error('channel_id')}
+            />
+          ) : (
+            <Selector
+              id="logs-channel"
+              label={channelLabel}
+              options={o.channelOptions()}
+              value={draft.channel_id}
+              onChange={(value) => onUpdateField('channel_id', value)}
+              status={error('channel_id')}
+            />
+          )}
           <FilterTextField
-            id="logs-channel"
-            label={channelLabel}
-            value={draft.channel_id}
-            onChange={(value) => onUpdateField('channel_id', value)}
-            status={error('channel_id')}
+            id="logs-credential"
+            label={t('monitor.logs.filters.credential')}
+            value={draft.credential_id}
+            onChange={(value) => onUpdateField('credential_id', value)}
+            status={error('credential_id')}
           />
-        ) : (
+          <FilterTextField
+            id="logs-upstream-model"
+            label={t('monitor.logs.filters.upstreamModel')}
+            value={draft.upstream_model}
+            onChange={(value) => onUpdateField('upstream_model', value)}
+            status={error('upstream_model')}
+          />
           <Selector
-            id="logs-channel"
-            label={channelLabel}
-            options={o.channelOptions()}
-            value={draft.channel_id}
-            onChange={(value) => onUpdateField('channel_id', value)}
-            status={error('channel_id')}
+            id="logs-model-consistency"
+            label={t('monitor.logs.filters.modelConsistencyLabel')}
+            options={o.modelConsistencyOptions()}
+            value={draft.model_consistency}
+            onChange={(value) => onUpdateField('model_consistency', value)}
           />
-        )}
-        <FilterTextField
-          id="logs-credential"
-          label={t('monitor.logs.filters.credential')}
-          value={draft.credential_id}
-          onChange={(value) => onUpdateField('credential_id', value)}
-          status={error('credential_id')}
-        />
-        <FilterTextField
-          id="logs-upstream-model"
-          label={t('monitor.logs.filters.upstreamModel')}
-          value={draft.upstream_model}
-          onChange={(value) => onUpdateField('upstream_model', value)}
-          status={error('upstream_model')}
-        />
-        <Selector
-          id="logs-model-consistency"
-          label={t('monitor.logs.filters.modelConsistencyLabel')}
-          options={o.modelConsistencyOptions()}
-          value={draft.model_consistency}
-          onChange={(value) => onUpdateField('model_consistency', value)}
-        />
-        <Selector
-          id="logs-retry-state"
-          label={t('monitor.logs.filters.retryStateLabel')}
-          options={o.retryOptions()}
-          value={draft.retry_state}
-          onChange={(value) => onUpdateField('retry_state', value)}
-        />
-        <Selector
-          id="logs-affinity-outcome"
-          label={t('monitor.logs.filters.affinityOutcomeLabel')}
-          options={o.affinityOutcomeOptions()}
-          value={draft.affinity_outcome}
-          onChange={(value) => onUpdateField('affinity_outcome', value)}
-        />
-        <FilterTextField
-          id="logs-retry-min"
-          label={t('monitor.logs.filters.retryMin')}
-          value={draft.retry_count_min}
-          onChange={(value) => onUpdateField('retry_count_min', value)}
-          status={error('retry_count_min')}
-        />
-        <FilterTextField
-          id="logs-retry-max"
-          label={t('monitor.logs.filters.retryMax')}
-          value={draft.retry_count_max}
-          onChange={(value) => onUpdateField('retry_count_max', value)}
-          status={error('retry_count_max')}
-        />
-        <FilterTextField
-          id="logs-attempt-code"
-          label={t('monitor.logs.filters.attemptStatusCode')}
-          value={draft.attempt_status_code}
-          onChange={(value) => onUpdateField('attempt_status_code', value)}
-          status={error('attempt_status_code')}
-        />
-        <Selector
-          id="logs-failure"
-          label={t('monitor.logs.filters.failureCategory')}
-          options={o.failureOptions()}
-          value={draft.failure_category}
-          onChange={(value) => onUpdateField('failure_category', value)}
-        />
-        <FilterTextField
-          id="logs-error-code"
-          label={t('monitor.logs.filters.errorCode')}
-          value={draft.error_code}
-          onChange={(value) => onUpdateField('error_code', value)}
-          status={error('error_code')}
-        />
-      </Text>
+          <Selector
+            id="logs-retry-state"
+            label={t('monitor.logs.filters.retryStateLabel')}
+            options={o.retryOptions()}
+            value={draft.retry_state}
+            onChange={(value) => onUpdateField('retry_state', value)}
+          />
+          <Selector
+            id="logs-affinity-outcome"
+            label={t('monitor.logs.filters.affinityOutcomeLabel')}
+            options={o.affinityOutcomeOptions()}
+            value={draft.affinity_outcome}
+            onChange={(value) => onUpdateField('affinity_outcome', value)}
+          />
+          <FilterTextField
+            id="logs-retry-min"
+            label={t('monitor.logs.filters.retryMin')}
+            value={draft.retry_count_min}
+            onChange={(value) => onUpdateField('retry_count_min', value)}
+            status={error('retry_count_min')}
+          />
+          <FilterTextField
+            id="logs-retry-max"
+            label={t('monitor.logs.filters.retryMax')}
+            value={draft.retry_count_max}
+            onChange={(value) => onUpdateField('retry_count_max', value)}
+            status={error('retry_count_max')}
+          />
+          <FilterTextField
+            id="logs-attempt-code"
+            label={t('monitor.logs.filters.attemptStatusCode')}
+            value={draft.attempt_status_code}
+            onChange={(value) => onUpdateField('attempt_status_code', value)}
+            status={error('attempt_status_code')}
+          />
+          <Selector
+            id="logs-failure"
+            label={t('monitor.logs.filters.failureCategory')}
+            options={o.failureOptions()}
+            value={draft.failure_category}
+            onChange={(value) => onUpdateField('failure_category', value)}
+          />
+          <FilterTextField
+            id="logs-error-code"
+            label={t('monitor.logs.filters.errorCode')}
+            value={draft.error_code}
+            onChange={(value) => onUpdateField('error_code', value)}
+            status={error('error_code')}
+          />
+        </Grid>
+      </Stack>
     </Collapsible>
   )
 }
@@ -230,52 +229,53 @@ export function AdvancedFilterResultSection({
   const o = options!
   return (
     <Collapsible
-      xstyle={styles.section}
       defaultIsOpen={(activeResultFilterCount ?? 0) > 0}
       trigger={
-        <Text as="span" type="inherit" xstyle={styles.sectionTitle}>
+        <Text as="span" type="body" weight="semibold">
           {t('monitor.logs.filters.sections.result')}
           {(activeResultFilterCount ?? 0) > 0 ? ` · ${activeResultFilterCount}` : ''}
         </Text>
       }
     >
-      <Text as="div" type="inherit" display="block" xstyle={styles.grid}>
-        <FilterTextField
-          id="logs-final-code"
-          label={t('monitor.logs.filters.finalStatusCode')}
-          value={draft.final_status_code}
-          onChange={(value) => onUpdateField('final_status_code', value)}
-          status={error('final_status_code')}
-        />
-        <Selector
-          id="logs-usage-state"
-          label={t('monitor.logs.filters.usageStateLabel')}
-          options={o.usageOptions()}
-          value={draft.usage_state}
-          onChange={(value) => onUpdateField('usage_state', value)}
-        />
-        <Selector
-          id="logs-cost-state"
-          label={t('monitor.logs.filters.costStateLabel')}
-          options={o.costOptions()}
-          value={draft.cost_state}
-          onChange={(value) => onUpdateField('cost_state', value)}
-        />
-        <Selector
-          id="logs-completeness"
-          label={t('monitor.logs.filters.completenessLabel')}
-          options={o.completenessOptions()}
-          value={draft.pricing_completeness}
-          onChange={(value) => onUpdateField('pricing_completeness', value)}
-        />
-        <Selector
-          id="logs-cache"
-          label={t('monitor.logs.filters.cachePresent')}
-          options={o.booleanOptions()}
-          value={draft.cache_present}
-          onChange={(value) => onUpdateField('cache_present', value)}
-        />
-      </Text>
+      <Stack paddingBlock={2}>
+        <Grid columns={{ minWidth: 200, max: 2 }} gap={3}>
+          <FilterTextField
+            id="logs-final-code"
+            label={t('monitor.logs.filters.finalStatusCode')}
+            value={draft.final_status_code}
+            onChange={(value) => onUpdateField('final_status_code', value)}
+            status={error('final_status_code')}
+          />
+          <Selector
+            id="logs-usage-state"
+            label={t('monitor.logs.filters.usageStateLabel')}
+            options={o.usageOptions()}
+            value={draft.usage_state}
+            onChange={(value) => onUpdateField('usage_state', value)}
+          />
+          <Selector
+            id="logs-cost-state"
+            label={t('monitor.logs.filters.costStateLabel')}
+            options={o.costOptions()}
+            value={draft.cost_state}
+            onChange={(value) => onUpdateField('cost_state', value)}
+          />
+          <Selector
+            id="logs-completeness"
+            label={t('monitor.logs.filters.completenessLabel')}
+            options={o.completenessOptions()}
+            value={draft.pricing_completeness}
+            onChange={(value) => onUpdateField('pricing_completeness', value)}
+          />
+          <Selector
+            id="logs-cache"
+            label={t('monitor.logs.filters.cachePresent')}
+            options={o.booleanOptions()}
+            value={draft.cache_present}
+            onChange={(value) => onUpdateField('cache_present', value)}
+          />
+        </Grid>
+      </Stack>
     </Collapsible>
   )
 }
@@ -289,27 +289,28 @@ export function AdvancedFilterRangeSection({
 }: AdvancedFilterSectionProps) {
   return (
     <Collapsible
-      xstyle={[styles.section, styles.sectionFlush]}
       defaultIsOpen={(activeRangeFilterCount ?? 0) > 0}
       trigger={
-        <Text as="span" type="inherit" xstyle={styles.sectionTitle}>
+        <Text as="span" type="body" weight="semibold">
           {t('monitor.logs.filters.sections.ranges')}
           {(activeRangeFilterCount ?? 0) > 0 ? ` · ${activeRangeFilterCount}` : ''}
         </Text>
       }
     >
-      <Text as="div" type="inherit" display="block" xstyle={styles.grid}>
-        {rangeFields.map((field) => (
-          <FilterTextField
-            key={field}
-            id={`logs-${field}`}
-            label={t(`monitor.logs.filters.rangeFields.${field}` as MessageId)}
-            value={draft[field]}
-            onChange={(value) => onUpdateField(field, value)}
-            status={error(field)}
-          />
-        ))}
-      </Text>
+      <Stack paddingBlock={2}>
+        <Grid columns={{ minWidth: 200, max: 2 }} gap={3}>
+          {rangeFields.map((field) => (
+            <FilterTextField
+              key={field}
+              id={`logs-${field}`}
+              label={t(`monitor.logs.filters.rangeFields.${field}` as MessageId)}
+              value={draft[field]}
+              onChange={(value) => onUpdateField(field, value)}
+              status={error(field)}
+            />
+          ))}
+        </Grid>
+      </Stack>
     </Collapsible>
   )
 }

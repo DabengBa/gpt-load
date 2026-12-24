@@ -1,18 +1,19 @@
 import {
+  Badge,
   Button,
+  Card,
+  Code,
+  Grid,
   Icon,
   Link,
+  Stack,
   Switch,
+  Text,
   TextInput,
   Tooltip,
   useCollapsible,
-  HStack,
-  Stack,
-  Text,
-  VStack,
 } from '@astryxdesign/core'
 import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
-import * as stylex from '@stylexjs/stylex'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
 import type { GroupSiteAccessDto, GroupSettingsDto } from '@shared/control/types'
@@ -27,6 +28,8 @@ import {
 import { useAppServices } from '../../../app/services'
 import { useT } from '../../../app/i18n'
 import { RouteLink } from '../../../app/route-link'
+import { InlineNotice } from '../../../components/InlineNotice'
+import { monoInputStyle } from '../../../components/mono-input-style'
 import { useId, type ReactNode } from 'react'
 
 function deriveSiteAccessState(
@@ -172,30 +175,25 @@ export function GroupSettingsSiteAccessSection({
         />
       </>,
       provider,
-      <Text
-        as="div"
-        type="inherit"
-        display="block"
-        {...disclosure.regionProps}
-        hidden={!disclosure.isOpen}
-        xstyle={styles.disclosureRegion}
-      >
+      <Stack {...disclosure.regionProps} hidden={!disclosure.isOpen} gap={3}>
         {disclosure.isOpen && (
-          <Stack xstyle={styles.section}>
-            <Stack xstyle={styles.credentialsGrid}>{credentials}</Stack>
+          <Stack gap={3}>
+            <Grid columns={{ minWidth: 240, max: 2 }} gap={3}>
+              {credentials}
+            </Grid>
             {rootConfirmation}
             {status}
           </Stack>
         )}
-      </Text>,
+      </Stack>,
     )
   }
   return (
-    <Stack xstyle={styles.section}>
-      <Stack xstyle={styles.grid}>
+    <Stack gap={3}>
+      <Grid columns={{ minWidth: 220, max: 3 }} gap={3}>
         {provider}
         {credentials}
-      </Stack>
+      </Grid>
       {rootConfirmation}
       {status}
     </Stack>
@@ -240,9 +238,9 @@ function SiteAccessCardHeader({
         onClick={onRetry}
       />
       {isError && (
-        <Text as="span" type="inherit" role="alert">
+        <InlineNotice tone="danger">
           {t('siteAccess.status.error')}
-        </Text>
+        </InlineNotice>
       )}
     </>
   )
@@ -262,32 +260,20 @@ function SiteAccessSummary({
     snapshot?.status === 'ok' && snapshot.fetched_at_ms !== null
       ? intl.formatDate(snapshot.fetched_at_ms, { dateStyle: 'short', timeStyle: 'short' })
       : null
+  const badgeVariant =
+    snapshot?.status === 'error' ? 'error' : snapshot?.status === 'ok' ? 'success' : 'neutral'
   return (
-    <Text as="span" type="inherit" xstyle={styles.syncSummary} data-slot="site-access-summary">
-      <Stack
-        as="span"
-        xstyle={[
-          styles.syncDot,
-          snapshot?.status === 'error' && styles.errorDot,
-          snapshot?.status !== 'ok' && snapshot?.status !== 'error' && styles.neutralDot,
-        ]}
-        aria-hidden="true"
-      />
-      <Text as="span" type="inherit">
-        {syncLabel}
-      </Text>
+    <Stack direction="horizontal" align="center" gap={2} wrap="wrap" data-slot="site-access-summary">
+      <Badge variant={badgeVariant} label={syncLabel} />
       {syncDate && (
-        <Text as="span" type="inherit" xstyle={styles.syncDate}>
+        <Text as="span" type="supporting" color="secondary" textWrap="nowrap">
           · {syncDate}
         </Text>
       )}
-      <Text as="span" type="inherit" xstyle={styles.summaryDivider}>
-        ·
+      <Text as="span" type="supporting" color="secondary" textWrap="nowrap">
+        · {t('siteAccess.refresh')}
       </Text>
-      <Text as="span" type="inherit">
-        {t('siteAccess.refresh')}
-      </Text>
-    </Text>
+    </Stack>
   )
 }
 
@@ -321,33 +307,40 @@ function ProviderField({
   onChange: (value: Partial<GroupSettingsDraft>) => void
 }) {
   return (
-    <VStack xstyle={[styles.siteField, renderCard && styles.cardField]}>
-      <Text
-        as="span"
-        type="inherit"
-        xstyle={[styles.labelRow, renderCard && styles.providerLabelRow]}
-      >
-        <Text as="span" type="inherit" xstyle={styles.fieldLabel} id={`${providerLabelId}-label`}>
-          {t('group.settings.base.providerUrl')}
-        </Text>
-        {renderCard && (
-          <Text as="span" type="inherit" xstyle={styles.optional}>
-            {t('group.settings.base.providerOptional')}
+    <Stack gap={1}>
+      <Stack direction="horizontal" align="center" justify="between" gap={1} wrap="wrap">
+        <Stack direction="horizontal" align="center" gap={1} wrap="wrap">
+          <Text
+            as="span"
+            type="supporting"
+            weight="semibold"
+            color="secondary"
+            id={`${providerLabelId}-label`}
+          >
+            {t('group.settings.base.providerUrl')}
           </Text>
-        )}
-        {!!saved.provider_url && (
-          <Tooltip content={t('group.openProviderUrl', { url: saved.provider_url })}>
-            <Link
-              href={saved.provider_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              label={t('group.openProviderUrl', { url: saved.provider_url })}
-              xstyle={styles.providerLink}
-            >
-              <Icon icon="externalLink" size="sm" />
-            </Link>
-          </Tooltip>
-        )}
+          {renderCard && (
+            <Text as="span" type="supporting" color="secondary">
+              {t('group.settings.base.providerOptional')}
+            </Text>
+          )}
+          {!!saved.provider_url && (
+            <Tooltip content={t('group.openProviderUrl', { url: saved.provider_url })}>
+              <Link
+                as="a"
+                href={saved.provider_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                label={t('group.openProviderUrl', { url: saved.provider_url })}
+                {...({
+                  title: t('group.openProviderUrl', { url: saved.provider_url }),
+                } as Record<string, unknown>)}
+              >
+                <Icon icon="externalLink" size="sm" />
+              </Link>
+            </Tooltip>
+          )}
+        </Stack>
         {renderCard && (
           <Button
             size="sm"
@@ -362,19 +355,19 @@ function ProviderField({
                 <Icon icon={ChevronDown} size="sm" />
               )
             }
-            xstyle={styles.disclosure}
             {...disclosureTriggerProps}
           />
         )}
-      </Text>
+      </Stack>
       <TextInput
         aria-labelledby={`${providerLabelId}-label`}
         label={t('group.settings.base.providerUrl')}
         isLabelHidden
+        size="sm"
         type="text"
         value={draft.provider_url ?? ''}
         placeholder={providerPlaceholder}
-        controlXstyle={renderCard ? styles.providerControl : undefined}
+        controlStyle={renderCard ? monoInputStyle : undefined}
         isDisabled={disabled}
         status={
           providerUrlInvalid
@@ -384,11 +377,11 @@ function ProviderField({
         onChange={(value) => onChange({ provider_url: value, confirmSiteRootChange: false })}
       />
       {hasDistinctRoot && (
-        <Text as="span" type="inherit" maxLines={1} xstyle={styles.rootText}>
+        <Text as="span" type="supporting" color="secondary" maxLines={1}>
           {t('siteAccess.root')} {root}
         </Text>
       )}
-    </VStack>
+    </Stack>
   )
 }
 
@@ -409,61 +402,57 @@ function CredentialFields({
 }) {
   return (
     <>
-      <VStack xstyle={styles.siteField}>
-        <Text as="span" type="inherit" xstyle={styles.labelRow}>
-          <Text as="span" type="inherit" xstyle={styles.fieldLabel}>
-            {t('siteAccess.userId')}
-          </Text>
+      <Stack gap={1}>
+        <Text as="span" type="supporting" weight="semibold" color="secondary">
+          {t('siteAccess.userId')}
         </Text>
         <TextInput
           aria-labelledby={undefined}
           label={t('siteAccess.userId')}
           isLabelHidden
+          size="sm"
           placeholder="New-Api-User"
           value={draft.siteUserId}
           isDisabled={disabled}
           onChange={(value) => onChange({ siteUserId: value })}
         />
-      </VStack>
-      <VStack xstyle={styles.tokenField}>
-        <Text as="span" type="inherit" xstyle={styles.labelRow}>
-          <Text as="span" type="inherit" xstyle={styles.fieldLabel} id={`${tokenLabelId}-label`}>
-            {t('siteAccess.token')}
-          </Text>
-          {access.token_configured && (
+      </Stack>
+      <Stack gap={1}>
+        <Stack direction="horizontal" align="center" justify="between" gap={1} wrap="wrap">
+          <Stack direction="horizontal" align="center" gap={1} wrap="wrap">
             <Text
               as="span"
-              type="inherit"
-              xstyle={[
-                styles.savedIndicator,
-                draft.clearSiteAccessToken && styles.clearingIndicator,
-              ]}
+              type="supporting"
+              weight="semibold"
+              color="secondary"
+              id={`${tokenLabelId}-label`}
             >
-              <Stack
-                as="span"
-                xstyle={[styles.savedDot, draft.clearSiteAccessToken && styles.clearingDot]}
-                aria-hidden="true"
-              />
-              {t(draft.clearSiteAccessToken ? 'siteAccess.clearing' : 'siteAccess.saved')}
+              {t('siteAccess.token')}
             </Text>
-          )}
+            {access.token_configured && (
+              <Badge
+                variant={draft.clearSiteAccessToken ? 'neutral' : 'success'}
+                label={t(draft.clearSiteAccessToken ? 'siteAccess.clearing' : 'siteAccess.saved')}
+              />
+            )}
+          </Stack>
           {access.token_configured && (
             <Button
               size="sm"
               variant="ghost"
               label={t(draft.clearSiteAccessToken ? 'siteAccess.undo' : 'siteAccess.clear')}
               isDisabled={disabled}
-              xstyle={styles.tokenButton}
               onClick={() =>
                 onChange({ clearSiteAccessToken: !draft.clearSiteAccessToken, siteAccessToken: '' })
               }
             />
           )}
-        </Text>
+        </Stack>
         <TextInput
           aria-labelledby={`${tokenLabelId}-label`}
           label={t('siteAccess.token')}
           isLabelHidden
+          size="sm"
           type="password"
           value={draft.siteAccessToken}
           isDisabled={disabled || draft.clearSiteAccessToken}
@@ -471,7 +460,7 @@ function CredentialFields({
           autoComplete="new-password"
           onChange={(value) => onChange({ siteAccessToken: value })}
         />
-      </VStack>
+      </Stack>
     </>
   )
 }
@@ -492,17 +481,17 @@ function RootConfirmation({
   onChange: (value: Partial<GroupSettingsDraft>) => void
 }) {
   return (
-    <HStack xstyle={styles.confirm}>
-      <Text as="span" type="inherit">
+    <Stack direction="horizontal" align="center" justify="between" gap={2} wrap="wrap">
+      <Code color="secondary">
         {saved.site_access.site_root_url} → {root || '—'}
-      </Text>
+      </Code>
       <Switch
         label={t('siteAccess.confirm')}
         value={draft.confirmSiteRootChange}
         isDisabled={disabled}
         onChange={(value) => onChange({ confirmSiteRootChange: value })}
       />
-    </HStack>
+    </Stack>
   )
 }
 
@@ -520,70 +509,72 @@ function SiteAccessStatus({
   onRetry: () => void
 }) {
   return (
-    <section aria-label={t('siteAccess.title')} {...stylex.props(styles.statusPanel)}>
-      <Stack data-slot="site-access-ledger" xstyle={styles.ledger}>
-        <Stack xstyle={styles.statusItem}>
-          <Text as="span" type="inherit" xstyle={styles.statusLabel}>
-            {t('siteAccess.balance')}
-          </Text>
-          <Text as="span" type="inherit" xstyle={styles.balanceValue}>
-            {snapshot.remaining_amount === null
-              ? '—'
-              : `${snapshot.currency_symbol}${snapshot.remaining_amount.toFixed(2)}`}
-          </Text>
-        </Stack>
-        <Stack xstyle={styles.groupItem}>
-          <Text as="span" type="inherit" xstyle={styles.statusLabel}>
-            {t('siteAccess.apiKeyGroup')}
-          </Text>
-          <HStack xstyle={styles.groupRow}>
-            <Tooltip content={snapshot.effective_group ?? ''}>
-              <Text
-                as="span"
-                type="inherit"
-                xstyle={styles.effectiveGroup}
-                tabIndex={snapshot.effective_group ? 0 : undefined}
+    <Stack as="section" aria-label={t('siteAccess.title')} gap={2}>
+      <Card variant="muted" padding={3}>
+        <Grid columns={{ minWidth: 160, max: 3 }} gap={3} data-slot="site-access-ledger">
+          <Stack gap={1}>
+            <Text as="span" type="supporting" color="secondary">
+              {t('siteAccess.balance')}
+            </Text>
+            <Text as="span" type="body" weight="semibold">
+              {snapshot.remaining_amount === null
+                ? '—'
+                : `${snapshot.currency_symbol}${snapshot.remaining_amount.toFixed(2)}`}
+            </Text>
+          </Stack>
+          <Stack gap={1}>
+            <Text as="span" type="supporting" color="secondary">
+              {t('siteAccess.apiKeyGroup')}
+            </Text>
+            <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+              <Tooltip content={snapshot.effective_group ?? ''}>
+                <Text
+                  as="span"
+                  type="supporting"
+                  maxLines={1}
+                  tabIndex={snapshot.effective_group ? 0 : undefined}
+                >
+                  {snapshot.effective_group || '—'}
+                </Text>
+              </Tooltip>
+              {snapshot.group_ratio !== null && (
+                <Badge
+                  variant="neutral"
+                  label={`${formatGroupRatio(snapshot.group_ratio)}×`}
+                  aria-label={`${t('siteAccess.ratioLabel')} ${formatGroupRatio(snapshot.group_ratio)}`}
+                />
+              )}
+            </Stack>
+          </Stack>
+          <Stack gap={1}>
+            <Text as="span" type="supporting" color="secondary">
+              {t('siteAccess.announcements')}
+            </Text>
+            {snapshot.announcement_count > 0 ? (
+              <RouteLink
+                to={`/announcements?site=${encodeURIComponent(snapshot.site_root_url)}`}
+                aria-label={`${t('siteAccess.announcements')}: ${snapshot.announcement_count}`}
               >
-                {snapshot.effective_group || '—'}
-              </Text>
-            </Tooltip>
-            {snapshot.group_ratio !== null && (
-              <Text
-                as="span"
-                type="inherit"
-                xstyle={styles.ratioChip}
-                aria-label={`${t('siteAccess.ratioLabel')} ${formatGroupRatio(snapshot.group_ratio)}`}
-              >
-                {formatGroupRatio(snapshot.group_ratio)}×
+                <Stack direction="horizontal" align="center" gap={1}>
+                  <Text as="span" type="body" weight="semibold">
+                    {snapshot.announcement_count}
+                  </Text>
+                  <Icon icon="chevronRight" size="sm" />
+                </Stack>
+              </RouteLink>
+            ) : (
+              <Text as="span" type="supporting" color="secondary">
+                0
               </Text>
             )}
-          </HStack>
-        </Stack>
-        <Stack xstyle={styles.statusItem}>
-          <Text as="span" type="inherit" xstyle={styles.statusLabel}>
-            {t('siteAccess.announcements')}
-          </Text>
-          {snapshot.announcement_count > 0 ? (
-            <RouteLink
-              to={`/announcements?site=${encodeURIComponent(snapshot.site_root_url)}`}
-              {...stylex.props(styles.announcementLink)}
-              aria-label={`${t('siteAccess.announcements')}: ${snapshot.announcement_count}`}
-            >
-              {snapshot.announcement_count}
-              <Icon icon="chevronRight" size="sm" />
-            </RouteLink>
-          ) : (
-            <Text as="span" type="inherit" xstyle={styles.zeroValue}>
-              0
-            </Text>
-          )}
-        </Stack>
-      </Stack>
+          </Stack>
+        </Grid>
+      </Card>
       {snapshot.status === 'error' && (
-        <HStack xstyle={styles.errorRow}>
-          <Text as="span" type="inherit" xstyle={styles.failureHelp}>
+        <Stack direction="horizontal" align="center" justify="between" gap={2} wrap="wrap">
+          <InlineNotice tone="warning">
             {snapshot.last_error || t('siteAccess.failureHelp')}
-          </Text>
+          </InlineNotice>
           {!renderCard && (
             <Button
               size="sm"
@@ -593,292 +584,8 @@ function SiteAccessStatus({
               onClick={onRetry}
             />
           )}
-        </HStack>
+        </Stack>
       )}
-    </section>
+    </Stack>
   )
 }
-
-const styles = stylex.create({
-  section: {
-    display: 'grid',
-    gridColumn: '1 / -1',
-    gap: 'var(--space-3)',
-    minWidth: 0,
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: '5fr 3fr 4fr',
-      '@media (max-width: 800px)': 'minmax(0, 1fr)',
-    },
-    columnGap: 'var(--space-3)',
-    rowGap: 'var(--space-3)',
-    alignItems: 'start',
-    minWidth: 0,
-  },
-  siteField: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: 0,
-    minWidth: 0,
-  },
-  tokenField: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'stretch',
-    gap: 0,
-    minWidth: 0,
-  },
-  cardField: {
-    gap: 'var(--space-1)',
-  },
-  labelRow: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    flexWrap: 'nowrap',
-    gap: 'var(--space-1)',
-    minHeight: 30,
-    minWidth: 0,
-    // Match the visible typography Field uses so multi-field rows stay aligned.
-    fontSize: 'var(--text-sm)',
-    lineHeight: 1.2,
-  },
-  fieldLabel: {
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-    fontWeight: 560,
-    lineHeight: 1.2,
-    whiteSpace: 'nowrap',
-  },
-  providerLabelRow: {
-    flexWrap: 'wrap',
-  },
-  optional: {
-    color: 'var(--color-text-faint)',
-  },
-  providerLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 24,
-    height: 24,
-    flexShrink: 0,
-    borderRadius: 'var(--radius-inner)',
-    color: {
-      default: 'var(--color-text-muted)',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text-primary)' },
-    },
-    textDecoration: 'none',
-    backgroundColor: {
-      default: 'transparent',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
-    },
-  },
-  rootText: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    minWidth: 0,
-  },
-  syncSummary: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 'var(--space-1)',
-    flexWrap: 'wrap',
-    padding: 'var(--space-1) var(--space-2)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--color-surface-raised)',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-    whiteSpace: 'nowrap',
-  },
-  syncDot: {
-    display: 'inline-block',
-    width: 7,
-    height: 7,
-    flexShrink: 0,
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--color-success)',
-  },
-  errorDot: {
-    backgroundColor: 'var(--color-danger)',
-  },
-  neutralDot: {
-    backgroundColor: 'var(--color-text-faint)',
-  },
-  syncDate: {
-    color: 'var(--color-text-faint)',
-  },
-  summaryDivider: {
-    color: 'var(--color-text-faint)',
-  },
-  disclosure: {
-    marginInlineStart: 'auto',
-  },
-  disclosureRegion: {
-    gridColumn: '1 / -1',
-    minWidth: 0,
-  },
-  credentialsGrid: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'repeat(2, minmax(0, 1fr))',
-      '@media (max-width: 800px)': 'minmax(0, 1fr)',
-    },
-    gap: 'var(--space-3)',
-  },
-  providerControl: {
-    fontFamily: 'var(--font-mono)',
-    minHeight: 'var(--touch-target)',
-    backgroundColor: 'var(--color-surface-sunken)',
-  },
-  savedIndicator: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 4,
-    color: 'var(--color-success)',
-    fontSize: 'var(--text-sm)',
-    whiteSpace: 'nowrap',
-  },
-  clearingIndicator: {
-    color: 'var(--color-text-muted)',
-  },
-  savedDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--color-success)',
-  },
-  clearingDot: {
-    backgroundColor: 'var(--color-text-faint)',
-  },
-  tokenButton: {
-    color: {
-      default: 'var(--color-text-muted)',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-danger)' },
-    },
-    marginLeft: 'auto',
-    flexShrink: 0,
-  },
-  confirm: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-2)',
-    flexWrap: 'wrap',
-    overflowWrap: 'anywhere',
-  },
-  statusPanel: {
-    display: 'grid',
-    gridColumn: '1 / -1',
-    gap: 'var(--space-2)',
-    minWidth: 0,
-  },
-  ledger: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'minmax(140px, 160px) minmax(0, 1fr) minmax(140px, 160px)',
-      '@media (max-width: 800px)': 'minmax(0, 1fr)',
-    },
-    columnGap: 'var(--space-3)',
-    rowGap: 'var(--space-3)',
-    alignItems: 'start',
-    padding: 'var(--space-3)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-    borderLeftWidth: 0,
-    borderRightWidth: 0,
-    borderTopWidth: 0,
-  },
-  statusItem: {
-    display: 'grid',
-    gap: 4,
-    minWidth: 0,
-  },
-  groupItem: {
-    display: 'grid',
-    gap: 4,
-    minWidth: 0,
-    borderLeftWidth: { default: 1, '@media (max-width: 800px)': 0 },
-    borderLeftStyle: { default: 'solid', '@media (max-width: 800px)': 'none' },
-    borderLeftColor: {
-      default: 'var(--color-border-subtle)',
-      '@media (max-width: 800px)': 'transparent',
-    },
-    paddingLeft: { default: 'var(--space-3)', '@media (max-width: 800px)': 0 },
-  },
-  statusLabel: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-    lineHeight: 1.2,
-  },
-  balanceValue: {
-    color: 'var(--color-text-primary)',
-    fontSize: 'var(--text-body)',
-    fontWeight: 600,
-    fontVariantNumeric: 'tabular-nums',
-    lineHeight: 1.2,
-  },
-  groupRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-    minWidth: 0,
-    minHeight: 20,
-  },
-  effectiveGroup: {
-    maxWidth: 220,
-    minWidth: 0,
-    color: 'var(--color-text-primary)',
-    fontSize: 'var(--text-sm)',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  ratioChip: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    flexShrink: 0,
-    padding: '2px 8px',
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--color-surface-raised)',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-xs)',
-    fontVariantNumeric: 'tabular-nums',
-    whiteSpace: 'nowrap',
-  },
-  announcementLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 4,
-    color: 'var(--color-accent)',
-    fontSize: 'var(--text-sm)',
-    fontWeight: 600,
-    fontVariantNumeric: 'tabular-nums',
-  },
-  zeroValue: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-    fontVariantNumeric: 'tabular-nums',
-  },
-  errorRow: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-2)',
-    flexWrap: 'wrap',
-  },
-  failureHelp: { color: 'var(--color-warning)', fontSize: 'var(--text-sm)' },
-})

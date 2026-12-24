@@ -1,7 +1,18 @@
-import { Badge, Button, Icon, Skeleton, Stack, Text } from '@astryxdesign/core'
+import {
+  Badge,
+  Banner,
+  Button,
+  Code,
+  Divider,
+  Icon,
+  Skeleton,
+  Stack,
+  StackItem,
+  Text,
+  VisuallyHidden,
+} from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
-import * as stylex from '@stylexjs/stylex'
-import { RefreshCw, TriangleAlert } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { systemRuntimeQueryOptions } from '@shared/control/resources/system-runtime'
@@ -12,7 +23,6 @@ import { useStableLoading } from '../../app/collection-loading'
 import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
 import { useAppServices } from '../../app/services'
-import { styles } from './parts/systemInfoStyles'
 
 function formatBytesCompact(bytes: number, locale: string): string {
   const formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
@@ -103,7 +113,7 @@ export function SystemRuntimePanel() {
           {
             term: t('settings.system.runtime.blockedKeys'),
             detail: (
-              <Text as="span" type="inherit" xstyle={styles.inline}>
+              <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
                 <Badge
                   variant={runtime.blocked_access_keys_count > 0 ? 'warning' : 'neutral'}
                   label={
@@ -115,14 +125,11 @@ export function SystemRuntimePanel() {
                   }
                 />
                 {runtime.blocked_access_keys_count > 0 && (
-                  <RouteLink
-                    to={`${pagePath('settings')}?section=credentials`}
-                    {...stylex.props(styles.runtimeLink)}
-                  >
+                  <RouteLink to={`${pagePath('settings')}?section=credentials`}>
                     {t('settings.system.runtime.manageKeys')}
                   </RouteLink>
                 )}
-              </Text>
+              </Stack>
             ),
           },
           {
@@ -143,7 +150,7 @@ export function SystemRuntimePanel() {
           {
             term: t('settings.system.runtime.checkpoint'),
             detail: (
-              <Text as="span" type="inherit" xstyle={styles.inline}>
+              <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
                 <Badge
                   variant={
                     runtime.request_log.access_quota_checkpoint_degraded ? 'error' : 'success'
@@ -154,15 +161,15 @@ export function SystemRuntimePanel() {
                       : t('settings.system.runtime.healthy')
                   }
                 />
-                <Text as="span" type="inherit">
+                <Code color="secondary">
                   {t('settings.system.runtime.checkpointDetail', {
                     failures: formatInteger(
                       runtime.request_log.access_quota_checkpoint_write_failure_total,
                       intl.locale,
                     ),
                   })}
-                </Text>
-              </Text>
+                </Code>
+              </Stack>
             ),
           },
           {
@@ -177,7 +184,7 @@ export function SystemRuntimePanel() {
           {
             term: t('settings.system.runtime.debugCapture'),
             detail: (
-              <Text as="span" type="inherit" xstyle={styles.inline}>
+              <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
                 <Badge
                   variant={
                     !captureHealthy
@@ -192,7 +199,7 @@ export function SystemRuntimePanel() {
                       : t('settings.system.runtime.disabled')
                   }
                 />
-                <Text as="span" type="inherit">
+                <Code color="secondary">
                   {t('settings.system.runtime.debugCaptureSummary', {
                     active: formatInteger(runtime.debug_capture.active, intl.locale),
                     completed: formatInteger(runtime.debug_capture.completed, intl.locale),
@@ -211,14 +218,15 @@ export function SystemRuntimePanel() {
                       intl.locale,
                     ),
                   })}
-                </Text>
-              </Text>
+                </Code>
+              </Stack>
             ),
           },
         ]
 
   return (
-    <section {...stylex.props(styles.runtimeSection)} aria-labelledby="settings-system-runtime">
+    <Stack as="section" gap={3} paddingBlock={3} aria-labelledby="settings-system-runtime">
+      <Divider />
       <Stack direction="horizontal" align="center" justify="between" gap={2}>
         <Text as="h3" type="label" weight="semibold" id="settings-system-runtime">
           {t('settings.system.runtime.title')}
@@ -234,67 +242,72 @@ export function SystemRuntimePanel() {
         />
       </Stack>
 
-      <Text as="span" type="inherit" aria-live="polite" xstyle={styles.liveRegion}>
+      <VisuallyHidden aria-live="polite">
         {runtime !== undefined && runtimeQuery.isFetching
           ? t('settings.system.runtime.loading')
           : ''}
-      </Text>
+      </VisuallyHidden>
 
       {(runtimeQuery.isPending && runtime === undefined) || initialLoading ? (
-        <Stack
-          minHeight={220}
-          role="status"
-          aria-label={t('settings.system.runtime.loading')}
-        >
+        <Stack minHeight={220} role="status" aria-label={t('settings.system.runtime.loading')}>
           <Skeleton height={220} radius={2} />
         </Stack>
       ) : runtimeQuery.isError && runtime === undefined ? (
-        <Text as="div" type="inherit" display="block" xstyle={styles.errorBox} role="alert">
-          <Icon icon={TriangleAlert} size="sm" />
-          <Text as="span" type="inherit">{t('settings.system.runtime.loadFailed')}</Text>
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t('common.retry')}
-            onClick={() => void runtimeQuery.refetch()}
-          />
-        </Text>
+        <Banner
+          status="error"
+          role="alert"
+          title={t('settings.system.runtime.loadFailed')}
+          endContent={
+            <Button
+              variant="secondary"
+              size="sm"
+              label={t('common.retry')}
+              onClick={() => void runtimeQuery.refetch()}
+            />
+          }
+        />
       ) : runtime !== undefined ? (
-        <>
+        <Stack gap={2}>
           {runtimeQuery.isError && (
-            <Text as="div" type="inherit" display="block" xstyle={styles.staleBanner} role="status">
-              <Icon icon={TriangleAlert} size="xsm" />
-              <Text as="span" type="inherit">{t('settings.system.runtime.stale')}</Text>
-              <Button
-                variant="secondary"
-                size="sm"
-                label={t('common.retry')}
-                onClick={() => void runtimeQuery.refetch()}
-              />
-            </Text>
+            <Banner
+              status="warning"
+              role="status"
+              title={t('settings.system.runtime.stale')}
+              endContent={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  label={t('common.retry')}
+                  onClick={() => void runtimeQuery.refetch()}
+                />
+              }
+            />
           )}
-          <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
-            <dl {...stylex.props(styles.definition)}>
-              {rows.map((row, index, list) => (
-                <Text as="div" type="inherit" display="block" key={row.term} xstyle={styles.row}>
-                  <dt {...stylex.props(styles.term, index === list.length - 1 && styles.termLast)}>
-                    {row.term}
-                  </dt>
-                  <dd
-                    {...stylex.props(
-                      styles.detail,
-                      styles.mono,
-                      index === list.length - 1 && styles.detailLast,
-                    )}
-                  >
-                    {row.detail}
-                  </dd>
-                </Text>
-              ))}
-            </dl>
-          </Text>
-        </>
+          <Stack gap={0}>
+            {rows.map((row, index, list) => (
+              <Stack key={row.term} gap={0}>
+                <Stack direction="horizontal" align="center" wrap="wrap" gap={4} paddingBlock={2}>
+                  <Stack width={150}>
+                    <Text as="span" type="supporting" color="secondary" weight="semibold">
+                      {row.term}
+                    </Text>
+                  </Stack>
+                  <StackItem size="fill">
+                    <Text as="div" type="supporting" color="secondary">
+                      {typeof row.detail === 'string' ? (
+                        <Code color="secondary">{row.detail}</Code>
+                      ) : (
+                        row.detail
+                      )}
+                    </Text>
+                  </StackItem>
+                </Stack>
+                {index < list.length - 1 && <Divider />}
+              </Stack>
+            ))}
+          </Stack>
+        </Stack>
       ) : null}
-    </section>
+    </Stack>
   )
 }

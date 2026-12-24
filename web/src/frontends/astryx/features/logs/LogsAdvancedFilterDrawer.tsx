@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, Text } from '@astryxdesign/core'
+import { Button, Divider, Stack, Toolbar } from '@astryxdesign/core'
 import type { FormEvent, JSX } from 'react'
 
 import { enabledDataProtocols } from '@shared/control/protocols'
@@ -21,7 +20,6 @@ import type { MessageId } from '@shared/i18n/message-ids'
 
 import { useT } from '../../app/i18n'
 import { DetailPanel } from '../../components/DetailPanel'
-import { styles } from './logs-advanced-filter-drawer.styles'
 import {
   AdvancedFilterAttemptSection,
   AdvancedFilterRangeSection,
@@ -250,63 +248,75 @@ export function LogsAdvancedFilterDrawer({
       title={t('monitor.logs.filters.advancedTitle')}
 
       footer={
-        <Text as="div" type="inherit" display="block" xstyle={styles.footer}>
-          <Button variant="secondary" label={t('monitor.logs.filters.reset')} onClick={onReset} />
-          <Text as="span" type="inherit" xstyle={styles.footerActions}>
-            <Button
-              variant="secondary"
-              label={t('common.cancel')}
-              onClick={() => onOpenChange(false)}
-            />
-            <Button variant="primary" label={t('monitor.logs.filters.apply')} onClick={onApply} />
-          </Text>
-        </Text>
+        <Toolbar
+          label={t('monitor.logs.filters.advancedTitle')}
+          startContent={
+            <Button variant="secondary" label={t('monitor.logs.filters.reset')} onClick={onReset} />
+          }
+          endContent={
+            <Stack direction="horizontal" gap={2}>
+              <Button
+                variant="secondary"
+                label={t('common.cancel')}
+                onClick={() => onOpenChange(false)}
+              />
+              <Button variant="primary" label={t('monitor.logs.filters.apply')} onClick={onApply} />
+            </Stack>
+          }
+        />
       }
     >
-      <form {...stylex.props(styles.form)} onSubmit={submit}>
-        <AdvancedFilterRequestSection
-          {...({
-            t,
-            draft,
-            options,
-            error,
-            onUpdateField,
-            selfScoped,
-            accessKeysFailed,
-          } satisfies AdvancedFilterSectionProps)}
-        />
-        {selfScoped !== true && (
-          <AdvancedFilterAttemptSection
+      <form onSubmit={submit}>
+        <Stack gap={4}>
+          <AdvancedFilterRequestSection
             {...({
               t,
               draft,
               options,
               error,
               onUpdateField,
-              channelsFailed,
-              activeAttemptFilterCount,
+              selfScoped,
+              accessKeysFailed,
             } satisfies AdvancedFilterSectionProps)}
           />
-        )}
-        <AdvancedFilterResultSection
-          {...({
-            t,
-            draft,
-            options,
-            error,
-            onUpdateField,
-            activeResultFilterCount,
-          } satisfies AdvancedFilterSectionProps)}
-        />
-        <AdvancedFilterRangeSection
-          {...({
-            t,
-            draft,
-            error,
-            onUpdateField,
-            activeRangeFilterCount,
-          } satisfies AdvancedFilterSectionProps)}
-        />
+          {selfScoped !== true && (
+            <>
+              <Divider />
+              <AdvancedFilterAttemptSection
+                {...({
+                  t,
+                  draft,
+                  options,
+                  error,
+                  onUpdateField,
+                  channelsFailed,
+                  activeAttemptFilterCount,
+                } satisfies AdvancedFilterSectionProps)}
+              />
+            </>
+          )}
+          <Divider />
+          <AdvancedFilterResultSection
+            {...({
+              t,
+              draft,
+              options,
+              error,
+              onUpdateField,
+              activeResultFilterCount,
+            } satisfies AdvancedFilterSectionProps)}
+          />
+          <Divider />
+          <AdvancedFilterRangeSection
+            {...({
+              t,
+              draft,
+              error,
+              onUpdateField,
+              activeRangeFilterCount,
+            } satisfies AdvancedFilterSectionProps)}
+          />
+        </Stack>
       </form>
     </DetailPanel>
   )

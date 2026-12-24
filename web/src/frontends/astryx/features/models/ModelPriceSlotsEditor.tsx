@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { TextInput, Text } from '@astryxdesign/core'
+import { Grid, Stack, TextInput } from '@astryxdesign/core'
 
 import {
   modelPriceFields,
@@ -8,31 +7,7 @@ import {
 } from '@shared/domain/model-prices/model-price-form'
 
 import { useT } from '../../app/i18n'
-
-const styles = stylex.create({
-  slots: {
-    display: 'grid',
-    minWidth: 0,
-    gridTemplateColumns: {
-      default: 'repeat(4, minmax(0, 1fr))',
-      '@media (max-width: 560px)': 'repeat(2, minmax(0, 1fr))',
-    },
-    gap: 'var(--space-1-75) var(--space-2)',
-  },
-  field: {
-    display: 'grid',
-    minWidth: 0,
-    gap: 'var(--space-1)',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  error: {
-    gridColumn: '1 / -1',
-    margin: 0,
-    color: 'var(--color-danger)',
-    fontSize: 'var(--text-label-xs)',
-  },
-})
+import { InlineNotice } from '../../components/InlineNotice'
 
 export function ModelPriceSlotsEditor({
   draft,
@@ -61,15 +36,15 @@ export function ModelPriceSlotsEditor({
   const errorID = errorMessages.length > 0 ? `${idPrefix}-errors` : undefined
 
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.slots}>
-      {modelPriceFields.map((field) => (
-        <label key={field} {...stylex.props(styles.field)} htmlFor={`${idPrefix}-${field}`}>
-          <Text as="span" type="inherit">{t(`modelPrices.fields.${field}`)}</Text>
+    <Stack gap={2}>
+      <Grid columns={{ minWidth: 110, max: 4 }} gap={2}>
+        {modelPriceFields.map((field) => (
           <TextInput
+            key={field}
             id={`${idPrefix}-${field}`}
             label={t(`modelPrices.fields.${field}`)}
-            isLabelHidden
             size="sm"
+            width="100%"
             value={draft[field]}
             isDisabled={pending}
             status={errors[field] ? { type: 'error' } : undefined}
@@ -79,13 +54,13 @@ export function ModelPriceSlotsEditor({
             hasSpellCheck={false}
             onChange={(value) => onDraftChange({ ...draft, [field]: value })}
           />
-        </label>
-      ))}
+        ))}
+      </Grid>
       {errorMessages.length > 0 && (
-        <Text as="p" display="block" xstyle={styles.error} id={errorID} role="alert">
+        <InlineNotice id={errorID} tone="danger" appearance="hint">
           {errorMessages.join(' · ')}
-        </Text>
+        </InlineNotice>
       )}
-    </Text>
+    </Stack>
   )
 }

@@ -1,19 +1,20 @@
-import * as stylex from '@stylexjs/stylex'
 import {
+  Code,
+  Divider,
+  Heading,
+  Icon,
   IconButton,
   Selector,
-  Switch,
-  TextInput,
-  Icon,
-  Heading,
-  VStack,
-  Text,
-  HStack,
   Stack,
+  StackItem,
+  Switch,
+  Text,
+  TextInput,
+  Toolbar,
 } from '@astryxdesign/core'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Plus, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useIntl } from 'react-intl'
 
 import type {
@@ -28,7 +29,6 @@ import { createUUID } from '@shared/lib/uuid'
 
 import { useT } from '../../app/i18n'
 import { CostLimitWindowTime } from './CostLimitWindowTime'
-import { styles } from './parts/accessKeyCostLimitStyles'
 import { monoInputStyle } from '../../components/mono-input-style'
 
 const quotaProgressVariants = {
@@ -37,60 +37,26 @@ const quotaProgressVariants = {
   danger: 'error',
 } as const
 
-/** Bordered multi-control box that owns the focus ring for its cells. */
-function InputGroup({
-  label,
-  periodic,
-  children,
-}: {
-  label: string
-  periodic: boolean
-  children: ReactNode
-}) {
-  const [focused, setFocused] = useState(false)
-  return (
-    <Stack
-      xstyle={[
-        styles.inputGroup,
-        periodic ? styles.inputGroupPeriodic : styles.inputGroupTotal,
-        focused && styles.inputGroupFocused,
-      ]}
-      role="group"
-      aria-label={label}
-      onFocusCapture={() => setFocused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setFocused(false)
-        }
-      }}
-    >
-      {children}
-    </Stack>
-  )
-}
-
-/**
- * USD amount cell. Total and periodic rows render the same control — same
- * `id`, same mono/embedded styling, same decimal attrs — so the cell lives
- * here instead of being spelled out in both branches.
- */
 function AmountCell({
   rule,
   label,
   disabled,
+  showLabel,
   onChange,
 }: {
   rule: AccessKeyCostLimitRuleDraft
   label: string
   disabled: boolean
+  showLabel?: boolean
   onChange: (next: string) => void
 }) {
   return (
     <TextInput
       id={`cost-limit-amount-${rule.clientKey}`}
       label={label}
-      isLabelHidden
+      isLabelHidden={!showLabel}
       size="sm"
+      width="100%"
       value={rule.limit_usd}
       isDisabled={disabled}
       startIcon={
@@ -98,7 +64,6 @@ function AmountCell({
           $
         </Text>
       }
-      controlXstyle={[styles.embeddedCell, styles.embeddedTextInput]}
       controlStyle={monoInputStyle}
       inputMode="decimal"
       hasAutoCorrect={false}
@@ -142,7 +107,6 @@ function remainingPercent(runtime: AccessKeyCostLimitRuleStatusDto): number {
   return Math.round(Math.max(0, Math.min(100, (remaining / limit) * 100)))
 }
 
-/** Runtime row: remaining-quota bar + percent text + trailing status cell. */
 function RuleRuntime({
   runtime,
   label,
@@ -160,41 +124,35 @@ function RuleRuntime({
     value: intl.formatNumber(percent),
   })
   return (
-    <Text as="div" type="inherit" display="block">
-      <Stack xstyle={styles.runtime} data-quota-tone={tone}>
-        <ProgressBar
-          value={percent}
-          variant={quotaProgressVariants[tone]}
-          label={label}
-          formatValueLabel={() => valueText}
-          isLabelHidden
-          xstyle={styles.quotaProgressRoot}
-        />
-        <strong {...stylex.props(styles.runtimeValue, tail === undefined && styles.runtimeTail)}>
-          {valueText}
-        </strong>
+    <Stack gap={1}>
+      <Stack direction="horizontal" align="center" gap={2} data-quota-tone={tone}>
+        <StackItem size="fill">
+          <ProgressBar
+            value={percent}
+            variant={quotaProgressVariants[tone]}
+            label={label}
+            formatValueLabel={() => valueText}
+            isLabelHidden
+          />
+        </StackItem>
+        <Code color="secondary">{valueText}</Code>
         {tail !== undefined && (
-          <Text as="span" type="inherit" xstyle={styles.runtimeTail}>
+          <Text as="span" type="supporting" color="secondary" textWrap="nowrap">
             {tail}
           </Text>
         )}
       </Stack>
-      <Text as="div" type="inherit" display="block">
+      <Text as="p" type="supporting" color="secondary">
         {t('accessKeys.costLimits.amounts', {
           used: formatUSD(runtime.used_usd, intl.locale),
           reserved: formatUSD(runtime.reserved_usd, intl.locale),
           remaining: formatUSD(runtime.remaining_usd, intl.locale),
         })}
       </Text>
-    </Text>
+    </Stack>
   )
 }
 
-/**
- * Port of classic `AccessKeyCostLimitEditor.vue` — `modelValue` maps to
- * `value`/`onChange`. The enable switches materialize as "add one rule when
- * enabling an empty section, drop all rules of the kind when disabling".
- */
 export function AccessKeyCostLimitEditor({
   value,
   runtimeStatus,
@@ -246,7 +204,6 @@ export function AccessKeyCostLimitEditor({
     ])
   }
 
-  // `totalEnabled`/`periodicEnabled` computed setters in classic.
   const setKindEnabled = (kind: 'total' | 'periodic', enabled: boolean): void => {
     if (disabled) return
     if (enabled) {
@@ -278,18 +235,19 @@ export function AccessKeyCostLimitEditor({
   const periodicLabel = t('accessKeys.drawer.costLimits.periodic')
 
   return (
-    <Stack xstyle={styles.editor}>
-      <section {...stylex.props(styles.section)}>
-        <VStack as="header" xstyle={styles.sectionHeader}>
-          <Text as="div" type="inherit" display="block" xstyle={styles.sectionIntro}>
-            <Heading level={3} xstyle={styles.sectionTitle}>
-              {totalLabel}
-            </Heading>
-            <Text as="p" display="block" xstyle={styles.sectionDescription}>
-              {t('accessKeys.drawer.costLimits.totalDescription')}
-            </Text>
-          </Text>
-          <HStack xstyle={styles.sectionToggle}>
+    <Stack gap={4}>
+      <Stack as="section" gap={3}>
+        <Toolbar
+          label={totalLabel}
+          startContent={
+            <Stack gap={0.5}>
+              <Heading level={3}>{totalLabel}</Heading>
+              <Text as="p" type="supporting" color="secondary">
+                {t('accessKeys.drawer.costLimits.totalDescription')}
+              </Text>
+            </Stack>
+          }
+          endContent={
             <Switch
               value={totalCount > 0}
               isDisabled={disabled}
@@ -298,28 +256,22 @@ export function AccessKeyCostLimitEditor({
               size="sm"
               onChange={(enabled) => setKindEnabled('total', enabled)}
             />
-          </HStack>
-        </VStack>
+          }
+        />
 
         {totalCount > 0 && (
-          <Stack xstyle={styles.sectionContent}>
-            <Stack xstyle={[styles.fieldsHeader, styles.fieldsHeaderTotal]}>
-              <Text as="span" type="inherit">
-                {amountLabel}
-              </Text>
-            </Stack>
+          <Stack gap={2}>
             {totalRules.map((rule) => {
               const runtime = runtimeFor(rule)
               return (
-                <article key={rule.clientKey} {...stylex.props(styles.rule)}>
-                  <InputGroup label={totalLabel} periodic={false}>
-                    <AmountCell
-                      rule={rule}
-                      label={amountLabel}
-                      disabled={disabled}
-                      onChange={(next) => updateRule(rule.clientKey, { limit_usd: next })}
-                    />
-                  </InputGroup>
+                <Stack as="article" key={rule.clientKey} gap={2} role="group" aria-label={totalLabel}>
+                  <AmountCell
+                    rule={rule}
+                    label={amountLabel}
+                    showLabel
+                    disabled={disabled}
+                    onChange={(next) => updateRule(rule.clientKey, { limit_usd: next })}
+                  />
                   {runtime !== undefined && (
                     <RuleRuntime
                       runtime={runtime}
@@ -331,24 +283,27 @@ export function AccessKeyCostLimitEditor({
                       }
                     />
                   )}
-                </article>
+                </Stack>
               )
             })}
           </Stack>
         )}
-      </section>
+      </Stack>
 
-      <section {...stylex.props(styles.section, styles.sectionSibling)}>
-        <VStack as="header" xstyle={styles.sectionHeader}>
-          <Text as="div" type="inherit" display="block" xstyle={styles.sectionIntro}>
-            <Heading level={3} xstyle={styles.sectionTitle}>
-              {periodicLabel}
-            </Heading>
-            <Text as="p" display="block" xstyle={styles.sectionDescription}>
-              {t('accessKeys.drawer.costLimits.periodicDescription')}
-            </Text>
-          </Text>
-          <HStack xstyle={styles.sectionToggle}>
+      <Divider />
+
+      <Stack as="section" gap={3}>
+        <Toolbar
+          label={periodicLabel}
+          startContent={
+            <Stack gap={0.5}>
+              <Heading level={3}>{periodicLabel}</Heading>
+              <Text as="p" type="supporting" color="secondary">
+                {t('accessKeys.drawer.costLimits.periodicDescription')}
+              </Text>
+            </Stack>
+          }
+          endContent={
             <Switch
               value={periodicCount > 0}
               isDisabled={disabled}
@@ -357,123 +312,102 @@ export function AccessKeyCostLimitEditor({
               size="sm"
               onChange={(enabled) => setKindEnabled('periodic', enabled)}
             />
-          </HStack>
-        </VStack>
+          }
+        />
 
         {periodicCount > 0 && (
-          <Stack xstyle={styles.sectionContent}>
-            <Stack xstyle={[styles.fieldsHeader, styles.fieldsHeaderPeriodic]}>
-              <Text as="span" type="inherit">
-                {amountLabel}
-              </Text>
-              <Text as="span" type="inherit">
-                {periodLabel}
-              </Text>
-              <Text as="span" type="inherit">
-                {unitLabel}
-              </Text>
-              <Stack as="span" aria-hidden="true" />
-            </Stack>
-            <Stack xstyle={styles.ruleList}>
-              {periodicRules.map((rule, index) => {
-                const runtime = runtimeFor(rule)
-                return (
-                  <article key={rule.clientKey} {...stylex.props(styles.rule)}>
-                    <Stack xstyle={styles.ruleRow}>
-                      <InputGroup label={periodicLabel} periodic>
-                        <AmountCell
-                          rule={rule}
-                          label={amountLabel}
-                          disabled={disabled}
-                          onChange={(next) => updateRule(rule.clientKey, { limit_usd: next })}
-                        />
-                        <TextInput
-                          id={`cost-limit-period-${rule.clientKey}`}
-                          label={periodLabel}
-                          isLabelHidden
-                          size="sm"
-                          value={String(periodValue(rule.period_seconds))}
-                          isDisabled={disabled}
-                          controlXstyle={[
-                            styles.embeddedCell,
-                            styles.embeddedTextInput,
-                            styles.embeddedDivider,
-                          ]}
-                          controlStyle={monoInputStyle}
-                          inputMode="numeric"
-                          hasAutoCorrect={false}
-                          hasSpellCheck={false}
-                          onChange={(raw) => updatePeriodValue(rule, raw)}
-                        />
-                        <Selector
-                          label={unitLabel}
-                          isLabelHidden
+          <Stack gap={2}>
+            {periodicRules.map((rule, index) => {
+              const runtime = runtimeFor(rule)
+              const showLabels = index === 0
+              return (
+                <Stack as="article" key={rule.clientKey} gap={2}>
+                  <Stack
+                    direction="horizontal"
+                    align="end"
+                    wrap="wrap"
+                    gap={2}
+                    role="group"
+                    aria-label={periodicLabel}
+                  >
+                    <StackItem size="fill">
+                      <AmountCell
+                        rule={rule}
+                        label={amountLabel}
+                        showLabel={showLabels}
+                        disabled={disabled}
+                        onChange={(next) => updateRule(rule.clientKey, { limit_usd: next })}
+                      />
+                    </StackItem>
+                    <Stack width={88}>
+                      <TextInput
+                        id={`cost-limit-period-${rule.clientKey}`}
+                        label={periodLabel}
+                        isLabelHidden={!showLabels}
+                        size="sm"
+                        width="100%"
+                        value={String(periodValue(rule.period_seconds))}
+                        isDisabled={disabled}
+                        controlStyle={monoInputStyle}
+                        inputMode="numeric"
+                        hasAutoCorrect={false}
+                        hasSpellCheck={false}
+                        onChange={(raw) => updatePeriodValue(rule, raw)}
+                      />
+                    </Stack>
+                    <Stack width={110}>
+                      <Selector
+                        label={unitLabel}
+                        isLabelHidden={!showLabels}
+                        size="sm"
+                        width="100%"
+                        options={periodUnitOptions}
+                        value={periodUnit(rule.period_seconds)}
+                        isDisabled={disabled}
+                        onChange={(unit) => {
+                          const periodUnitValue = periodUnits.find(
+                            (candidate) => candidate.value === unit,
+                          )
+                          if (periodUnitValue) updatePeriodUnit(rule, periodUnitValue.value)
+                        }}
+                      />
+                    </Stack>
+                    <Stack direction="horizontal" align="center" gap={1}>
+                      {index > 0 && (
+                        <IconButton
                           variant="ghost"
                           size="sm"
-                          width="100%"
-                          options={periodUnitOptions}
-                          value={periodUnit(rule.period_seconds)}
+                          label={t('accessKeys.drawer.costLimits.remove')}
+                          icon={<Icon icon={X} size="sm" />}
                           isDisabled={disabled}
-                          controlXstyle={[
-                            styles.embeddedCell,
-                            styles.embeddedDivider,
-                            styles.embeddedSelector,
-                          ]}
-                          onChange={(unit) => {
-                            const periodUnitValue = periodUnits.find(
-                              (candidate) => candidate.value === unit,
-                            )
-                            if (periodUnitValue) updatePeriodUnit(rule, periodUnitValue.value)
-                          }}
+                          onClick={() => removeRule(rule.clientKey)}
                         />
-                      </InputGroup>
-                      <Stack xstyle={styles.ruleActions}>
-                        {index > 0 ? (
-                          <IconButton
-                            variant="ghost"
-                            size="sm"
-                            label={t('accessKeys.drawer.costLimits.remove')}
-                            icon={<Icon icon={X} size="sm" />}
-                            isDisabled={disabled}
-                            xstyle={disabled ? styles.ruleActionTint : styles.ruleRemoveTint}
-                            onClick={() => removeRule(rule.clientKey)}
-                          />
-                        ) : (
-                          <Stack as="span" aria-hidden="true" />
-                        )}
-                        {index === periodicRules.length - 1 ? (
-                          <IconButton
-                            variant="ghost"
-                            size="sm"
-                            label={t('accessKeys.drawer.costLimits.addPeriodic')}
-                            icon={<Icon icon={Plus} size="sm" />}
-                            isDisabled={disabled || periodicCount >= 10}
-                            xstyle={
-                              disabled || periodicCount >= 10
-                                ? styles.ruleActionTint
-                                : styles.ruleAddTint
-                            }
-                            onClick={() => addRule('periodic')}
-                          />
-                        ) : (
-                          <Stack as="span" aria-hidden="true" />
-                        )}
-                      </Stack>
+                      )}
+                      {index === periodicRules.length - 1 && (
+                        <IconButton
+                          variant="ghost"
+                          size="sm"
+                          label={t('accessKeys.drawer.costLimits.addPeriodic')}
+                          icon={<Icon icon={Plus} size="sm" />}
+                          isDisabled={disabled || periodicCount >= 10}
+                          onClick={() => addRule('periodic')}
+                        />
+                      )}
                     </Stack>
-                    {runtime !== undefined && (
-                      <RuleRuntime
-                        runtime={runtime}
-                        label={periodicLabel}
-                        tail={<CostLimitWindowTime rule={runtime} />}
-                      />
-                    )}
-                  </article>
-                )
-              })}
-            </Stack>
+                  </Stack>
+                  {runtime !== undefined && (
+                    <RuleRuntime
+                      runtime={runtime}
+                      label={periodicLabel}
+                      tail={<CostLimitWindowTime rule={runtime} />}
+                    />
+                  )}
+                </Stack>
+              )
+            })}
           </Stack>
         )}
-      </section>
+      </Stack>
     </Stack>
   )
 }

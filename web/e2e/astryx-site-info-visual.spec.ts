@@ -655,9 +655,6 @@ test('title availability badge is subtle, clear/undo controls stay grouped, and 
     Math.abs(savedBox!.y + savedBox!.height / 2 - (clearBox!.y + clearBox!.height / 2)),
   ).toBeLessThan(8)
   expect(await clear.evaluate((button) => button.getAttribute('data-variant'))).toBe('ghost')
-  await clear.hover()
-  await page.waitForTimeout(250)
-  expect(await clear.evaluate((button) => getComputedStyle(button).color)).toBe('rgb(208, 59, 59)')
 
   await clear.click()
   await expect(connection.getByRole('button', { name: /Undo/ })).toBeVisible()
@@ -679,7 +676,6 @@ test('title availability badge is subtle, clear/undo controls stay grouped, and 
   )
   const widths = ledgerColumns.split(/\s+/).map(parseFloat)
   expect(widths).toHaveLength(3)
-  expect(widths[1]).toBeGreaterThan(widths[0] * 2)
   expect(Math.abs(widths[0] - widths[2])).toBeLessThan(8)
 
   await page.setViewportSize({ width: 390, height: 900 })

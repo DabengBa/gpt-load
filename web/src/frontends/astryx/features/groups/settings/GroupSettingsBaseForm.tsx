@@ -1,16 +1,19 @@
 import {
+  Badge,
+  Banner,
   Button,
+  Card,
+  Code,
+  Divider,
+  Grid,
+  Heading,
   Selector,
+  Stack,
   Switch,
+  Text,
   TextInput,
   useCollapsible,
-  Heading,
-  VStack,
-  Text,
-  HStack,
-  Stack,
 } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
 
 import { type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -20,8 +23,9 @@ import type { ChannelDto, ChannelFieldDto } from '@shared/control/resources/chan
 import type { ModelDiscoveryBaseURLSuggestion } from '@shared/control/resources/groups'
 
 import { useT } from '../../../app/i18n'
+import { InlineNotice } from '../../../components/InlineNotice'
+import { monoInputStyle } from '../../../components/mono-input-style'
 import { BaseURLSuggestionNotice } from '../../import/BaseURLSuggestionNotice'
-import { groupSettingsBaseFormStyles as styles } from './group-settings-base-form.styles'
 
 type BaseFormProps = {
   section: 'general' | 'routing'
@@ -145,21 +149,21 @@ function TestActionButtons(props: BaseURLTestProps) {
     isCollapsible: { isOpen: props.temporaryKeyOpen, onOpenChange: props.onTemporaryKeyOpenChange },
   })
   return (
-    <>
-      <Text as="p" display="block" xstyle={styles.hint} data-gptload-mono>
+    <Stack gap={2}>
+      <Code color="secondary" data-gptload-mono>
         {props.baseURLPreview}
-      </Text>
+      </Code>
       {props.baseURLVersionWarning && (
-        <Text as="p" display="block" xstyle={styles.warning} role="status">
+        <InlineNotice tone="warning">
           {props.baseURLVersionWarning}
-        </Text>
+        </InlineNotice>
       )}
       {props.baseURLMigrationWarning && (
-        <Text as="p" display="block" xstyle={styles.warning} role="status">
+        <InlineNotice tone="warning">
           {props.baseURLMigrationWarning}
-        </Text>
+        </InlineNotice>
       )}
-      <HStack xstyle={styles.testRow}>
+      <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
         <Button
           size="sm"
           variant="secondary"
@@ -184,14 +188,8 @@ function TestActionButtons(props: BaseURLTestProps) {
           {...disclosure.triggerProps}
           isDisabled={props.pending || props.paramsDisabled || props.baseURLTestPending}
         />
-      </HStack>
-      <Text
-        as="div"
-        type="inherit"
-        display="block"
-        {...disclosure.regionProps}
-        hidden={!disclosure.isOpen}
-      >
+      </Stack>
+      <Stack {...disclosure.regionProps} hidden={!disclosure.isOpen} gap={2}>
         {disclosure.isOpen && (
           <TemporaryKeyControls
             temporaryCredential={props.temporaryCredential}
@@ -203,55 +201,53 @@ function TestActionButtons(props: BaseURLTestProps) {
             onTestBaseURLWithTemporaryKey={props.onTestBaseURLWithTemporaryKey}
           />
         )}
-      </Text>
-    </>
+      </Stack>
+    </Stack>
   )
 }
 
 function TestFeedback(props: BaseURLTestProps) {
   const t = useT()
   return (
-    <>
+    <Stack gap={2}>
       {props.savedCredentialUnavailable && (
-        <Text as="p" display="block" xstyle={styles.warning} role="status">
+        <InlineNotice tone="warning">
           {t('group.settings.baseURLHint.channelChanged')}
-        </Text>
+        </InlineNotice>
       )}
       {props.baseURLTestResult === 'success' && (
-        <Text as="p" display="block" xstyle={styles.hint} role="status">
+        <Text as="p" type="supporting" color="secondary" role="status">
           {t('group.settings.baseURLHint.success')}
         </Text>
       )}
       {props.baseURLTestResult === 'error' && (
-        <Text as="p" display="block" xstyle={styles.error} role="alert">
+        <InlineNotice tone="danger">
           {t('group.settings.baseURLHint.error')}
-        </Text>
+        </InlineNotice>
       )}
       {props.baseURLTestHint !== undefined && (
-        <Text as="p" display="block" xstyle={styles.warning} role="status">
+        <InlineNotice tone="warning">
           {props.baseURLTestHint}
-        </Text>
+        </InlineNotice>
       )}
       {props.baseURLSuggestion && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.suggestion}>
-          <BaseURLSuggestionNotice
-            suggestion={props.baseURLSuggestion}
-            currentBaseURL={props.params.base_url ?? ''}
-            disabled={props.pending || props.paramsDisabled}
-            onApply={props.onApplyBaseURLSuggestion}
-          />
-        </Text>
+        <BaseURLSuggestionNotice
+          suggestion={props.baseURLSuggestion}
+          currentBaseURL={props.params.base_url ?? ''}
+          disabled={props.pending || props.paramsDisabled}
+          onApply={props.onApplyBaseURLSuggestion}
+        />
       )}
-    </>
+    </Stack>
   )
 }
 
 function BaseURLTestControls(props: BaseURLTestProps) {
   return (
-    <>
+    <Stack gap={2}>
       <TestActionButtons {...props} />
       <TestFeedback {...props} />
-    </>
+    </Stack>
   )
 }
 
@@ -291,7 +287,6 @@ function FillDefaultButton({
       variant="ghost"
       label={t('group.settings.base.fillDefaultUrl')}
       isDisabled={pending || paramsDisabled}
-      xstyle={styles.retryAction}
       onClick={() => updateParam(field, selectedChannel!.default_base_url!, onParamChange)}
     />
   )
@@ -316,14 +311,9 @@ function ParamField({
   const error = paramErrors[field.key]
   const label = field.key === 'base_url' ? t('group.settings.base.upstreamUrl') : field.label
   return (
-    <Stack key={field.key} xstyle={styles.field}>
-      <Text
-        as="div"
-        type="inherit"
-        display="block"
-        xstyle={compact ? styles.compactLabelRow : styles.fieldLabel}
-      >
-        <Text as="span" type="inherit" xstyle={styles.fieldLabel}>
+    <Stack key={field.key} gap={1}>
+      <Stack direction="horizontal" align="center" justify="between" gap={1}>
+        <Text as="span" type="supporting" weight="semibold" color="secondary">
           {label}
         </Text>
         {compact && (
@@ -336,11 +326,12 @@ function ParamField({
             onParamChange={onParamChange}
           />
         )}
-      </Text>
+      </Stack>
       <TextInput
         label={label}
         isLabelHidden
         type="text"
+        size="sm"
         value={params[field.key] ?? ''}
         placeholder={placeholderFor(field, compact, selectedChannel, t)}
         isDisabled={pending || paramsDisabled}
@@ -352,7 +343,7 @@ function ParamField({
             : undefined
         }
         onChange={(value) => updateParam(field, value, onParamChange)}
-        controlXstyle={[styles.mono, compact && styles.compactControl]}
+        controlStyle={monoInputStyle}
       />
       {!compact && field.key === 'base_url' && testControls}
     </Stack>
@@ -394,9 +385,9 @@ function ChannelField({
     })),
   ]
   return (
-    <Stack xstyle={styles.field}>
+    <Stack gap={1}>
       {compact && (
-        <Text as="span" type="inherit" xstyle={styles.compactLabelRow}>
+        <Text as="span" type="supporting" weight="semibold" color="secondary">
           {t('group.settings.base.channel')}
         </Text>
       )}
@@ -411,29 +402,35 @@ function ChannelField({
         size="sm"
         variant="input"
         width="100%"
-        controlXstyle={[styles.channelControl, compact && styles.compactControl]}
         onChange={(value) => {
           const channel = channels.find((item) => item.channel_id === value)
           if (channel) onChannelSelect(channel)
         }}
       />
       {!compact && (
-        <small id="settings-channel-help" {...stylex.props(styles.fieldHint)}>
+        <Text as="span" id="settings-channel-help" type="supporting" color="secondary">
           {t('group.settings.base.channelHelp')}
-        </small>
-      )}
-      {channelsLoading && <small role="status">{t('import.presets.loading')}</small>}
-      {channelsError && channels.length === 0 && (
-        <Text as="div" type="inherit" display="block" role="alert">
-          {t('import.presets.loadFailed')}{' '}
-          <Button
-            variant="ghost"
-            size="sm"
-            label={t('common.retry')}
-            xstyle={styles.retryAction}
-            onClick={onChannelsRetry}
-          />
         </Text>
+      )}
+      {channelsLoading && (
+        <Text as="span" type="supporting" color="secondary" role="status">
+          {t('import.presets.loading')}
+        </Text>
+      )}
+      {channelsError && channels.length === 0 && (
+        <Banner
+          status="error"
+          role="alert"
+          title={t('import.presets.loadFailed')}
+          endContent={
+            <Button
+              variant="ghost"
+              size="sm"
+              label={t('common.retry')}
+              onClick={onChannelsRetry}
+            />
+          }
+        />
       )}
     </Stack>
   )
@@ -441,11 +438,15 @@ function ChannelField({
 
 function EnabledSwitchRow({ props, t }: { props: BaseFormProps; t: BaseFormTranslate }) {
   return (
-    <HStack xstyle={styles.switchRow}>
-      <Text as="span" type="inherit" xstyle={styles.switchCopy}>
-        <strong {...stylex.props(styles.switchTitle)}>{t('group.settings.base.enabled')}</strong>
-        <small {...stylex.props(styles.switchHint)}>{t('group.settings.base.enabledHelp')}</small>
-      </Text>
+    <Stack direction="horizontal" align="center" justify="between" gap={2}>
+      <Stack gap={0}>
+        <Text as="span" type="body" weight="semibold">
+          {t('group.settings.base.enabled')}
+        </Text>
+        <Text as="span" type="supporting" color="secondary">
+          {t('group.settings.base.enabledHelp')}
+        </Text>
+      </Stack>
       <Switch
         label={t('group.settings.base.enabled')}
         isLabelHidden
@@ -453,42 +454,42 @@ function EnabledSwitchRow({ props, t }: { props: BaseFormProps; t: BaseFormTrans
         isDisabled={props.pending || props.enabledPending}
         onChange={props.onSetEnabled}
       />
-    </HStack>
+    </Stack>
   )
 }
 
 function BaseFormHeader({ props, t }: { props: BaseFormProps; t: BaseFormTranslate }) {
   if (props.unified) {
     return (
-      <VStack as="header" xstyle={styles.cardHeader}>
-        <HStack xstyle={styles.headerGroup}>
-          <Heading level={3} xstyle={styles.sectionHeading}>
-            {t('group.settings.base.cardTitle')}
-          </Heading>
-          {(props.selectedChannel || props.channelId) && (
-            <Text as="span" type="inherit" xstyle={styles.channelBadge}>
-              {props.selectedChannel?.name || props.channelId}
-            </Text>
-          )}
-        </HStack>
-        <HStack xstyle={styles.headerGroup}>{props.siteAccessHeader}</HStack>
-      </VStack>
+      <Stack as="header" gap={0}>
+        <Stack direction="horizontal" align="center" justify="between" gap={3} paddingBlock={2} wrap="wrap">
+          <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+            <Heading level={3}>{t('group.settings.base.cardTitle')}</Heading>
+            {(props.selectedChannel || props.channelId) && (
+              <Badge
+                variant="neutral"
+                label={props.selectedChannel?.name || props.channelId}
+              />
+            )}
+          </Stack>
+          <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+            {props.siteAccessHeader}
+          </Stack>
+        </Stack>
+        <Divider />
+      </Stack>
     )
   }
   if (!props.showTitle && !props.showDescription) return null
   return (
-    <VStack as="header">
-      {props.showTitle && (
-        <Heading level={3} xstyle={styles.sectionHeading}>
-          {t('group.settings.sections.general')}
-        </Heading>
-      )}
+    <Stack as="header" gap={1}>
+      {props.showTitle && <Heading level={3}>{t('group.settings.sections.general')}</Heading>}
       {props.showDescription && (
-        <Text as="p" display="block" xstyle={styles.sectionDescription}>
+        <Text as="p" type="supporting" color="secondary">
           {t('group.settings.base.description')}
         </Text>
       )}
-    </VStack>
+    </Stack>
   )
 }
 
@@ -536,63 +537,55 @@ function BaseFormGrid({ props, t }: { props: BaseFormProps; t: BaseFormTranslate
   const switchRow = <EnabledSwitchRow props={props} t={t} />
 
   return (
-    <Stack xstyle={[styles.grid, props.unified && styles.cardGrid]}>
-      {!props.connectionPanelOpen && (
-        <Stack xstyle={styles.field}>
-          <Text
-            as="span"
-            type="inherit"
-            xstyle={props.unified ? styles.compactLabelRow : styles.fieldLabel}
-          >
-            {t('group.settings.base.name')}
-          </Text>
-          <TextInput
-            label={t('group.settings.base.name')}
-            isLabelHidden
-            value={props.name}
-            isDisabled={props.pending}
-            status={
-              props.nameError !== '' ? { type: 'error', message: props.nameError } : undefined
-            }
-            onChange={props.onNameChange}
-            controlXstyle={props.unified ? styles.compactControl : undefined}
+    <Stack gap={3} paddingBlock={props.unified ? 3 : 0}>
+      <Grid columns={{ minWidth: 280, max: 2 }} gap={props.unified ? 4 : 3} align="end">
+        {!props.connectionPanelOpen && (
+          <Stack gap={1}>
+            <Text as="span" type="supporting" weight="semibold" color="secondary">
+              {t('group.settings.base.name')}
+            </Text>
+            <TextInput
+              label={t('group.settings.base.name')}
+              isLabelHidden
+              size="sm"
+              value={props.name}
+              isDisabled={props.pending}
+              status={
+                props.nameError !== '' ? { type: 'error', message: props.nameError } : undefined
+              }
+              onChange={props.onNameChange}
+            />
+          </Stack>
+        )}
+        {props.hideConnectionFields && (
+          <ChannelField
+            compact
+            channelId={props.channelId}
+            channels={props.channels}
+            selectedChannel={props.selectedChannel}
+            channelsLoading={props.channelsLoading}
+            channelsError={props.channelsError}
+            pending={props.pending}
+            onChannelSelect={props.onChannelSelect}
+            onChannelsRetry={props.onChannelsRetry}
+            t={t}
           />
-        </Stack>
-      )}
-      {props.hideConnectionFields && (
-        <ChannelField
-          compact
-          channelId={props.channelId}
-          channels={props.channels}
-          selectedChannel={props.selectedChannel}
-          channelsLoading={props.channelsLoading}
-          channelsError={props.channelsError}
-          pending={props.pending}
-          onChannelSelect={props.onChannelSelect}
-          onChannelsRetry={props.onChannelsRetry}
-          t={t}
-        />
-      )}
-      {props.hideConnectionFields &&
-        props.paramFields
-          .filter((field) => field.key === 'base_url')
-          .map((field) => renderParam(field, true))}
-      {props.providerField && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.cardProvider}>
-          {props.providerField}
-        </Text>
-      )}
+        )}
+        {props.hideConnectionFields &&
+          props.paramFields
+            .filter((field) => field.key === 'base_url')
+            .map((field) => renderParam(field, true))}
+        {props.providerField}
+
+        {!props.hideConnectionFields &&
+          props.paramFields.map((field) => {
+            if (field.key !== 'base_url' || !props.connectionPanelOpen) return renderParam(field)
+            return <Stack key={field.key}>{testControls}</Stack>
+          })}
+      </Grid>
+
       {props.siteAccessFields}
 
-      {!props.hideConnectionFields &&
-        props.paramFields.map((field) => {
-          if (field.key !== 'base_url' || !props.connectionPanelOpen) return renderParam(field)
-          return (
-            <Stack key={field.key} xstyle={styles.field}>
-              {testControls}
-            </Stack>
-          )
-        })}
       {props.unified && props.headerActionsTarget
         ? createPortal(
             <>
@@ -611,13 +604,14 @@ export function GroupSettingsBaseForm(props: BaseFormProps) {
   if (props.section !== 'general') return null
 
   return (
-    <section
+    <Stack
+      as="section"
       id={props.connectionPanelOpen ? 'settings-connection-panel' : 'settings-general'}
-      {...stylex.props(styles.section, props.unified && styles.panelSection)}
+      gap={props.unified ? 0 : 2}
     >
       <BaseFormHeader props={props} t={t} />
       <BaseFormGrid props={props} t={t} />
-    </section>
+    </Stack>
   )
 }
 
@@ -640,43 +634,46 @@ function TemporaryKeyControls({
 }) {
   const t = useT()
   return (
-    <Stack xstyle={styles.temporaryKeyPanel}>
-      <Heading level={4} xstyle={styles.temporaryKeyTitle}>
-        {t('group.settings.baseURLHint.temporaryKeyTitle')}
-      </Heading>
-      <Text as="p" display="block" xstyle={styles.hint}>
-        {t('group.settings.baseURLHint.temporaryKeyHelp')}
-      </Text>
-      <TextInput
-        label={t('group.settings.baseURLHint.credential')}
-        isLabelHidden
-        type="password"
-        value={temporaryCredential}
-        placeholder={t('group.settings.baseURLHint.credentialPlaceholder')}
-        isDisabled={pending || paramsDisabled || baseURLTestPending}
-        autoComplete="off"
-        onChange={onTemporaryCredentialChange}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            onTestBaseURLWithTemporaryKey()
-          }
-        }}
-        controlXstyle={styles.mono}
-      />
-      <Button
-        size="sm"
-        variant="secondary"
-        label={t('group.settings.baseURLHint.test')}
-        isDisabled={
-          pending ||
-          paramsDisabled ||
-          baseURLTestPending ||
-          temporaryCredential.trim() === '' ||
-          baseURLTestHint !== undefined
-        }
-        onClick={onTestBaseURLWithTemporaryKey}
-      />
-    </Stack>
+    <Card variant="muted" padding={3}>
+      <Stack gap={2}>
+        <Heading level={4}>{t('group.settings.baseURLHint.temporaryKeyTitle')}</Heading>
+        <Text as="p" type="supporting" color="secondary">
+          {t('group.settings.baseURLHint.temporaryKeyHelp')}
+        </Text>
+        <TextInput
+          label={t('group.settings.baseURLHint.credential')}
+          isLabelHidden
+          size="sm"
+          type="password"
+          value={temporaryCredential}
+          placeholder={t('group.settings.baseURLHint.credentialPlaceholder')}
+          isDisabled={pending || paramsDisabled || baseURLTestPending}
+          autoComplete="off"
+          onChange={onTemporaryCredentialChange}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              onTestBaseURLWithTemporaryKey()
+            }
+          }}
+          controlStyle={monoInputStyle}
+        />
+        <Stack direction="horizontal">
+          <Button
+            size="sm"
+            variant="secondary"
+            label={t('group.settings.baseURLHint.test')}
+            isDisabled={
+              pending ||
+              paramsDisabled ||
+              baseURLTestPending ||
+              temporaryCredential.trim() === '' ||
+              baseURLTestHint !== undefined
+            }
+            onClick={onTestBaseURLWithTemporaryKey}
+          />
+        </Stack>
+      </Stack>
+    </Card>
   )
 }

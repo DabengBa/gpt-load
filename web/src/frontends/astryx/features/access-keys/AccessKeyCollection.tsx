@@ -1,5 +1,17 @@
-import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, IconButton, Table, pixel, proportional, type TableColumn, Icon, Text } from '@astryxdesign/core'
+import {
+  Badge,
+  Button,
+  Code,
+  Icon,
+  IconButton,
+  Stack,
+  StackItem,
+  Table,
+  Text,
+  pixel,
+  proportional,
+  type TableColumn,
+} from '@astryxdesign/core'
 import { ArrowRight, RotateCcw, Trash2 } from 'lucide-react'
 import {
   useCallback,
@@ -31,65 +43,6 @@ import { RelativeInstant } from '../../components/RelativeInstant'
 import { CopyChip } from '@app/components/CopyChip'
 import { AccessKeyCostLimitResetDialog } from './AccessKeyCostLimitResetDialog'
 import { AccessKeyDeleteDialog } from './AccessKeyDeleteDialog'
-
-const styles = stylex.create({
-  nameCell: {
-    minWidth: 0,
-    color: 'var(--color-text)',
-    fontWeight: 600,
-    overflowWrap: 'anywhere',
-  },
-  statusCell: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 5,
-  },
-  scopeCell: {
-    display: 'grid',
-    gap: 3,
-    margin: 0,
-  },
-  scopeRow: {
-    display: 'grid',
-    minWidth: 0,
-    gridTemplateColumns: 'auto minmax(0, 1fr)',
-    alignItems: 'baseline',
-    gap: 6,
-  },
-  scopeTerm: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-    textAlign: 'right',
-    whiteSpace: 'nowrap',
-  },
-  scopeValue: {
-    minWidth: 0,
-    margin: 0,
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-label-xs)',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  limitsCell: {
-    display: 'grid',
-    gap: 2,
-    color: 'var(--color-text-muted)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-sm)',
-  },
-  timeCell: {
-    color: 'var(--color-text-muted)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-sm)',
-  },
-  actionsCell: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 4,
-  },
-})
 
 // Table requires rows to satisfy Record<string, unknown>.
 type AccessKeyRow = AccessKeyPresentation & Record<string, unknown>
@@ -199,7 +152,9 @@ export function AccessKeyCollection({
       header: t('accessKeys.columns.name'),
       width: proportional(1.05),
       renderCell: (record): ReactNode => (
-        <Text as="span" type="inherit" xstyle={styles.nameCell}>{record.name}</Text>
+        <Text as="span" type="body" weight="semibold">
+          {record.name}
+        </Text>
       ),
     },
     {
@@ -230,7 +185,7 @@ export function AccessKeyCollection({
       header: t('accessKeys.columns.status'),
       width: pixel(120),
       renderCell: (record): ReactNode => (
-        <Text as="span" type="inherit" xstyle={styles.statusCell}>
+        <Stack direction="horizontal" align="center" gap={1} wrap="wrap">
           <Badge
             variant={record.status === 'active' ? 'success' : 'neutral'}
             label={t(`accessKeys.status.${record.status}` as MessageId)}
@@ -242,7 +197,7 @@ export function AccessKeyCollection({
           {record.quotaExhausted && (
             <Badge variant="error" label={t('accessKeys.costLimits.exhausted')} />
           )}
-        </Text>
+        </Stack>
       ),
     },
     {
@@ -250,16 +205,20 @@ export function AccessKeyCollection({
       header: t('accessKeys.columns.scope'),
       width: proportional(1.35),
       renderCell: (record): ReactNode => (
-        <dl {...stylex.props(styles.scopeCell)}>
+        <Stack gap={1}>
           {record.scopeRows.map((scope) => (
-            <Text as="div" type="inherit" display="block" key={scope.label} xstyle={styles.scopeRow}>
-              <dt {...stylex.props(styles.scopeTerm)}>{scope.label}</dt>
-              <dd {...stylex.props(styles.scopeValue)} title={scope.value}>
-                {scope.value}
-              </dd>
-            </Text>
+            <Stack key={scope.label} direction="horizontal" align="center" gap={2}>
+              <Text as="span" type="supporting" color="secondary" textWrap="nowrap">
+                {scope.label}
+              </Text>
+              <StackItem size="fill">
+                <Text as="span" type="supporting" color="secondary" maxLines={1}>
+                  {scope.value}
+                </Text>
+              </StackItem>
+            </Stack>
           ))}
-        </dl>
+        </Stack>
       ),
     },
     {
@@ -267,11 +226,13 @@ export function AccessKeyCollection({
       header: t('accessKeys.columns.limits'),
       width: pixel(110),
       renderCell: (record): ReactNode => (
-        <Text as="span" type="inherit" xstyle={styles.limitsCell}>
+        <Stack gap={1}>
           {record.limits.map((limit) => (
-            <Text as="span" type="inherit" key={limit}>{limit}</Text>
+            <Code key={limit} color="secondary">
+              {limit}
+            </Code>
           ))}
-        </Text>
+        </Stack>
       ),
     },
     {
@@ -279,12 +240,12 @@ export function AccessKeyCollection({
       header: t('accessKeys.columns.lastRequest'),
       width: pixel(120),
       renderCell: (record): ReactNode => (
-        <Text as="span" type="inherit" xstyle={styles.timeCell}>
+        <Code color="secondary">
           <RelativeInstant
             instant={record.lastRequestAt}
             emptyLabel={t('accessKeys.collection.neverRequested')}
           />
-        </Text>
+        </Code>
       ),
     },
     {
@@ -370,7 +331,7 @@ function AccessKeyRowActions({
   const [deleteOpen, setDeleteOpen] = useState(false)
 
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.actionsCell}>
+    <Stack direction="horizontal" align="center" gap={1}>
       <Button
         variant="secondary"
         size="sm"
@@ -422,6 +383,6 @@ function AccessKeyRowActions({
         isDisabled={busy || locked}
         onClick={(event) => onOpen(item, event.currentTarget)}
       />
-    </Text>
+    </Stack>
   )
 }

@@ -1,9 +1,17 @@
-import { Badge, Button, Icon, Link, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import {
+  Badge,
+  Button,
+  Code,
+  Divider,
+  Icon,
+  Link,
+  Stack,
+  StackItem,
+  Text,
+} from '@astryxdesign/core'
 import { RefreshCw } from 'lucide-react'
 import { useT } from '../../../app/i18n'
 import { CopyButton } from '../../../components/CopyButton'
-import { styles } from './systemInfoStyles'
 import type { ReleaseUpdateDto } from '@shared/control/resources/system-update'
 import type {
   DatabaseDriver,
@@ -57,67 +65,74 @@ export function SystemDefinitionRows({
       {
         term: t('settings.system.deployment'),
         detail: (
-          <Text as="span" type="inherit" xstyle={styles.inline}>
+          <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
             <Badge label={t('settings.system.single')} />
             <Badge label={databaseLabel(info.deployment.database)} />
             <Badge label={t('settings.system.singleBinary')} />
-          </Text>
+          </Stack>
         ),
       },
       { term: t('settings.system.dataDir'), detail: info.data_dir, mono: true },
       {
         term: t('settings.system.authKey'),
         detail: (
-          <Text as="span" type="inherit" xstyle={styles.inline}>
+          <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
             <Badge label={sourceLabel(info.auth_key.source)} />
             {info.auth_key.path && (
-              <Text as="span" type="inherit" xstyle={[styles.path, styles.mono]}>
-                <Text as="span" type="inherit" xstyle={styles.pathText}>{info.auth_key.path}</Text>
+              <Stack direction="horizontal" align="center" gap={2}>
+                <Code color="secondary">{info.auth_key.path}</Code>
                 <CopyButton
                   value={info.auth_key.path}
                   label={t('settings.system.copyPath')}
                   successLabel={t('common.copied')}
                   failureLabel={t('common.copyFailed')}
                 />
-              </Text>
+              </Stack>
             )}
-          </Text>
+          </Stack>
         ),
       },
       {
         term: t('settings.system.encryption'),
         detail: (
-          <Text as="span" type="inherit" xstyle={styles.inline}>
+          <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
             <Badge variant="success" label={t('settings.system.enabled')} />
             <Badge label={sourceLabel(info.encryption.source)} />
             {info.encryption.path && (
-              <Text as="span" type="inherit" xstyle={[styles.path, styles.mono]}>
-                <Text as="span" type="inherit" xstyle={styles.pathText}>{info.encryption.path}</Text>
+              <Stack direction="horizontal" align="center" gap={2}>
+                <Code color="secondary">{info.encryption.path}</Code>
                 <CopyButton
                   value={info.encryption.path}
                   label={t('settings.system.copyPath')}
                   successLabel={t('common.copied')}
                   failureLabel={t('common.copyFailed')}
                 />
-              </Text>
+              </Stack>
             )}
-          </Text>
+          </Stack>
         ),
       },
     ] as const
   ).map((row, index, list) => (
-    <Text as="div" type="inherit" display="block" key={row.term} xstyle={styles.row}>
-      <dt {...stylex.props(styles.term, index === list.length - 1 && styles.termLast)}>
-        {row.term}
-      </dt>
-      <dd {...stylex.props(styles.detail, index === list.length - 1 && styles.detailLast)}>
-        {'mono' in row && row.mono ? (
-          <Text as="span" type="inherit" xstyle={styles.mono}>{row.detail as string}</Text>
-        ) : (
-          row.detail
-        )}
-      </dd>
-    </Text>
+    <Stack key={row.term} gap={0}>
+      <Stack direction="horizontal" align="center" wrap="wrap" gap={4} paddingBlock={2}>
+        <Stack width={150}>
+          <Text as="span" type="supporting" color="secondary" weight="semibold">
+            {row.term}
+          </Text>
+        </Stack>
+        <StackItem size="fill">
+          <Text as="div" type="supporting" color="secondary">
+            {'mono' in row && row.mono ? (
+              <Code color="secondary">{row.detail as string}</Code>
+            ) : (
+              row.detail
+            )}
+          </Text>
+        </StackItem>
+      </Stack>
+      {index < list.length - 1 && <Divider />}
+    </Stack>
   ))
 }
 
@@ -137,11 +152,19 @@ function VersionDetail({
   checkForUpdate: () => void
 }) {
   const t = useT()
+  const badgeVariant =
+    updateCheckTone === 'success'
+      ? 'success'
+      : updateCheckTone === 'warning'
+        ? 'warning'
+        : updateCheckTone === 'danger'
+          ? 'error'
+          : 'neutral'
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.version}>
-      <Text as="span" type="inherit" xstyle={styles.mono}>{info.version}</Text>
+    <Stack direction="horizontal" align="center" wrap="wrap" gap={3}>
+      <Code color="secondary">{info.version}</Code>
       {!isDevelopmentBuild && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.updateControls}>
+        <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
           <Button
             variant="secondary"
             size="sm"
@@ -151,29 +174,30 @@ function VersionDetail({
             onClick={() => checkForUpdate()}
           />
           {updateCheck && (
-            <Text
-              as="span"
-              type="inherit"
-              xstyle={[
-                styles.updateResult,
-                updateCheckTone === 'success' && styles.updateSuccess,
-                updateCheckTone === 'warning' && styles.updateWarning,
-                updateCheckTone === 'danger' && styles.updateDanger,
-                updateCheckTone === 'info' && styles.updateInfo,
-              ]}
+            <Stack
+              direction="horizontal"
+              align="center"
+              wrap="wrap"
+              gap={1}
               role={updateCheck.kind === 'failed' ? 'alert' : 'status'}
               aria-live={updateCheck.kind === 'failed' ? 'assertive' : 'polite'}
               aria-atomic="true"
             >
-              {updateCheck.kind === 'checking' && t('settings.system.checkingUpdate')}
-              {updateCheck.kind === 'latest' && t('settings.system.latestVersion')}
+              {updateCheck.kind === 'checking' && (
+                <Badge variant={badgeVariant} label={t('settings.system.checkingUpdate')} />
+              )}
+              {updateCheck.kind === 'latest' && (
+                <Badge variant={badgeVariant} label={t('settings.system.latestVersion')} />
+              )}
               {updateCheck.kind === 'available' && (
                 <>
-                  {t('settings.system.updateAvailable', {
-                    version: updateCheck.update.version,
-                  })}
+                  <Badge
+                    variant={badgeVariant}
+                    label={t('settings.system.updateAvailable', {
+                      version: updateCheck.update.version,
+                    })}
+                  />
                   <Link
-                    xstyle={styles.updateLink}
                     href={updateCheck.update.release_url}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -182,11 +206,13 @@ function VersionDetail({
                   </Link>
                 </>
               )}
-              {updateCheck.kind === 'failed' && t('settings.system.checkUpdateFailed')}
-            </Text>
+              {updateCheck.kind === 'failed' && (
+                <Badge variant={badgeVariant} label={t('settings.system.checkUpdateFailed')} />
+              )}
+            </Stack>
           )}
-        </Text>
+        </Stack>
       )}
-    </Text>
+    </Stack>
   )
 }

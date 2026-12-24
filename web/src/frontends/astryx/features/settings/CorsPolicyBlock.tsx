@@ -3,7 +3,6 @@ import { SettingBlock } from '../../components/setting-chrome'
 import { useT } from '../../app/i18n'
 import type { SettingsSectionProps } from './section-tool-utils'
 import { CorsPolicyFields } from './CorsPolicyFields'
-import { styles } from './parts/browserAccessStyles'
 
 export function CorsPolicyBlock({
   onToggle,
@@ -35,7 +34,7 @@ export function CorsPolicyBlock({
       {corsOverridden ? (
         <CorsPolicyFields {...props} cors={cors} />
       ) : (
-        <Text as="p" display="block" xstyle={styles.summary}>
+        <Text as="p" type="supporting" color="secondary">
           {cors.enabled
             ? t('settings.browserAccess.cors.enabledSummary', {
                 count: cors.allowed_origins.length,

@@ -1,5 +1,4 @@
-import { styles } from './accessKeyDrawerStyles'
-import { Button, Icon, Text } from '@astryxdesign/core'
+import { Button, Divider, Icon, Stack, Text } from '@astryxdesign/core'
 import { RotateCcw, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -43,8 +42,10 @@ export function DrawerOperations({
   onDeleted,
 }: DrawerOperationProps): ReactNode {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.management}>
-      <Text as="span" type="inherit">{t('accessKeys.drawer.dangerZone')}</Text>
+    <Stack direction="horizontal" align="center" gap={2}>
+      <Text as="span" type="supporting" color="secondary">
+        {t('accessKeys.drawer.dangerZone')}
+      </Text>
       <Button
         variant="secondary"
         size="sm"
@@ -77,6 +78,7 @@ export function DrawerOperations({
         onOpenChange={onDeleteOpenChange}
         onDeleted={onDeleted}
       />
-    </Text>
+      <Divider orientation="vertical" />
+    </Stack>
   )
 }

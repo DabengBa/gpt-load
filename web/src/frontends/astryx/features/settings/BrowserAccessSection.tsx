@@ -1,4 +1,4 @@
-import { Text } from '@astryxdesign/core'
+import { Stack } from '@astryxdesign/core'
 import { useState } from 'react'
 
 import { HeaderRulesEditor } from '../../components/HeaderRulesEditor'
@@ -9,7 +9,6 @@ import { setSettingsOverride } from '@shared/domain/settings/settings-patch'
 import { SettingsSectionFrame } from './section-tools'
 import { useSettingTools, type SettingsSectionProps } from './section-tool-utils'
 import { CorsPolicyBlock } from './CorsPolicyBlock'
-import { styles } from './parts/browserAccessStyles'
 
 type ToggleableKey = 'header_rules' | 'cors' | 'response_header_rules'
 
@@ -89,7 +88,7 @@ export function BrowserAccessSection({
       title={t('settings.browserAccess.title')}
       description={t('settings.browserAccess.description')}
     >
-      <Text as="div" type="inherit" display="block" xstyle={styles.blocks}>
+      <Stack gap={5}>
         <CorsPolicyBlock {...props} onToggle={() => toggleOverride('cors')} />
 
         <SettingBlock
@@ -153,7 +152,7 @@ export function BrowserAccessSection({
             onInvalidEditsChange={onResponseRulesInvalidEditsChange}
           />
         </SettingBlock>
-      </Text>
+      </Stack>
     </SettingsSectionFrame>
   )
 }

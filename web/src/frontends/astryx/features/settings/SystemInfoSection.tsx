@@ -1,7 +1,5 @@
-import { Button, Skeleton, Icon, Text } from '@astryxdesign/core'
+import { Banner, Button, Skeleton, Stack, Text, VisuallyHidden } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
-import * as stylex from '@stylexjs/stylex'
-import { TriangleAlert } from 'lucide-react'
 
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
@@ -15,7 +13,6 @@ import { useSystemUpdateCheck } from './use-system-update-check'
 import { SettingsSectionFrame } from './section-tools'
 import { SystemDefinitionRows } from './parts/systemDefinitionRows'
 import { SystemRuntimePanel } from './SystemRuntimePanel'
-import { styles } from './parts/systemInfoStyles'
 
 export function SystemInfoSection() {
   const t = useT()
@@ -39,61 +36,61 @@ export function SystemInfoSection() {
       title={t('settings.system.title')}
       description={t('settings.system.description')}
     >
-      <Text as="span" type="inherit" aria-live="polite" xstyle={styles.liveRegion}>
+      <VisuallyHidden aria-live="polite">
         {infoRefreshing ? t('settings.system.loading') : ''}
-      </Text>
+      </VisuallyHidden>
 
       {(infoQuery.isPending && info === undefined) || initialLoading ? (
-        <Text as="div" type="inherit" display="block"
-          role="status"
-          aria-label={t('settings.system.loading')}
-          xstyle={styles.skeleton}
-        >
+        <Stack minHeight={320} role="status" aria-label={t('settings.system.loading')}>
           <Skeleton height={320} radius={2} />
-        </Text>
+        </Stack>
       ) : infoQuery.isError && info === undefined ? (
-        <Text as="div" type="inherit" display="block" xstyle={styles.errorBox} role="alert">
-          <Icon icon={TriangleAlert} size="sm" />
-          <Text as="span" type="inherit">{t('settings.system.loadFailed')}</Text>
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t('common.retry')}
-            onClick={() => void infoQuery.refetch()}
-          />
-        </Text>
+        <Banner
+          status="error"
+          role="alert"
+          title={t('settings.system.loadFailed')}
+          endContent={
+            <Button
+              variant="secondary"
+              size="sm"
+              label={t('common.retry')}
+              onClick={() => void infoQuery.refetch()}
+            />
+          }
+        />
       ) : info !== undefined ? (
-        <>
+        <Stack gap={2}>
           {infoQuery.isError && (
-            <Text as="div" type="inherit" display="block" xstyle={styles.staleBanner} role="status">
-              <Icon icon={TriangleAlert} size="xsm" />
-              <Text as="span" type="inherit">{t('settings.system.stale')}</Text>
-              <Button
-                variant="secondary"
-                size="sm"
-                label={t('common.retry')}
-                onClick={() => void infoQuery.refetch()}
-              />
-            </Text>
+            <Banner
+              status="warning"
+              role="status"
+              title={t('settings.system.stale')}
+              endContent={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  label={t('common.retry')}
+                  onClick={() => void infoQuery.refetch()}
+                />
+              }
+            />
           )}
-          <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
-            <dl {...stylex.props(styles.definition)}>
-              <SystemDefinitionRows
-                info={info}
-                isDevelopmentBuild={isDevelopmentBuild}
-                updateCheck={updateCheck}
-                updateCheckPending={updateCheckPending}
-                updateCheckTone={updateCheckTone}
-                checkForUpdate={() => void checkForUpdate()}
-                sourceLabel={sourceLabel}
-                databaseLabel={databaseLabel}
-              />
-            </dl>
-          </Text>
-          <Text as="p" display="block" xstyle={styles.securityNote}>
+          <Stack gap={0}>
+            <SystemDefinitionRows
+              info={info}
+              isDevelopmentBuild={isDevelopmentBuild}
+              updateCheck={updateCheck}
+              updateCheckPending={updateCheckPending}
+              updateCheckTone={updateCheckTone}
+              checkForUpdate={() => void checkForUpdate()}
+              sourceLabel={sourceLabel}
+              databaseLabel={databaseLabel}
+            />
+          </Stack>
+          <Text as="p" type="supporting" color="secondary">
             {t('settings.system.securityNote')}
           </Text>
-        </>
+        </Stack>
       ) : null}
       <SystemRuntimePanel />
     </SettingsSectionFrame>

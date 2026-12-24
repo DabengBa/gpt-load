@@ -1,29 +1,33 @@
 import { withCleanup } from './async-cleanup'
-import * as stylex from '@stylexjs/stylex'
 import {
   AlertDialog,
   Badge,
   Banner,
   Button,
+  Card,
   CheckboxInput,
+  Code,
   DateTimeInput,
   Dialog,
   DialogHeader,
   EmptyState,
+  FormLayout,
+  Heading,
+  Icon,
   Layout,
   LayoutContent,
   LayoutFooter,
   Selector,
   Skeleton,
+  Stack,
   Table,
+  Text,
   TextInput,
+  Toolbar,
   proportional,
   pixel,
   type ISODateTimeString,
   type TableColumn,
-  Icon,
-  Heading,
-  Text,
 } from '@astryxdesign/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Plus, TriangleAlert } from 'lucide-react'
@@ -49,7 +53,6 @@ import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
 
 import { CopyChip } from '@app/components/CopyChip'
-import { styles } from './parts/agentCredentialsStyles'
 
 function pad(value: number): string {
   return String(value).padStart(2, '0')
@@ -151,37 +154,33 @@ export function AgentCredentialsPanel() {
   }
 
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
-      <Text as="div" type="inherit" display="block" xstyle={styles.headerRow}>
-        <Text as="div" type="inherit" display="block">
-          <Heading level={3} xstyle={styles.heading}>
-            {t('settings.credentials.agent.title')}
-          </Heading>
-          <Text as="p" display="block" xstyle={styles.headingDescription}>
-            {t('settings.credentials.agent.description')}
-          </Text>
-        </Text>
-        <Button
-          size="sm"
-          icon={<Icon icon={Plus} size="sm" />}
-          label={t('settings.credentials.agent.create')}
-          onClick={() => setCreateOpen(true)}
-        />
-      </Text>
+    <Stack gap={3}>
+      <Toolbar
+        label={t('settings.credentials.agent.title')}
+        startContent={
+          <Stack gap={1}>
+            <Heading level={3}>{t('settings.credentials.agent.title')}</Heading>
+            <Text as="p" type="supporting" color="secondary">
+              {t('settings.credentials.agent.description')}
+            </Text>
+          </Stack>
+        }
+        endContent={
+          <Button
+            size="sm"
+            icon={<Icon icon={Plus} size="sm" />}
+            label={t('settings.credentials.agent.create')}
+            onClick={() => setCreateOpen(true)}
+          />
+        }
+      />
 
       {listQuery.isPending ? (
-        <Text
-          as="div"
-          type="inherit"
-          display="block"
-          xstyle={styles.skeletonGrid}
-          role="status"
-          aria-label={t('settings.credentials.agent.loading')}
-        >
+        <Stack gap={2} role="status" aria-label={t('settings.credentials.agent.loading')}>
           <Skeleton height={72} radius={2} />
-        </Text>
+        </Stack>
       ) : listQuery.isError ? (
-        <Text as="div" type="inherit" display="block" role="alert">
+        <Stack role="alert">
           <EmptyState
             title={t('settings.credentials.agent.errorTitle')}
             description={t('settings.credentials.agent.errorDescription')}
@@ -195,7 +194,7 @@ export function AgentCredentialsPanel() {
               />
             }
           />
-        </Text>
+        </Stack>
       ) : items.length === 0 ? (
         <EmptyState
           title={t('settings.credentials.agent.emptyTitle')}
@@ -247,7 +246,7 @@ export function AgentCredentialsPanel() {
         isActionLoading={disableBusy}
         onAction={() => void confirmDisable()}
       />
-    </Text>
+    </Stack>
   )
 }
 
@@ -397,10 +396,12 @@ function AgentCredentialCreateDialog({
         content={
           <LayoutContent isScrollable>
             {created !== null ? (
-              <Text as="div" type="inherit" display="block" xstyle={styles.dialogBody}>
+              <Stack gap={3}>
                 <Banner status="warning" title={t('settings.credentials.agent.secretWarning')} />
-                <code {...stylex.props(styles.secretValue)}>{created.secret}</code>
-                <Text as="div" type="inherit" display="block">
+                <Card variant="muted" padding={3}>
+                  <Code>{created.secret}</Code>
+                </Card>
+                <Stack direction="horizontal">
                   <CopyChip
                     value={t('settings.credentials.agent.secretCopy')}
                     label={t('settings.credentials.agent.secretCopy')}
@@ -408,55 +409,48 @@ function AgentCredentialCreateDialog({
                     failureLabel={t('common.copyFailed')}
                     resolveValue={() => created.secret}
                   />
-                </Text>
-              </Text>
+                </Stack>
+              </Stack>
             ) : (
               <form
-                {...stylex.props(styles.dialogBody)}
                 onSubmit={(event) => {
                   event.preventDefault()
                   void submit()
                 }}
               >
-                <TextInput
-                  ref={nameInputRef}
-                  label={t('settings.credentials.agent.nameLabel')}
-                  placeholder={t('settings.credentials.agent.namePlaceholder')}
-                  value={name}
-                  onChange={setName}
-                  isDisabled={pending}
-                  autoComplete="off"
-                  hasAutoCorrect={false}
-                  hasSpellCheck={false}
-                />
-                <fieldset {...stylex.props(styles.scopeGroup)}>
-                  <legend {...stylex.props(styles.scopeLegend)}>
-                    {t('settings.credentials.agent.scopesLegend')}
-                  </legend>
-                  {agentCredentialScopes.map((scope) => (
-                    <label key={scope} {...stylex.props(styles.scopeRow)}>
-                      <CheckboxInput
-                        value={scopes.has(scope)}
-                        isDisabled={pending}
-                        label={t(scopeLabels[scope].label)}
-                        isLabelHidden
-                        onChange={(checked) => setScope(scope, checked)}
-                      />
-                      <Text as="span" type="inherit" xstyle={styles.scopeText}>
-                        <Text as="span" type="inherit" xstyle={styles.scopeName}>
-                          {t(scopeLabels[scope].label)}
-                        </Text>
-                        <Text as="span" type="inherit" xstyle={styles.scopeHint}>
+                <FormLayout>
+                  <TextInput
+                    ref={nameInputRef}
+                    label={t('settings.credentials.agent.nameLabel')}
+                    placeholder={t('settings.credentials.agent.namePlaceholder')}
+                    value={name}
+                    onChange={setName}
+                    isDisabled={pending}
+                    autoComplete="off"
+                    hasAutoCorrect={false}
+                    hasSpellCheck={false}
+                  />
+                  <Stack gap={2} role="group" aria-label={t('settings.credentials.agent.scopesLegend')}>
+                    <Text as="span" type="supporting" color="secondary" weight="semibold">
+                      {t('settings.credentials.agent.scopesLegend')}
+                    </Text>
+                    {agentCredentialScopes.map((scope) => (
+                      <Stack key={scope} gap={0.5}>
+                        <CheckboxInput
+                          value={scopes.has(scope)}
+                          isDisabled={pending}
+                          label={t(scopeLabels[scope].label)}
+                          onChange={(checked) => setScope(scope, checked)}
+                        />
+                        <Text as="span" type="supporting" color="secondary">
                           {t(scopeLabels[scope].hint)}
                         </Text>
-                      </Text>
-                    </label>
-                  ))}
-                </fieldset>
-                {scopes.size === 0 && (
-                  <Banner status="warning" title={t('settings.credentials.agent.scopesRequired')} />
-                )}
-                <Text as="div" type="inherit" display="block">
+                      </Stack>
+                    ))}
+                  </Stack>
+                  {scopes.size === 0 && (
+                    <Banner status="warning" title={t('settings.credentials.agent.scopesRequired')} />
+                  )}
                   <Selector
                     label={t('settings.credentials.agent.expiration')}
                     options={expirationOptions}
@@ -469,45 +463,45 @@ function AgentCredentialCreateDialog({
                       setExpirationMode(value)
                     }}
                   />
-                </Text>
-                {expirationMode === 'specified' && (
-                  <DateTimeInput
-                    label={t('settings.credentials.agent.expirationTime')}
-                    description={t('settings.credentials.agent.expirationTimezone', {
-                      timezone: currentTimeZone(),
-                    })}
-                    status={
-                      expirationError !== undefined
-                        ? { type: 'error', message: expirationError }
-                        : undefined
-                    }
-                    size="sm"
-                    hasSeconds
-                    isDisabled={pending}
-                    value={
-                      localDateTimeValue(expiresAt) === ''
-                        ? undefined
-                        : (localDateTimeValue(expiresAt) as ISODateTimeString)
-                    }
-                    min={
-                      localDateTimeValue(now + 1_000) === ''
-                        ? undefined
-                        : (localDateTimeValue(now + 1_000) as ISODateTimeString)
-                    }
-                    onChange={(value) => {
-                      setNow(Date.now())
-                      if (value === undefined || value === '') {
-                        setExpiresAt(0)
-                        return
+                  {expirationMode === 'specified' && (
+                    <DateTimeInput
+                      label={t('settings.credentials.agent.expirationTime')}
+                      description={t('settings.credentials.agent.expirationTimezone', {
+                        timezone: currentTimeZone(),
+                      })}
+                      status={
+                        expirationError !== undefined
+                          ? { type: 'error', message: expirationError }
+                          : undefined
                       }
-                      const epochMS = new Date(value).getTime()
-                      setExpiresAt(Number.isSafeInteger(epochMS) ? epochMS : 0)
-                    }}
-                  />
-                )}
-                {failed && (
-                  <Banner status="error" title={t('settings.credentials.agent.createFailed')} />
-                )}
+                      size="sm"
+                      hasSeconds
+                      isDisabled={pending}
+                      value={
+                        localDateTimeValue(expiresAt) === ''
+                          ? undefined
+                          : (localDateTimeValue(expiresAt) as ISODateTimeString)
+                      }
+                      min={
+                        localDateTimeValue(now + 1_000) === ''
+                          ? undefined
+                          : (localDateTimeValue(now + 1_000) as ISODateTimeString)
+                      }
+                      onChange={(value) => {
+                        setNow(Date.now())
+                        if (value === undefined || value === '') {
+                          setExpiresAt(0)
+                          return
+                        }
+                        const epochMS = new Date(value).getTime()
+                        setExpiresAt(Number.isSafeInteger(epochMS) ? epochMS : 0)
+                      }}
+                    />
+                  )}
+                  {failed && (
+                    <Banner status="error" title={t('settings.credentials.agent.createFailed')} />
+                  )}
+                </FormLayout>
               </form>
             )}
           </LayoutContent>
@@ -556,7 +550,9 @@ function agentCredentialColumns(
       header: t('settings.credentials.agent.columnName'),
       width: proportional(1.1),
       renderCell: (record): ReactNode => (
-        <Text as="span" type="inherit" xstyle={styles.nameCell}>{record.name}</Text>
+        <Text as="span" type="body" weight="semibold">
+          {record.name}
+        </Text>
       ),
     },
     {
@@ -564,7 +560,7 @@ function agentCredentialColumns(
       header: t('settings.credentials.agent.columnScopes'),
       width: proportional(1.6),
       renderCell: (record): ReactNode => (
-        <Text as="span" type="inherit" xstyle={styles.scopeCell}>
+        <Stack direction="horizontal" align="center" wrap="wrap" gap={1}>
           {record.scopes.map((scope) => (
             <Badge
               key={scope}
@@ -574,7 +570,7 @@ function agentCredentialColumns(
               label={t(scopeLabels[scope].label)}
             />
           ))}
-        </Text>
+        </Stack>
       ),
     },
     {
@@ -582,7 +578,7 @@ function agentCredentialColumns(
       header: t('settings.credentials.agent.columnStatus'),
       width: pixel(120),
       renderCell: (record): ReactNode => (
-        <Text as="span" type="inherit" xstyle={styles.statusCell}>
+        <Stack direction="horizontal" align="center" wrap="wrap" gap={1}>
           <Badge
             variant={record.status === 'active' ? 'success' : 'neutral'}
             label={t(`accessKeys.status.${record.status}` as MessageId)}
@@ -590,7 +586,7 @@ function agentCredentialColumns(
           {record.status === 'active' && isExpired(record) && (
             <Badge variant="error" label={t('accessKeys.status.expired')} />
           )}
-        </Text>
+        </Stack>
       ),
     },
     {
@@ -598,11 +594,11 @@ function agentCredentialColumns(
       header: t('settings.credentials.agent.columnExpires'),
       width: pixel(170),
       renderCell: (record): ReactNode => (
-        <Text as="span" type="inherit" xstyle={styles.timeCell}>
+        <Code color="secondary">
           {record.expires_at_ms === null
             ? t('settings.credentials.agent.expiresNever')
             : formatLocalInstant(record.expires_at_ms, intl.locale)}
-        </Text>
+        </Code>
       ),
     },
     {
