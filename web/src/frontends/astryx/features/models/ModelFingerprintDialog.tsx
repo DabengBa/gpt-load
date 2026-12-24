@@ -1,4 +1,4 @@
-import { Banner, Button, Collapsible, Dialog, VStack, Icon, Heading, Text } from '@astryxdesign/core'
+import { Banner, Button, Collapsible, Dialog, VStack, Icon, Heading, Text, HStack, Stack } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { FingerprintPattern, Info, LoaderCircle, X } from 'lucide-react'
 import { useId } from 'react'
@@ -201,24 +201,23 @@ function FingerprintHeader({
   const { t, intl, id, title, close, setOpen } = view
   return (
     <VStack as="header" xstyle={styles.header}>
-      <div {...stylex.props(styles.headerLeft)}>
+      <HStack xstyle={styles.headerLeft}>
         <Heading level={2} id={id + '-title'} xstyle={styles.title} tabIndex={-1} data-autofocus="dialog-title">
           {title}
         </Heading>
         {result && (
-          <span
-            {...stylex.props(styles.route)}
-            title={`${result.group_name || `#${result.group_id}`} / ${result.model}`}
+          <Text as="span" type="inherit"
+            xstyle={styles.route}
           >
-            <span {...stylex.props(styles.routeGroup)}>
+            <Text as="span" type="inherit" xstyle={styles.routeGroup}>
               {result.group_name || `#${result.group_id}`}
-            </span>
-            <span aria-hidden="true">/</span>
-            <span {...stylex.props(styles.routeModel)}>{result.model}</span>
-          </span>
+            </Text>
+            <Text as="span" type="inherit" aria-hidden="true">/</Text>
+            <Text as="span" type="inherit" xstyle={styles.routeModel}>{result.model}</Text>
+          </Text>
         )}
-      </div>
-      <div {...stylex.props(styles.headerRight)}>
+      </HStack>
+      <HStack xstyle={styles.headerRight}>
         {result && (
           <time
             {...stylex.props(styles.timestamp)}
@@ -237,7 +236,7 @@ function FingerprintHeader({
           isDisabled={pending}
           onClick={() => setOpen(false)}
         />
-      </div>
+      </HStack>
     </VStack>
   )
 }
@@ -259,22 +258,22 @@ function FingerprintNotices({
   return (
     <>
       {pending && (
-        <div {...stylex.props(styles.loading)} role="status">
+        <HStack xstyle={styles.loading} role="status">
           <Icon icon={LoaderCircle} size="sm" />
           {t('monitor.modelFingerprint.loading')}
-        </div>
+        </HStack>
       )}
       {failure !== null && (
         <>
           <Banner status="error" title={t(`monitor.modelFingerprint.failure.${failure}`)} />
-          <div>
+          <Text as="div" type="inherit" display="block">
             <Button
               variant="secondary"
               size="sm"
               label={t('monitor.modelFingerprint.retry')}
               onClick={onRetry}
             />
-          </div>
+          </Text>
         </>
       )}
       {retryFailure !== null && (
@@ -292,21 +291,21 @@ function FingerprintVerdictFlags({ view }: { view: FingerprintView }) {
   if (!ranked || !analysis) return null
   const decisionTone: Tone = analysis.decision === 'scored' ? 'ok' : 'warn'
   return (
-    <div {...stylex.props(styles.flags)}>
-      <span {...stylex.props(styles.pill, pillToneStyle(decisionTone))} data-tone={decisionTone}>
+    <HStack xstyle={styles.flags}>
+      <Text as="span" type="inherit" xstyle={[styles.pill, pillToneStyle(decisionTone)]} data-tone={decisionTone}>
         {t(`monitor.modelFingerprint.decision.${analysis.decision}`)}
-      </span>
+      </Text>
       {calibrated && analysis.probability !== null ? (
-        <span {...stylex.props(styles.pill, styles.pillOk)} data-tone="ok">
+        <Text as="span" type="inherit" xstyle={[styles.pill, styles.pillOk]} data-tone="ok">
           {t('monitor.modelFingerprint.fields.probability')}{' '}
-          <span>{percent(analysis.probability)}</span>
-        </span>
+          <Text as="span" type="inherit">{percent(analysis.probability)}</Text>
+        </Text>
       ) : analysis.decision !== 'partial' ? (
-        <span {...stylex.props(styles.pill, styles.pillNeutral)} data-tone="neutral">
+        <Text as="span" type="inherit" xstyle={[styles.pill, styles.pillNeutral]} data-tone="neutral">
           {t('monitor.modelFingerprint.probabilityUnavailable')}
-        </span>
+        </Text>
       ) : null}
-    </div>
+    </HStack>
   )
 }
 
@@ -314,69 +313,65 @@ function FingerprintVerdictSignals({ view }: { view: FingerprintView }) {
   const { challenges, succeeded, challengeSummary, expected, reported, contextTone, format } = view
   if (!(challenges.length > 0 || (expected !== null && reported !== null))) return null
   return (
-    <div {...stylex.props(styles.signals)}>
+    <HStack xstyle={styles.signals}>
       {challenges.length > 0 && (
-        <span {...stylex.props(styles.segments)} title={challengeSummary}>
+        <Text as="span" type="inherit" xstyle={styles.segments} aria-label={challengeSummary}>
           {challenges.map((challenge) => {
             const tone = challenge.outcome === 'succeeded' ? 'ok' : 'error'
             return (
-              <span
+              <Stack as="span"
                 key={challenge.id}
                 aria-hidden="true"
-                {...stylex.props(styles.segment, segmentToneStyle(tone))}
+                xstyle={[styles.segment, segmentToneStyle(tone)]}
                 data-tone={tone}
               />
             )
           })}
-          <span {...stylex.props(styles.summary)}>
+          <Text as="span" type="inherit" xstyle={styles.summary}>
             {succeeded}/{challenges.length}
-          </span>
-        </span>
+          </Text>
+        </Text>
       )}
       {expected !== null && reported !== null && (
-        <span
-          {...stylex.props(styles.pill, pillToneStyle(contextTone))}
+        <Text as="span" type="inherit"
+          xstyle={[styles.pill, pillToneStyle(contextTone)]}
           data-tone={contextTone}
           aria-hidden="true"
         >
           {format(expected)} → {format(reported)} tok
-        </span>
+        </Text>
       )}
-    </div>
+    </HStack>
   )
 }
 
 function FingerprintVerdictMain({ view }: { view: FingerprintView }) {
   const { analysis, ranked, prediction, predictionFamily, t, title, score } = view
   return (
-    <div {...stylex.props(styles.verdictMain)}>
-      <div {...stylex.props(styles.mark)}>
+    <HStack xstyle={styles.verdictMain}>
+      <Stack xstyle={styles.mark}>
         <Icon icon={FingerprintPattern} size="md" />
-      </div>
-      <div {...stylex.props(styles.identity)}>
-        <div {...stylex.props(styles.modelLine)}>
-          <span
-            {...stylex.props(styles.model)}
-            title={prediction ? t('monitor.modelFingerprint.fields.prediction') : undefined}
+      </Stack>
+      <VStack xstyle={styles.identity}>
+        <HStack xstyle={styles.modelLine}>
+          <Text as="span" type="inherit"
+            xstyle={styles.model}
           >
             {prediction ||
               (analysis ? t(`monitor.modelFingerprint.decision.${analysis.decision}`) : title)}
-          </span>
-          {predictionFamily && <span {...stylex.props(styles.vendor)}>{predictionFamily}</span>}
+          </Text>
+          {predictionFamily && <Text as="span" type="inherit" xstyle={styles.vendor}>{predictionFamily}</Text>}
           {ranked && analysis !== null && analysis.ranking_score !== null && (
-            <span
-              {...stylex.props(styles.metrics)}
-              title={t('monitor.modelFingerprint.rankingScore', {
-                score: score(analysis.ranking_score),
-              })}
+            <Text as="span" type="inherit"
+              xstyle={styles.metrics}
             >
               {score(analysis.ranking_score)}
-            </span>
+            </Text>
           )}
-        </div>
+        </HStack>
         <FingerprintVerdictFlags view={view} />
-      </div>
-    </div>
+      </VStack>
+    </HStack>
   )
 }
 
@@ -390,10 +385,10 @@ function FingerprintVerdict({
   const { analysis, challenges, context } = view
   if (!(result && (analysis !== null || challenges.length > 0 || context !== null))) return null
   return (
-    <div {...stylex.props(styles.verdict)}>
+    <HStack xstyle={styles.verdict}>
       <FingerprintVerdictMain view={view} />
       <FingerprintVerdictSignals view={view} />
-    </div>
+    </HStack>
   )
 }
 
@@ -402,8 +397,8 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
   if (!(candidates.length > 0 && analysis)) return null
   return (
     <section {...stylex.props(styles.card)} aria-labelledby={id + '-candidates'}>
-      <div {...stylex.props(styles.cardHead)}>
-        <div {...stylex.props(styles.cardLabel)}>
+      <HStack xstyle={styles.cardHead}>
+        <HStack xstyle={styles.cardLabel}>
           <Heading level={3} xstyle={styles.cardTitle} id={id + '-candidates'}>
             {t('monitor.modelFingerprint.candidatesTitle')}
           </Heading>
@@ -411,25 +406,25 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
             defaultIsOpen={false}
             xstyle={styles.notice}
             trigger={
-              <span {...stylex.props(styles.noticeSummary)}>
-                <span {...stylex.props(styles.srOnly)}>
+              <Text as="span" type="inherit" xstyle={styles.noticeSummary}>
+                <Text as="span" type="inherit" xstyle={styles.srOnly}>
                   {t('monitor.modelFingerprint.rankingInfo')}
-                </span>
+                </Text>
                 <Icon icon={Info} size="sm" />
-              </span>
+              </Text>
             }
           >
             <Text as="p" display="block" xstyle={styles.noticeText}>{t('monitor.modelFingerprint.notice')}</Text>
           </Collapsible>
-        </div>
-        <span {...stylex.props(styles.meta)}>
+        </HStack>
+        <Text as="span" type="inherit" xstyle={styles.meta}>
           {t(
             calibrated
               ? 'monitor.modelFingerprint.probabilityAndScore'
               : 'monitor.modelFingerprint.rankingScoreTitle',
           )}
-        </span>
-      </div>
+        </Text>
+      </HStack>
       <VStack as="ol" xstyle={styles.candidateList} tabIndex={candidates.length > 5 ? 0 : undefined}>
         {candidates.map((candidate, index) => {
           const name = candidate.display_name || candidate.model
@@ -447,47 +442,33 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
                   isTop && styles.candidateFillRectTop,
                 ]}
               />
-              <span
-                {...stylex.props(
-                  styles.rank,
-                  styles.candidateForeground,
-                  isTop && styles.topAccent,
-                )}
+              <Text as="span" type="inherit"
+                xstyle={[styles.rank, styles.candidateForeground, isTop && styles.topAccent]}
               >
                 #{index + 1}
-              </span>
-              <span {...stylex.props(styles.candidateIdentity, styles.candidateForeground)}>
-                <span {...stylex.props(styles.candidateName)} title={name}>
+              </Text>
+              <Text as="span" type="inherit" xstyle={[styles.candidateIdentity, styles.candidateForeground]}>
+                <Text as="span" type="inherit" xstyle={styles.candidateName}>
                   {name}
-                </span>
+                </Text>
                 {candidate.family && (
-                  <span {...stylex.props(styles.candidateVendor)}>{candidate.family}</span>
+                  <Text as="span" type="inherit" xstyle={styles.candidateVendor}>{candidate.family}</Text>
                 )}
-              </span>
-              <span
-                {...stylex.props(
-                  styles.candidateMetric,
-                  styles.candidateForeground,
-                  isTop && styles.topAccent,
-                )}
+              </Text>
+              <Text as="span" type="inherit"
+                xstyle={[styles.candidateMetric, styles.candidateForeground, isTop && styles.topAccent]}
               >
                 {hasProbability && candidate.probability !== null && (
-                  <span {...stylex.props(styles.candidateProbability)}>
+                  <Text as="span" type="inherit" xstyle={styles.candidateProbability}>
                     {percent(candidate.probability)}
-                  </span>
+                  </Text>
                 )}
-                <span
-                  {...stylex.props(
-                    styles.candidateScore,
-                    hasProbability && styles.candidateScoreOffset,
-                  )}
-                  title={t('monitor.modelFingerprint.rankingScore', {
-                    score: candidateScore,
-                  })}
+                <Text as="span" type="inherit"
+                  xstyle={[styles.candidateScore, hasProbability && styles.candidateScoreOffset]}
                 >
                   {candidateScore}
-                </span>
-              </span>
+                </Text>
+              </Text>
             </VStack>
           )
         })}
@@ -514,38 +495,38 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
   if (context === null) return null
   return (
     <section {...stylex.props(styles.card)} aria-labelledby={id + '-context'}>
-      <div {...stylex.props(styles.cardHead)}>
-        <div {...stylex.props(styles.cardLabel)}>
+      <HStack xstyle={styles.cardHead}>
+        <HStack xstyle={styles.cardLabel}>
           <Heading level={3} xstyle={styles.cardTitle} id={id + '-context'}>
             {t('monitor.modelFingerprint.contextCheck.title')}
           </Heading>
-          <span {...stylex.props(styles.pill, pillToneStyle(contextTone))} data-tone={contextTone}>
+          <Text as="span" type="inherit" xstyle={[styles.pill, pillToneStyle(contextTone)]} data-tone={contextTone}>
             {t(`monitor.modelFingerprint.contextCheck.status.${context.status}`)}
-          </span>
-        </div>
+          </Text>
+        </HStack>
         {contextLog !== null && (
           <Button variant="ghost" size="sm" label={log} onClick={() => onViewLog(contextLog)} />
         )}
-      </div>
-      <div {...stylex.props(styles.fidelity)}>
-        <div {...stylex.props(styles.tokenBars)}>
-          <div {...stylex.props(styles.tokenRow)}>
-            <div {...stylex.props(styles.tokenLabel)}>
-              <span>{t('monitor.modelFingerprint.contextCheck.fields.expectedInputTokens')}</span>
+      </HStack>
+      <VStack xstyle={styles.fidelity}>
+        <VStack xstyle={styles.tokenBars}>
+          <VStack xstyle={styles.tokenRow}>
+            <HStack xstyle={styles.tokenLabel}>
+              <Text as="span" type="inherit">{t('monitor.modelFingerprint.contextCheck.fields.expectedInputTokens')}</Text>
               <strong {...stylex.props(styles.tokenLabelStrong)}>{format(expected)}</strong>
-            </div>
-            <div {...stylex.props(styles.track)} aria-hidden="true">
+            </HStack>
+            <Text as="div" type="inherit" display="block" xstyle={styles.track} aria-hidden="true">
               {expected !== null && (
                 <VStack xstyle={[styles.trackBar(tokenWidth(expected)), styles.base]} />
               )}
-            </div>
-          </div>
-          <div {...stylex.props(styles.tokenRow)}>
-            <div {...stylex.props(styles.tokenLabel)}>
-              <span>{t('monitor.modelFingerprint.contextCheck.fields.reportedInputTokens')}</span>
+            </Text>
+          </VStack>
+          <VStack xstyle={styles.tokenRow}>
+            <HStack xstyle={styles.tokenLabel}>
+              <Text as="span" type="inherit">{t('monitor.modelFingerprint.contextCheck.fields.reportedInputTokens')}</Text>
               <strong {...stylex.props(styles.tokenLabelStrong)}>{format(reported)}</strong>
-            </div>
-            <div {...stylex.props(styles.track)} aria-hidden="true" data-tone={contextTone}>
+            </HStack>
+            <Text as="div" type="inherit" display="block" xstyle={styles.track} aria-hidden="true" data-tone={contextTone}>
               {reported !== null && (
                 <>
                   <VStack
@@ -563,14 +544,14 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
                   />
                 </>
               )}
-            </div>
-          </div>
-        </div>
-        <div {...stylex.props(styles.delta)}>
-          <span>{t('monitor.modelFingerprint.contextCheck.fields.delta')}</span>
+            </Text>
+          </VStack>
+        </VStack>
+        <HStack xstyle={styles.delta}>
+          <Text as="span" type="inherit">{t('monitor.modelFingerprint.contextCheck.fields.delta')}</Text>
           <strong {...stylex.props(styles.deltaValue)}>{deltaLabel}</strong>
-        </div>
-      </div>
+        </HStack>
+      </VStack>
     </section>
   )
 }
@@ -580,10 +561,10 @@ function FingerprintBento({ view }: { view: FingerprintView }) {
   if (!(candidates.length > 0 || context !== null)) return null
   const paired = candidates.length > 0 && context !== null
   return (
-    <div {...stylex.props(styles.bento, paired && styles.bentoPaired)} data-paired={paired}>
+    <Stack xstyle={[styles.bento, paired && styles.bentoPaired]} data-paired={String(paired)}>
       <FingerprintCandidatesCard view={view} />
       <FingerprintContextCard view={view} />
-    </div>
+    </Stack>
   )
 }
 
@@ -611,19 +592,19 @@ function FingerprintChallenges({
   if (challenges.length === 0) return null
   return (
     <section {...stylex.props(styles.card)} aria-labelledby={id + '-challenges'}>
-      <div {...stylex.props(styles.cardHead)}>
+      <HStack xstyle={styles.cardHead}>
         <Heading level={3} xstyle={styles.cardTitle} id={id + '-challenges'}>
           {t('monitor.modelFingerprint.challenge.title')}
         </Heading>
-        <span {...stylex.props(styles.meta)}>
+        <Text as="span" type="inherit" xstyle={styles.meta}>
           {analysis
             ? t('monitor.modelFingerprint.evidence', {
                 used: analysis.used_outputs,
                 total: challenges.length,
               })
             : challengeSummary}
-        </span>
-      </div>
+        </Text>
+      </HStack>
       <VStack as="ul" xstyle={styles.probeList}>
         {challenges.map((challenge) => {
           const logId = challenge.log_id
@@ -636,28 +617,28 @@ function FingerprintChallenges({
           const uuid = parsedChallenge?.[2]
           return (
             <VStack as="li" key={challenge.id} xstyle={[styles.probeRow, !ok && styles.probeRowError]} data-error={!ok}>
-              <div {...stylex.props(styles.probeIdentity)} title={challenge.id}>
-                <span
-                  {...stylex.props(styles.dot, dotToneStyle(tone))}
+              <HStack xstyle={styles.probeIdentity}>
+                <Stack as="span"
+                  xstyle={[styles.dot, dotToneStyle(tone)]}
                   data-tone={tone}
                   aria-hidden="true"
                 />
-                <span {...stylex.props(styles.probeTag)}>{tag}</span>
-                {uuid !== undefined && <span {...stylex.props(styles.probeID)}>{uuid}</span>}
-              </div>
-              <span {...stylex.props(styles.pill, pillToneStyle(tone))} data-tone={tone}>
-                <span {...stylex.props(styles.srOnly)}>
+                <Text as="span" type="inherit" xstyle={styles.probeTag}>{tag}</Text>
+                {uuid !== undefined && <Text as="span" type="inherit" xstyle={styles.probeID}>{uuid}</Text>}
+              </HStack>
+              <Text as="span" type="inherit" xstyle={[styles.pill, pillToneStyle(tone)]} data-tone={tone}>
+                <Text as="span" type="inherit" xstyle={styles.srOnly}>
                   {t(`monitor.modelFingerprint.challenge.${challenge.outcome}`)}{' '}
-                </span>
+                </Text>
                 {challenge.status_code ?? unknown}
                 {reason !== null && ` ${reason}`}
-              </span>
-              <span {...stylex.props(styles.latency)}>
+              </Text>
+              <Text as="span" type="inherit" xstyle={styles.latency}>
                 {challenge.latency_ms === null
                   ? unknown
                   : t('monitor.modelProbe.latency', { value: format(challenge.latency_ms) })}
-              </span>
-              <div {...stylex.props(styles.actions)}>
+              </Text>
+              <HStack xstyle={styles.actions}>
                 {result?.run_id != null && challenge.retryable && (
                   <Button
                     variant="ghost"
@@ -668,13 +649,13 @@ function FingerprintChallenges({
                   />
                 )}
                 {logId === null ? (
-                  <span {...stylex.props(styles.srOnly)}>
+                  <Text as="span" type="inherit" xstyle={styles.srOnly}>
                     {t('monitor.modelFingerprint.challenge.noLog')}
-                  </span>
+                  </Text>
                 ) : (
                   <Button variant="ghost" size="sm" label={log} onClick={() => onViewLog(logId)} />
                 )}
-              </div>
+              </HStack>
             </VStack>
           )
         })}
@@ -698,7 +679,7 @@ function FingerprintBody({
 }) {
   const { candidates, t } = view
   return (
-    <div {...stylex.props(styles.body)}>
+    <VStack xstyle={styles.body}>
       <FingerprintNotices
         view={view}
         pending={pending}
@@ -712,7 +693,7 @@ function FingerprintBody({
       {result !== null && candidates.length === 0 && (
         <Text as="p" display="block" xstyle={styles.meta}>{t('monitor.modelFingerprint.notice')}</Text>
       )}
-    </div>
+    </VStack>
   )
 }
 
@@ -720,10 +701,10 @@ function FingerprintFooter({ view, pending }: { view: FingerprintView; pending: 
   const { close, setOpen } = view
   return (
     <footer {...stylex.props(styles.footer)}>
-      <span {...stylex.props(styles.keyHint)} aria-hidden="true">
+      <Text as="span" type="inherit" xstyle={styles.keyHint} aria-hidden="true">
         <kbd {...stylex.props(styles.keyCap)}>Esc</kbd>
         {close}
-      </span>
+      </Text>
       <Button
         variant="secondary"
         size="sm"

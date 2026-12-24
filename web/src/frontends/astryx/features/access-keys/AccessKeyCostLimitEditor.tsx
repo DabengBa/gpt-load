@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { IconButton, Selector, Switch, TextInput, Icon, Heading, VStack, Text } from '@astryxdesign/core'
+import { IconButton, Selector, Switch, TextInput, Icon, Heading, VStack, Text, HStack, Stack } from '@astryxdesign/core'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Plus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -45,12 +45,8 @@ function InputGroup({
 }) {
   const [focused, setFocused] = useState(false)
   return (
-    <div
-      {...stylex.props(
-        styles.inputGroup,
-        periodic ? styles.inputGroupPeriodic : styles.inputGroupTotal,
-        focused && styles.inputGroupFocused,
-      )}
+    <Stack
+      xstyle={[styles.inputGroup, periodic ? styles.inputGroupPeriodic : styles.inputGroupTotal, focused && styles.inputGroupFocused]}
       role="group"
       aria-label={label}
       onFocusCapture={() => setFocused(true)}
@@ -61,7 +57,7 @@ function InputGroup({
       }}
     >
       {children}
-    </div>
+    </Stack>
   )
 }
 
@@ -89,7 +85,7 @@ function AmountCell({
       size="sm"
       value={rule.limit_usd}
       isDisabled={disabled}
-      startIcon={<span aria-hidden="true">$</span>}
+      startIcon={<Text as="span" type="inherit" aria-hidden="true">$</Text>}
       controlXstyle={[styles.embeddedCell, styles.embeddedTextInput]}
       controlStyle={monoInputStyle}
       inputMode="decimal"
@@ -152,8 +148,8 @@ function RuleRuntime({
     value: intl.formatNumber(percent),
   })
   return (
-    <div>
-      <div {...stylex.props(styles.runtime)} data-quota-tone={tone}>
+    <Text as="div" type="inherit" display="block">
+      <Stack xstyle={styles.runtime} data-quota-tone={tone}>
         <ProgressBar
           value={percent}
           variant={quotaProgressVariants[tone]}
@@ -165,16 +161,16 @@ function RuleRuntime({
         <strong {...stylex.props(styles.runtimeValue, tail === undefined && styles.runtimeTail)}>
           {valueText}
         </strong>
-        {tail !== undefined && <span {...stylex.props(styles.runtimeTail)}>{tail}</span>}
-      </div>
-      <div>
+        {tail !== undefined && <Text as="span" type="inherit" xstyle={styles.runtimeTail}>{tail}</Text>}
+      </Stack>
+      <Text as="div" type="inherit" display="block">
         {t('accessKeys.costLimits.amounts', {
           used: formatUSD(runtime.used_usd, intl.locale),
           reserved: formatUSD(runtime.reserved_usd, intl.locale),
           remaining: formatUSD(runtime.remaining_usd, intl.locale),
         })}
-      </div>
-    </div>
+      </Text>
+    </Text>
   )
 }
 
@@ -266,16 +262,16 @@ export function AccessKeyCostLimitEditor({
   const periodicLabel = t('accessKeys.drawer.costLimits.periodic')
 
   return (
-    <div {...stylex.props(styles.editor)}>
+    <Stack xstyle={styles.editor}>
       <section {...stylex.props(styles.section)}>
         <VStack as="header" xstyle={styles.sectionHeader}>
-          <div {...stylex.props(styles.sectionIntro)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.sectionIntro}>
             <Heading level={3} xstyle={styles.sectionTitle}>{totalLabel}</Heading>
             <Text as="p" display="block" xstyle={styles.sectionDescription}>
               {t('accessKeys.drawer.costLimits.totalDescription')}
             </Text>
-          </div>
-          <div {...stylex.props(styles.sectionToggle)}>
+          </Text>
+          <HStack xstyle={styles.sectionToggle}>
             <Switch
               value={totalCount > 0}
               isDisabled={disabled}
@@ -284,14 +280,14 @@ export function AccessKeyCostLimitEditor({
               size="sm"
               onChange={(enabled) => setKindEnabled('total', enabled)}
             />
-          </div>
+          </HStack>
         </VStack>
 
         {totalCount > 0 && (
-          <div {...stylex.props(styles.sectionContent)}>
-            <div {...stylex.props(styles.fieldsHeader, styles.fieldsHeaderTotal)}>
-              <span>{amountLabel}</span>
-            </div>
+          <Stack xstyle={styles.sectionContent}>
+            <Stack xstyle={[styles.fieldsHeader, styles.fieldsHeaderTotal]}>
+              <Text as="span" type="inherit">{amountLabel}</Text>
+            </Stack>
             {totalRules.map((rule) => {
               const runtime = runtimeFor(rule)
               return (
@@ -318,19 +314,19 @@ export function AccessKeyCostLimitEditor({
                 </article>
               )
             })}
-          </div>
+          </Stack>
         )}
       </section>
 
       <section {...stylex.props(styles.section, styles.sectionSibling)}>
         <VStack as="header" xstyle={styles.sectionHeader}>
-          <div {...stylex.props(styles.sectionIntro)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.sectionIntro}>
             <Heading level={3} xstyle={styles.sectionTitle}>{periodicLabel}</Heading>
             <Text as="p" display="block" xstyle={styles.sectionDescription}>
               {t('accessKeys.drawer.costLimits.periodicDescription')}
             </Text>
-          </div>
-          <div {...stylex.props(styles.sectionToggle)}>
+          </Text>
+          <HStack xstyle={styles.sectionToggle}>
             <Switch
               value={periodicCount > 0}
               isDisabled={disabled}
@@ -339,23 +335,23 @@ export function AccessKeyCostLimitEditor({
               size="sm"
               onChange={(enabled) => setKindEnabled('periodic', enabled)}
             />
-          </div>
+          </HStack>
         </VStack>
 
         {periodicCount > 0 && (
-          <div {...stylex.props(styles.sectionContent)}>
-            <div {...stylex.props(styles.fieldsHeader, styles.fieldsHeaderPeriodic)}>
-              <span>{amountLabel}</span>
-              <span>{periodLabel}</span>
-              <span>{unitLabel}</span>
-              <span aria-hidden="true" />
-            </div>
-            <div {...stylex.props(styles.ruleList)}>
+          <Stack xstyle={styles.sectionContent}>
+            <Stack xstyle={[styles.fieldsHeader, styles.fieldsHeaderPeriodic]}>
+              <Text as="span" type="inherit">{amountLabel}</Text>
+              <Text as="span" type="inherit">{periodLabel}</Text>
+              <Text as="span" type="inherit">{unitLabel}</Text>
+              <Stack as="span" aria-hidden="true" />
+            </Stack>
+            <Stack xstyle={styles.ruleList}>
               {periodicRules.map((rule, index) => {
                 const runtime = runtimeFor(rule)
                 return (
                   <article key={rule.clientKey} {...stylex.props(styles.rule)}>
-                    <div {...stylex.props(styles.ruleRow)}>
+                    <Stack xstyle={styles.ruleRow}>
                       <InputGroup label={periodicLabel} periodic>
                         <AmountCell
                           rule={rule}
@@ -403,7 +399,7 @@ export function AccessKeyCostLimitEditor({
                           }}
                         />
                       </InputGroup>
-                      <div {...stylex.props(styles.ruleActions)}>
+                      <Stack xstyle={styles.ruleActions}>
                         {index > 0 ? (
                           <IconButton
                             variant="ghost"
@@ -415,7 +411,7 @@ export function AccessKeyCostLimitEditor({
                             onClick={() => removeRule(rule.clientKey)}
                           />
                         ) : (
-                          <span aria-hidden="true" />
+                          <Stack as="span" aria-hidden="true" />
                         )}
                         {index === periodicRules.length - 1 ? (
                           <IconButton
@@ -432,10 +428,10 @@ export function AccessKeyCostLimitEditor({
                             onClick={() => addRule('periodic')}
                           />
                         ) : (
-                          <span aria-hidden="true" />
+                          <Stack as="span" aria-hidden="true" />
                         )}
-                      </div>
-                    </div>
+                      </Stack>
+                    </Stack>
                     {runtime !== undefined && (
                       <RuleRuntime
                         runtime={runtime}
@@ -446,10 +442,10 @@ export function AccessKeyCostLimitEditor({
                   </article>
                 )
               })}
-            </div>
-          </div>
+            </Stack>
+          </Stack>
         )}
       </section>
-    </div>
+    </Stack>
   )
 }
