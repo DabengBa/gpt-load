@@ -1,7 +1,6 @@
 import { Badge, Button, Icon, Skeleton, Stack, Text } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import * as stylex from '@stylexjs/stylex'
-import { motionStyles } from '../../theme/motion.styles'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -229,14 +228,9 @@ export function SystemRuntimePanel() {
           size="sm"
           label={t('settings.system.runtime.refresh')}
           isDisabled={runtimeQuery.isFetching}
+          isLoading={runtimeQuery.isFetching}
           onClick={() => void runtimeQuery.refetch()}
-          icon={
-            <Icon
-              icon={RefreshCw}
-              size="xsm"
-              xstyle={runtimeQuery.isFetching && motionStyles.spin}
-            />
-          }
+          icon={<Icon icon={RefreshCw} size="xsm" />}
         />
       </Stack>
 

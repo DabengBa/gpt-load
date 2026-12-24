@@ -1,9 +1,9 @@
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
-import { LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
+import { Spinner } from '@astryxdesign/core/Spinner'
+import { RefreshCw, TriangleAlert } from 'lucide-react'
 import type { JSX } from 'react'
-import { motionStyles } from '../../theme/motion.styles'
 
 export function ScheduleFeedback({
   state,
@@ -22,7 +22,7 @@ export function ScheduleFeedback({
       role={state === 'error' ? 'alert' : 'status'}
       icon={
         state === 'loading' ? (
-          <Icon icon={LoaderCircle} size="md" xstyle={motionStyles.spin} />
+          <Spinner size="md" />
         ) : (
           <Icon icon={TriangleAlert} size={state === 'stale' ? 'sm' : 'md'} />
         )

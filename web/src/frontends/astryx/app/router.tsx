@@ -1,5 +1,4 @@
-import { Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { Stack, Text, VisuallyHidden } from '@astryxdesign/core'
 import { Button } from '@astryxdesign/core/Button'
 import {
   Outlet,
@@ -56,24 +55,6 @@ interface RouterContext {
   services: AppServices
 }
 
-const shellStyles = stylex.create({
-  shell: {
-    minHeight: '100vh',
-    backgroundColor: 'var(--color-background-body)',
-    color: 'var(--color-text-primary)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--text-body-size)',
-  },
-  srOnly: {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
-    whiteSpace: 'nowrap',
-  },
-})
-
 // Reads the matched route's staticData meta and keeps document.title in sync;
 // <html lang> is owned by the i18n controller (app/i18n.tsx emit/setLocale).
 function HeadSync() {
@@ -99,9 +80,9 @@ function HeadSync() {
 function RouteAnnouncer() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   return (
-    <Text as="div" type="inherit" display="block" aria-live="polite" xstyle={shellStyles.srOnly}>
+    <VisuallyHidden as="div" aria-live="polite">
       {pathname}
-    </Text>
+    </VisuallyHidden>
   )
 }
 
@@ -150,12 +131,12 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
     }
   },
   component: () => (
-    <Text as="div" type="inherit" display="block" xstyle={shellStyles.shell} data-testid="astryx-shell">
+    <Stack minHeight="100vh" data-testid="astryx-shell">
       <HeadSync />
       <RouteAnnouncer />
       <ShellOutlet />
       <ToastHost />
-    </Text>
+    </Stack>
   ),
   notFoundComponent: NotFoundView,
 })

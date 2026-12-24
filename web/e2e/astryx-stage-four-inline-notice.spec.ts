@@ -14,14 +14,16 @@ test('default notices use Banner roles and retain glyph and action slots', async
   await expect(alert.getByRole('button', { name: 'Fix' })).toBeVisible()
 })
 
-test('compact, ledger and auth appearances remain custom notices', async ({ page }) => {
+test('ledger and auth notices use Banner while hint appearances stay borderless inline', async ({ page }) => {
   await page.goto('/e2e/fixtures/stage-four-notice.html')
-  for (const id of ['hint', 'ledger', 'ledger-hint', 'auth']) {
+  for (const id of ['ledger', 'auth']) {
+    const host = page.locator(`#${id}`)
+    await expect(host.locator('.astryx-banner-frame')).toHaveCount(1)
+    await expect(host.getByRole('alert')).toBeVisible()
+  }
+  for (const id of ['hint', 'ledger-hint']) {
     const host = page.locator(`#${id}`)
     await expect(host.locator('.astryx-banner-frame')).toHaveCount(0)
-    await expect(
-      host.getByRole(id === 'ledger' || id === 'auth' ? 'alert' : 'status'),
-    ).toBeVisible()
+    await expect(host.getByRole('status')).toBeVisible()
   }
-  await expect(page.locator('#auth [aria-hidden=true]')).toBeHidden()
 })

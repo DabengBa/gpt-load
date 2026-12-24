@@ -1,4 +1,3 @@
-import * as stylex from '@stylexjs/stylex'
 import { Tooltip, Text } from '@astryxdesign/core'
 import { useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
@@ -8,20 +7,6 @@ import { formatLocalInstant } from '@shared/lib/format'
 
 import { useT } from '@app/app/i18n'
 import { RelativeInstant } from '@app/components/RelativeInstant'
-
-const styles = stylex.create({
-  preview: {
-    cursor: 'help',
-    textDecorationLine: 'underline',
-    textDecorationStyle: 'dotted',
-    textDecorationColor: 'var(--color-border-control)',
-    textUnderlineOffset: 3,
-    whiteSpace: 'nowrap',
-    outline: { default: null, ':focus-visible': '2px solid var(--color-focus)' },
-    outlineOffset: { default: null, ':focus-visible': 2 },
-    borderRadius: { default: null, ':focus-visible': 3 },
-  },
-})
 
 type PeriodUnit = 'day' | 'hour' | 'minute' | 'second'
 
@@ -86,8 +71,11 @@ export function CostLimitWindowTime({ rule }: { rule: AccessKeyCostLimitRuleStat
 
   return (
     <Tooltip content={previewTooltip}>
-      <Text as="span" type="inherit"
-        xstyle={styles.preview}
+      <Text
+        as="span"
+        type="supporting"
+        color="secondary"
+        textWrap="nowrap"
         tabIndex={0}
         onPointerEnter={() => setPreviewStartedAtMS(Date.now())}
         onFocus={() => setPreviewStartedAtMS(Date.now())}

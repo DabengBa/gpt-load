@@ -1,9 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
-import { motionStyles } from '../../theme/motion.styles'
-import { Button, EmptyState, Skeleton, Icon, Heading, Text, Stack } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Heading, Spinner, Text, Stack } from '@astryxdesign/core'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
-import { RefreshCw, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 import {
@@ -172,7 +171,7 @@ function InvalidGroupIdView({ t }: { t: ReturnType<typeof useT> }) {
 function SummaryRefreshing({ t }: { t: ReturnType<typeof useT> }) {
   return (
     <Text as="div" type="inherit" display="block" role="status" aria-label={t('group.loading')} xstyle={styles.refreshing}>
-      <Icon icon={RefreshCw} size="xsm" xstyle={motionStyles.spin} />
+      <Spinner size="sm" />
     </Text>
   )
 }

@@ -1,12 +1,6 @@
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import * as stylex from '@stylexjs/stylex'
 
-const REDUCE_MOTION = '@media (prefers-reduced-motion: reduce)'
-
-const spinKeyframes = stylex.keyframes({
-  to: { transform: 'rotate(360deg)' },
-})
-
 // Keep in sync with astryx-route-fade-out / astryx-route-fade-in in entry.css.
 const viewFadeOutKeyframes = stylex.keyframes({
   from: { opacity: 1 },
@@ -35,22 +29,5 @@ export const routeViewTransition = stylex.viewTransitionClass({
     animationDuration: durationVars['--duration-fast'],
     animationTimingFunction: easeVars['--ease-entrance'],
     animationFillMode: 'both',
-  },
-})
-
-/**
- * Shared StyleX motion primitives with OS `prefers-reduced-motion` fallback.
- * Continuous infinite spinner loops intentionally use `1s linear` rather than
- * theme transition duration tokens (`durationVars`).
- */
-export const motionStyles = stylex.create({
-  spin: {
-    animationName: {
-      default: spinKeyframes,
-      [REDUCE_MOTION]: 'none',
-    },
-    animationDuration: '1s',
-    animationTimingFunction: 'linear',
-    animationIterationCount: 'infinite',
   },
 })
