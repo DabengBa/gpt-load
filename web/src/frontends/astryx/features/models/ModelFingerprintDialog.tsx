@@ -1,4 +1,4 @@
-import { Banner, Button, Collapsible, Dialog, VStack, Icon, Heading, Text, HStack, Stack } from '@astryxdesign/core'
+import { Banner, Button, Collapsible, Dialog, VStack, Icon, Heading, Text, HStack, Stack, Tooltip } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { FingerprintPattern, Info, LoaderCircle, X } from 'lucide-react'
 import { useId } from 'react'
@@ -206,15 +206,17 @@ function FingerprintHeader({
           {title}
         </Heading>
         {result && (
-          <Text as="span" type="inherit"
-            xstyle={styles.route}
-          >
-            <Text as="span" type="inherit" xstyle={styles.routeGroup}>
-              {result.group_name || `#${result.group_id}`}
+          <Tooltip content={`${result.group_name || `#${result.group_id}`} / ${result.model}`}>
+            <Text as="span" type="inherit"
+              xstyle={styles.route}
+            >
+              <Text as="span" type="inherit" xstyle={styles.routeGroup}>
+                {result.group_name || `#${result.group_id}`}
+              </Text>
+              <Text as="span" type="inherit" aria-hidden="true">/</Text>
+              <Text as="span" type="inherit" xstyle={styles.routeModel}>{result.model}</Text>
             </Text>
-            <Text as="span" type="inherit" aria-hidden="true">/</Text>
-            <Text as="span" type="inherit" xstyle={styles.routeModel}>{result.model}</Text>
-          </Text>
+          </Tooltip>
         )}
       </HStack>
       <HStack xstyle={styles.headerRight}>
@@ -362,11 +364,14 @@ function FingerprintVerdictMain({ view }: { view: FingerprintView }) {
           </Text>
           {predictionFamily && <Text as="span" type="inherit" xstyle={styles.vendor}>{predictionFamily}</Text>}
           {ranked && analysis !== null && analysis.ranking_score !== null && (
-            <Text as="span" type="inherit"
-              xstyle={styles.metrics}
-            >
-              {score(analysis.ranking_score)}
-            </Text>
+            <Tooltip content={t('monitor.modelFingerprint.rankingScore', { score: score(analysis.ranking_score) })}>
+              <Text as="span" type="inherit"
+                xstyle={styles.metrics}
+                aria-label={t('monitor.modelFingerprint.rankingScore', { score: score(analysis.ranking_score) })}
+              >
+                {score(analysis.ranking_score)}
+              </Text>
+            </Tooltip>
           )}
         </HStack>
         <FingerprintVerdictFlags view={view} />
@@ -406,7 +411,12 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
             defaultIsOpen={false}
             xstyle={styles.notice}
             trigger={
-              <Text as="span" type="inherit" xstyle={styles.noticeSummary}>
+              <Text
+                as="span"
+                type="inherit"
+                xstyle={styles.noticeSummary}
+                aria-label={t('monitor.modelFingerprint.rankingInfo')}
+              >
                 <Text as="span" type="inherit" xstyle={styles.srOnly}>
                   {t('monitor.modelFingerprint.rankingInfo')}
                 </Text>
@@ -414,7 +424,7 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
               </Text>
             }
           >
-            <Text as="p" display="block" xstyle={styles.noticeText}>{t('monitor.modelFingerprint.notice')}</Text>
+            <Text as="p" display="block" type="inherit" xstyle={styles.noticeText}>{t('monitor.modelFingerprint.notice')}</Text>
           </Collapsible>
         </HStack>
         <Text as="span" type="inherit" xstyle={styles.meta}>
@@ -448,7 +458,7 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
                 #{index + 1}
               </Text>
               <Text as="span" type="inherit" xstyle={[styles.candidateIdentity, styles.candidateForeground]}>
-                <Text as="span" type="inherit" xstyle={styles.candidateName}>
+                <Text as="span" type="inherit" maxLines={1} xstyle={styles.candidateName}>
                   {name}
                 </Text>
                 {candidate.family && (
@@ -463,11 +473,14 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
                     {percent(candidate.probability)}
                   </Text>
                 )}
-                <Text as="span" type="inherit"
-                  xstyle={[styles.candidateScore, hasProbability && styles.candidateScoreOffset]}
-                >
-                  {candidateScore}
-                </Text>
+                <Tooltip content={t('monitor.modelFingerprint.rankingScore', { score: candidateScore })}>
+                  <Text as="span" type="inherit"
+                    xstyle={[styles.candidateScore, hasProbability && styles.candidateScoreOffset]}
+                    aria-label={t('monitor.modelFingerprint.rankingScore', { score: candidateScore })}
+                  >
+                    {candidateScore}
+                  </Text>
+                </Tooltip>
               </Text>
             </VStack>
           )
@@ -617,15 +630,17 @@ function FingerprintChallenges({
           const uuid = parsedChallenge?.[2]
           return (
             <VStack as="li" key={challenge.id} xstyle={[styles.probeRow, !ok && styles.probeRowError]} data-error={!ok}>
-              <HStack xstyle={styles.probeIdentity}>
-                <Stack as="span"
-                  xstyle={[styles.dot, dotToneStyle(tone)]}
-                  data-tone={tone}
-                  aria-hidden="true"
-                />
-                <Text as="span" type="inherit" xstyle={styles.probeTag}>{tag}</Text>
-                {uuid !== undefined && <Text as="span" type="inherit" xstyle={styles.probeID}>{uuid}</Text>}
-              </HStack>
+              <Tooltip content={challenge.id}>
+                <HStack xstyle={styles.probeIdentity}>
+                  <Stack as="span"
+                    xstyle={[styles.dot, dotToneStyle(tone)]}
+                    data-tone={tone}
+                    aria-hidden="true"
+                  />
+                  <Text as="span" type="inherit" xstyle={styles.probeTag}>{tag}</Text>
+                  {uuid !== undefined && <Text as="span" type="inherit" xstyle={styles.probeID}>{uuid}</Text>}
+                </HStack>
+              </Tooltip>
               <Text as="span" type="inherit" xstyle={[styles.pill, pillToneStyle(tone)]} data-tone={tone}>
                 <Text as="span" type="inherit" xstyle={styles.srOnly}>
                   {t(`monitor.modelFingerprint.challenge.${challenge.outcome}`)}{' '}

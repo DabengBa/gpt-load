@@ -283,7 +283,7 @@ function ParameterRuleParam({
           {tr('group.settings.parameterOverrides.opRemove')}
         </Text>
       ) : (
-        <Text as="span" type="inherit" xstyle={styles.op}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.op}>
           <Selector
             label={tr('group.settings.parameterOverrides.paramAction')}
             isLabelHidden
@@ -295,7 +295,7 @@ function ParameterRuleParam({
           />
         </Text>
       )}
-      <Text as="span" type="inherit" xstyle={styles.pathCell}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.pathCell}>
         <fieldset disabled={disabled} {...stylex.props(styles.controlFieldset)}>
           <TextInput
             id={`${instanceId}-path-${param.key}`}
@@ -314,7 +314,7 @@ function ParameterRuleParam({
       </Text>
       {param.op === 'set' && (
         <>
-          <Text as="span" type="inherit" xstyle={styles.kind}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.kind}>
             <Selector
               label={tr('group.settings.parameterOverrides.paramKind')}
               isLabelHidden
@@ -331,7 +331,7 @@ function ParameterRuleParam({
               —
             </Text>
           ) : param.kind === 'boolean' ? (
-            <Text as="span" type="inherit" xstyle={styles.bool}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.bool}>
               <Selector
                 label={tr('group.settings.parameterOverrides.paramValue')}
                 isLabelHidden

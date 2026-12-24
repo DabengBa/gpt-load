@@ -207,7 +207,7 @@ export function DrawerContent({
           <span {...stylex.props(styles.scopeWarningGlyph)} aria-hidden="true">
             !
           </span>
-          <Text as="p" display="block" xstyle={styles.scopeWarningText}>
+          <Text as="p" display="block" type="inherit" xstyle={styles.scopeWarningText}>
             {t('accessKeys.drawer.scopeExpansionWarning')}
           </Text>
         </div>

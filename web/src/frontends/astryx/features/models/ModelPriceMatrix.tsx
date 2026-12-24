@@ -570,7 +570,7 @@ export function ModelPriceMatrix({
       </Stack>
 
       <Stack xstyle={styles.rules}>
-        <Text as="p" display="block" xstyle={styles.cacheRule}>{t('modelPrices.matrix.oneHourRule')}</Text>
+        <Text as="p" display="block" type="inherit" xstyle={styles.cacheRule}>{t('modelPrices.matrix.oneHourRule')}</Text>
         {tierRules.length > 0 && (
           <VStack as="ul" xstyle={styles.tierRules}>
             {tierRules.map((rule) => (

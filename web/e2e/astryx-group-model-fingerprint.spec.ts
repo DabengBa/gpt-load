@@ -229,7 +229,7 @@ test('partial ranking displays merged model names and labeled scores with ID fal
   await page.getByRole('button', { name: 'Fingerprint', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Model fingerprint' })
   await expect(dialog.getByText('gpt-6-astra/6.1-sol', { exact: true })).toHaveCount(2)
-  await expect(dialog.getByTitle('Ranking score: -0.805').first()).toHaveText('-0.805')
+  await expect(dialog.getByLabel('Ranking score: -0.805').first()).toHaveText('-0.805')
   await expect(dialog.getByText('qwen3.8-27b', { exact: true })).toBeVisible()
   await expect(dialog.getByText('Probability', { exact: true })).toHaveCount(0)
 })

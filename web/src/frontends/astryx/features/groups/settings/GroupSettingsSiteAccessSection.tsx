@@ -346,7 +346,7 @@ function ProviderField({
         onChange={(value) => onChange({ provider_url: value, confirmSiteRootChange: false })}
       />
       {hasDistinctRoot && (
-        <Text as="span" type="inherit" xstyle={styles.rootText}>
+        <Text as="span" type="inherit" maxLines={1} xstyle={styles.rootText}>
           {t('siteAccess.root')} {root}
         </Text>
       )}
