@@ -799,12 +799,12 @@ test('request model sorts both views and preserves the applied group', async ({ 
   if (process.env.UI_SCREENSHOTS)
     await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/affinity.png` })
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(table.locator('..')).toHaveAttribute('tabindex', '0')
+  await expect(page.locator('[data-table-scroll]')).toHaveAttribute('tabindex', '0')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   if (process.env.UI_SCREENSHOTS)
     await page.screenshot({ path: `${process.env.UI_SCREENSHOTS}/mobile.png` })
   const left = await header.evaluate((th) => th.getBoundingClientRect().left)
-  await table.locator('..').evaluate((region) => {
+  await page.locator('[data-table-scroll]').evaluate((region) => {
     region.scrollLeft = region.scrollWidth
   })
   await expect(table.getByRole('columnheader').last()).toBeInViewport()
