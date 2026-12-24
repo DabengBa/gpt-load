@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { Icon } from '@astryxdesign/core/Icon'
 import * as stylex from '@stylexjs/stylex'
 import { TriangleAlert } from 'lucide-react'
@@ -124,10 +125,10 @@ export function CostIntegrityNotice({
   if (items.length === 0) return null
 
   return (
-    <div {...stylex.props(styles.strip)} role="status" data-testid="cost-integrity-notice">
+    <Text as="div" type="inherit" display="block" xstyle={styles.strip} role="status" data-testid="cost-integrity-notice">
       <Icon icon={TriangleAlert} size="xsm" xstyle={styles.icon} />
-      <span {...stylex.props(styles.label)}>{t('home.ledger.costIntegrity.summary')}</span>
-      <span {...stylex.props(styles.links)}>
+      <Text as="span" type="inherit" xstyle={styles.label}>{t('home.ledger.costIntegrity.summary')}</Text>
+      <Text as="span" type="inherit" xstyle={styles.links}>
         {items.map((entry) => {
           const text = t(entry.labelKey, {
             count: formatInteger(counts[entry.field], intl.locale),
@@ -146,8 +147,8 @@ export function CostIntegrityNotice({
             </RouteLink>
           )
         })}
-      </span>
-    </div>
+      </Text>
+    </Text>
   )
 }
 
@@ -186,14 +187,14 @@ export function CostIntegrityRowValue({
   )
 
   return (
-    <span {...stylex.props(styles.rowWrap)}>
-      <span>
+    <Text as="span" type="inherit" xstyle={styles.rowWrap}>
+      <Text as="span" type="inherit">
         {completelyUnpricedOrMissing ? t('home.ledger.costIntegrity.unavailable') : formattedCost}
-      </span>
+      </Text>
       <RouteLink to={href} title={hint} aria-label={hint} {...stylex.props(styles.rowMarker)}>
         <Icon icon={TriangleAlert} size="xsm" />
-        <span>{formatInteger(counts[primary.field], intl.locale)}</span>
+        <Text as="span" type="inherit">{formatInteger(counts[primary.field], intl.locale)}</Text>
       </RouteLink>
-    </span>
+    </Text>
   )
 }

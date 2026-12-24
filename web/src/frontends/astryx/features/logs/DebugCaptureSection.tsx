@@ -129,18 +129,18 @@ export function DebugCaptureSection({
       <Text as="p" display="block" xstyle={[styles.description, captureStyles.feedback]}>
         {t('monitor.logs.drawer.capture.description')}
       </Text>
-      <div {...stylex.props(captureStyles.statusLine)}>
+      <Text as="div" type="inherit" display="block" xstyle={captureStyles.statusLine}>
         <Badge
           variant={badgeVariants[statusTone[status]]}
           label={t(statusMessage[status])}
           xstyle={styles.badge}
         />
         {loading && (
-          <span {...stylex.props(captureStyles.feedback)}>
+          <Text as="span" type="inherit" xstyle={captureStyles.feedback}>
             {t('monitor.logs.drawer.capture.loading')}
-          </span>
+          </Text>
         )}
-      </div>
+      </Text>
       {fetchError && (
         <Text as="p" display="block" role="status" xstyle={captureStyles.warning}>
           {t('monitor.logs.drawer.capture.unavailable')}
@@ -156,7 +156,7 @@ export function DebugCaptureSection({
           {t('monitor.logs.drawer.capture.unavailable')}
         </Text>
       )}
-      <div {...stylex.props(captureStyles.actions)}>
+      <Text as="div" type="inherit" display="block" xstyle={captureStyles.actions}>
         <Button
           type="button"
           variant="ghost"
@@ -177,7 +177,7 @@ export function DebugCaptureSection({
             onClick={() => void handleDownload(session.capture_id)}
           />
         ))}
-      </div>
+      </Text>
       {sessions.length > 0 && (
         <Text as="p" display="block" xstyle={captureStyles.feedback}>
           {t('monitor.logs.drawer.capture.sessionEvidence')}

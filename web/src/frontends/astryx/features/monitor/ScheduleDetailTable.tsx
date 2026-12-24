@@ -1,6 +1,5 @@
-import { Table } from '@astryxdesign/core'
+import { Table, Text } from '@astryxdesign/core'
 import { TableBody, type TablePlugin } from '@astryxdesign/core/Table'
-import * as stylex from '@stylexjs/stylex'
 import { useMemo, type JSX, type RefObject } from 'react'
 import { styles } from './parts/schedulePanelDetailStyles'
 import { rowKey } from './schedule-detail-model'
@@ -47,11 +46,11 @@ export function ScheduleDetailTable({
   )
   if (rows.length === 0) {
     return (
-      <div ref={scheduleTableRef} data-schedule-table-wrap="" {...stylex.props(styles.tableWrap)}>
-        <div {...stylex.props(styles.empty)} role="status">
+      <Text as="div" type="inherit" display="block" ref={scheduleTableRef} data-schedule-table-wrap="" xstyle={styles.tableWrap}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.empty} role="status">
           {text('noEntries')}
-        </div>
-      </div>
+        </Text>
+      </Text>
     )
   }
   return (

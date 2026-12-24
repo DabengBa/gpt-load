@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, Icon } from '@astryxdesign/core'
+import { Button, Icon, Text } from '@astryxdesign/core'
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -63,7 +62,7 @@ function LogIdCopyChip({
   }
 
   return (
-    <span {...stylex.props(styles.copyChipWrap)}>
+    <Text as="span" type="inherit" xstyle={styles.copyChipWrap}>
       <Button
         variant="ghost"
         size="sm"
@@ -80,24 +79,22 @@ function LogIdCopyChip({
         onClick={() => void copyValue()}
       >
         {layout === 'leading' && <Icon icon={Copy} size="sm" />}
-        <span {...stylex.props(styles.copyChipValue)}>{value}</span>
+        <Text as="span" type="inherit" xstyle={styles.copyChipValue}>{value}</Text>
         {layout === 'trailing' && <Icon icon={Copy} size="sm" />}
       </Button>
       {state !== 'idle' && (
-        <span
-          {...stylex.props(
-            styles.copyChipFeedback,
-            state === 'failure' && styles.copyChipFeedbackFailure,
-          )}
+        <Text as="span" type="inherit"
+          xstyle={[styles.copyChipFeedback,
+            state === 'failure' && styles.copyChipFeedbackFailure]}
           role="status"
           aria-live="polite"
           aria-atomic="true"
         >
           {state === 'success' ? successLabel : failureLabel}
-        </span>
+        </Text>
       )}
       {dialog}
-    </span>
+    </Text>
   )
 }
 

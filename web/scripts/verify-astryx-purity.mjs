@@ -36,6 +36,8 @@ const strictCounts = {
   rawAnchor: 0,
   rawButton: 0,
   rawParagraph: 0,
+  rawDiv: 0,
+  rawSpan: 0,
   disallowedStylesheetImport: 0,
 }
 
@@ -68,6 +70,8 @@ for (const f of scan.findings) {
     else if (f.message.includes('raw `<a>`')) strictCounts.rawAnchor++
     else if (f.message.includes('raw `<button>`')) strictCounts.rawButton++
     else if (f.message.includes('raw `<p>`')) strictCounts.rawParagraph++
+    else if (f.message.includes('raw `<div>`')) strictCounts.rawDiv++
+    else if (f.message.includes('raw `<span>`')) strictCounts.rawSpan++
   }
 }
 

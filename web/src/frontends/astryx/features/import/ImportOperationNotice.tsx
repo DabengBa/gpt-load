@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
+import { Button, Text } from '@astryxdesign/core'
 
 import type { MessageId } from '@shared/i18n/message-ids'
 
@@ -57,7 +57,7 @@ export function ImportOperationNotice({
     <section {...stylex.props(styles.notice)} aria-live="polite">
       <InlineNotice tone="warning">{t(messageKey)}</InlineNotice>
       {resourceIdentity && <code {...stylex.props(styles.identity)}>{resourceIdentity}</code>}
-      <div {...stylex.props(styles.actions)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
         {!resourceIdentity && (
           <Button
             variant="secondary"
@@ -73,7 +73,7 @@ export function ImportOperationNotice({
           isDisabled={!canAbandon || pending}
           onClick={onAbandon}
         />
-      </div>
+      </Text>
     </section>
   )
 }

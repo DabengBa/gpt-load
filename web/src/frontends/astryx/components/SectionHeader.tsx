@@ -23,25 +23,25 @@ export function SectionHeader({
 }) {
   return (
     <VStack as="header" xstyle={[styles.header, step !== undefined && styles.stepHeader]}>
-      <div {...stylex.props(styles.copy)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.copy}>
         <Heading level={2} id={headingId} xstyle={styles.heading}>
           {step !== undefined && (
-            <span {...stylex.props(styles.step)} aria-hidden="true">
+            <Text as="span" type="inherit" xstyle={styles.step} aria-hidden="true">
               {step}
-            </span>
+            </Text>
           )}
-          <span {...stylex.props(styles.title)}>{title}</span>
+          <Text as="span" type="inherit" xstyle={styles.title}>{title}</Text>
         </Heading>
         {description !== undefined && (
           <Text as="p" display="block" xstyle={styles.description}>
             {description}
           </Text>
         )}
-      </div>
+      </Text>
       {actions !== undefined && (
-        <div {...stylex.props(styles.actions, step !== undefined && styles.stepActions)}>
+        <Text as="div" type="inherit" display="block" xstyle={[styles.actions, step !== undefined && styles.stepActions]}>
           {actions}
-        </div>
+        </Text>
       )}
     </VStack>
   )

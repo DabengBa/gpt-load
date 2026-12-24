@@ -1,6 +1,5 @@
-import * as stylex from '@stylexjs/stylex'
 import { styles } from './accessKeyDrawerStyles'
-import { Button, Icon } from '@astryxdesign/core'
+import { Button, Icon, Text } from '@astryxdesign/core'
 import { RotateCcw, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -44,8 +43,8 @@ export function DrawerOperations({
   onDeleted,
 }: DrawerOperationProps): ReactNode {
   return (
-    <div {...stylex.props(styles.management)}>
-      <span>{t('accessKeys.drawer.dangerZone')}</span>
+    <Text as="div" type="inherit" display="block" xstyle={styles.management}>
+      <Text as="span" type="inherit">{t('accessKeys.drawer.dangerZone')}</Text>
       <Button
         variant="secondary"
         size="sm"
@@ -78,6 +77,6 @@ export function DrawerOperations({
         onOpenChange={onDeleteOpenChange}
         onDeleted={onDeleted}
       />
-    </div>
+    </Text>
   )
 }

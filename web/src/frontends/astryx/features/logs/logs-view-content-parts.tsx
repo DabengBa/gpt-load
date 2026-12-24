@@ -1,6 +1,5 @@
-import { Banner, Button, EmptyState, Skeleton, Icon } from '@astryxdesign/core'
+import { Banner, Button, EmptyState, Skeleton, Icon, Text } from '@astryxdesign/core'
 import { Search, TriangleAlert } from 'lucide-react'
-import * as stylex from '@stylexjs/stylex'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
 import type { RequestLogItemDto, RequestLogPageSize } from '@shared/control/resources/request-logs'
@@ -20,11 +19,11 @@ interface LoadingSkeletonProps {
 
 function LoadingSkeleton({ count, t }: LoadingSkeletonProps) {
   return (
-    <div role="status" aria-label={t('monitor.logs.loading')} {...stylex.props(styles.skeleton)}>
+    <Text as="div" type="inherit" display="block" role="status" aria-label={t('monitor.logs.loading')} xstyle={styles.skeleton}>
       {Array.from({ length: count }, (_, index) => (
         <Skeleton key={index} height={52} radius={2} />
       ))}
-    </div>
+    </Text>
   )
 }
 
@@ -35,7 +34,7 @@ interface RetryStateProps {
 
 function LoadFailed({ t, onRetry }: RetryStateProps) {
   return (
-    <div role="alert" {...stylex.props(styles.state)}>
+    <Text as="div" type="inherit" display="block" role="alert" xstyle={styles.state}>
       <EmptyState
         title={t('monitor.logs.loadFailed')}
         icon={<Icon icon={TriangleAlert} size="md" />}
@@ -43,7 +42,7 @@ function LoadFailed({ t, onRetry }: RetryStateProps) {
           <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
         }
       />
-    </div>
+    </Text>
   )
 }
 

@@ -1,4 +1,3 @@
-import * as stylex from '@stylexjs/stylex'
 import { Button, Icon, Text } from '@astryxdesign/core'
 import { Save } from 'lucide-react'
 
@@ -68,7 +67,7 @@ export function DrawerFooter({
   onSave,
 }: DrawerFooterProps) {
   return (
-    <div {...stylex.props(styles.footer)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.footer}>
       {editing && base && (
         <DrawerOperations
           t={t}
@@ -129,6 +128,6 @@ export function DrawerFooter({
         isDisabled={!editReconciliation && !createOperationActive && (!valid || !dirty)}
         onClick={onSave}
       />
-    </div>
+    </Text>
   )
 }

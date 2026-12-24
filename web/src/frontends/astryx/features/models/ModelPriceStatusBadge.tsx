@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Tooltip, Icon } from '@astryxdesign/core'
+import { Badge, Tooltip, Icon, Text } from '@astryxdesign/core'
 import { CircleAlert, CircleCheck, CircleOff, Info, Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -84,9 +84,9 @@ export function ModelPriceStatusBadge({
 
   return (
     <Tooltip content={sourceDetail ?? ''} isEnabled={sourceDetail !== null}>
-      <span {...stylex.props(styles.wrap)} tabIndex={sourceDetail === null ? undefined : 0}>
+      <Text as="span" type="inherit" xstyle={styles.wrap} tabIndex={sourceDetail === null ? undefined : 0}>
         <Badge variant={presentation.variant} label={presentation.label} icon={presentation.icon} />
-      </span>
+      </Text>
     </Tooltip>
   )
 }

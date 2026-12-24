@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { IconButton, Tooltip, Icon } from '@astryxdesign/core'
+import { IconButton, Tooltip, Icon, Text } from '@astryxdesign/core'
 import { CircleAlert } from 'lucide-react'
 
 import { styles } from './model-alias-editor-styles'
@@ -19,9 +18,9 @@ export function FieldError({ id, error }: { id: string; error: string }) {
           xstyle={styles.errorIndicator}
         />
       </Tooltip>
-      <span id={`${id}-error`} {...stylex.props(styles.srOnly)}>
+      <Text as="span" type="inherit" id={`${id}-error`} xstyle={styles.srOnly}>
         {error}
-      </span>
+      </Text>
     </>
   )
 }

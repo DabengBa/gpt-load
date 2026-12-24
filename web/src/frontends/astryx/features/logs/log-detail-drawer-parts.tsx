@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Tooltip, Icon } from '@astryxdesign/core'
+import { Button, Tooltip, Icon, Text } from '@astryxdesign/core'
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -12,7 +12,7 @@ import { styles } from './log-detail-drawer.styles'
 export function LogInstant({ instant }: { instant: number }) {
   const dateTime = formatISOInstant(instant)
   if (dateTime === undefined) {
-    return <span {...stylex.props(styles.invalidInstant)}>{String(instant)}</span>
+    return <Text as="span" type="inherit" xstyle={styles.invalidInstant}>{String(instant)}</Text>
   }
   return <time dateTime={dateTime}>{formatLocalInstantWithSeconds(instant)}</time>
 }
@@ -110,7 +110,7 @@ export function CredentialCopyChip({
   }
 
   return (
-    <span {...stylex.props(styles.copyChipWrap)}>
+    <Text as="span" type="inherit" xstyle={styles.copyChipWrap}>
       <Button
         variant="ghost"
         size="sm"
@@ -131,20 +131,18 @@ export function CredentialCopyChip({
         onClick={() => void copyValue()}
       />
       {state !== 'idle' && (
-        <span
-          {...stylex.props(
-            styles.copyChipFeedback,
-            state === 'failure' && styles.copyChipFeedbackFailure,
-          )}
+        <Text as="span" type="inherit"
+          xstyle={[styles.copyChipFeedback,
+            state === 'failure' && styles.copyChipFeedbackFailure]}
           role="status"
           aria-live="polite"
           aria-atomic="true"
         >
           {state === 'success' ? successLabel : failureLabel}
-        </span>
+        </Text>
       )}
       {dialog}
-    </span>
+    </Text>
   )
 }
 

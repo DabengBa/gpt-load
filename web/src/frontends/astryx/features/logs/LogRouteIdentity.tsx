@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Tooltip, Icon, Link } from '@astryxdesign/core'
+import { Button, Tooltip, Icon, Link, Text } from '@astryxdesign/core'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -26,19 +26,19 @@ const styles = stylex.create({
     gridTemplateColumns: 'minmax(0, 1fr)',
   },
   asideCompact: {
-    gridColumn: 1,
-    gridRow: 1,
+    gridColumn: '1',
+    gridRow: '1',
     maxWidth: 64,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
   lineCompact: {
-    gridColumn: 2,
-    gridRow: 1,
+    gridColumn: '2',
+    gridRow: '1',
   },
   credentialRow: {
-    gridColumn: 2,
+    gridColumn: '2',
   },
   // 抽屉空间充裕，排成一行并跟随所在字段字号。
   identityPlain: {
@@ -199,28 +199,24 @@ function RouteAside({
 }) {
   if (derived.showsIcon) {
     return (
-      <span
-        {...stylex.props(
-          styles.icon,
+      <Text as="span" type="inherit"
+        xstyle={[styles.icon,
           isCompact && hasAside && styles.asideCompact,
-          !isCompact && styles.inheritSize,
-        )}
+          !isCompact && styles.inheritSize]}
       >
         <ChannelIcon icon={channel?.icon ?? ''} mark={channel?.mark ?? ''} />
-      </span>
+      </Text>
     )
   }
   if (channelId !== null) {
     return (
-      <span
-        {...stylex.props(
-          styles.channel,
+      <Text as="span" type="inherit"
+        xstyle={[styles.channel,
           isCompact && hasAside && styles.asideCompact,
-          !isCompact && styles.inheritSize,
-        )}
+          !isCompact && styles.inheritSize]}
       >
         {derived.channelLabel}
-      </span>
+      </Text>
     )
   }
   return null
@@ -252,12 +248,12 @@ function RouteCredential({
     )
   }
   return (
-    <span
+    <Text as="span" type="inherit"
       data-testid="log-route-identity__credential"
-      {...stylex.props(...derived.credentialChipStyle)}
+      xstyle={derived.credentialChipStyle}
     >
       {derived.credentialLabel}
-    </span>
+    </Text>
   )
 }
 
@@ -287,9 +283,9 @@ function GroupName({
     )
   }
   return (
-    <span data-testid="log-route-identity__group" {...stylex.props(...derived.groupChipStyle)}>
+    <Text as="span" type="inherit" data-testid="log-route-identity__group" xstyle={derived.groupChipStyle}>
       {derived.groupLabel}
-    </span>
+    </Text>
   )
 }
 
@@ -365,17 +361,15 @@ function RouteLine({
   onFilterGroup?: (groupId: number) => void
 }) {
   return (
-    <span
-      {...stylex.props(
-        styles.line,
+    <Text as="span" type="inherit"
+      xstyle={[styles.line,
         isCompact && hasAside && styles.lineCompact,
-        !isCompact && styles.linePlain,
-      )}
+        !isCompact && styles.linePlain]}
     >
       <GroupName derived={derived} groupId={groupId} onFilterGroup={onFilterGroup} />
       <GroupLink derived={derived} groupId={groupId} isCompact={isCompact} />
       <ProviderLink t={t} isCompact={isCompact} providerUrl={providerUrl} />
-    </span>
+    </Text>
   )
 }
 
@@ -428,18 +422,16 @@ export function LogRouteIdentity({
       placement="above"
       alignment="start"
     >
-      <span
+      <Text as="span" type="inherit"
         data-testid="log-route-identity"
         tabIndex={isCompact ? 0 : undefined}
         aria-label={isCompact ? derived.routeTooltip : undefined}
-        {...stylex.props(
-          styles.identity,
+        xstyle={[styles.identity,
           isCompact
             ? hasAside
               ? styles.identityCompact
               : styles.identityCompactSolo
-            : styles.identityPlain,
-        )}
+            : styles.identityPlain]}
       >
         <RouteAside
           derived={derived}
@@ -464,7 +456,7 @@ export function LogRouteIdentity({
             onFilterCredential={onFilterCredential}
           />
         )}
-      </span>
+      </Text>
     </Tooltip>
   )
 }

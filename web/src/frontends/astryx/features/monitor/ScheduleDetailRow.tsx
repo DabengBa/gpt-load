@@ -1,5 +1,5 @@
+import { Text, Stack } from '@astryxdesign/core'
 import { TableCell, TableRow } from '@astryxdesign/core/Table'
-import * as stylex from '@stylexjs/stylex'
 import { Fragment, type JSX } from 'react'
 import { rowKey } from './schedule-detail-model'
 import { contextKey } from './schedule-write-target'
@@ -106,10 +106,10 @@ export function ScheduleRow({
       {showPriority && (
         <TableRow xstyle={[styles.priorityGroup]} data-priority-group={entry.priority}>
           <TableCell role="rowheader" colSpan={6} xstyle={styles.priorityGroupLabel}>
-            <span>
+            <Text as="span" type="inherit">
               {text('priority')} {entry.priority}
-            </span>
-            <span aria-hidden="true" {...stylex.props(styles.priorityRule)} />
+            </Text>
+            <Stack as="span" aria-hidden="true" xstyle={styles.priorityRule}  />
           </TableCell>
         </TableRow>
       )}

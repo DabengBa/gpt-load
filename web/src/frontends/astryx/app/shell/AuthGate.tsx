@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Banner } from '@astryxdesign/core/Banner'
@@ -103,7 +104,7 @@ export function AuthGate({
         {state.phase === 'locked' && (
           <>
             <Banner status="warning" title={t('auth.locked', { seconds: countdown.seconds })} />
-            <div {...stylex.props(styles.actions)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
               <Button
                 variant="secondary"
                 label={t('common.retry')}
@@ -111,23 +112,23 @@ export function AuthGate({
                 onClick={retryValidation}
               />
               <Button variant="ghost" label={t('common.changeKey')} onClick={changeAuthKey} />
-            </div>
+            </Text>
           </>
         )}
 
         {state.phase === 'network-error' && (
           <>
             <Banner status="error" title={t('auth.network')} />
-            <div {...stylex.props(styles.actions)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
               <Button variant="secondary" label={t('common.retry')} onClick={retryValidation} />
-            </div>
+            </Text>
           </>
         )}
 
         {state.phase === 'invalid-response' && (
           <>
             <Banner status="error" title={t('auth.invalidResponse')} />
-            <div {...stylex.props(styles.actions)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
               <Button
                 data-testid="auth-gate-invalid-response-retry"
                 variant="secondary"
@@ -135,7 +136,7 @@ export function AuthGate({
                 onClick={retryValidation}
               />
               <Button variant="ghost" label={t('common.changeKey')} onClick={changeAuthKey} />
-            </div>
+            </Text>
           </>
         )}
       </Card>

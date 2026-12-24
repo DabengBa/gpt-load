@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { IconButton, Icon, Heading, VStack } from '@astryxdesign/core'
+import { IconButton, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import { RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -22,13 +22,13 @@ export function GroupCollectionHeader({
   return (
     <>
       <VStack as="header" xstyle={styles.header}>
-        <div {...stylex.props(styles.heading)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.heading}>
           <Heading level={1} id="groups-title" data-shell-page-title xstyle={styles.title}>
             {t('groups.title')}
           </Heading>
-        </div>
-        {children && <div {...stylex.props(styles.summary)}>{children}</div>}
-        <div {...stylex.props(styles.headerActions)}>
+        </Text>
+        {children && <Text as="div" type="inherit" display="block" xstyle={styles.summary}>{children}</Text>}
+        <Text as="div" type="inherit" display="block" xstyle={styles.headerActions}>
           <IconButton
             variant="ghost"
             size="sm"
@@ -37,11 +37,11 @@ export function GroupCollectionHeader({
             isLoading={refreshing}
             onClick={onRefresh}
           />
-        </div>
+        </Text>
       </VStack>
-      <span aria-live="polite" {...stylex.props(styles.refreshing)}>
+      <Text as="span" type="inherit" aria-live="polite" xstyle={styles.refreshing}>
         {refreshingLabel}
-      </span>
+      </Text>
     </>
   )
 }

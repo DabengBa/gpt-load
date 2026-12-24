@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
+import { Button, Text } from '@astryxdesign/core'
 import type { FormEvent, JSX } from 'react'
 
 import { enabledDataProtocols } from '@shared/control/protocols'
@@ -250,17 +250,17 @@ export function LogsAdvancedFilterDrawer({
       title={t('monitor.logs.filters.advancedTitle')}
 
       footer={
-        <div {...stylex.props(styles.footer)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.footer}>
           <Button variant="secondary" label={t('monitor.logs.filters.reset')} onClick={onReset} />
-          <span {...stylex.props(styles.footerActions)}>
+          <Text as="span" type="inherit" xstyle={styles.footerActions}>
             <Button
               variant="secondary"
               label={t('common.cancel')}
               onClick={() => onOpenChange(false)}
             />
             <Button variant="primary" label={t('monitor.logs.filters.apply')} onClick={onApply} />
-          </span>
-        </div>
+          </Text>
+        </Text>
       }
     >
       <form {...stylex.props(styles.form)} onSubmit={submit}>

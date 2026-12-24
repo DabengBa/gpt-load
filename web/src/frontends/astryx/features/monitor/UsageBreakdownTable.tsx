@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Collapsible, Pagination, VStack } from '@astryxdesign/core'
+import { Collapsible, Pagination, VStack, Stack, Text, Tooltip } from '@astryxdesign/core'
 import { UsageTable, type UsageColumn } from './UsageTable'
 import { useIntl } from 'react-intl'
 
@@ -185,28 +185,29 @@ function useBreakdownColumns({
             data-testid="usage-history"
             defaultIsOpen={false}
             trigger={
-              <span {...stylex.props(styles.historySummary)}>
-                <span {...stylex.props(styles.srOnly)}>{historyLabel}</span>
-                <span {...stylex.props(styles.historyBars)} aria-hidden="true">
+              <Text as="span" type="inherit" xstyle={styles.historySummary}>
+                <Text as="span" type="inherit" xstyle={styles.srOnly}>{historyLabel}</Text>
+                <Text as="span" type="inherit" xstyle={styles.historyBars} aria-hidden="true">
                   {buckets.map((bucket) => (
-                    <span
-                      key={bucket.start}
-                      title={bucket.label}
-                      {...stylex.props(
-                        styles.historyBar,
-                        bucket.requests > 0 &&
-                          bucket.successes === bucket.requests &&
-                          styles.historySuccess,
-                        bucket.requests > 0 &&
-                          bucket.successes > 0 &&
-                          bucket.successes < bucket.requests &&
-                          styles.historyPartial,
-                        bucket.requests > 0 && bucket.successes === 0 && styles.historyFailure,
-                      )}
-                    />
+                    <Tooltip key={bucket.start} content={bucket.label}>
+                      <Stack
+                        as="span"
+                        xstyle={[
+                          styles.historyBar,
+                          bucket.requests > 0 &&
+                            bucket.successes === bucket.requests &&
+                            styles.historySuccess,
+                          bucket.requests > 0 &&
+                            bucket.successes > 0 &&
+                            bucket.successes < bucket.requests &&
+                            styles.historyPartial,
+                          bucket.requests > 0 && bucket.successes === 0 && styles.historyFailure,
+                        ]}
+                      />
+                    </Tooltip>
                   ))}
-                </span>
-              </span>
+                </Text>
+              </Text>
             }
           >
             <VStack
@@ -344,9 +345,11 @@ function useBreakdownColumns({
               row.thinking_tokens === undefined ? (
                 '—'
               ) : (
-                <span title={formatInteger(row.thinking_tokens, locale)}>
-                  {formatTokens(row.thinking_tokens, locale)}
-                </span>
+                <Tooltip content={formatInteger(row.thinking_tokens, locale)}>
+                  <Text as="span" type="inherit">
+                    {formatTokens(row.thinking_tokens, locale)}
+                  </Text>
+                </Tooltip>
               ),
             total: () => '—',
           },

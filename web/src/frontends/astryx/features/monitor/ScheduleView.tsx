@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Heading } from '@astryxdesign/core'
+import { Button, Heading, Text } from '@astryxdesign/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useIntl } from 'react-intl'
@@ -102,8 +102,8 @@ function ScheduleViewPresentation({
   const [priceToolsOpen, setPriceToolsOpen] = useState(false)
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="schedule-title">
-      <div {...stylex.props(styles.sheet)} data-testid="schedule-page">
-        <div {...stylex.props(styles.headerRow)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.sheet} data-testid="schedule-page">
+        <Text as="div" type="inherit" display="block" xstyle={styles.headerRow}>
           <Heading level={1} id="schedule-title" data-shell-page-title xstyle={styles.title}>
             {t('shell.schedule')}
           </Heading>
@@ -115,9 +115,9 @@ function ScheduleViewPresentation({
               onClick={() => setPriceToolsOpen(true)}
             />
           )}
-        </div>
+        </Text>
         {isAdmin && isCanonicalQuery && (
-          <div {...stylex.props(styles.panel)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
             <SchedulePanel
               ref={panelRef}
               externalModel={scheduleState.externalModel}
@@ -140,7 +140,7 @@ function ScheduleViewPresentation({
 
               onOpenPrice={(priceID) => void openPrice(priceID)}
             />
-          </div>
+          </Text>
         )}
         {!isAdmin && isCanonicalQuery && (
           <ScheduleAccessReadOnly
@@ -161,7 +161,7 @@ function ScheduleViewPresentation({
             }}
           />
         )}
-      </div>
+      </Text>
       {isAdmin && isCanonicalQuery && (
         <ModelPriceToolsDrawer
           isOpen={priceToolsOpen}

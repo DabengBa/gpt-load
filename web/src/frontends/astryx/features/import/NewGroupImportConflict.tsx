@@ -1,12 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import {
-  Button,
-  Dialog,
-  DialogHeader,
-  Layout,
-  LayoutContent,
-  LayoutFooter,
-} from '@astryxdesign/core'
+import { Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, Text } from '@astryxdesign/core'
 import type { useNewGroupImport } from './NewGroupImport'
 import { styles } from './newGroupImportStyles'
 
@@ -45,15 +37,15 @@ export function NewGroupImportConflict({
         }
         content={
           <LayoutContent>
-            <div {...stylex.props(styles.conflictGroups)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.conflictGroups}>
               {conflict?.groups.map((group) => (
-                <div key={group.id} {...stylex.props(styles.conflictGroup)}>
-                  <div>
+                <Text as="div" type="inherit" display="block" key={group.id} xstyle={styles.conflictGroup}>
+                  <Text as="div" type="inherit" display="block">
                     <strong>{`#${group.id} · ${group.name}`}</strong>
-                    <span {...stylex.props(styles.conflictHelp)}>
+                    <Text as="span" type="inherit" xstyle={styles.conflictHelp}>
                       {t('import.conflict.manageHelp')}
-                    </span>
-                  </div>
+                    </Text>
+                  </Text>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -61,9 +53,9 @@ export function NewGroupImportConflict({
                     label={t('import.conflict.manage')}
                     onClick={() => void manageGroup(group.id)}
                   />
-                </div>
+                </Text>
               ))}
-            </div>
+            </Text>
           </LayoutContent>
         }
         footer={

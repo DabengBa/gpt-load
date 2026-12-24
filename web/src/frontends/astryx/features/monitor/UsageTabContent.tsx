@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Banner, Button, EmptyState, Skeleton, TabList, Tab, Icon } from '@astryxdesign/core'
+import { Banner, Button, EmptyState, Skeleton, TabList, Tab, Icon, Text } from '@astryxdesign/core'
 import { Database, TriangleAlert } from 'lucide-react'
 import { useId, useState, type JSX } from 'react'
 
@@ -64,21 +64,21 @@ export function UsageTabContent({
   const id = useId()
   const [direction, setDirection] = useState<UsageBreakdownSortDirection>()
   return (
-    <div {...stylex.props(styles.root)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
       {refreshing && (
-        <span aria-live="polite" {...stylex.props(styles.refreshing)}>
+        <Text as="span" type="inherit" aria-live="polite" xstyle={styles.refreshing}>
           {t('monitor.usage.loading')}
-        </span>
+        </Text>
       )}
       {filterBar}
       <ContentPanel>
         {loading ? (
-          <div {...stylex.props(styles.skeleton)} aria-label={t('monitor.usage.loading')}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.skeleton} aria-label={t('monitor.usage.loading')}>
             <Skeleton height={38} radius={2} />
             <Skeleton height={320} radius={2} />
-          </div>
+          </Text>
         ) : error && !report ? (
-          <div role="alert">
+          <Text as="div" type="inherit" display="block" role="alert">
             <EmptyState
               title={t('monitor.usage.loadFailed')}
               icon={<Icon icon={TriangleAlert} size="md" />}
@@ -86,7 +86,7 @@ export function UsageTabContent({
                 <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
               }
             />
-          </div>
+          </Text>
         ) : report ? (
           <>
             {error && (
@@ -123,7 +123,7 @@ export function UsageTabContent({
                 panelId={id + '-affinity'}
               />
             </TabList>
-            <div
+            <Text as="div" type="inherit" display="block"
               id={id + '-affinity'}
               role="tabpanel"
               aria-label={t('monitor.usage.affinityTitle')}
@@ -138,8 +138,8 @@ export function UsageTabContent({
                   onDirection={setDirection}
                 />
               )}
-            </div>
-            <div
+            </Text>
+            <Text as="div" type="inherit" display="block"
               id={id + '-details'}
               role="tabpanel"
               aria-label={t('monitor.usage.detailsTitle')}
@@ -161,11 +161,11 @@ export function UsageTabContent({
                   }}
                 />
               )}
-            </div>
+            </Text>
           </>
         ) : null}
       </ContentPanel>
-    </div>
+    </Text>
   )
 }
 

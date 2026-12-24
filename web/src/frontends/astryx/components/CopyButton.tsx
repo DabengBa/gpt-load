@@ -1,14 +1,4 @@
-import {
-  Button,
-  Dialog,
-  DialogHeader,
-  Layout,
-  LayoutContent,
-  LayoutFooter,
-  TextInput,
-  Icon,
-  Text,
-} from '@astryxdesign/core'
+import { Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, TextInput, Icon, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -131,7 +121,7 @@ export function CopyFallbackDialog({
         }
         content={
           <LayoutContent isScrollable>
-            <div {...stylex.props(styles.fallbackBody)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.fallbackBody}>
               <TextInput
                 label={t('common.copyFallback.valueLabel')}
                 value={value ?? ''}
@@ -152,7 +142,7 @@ export function CopyFallbackDialog({
                   {t('common.copyFallback.failed')}
                 </Text>
               )}
-            </div>
+            </Text>
           </LayoutContent>
         }
         footer={
@@ -222,7 +212,7 @@ export function CopyButton({
   }
 
   return (
-    <span {...stylex.props(styles.control)}>
+    <Text as="span" type="inherit" xstyle={styles.control}>
       <Button
         variant="secondary"
         size="sm"
@@ -236,16 +226,16 @@ export function CopyButton({
         xstyle={xstyle}
       />
       {state !== 'idle' && (
-        <span
-          {...stylex.props(styles.feedback)}
+        <Text as="span" type="inherit"
+          xstyle={styles.feedback}
           role="status"
           aria-live="polite"
           aria-atomic="true"
         >
           {state === 'success' ? successLabel : failureLabel}
-        </span>
+        </Text>
       )}
       <CopyFallbackDialog value={fallbackText} onClose={() => setFallbackText(undefined)} />
-    </span>
+    </Text>
   )
 }

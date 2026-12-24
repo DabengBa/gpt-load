@@ -11,10 +11,10 @@ import { AttemptItem } from './log-detail-attempt-item'
 
 export function TranslatedTerm({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div {...stylex.props(styles.gridCell)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
       <dt {...stylex.props(styles.term)}>{label}</dt>
       <dd {...stylex.props(styles.description)}>{value}</dd>
-    </div>
+    </Text>
   )
 }
 
@@ -70,10 +70,10 @@ export function AttemptChain(props: AttemptChainProps) {
           defaultIsOpen
           chevronPosition="start"
           trigger={
-            <span {...stylex.props(styles.chainSummary)}>
-              <span>{t('monitor.logs.drawer.attempts')}</span>
-              <span {...stylex.props(styles.chainCount)}>{attempts.length}</span>
-            </span>
+            <Text as="span" type="inherit" xstyle={styles.chainSummary}>
+              <Text as="span" type="inherit">{t('monitor.logs.drawer.attempts')}</Text>
+              <Text as="span" type="inherit" xstyle={styles.chainCount}>{attempts.length}</Text>
+            </Text>
           }
           xstyle={styles.attemptChain}
         >

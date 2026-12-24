@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Icon, Heading, VStack } from '@astryxdesign/core'
+import { Badge, Icon, Heading, VStack, Text, Stack } from '@astryxdesign/core'
 import { ArrowLeft } from 'lucide-react'
 
 import type { GroupSummaryDto } from '@shared/control/resources/groups'
@@ -108,9 +108,9 @@ export function GroupHeader({ group }: { group: GroupSummaryDto }) {
         <Icon icon={ArrowLeft} size="sm" />
         {t('group.backToGroups')}
       </RouteLink>
-      <div {...stylex.props(styles.body)}>
-        <div {...stylex.props(styles.topline)}>
-          <div {...stylex.props(styles.title)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.body}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.topline}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.title}>
             <Heading level={1} id="group-detail-title" xstyle={styles.h1}>
               {group.name}
             </Heading>
@@ -125,18 +125,18 @@ export function GroupHeader({ group }: { group: GroupSummaryDto }) {
               label={t(`groups.collection.status.${group.service_status}`)}
             />
             {group.service_status === 'unavailable' && group.service_status_reason && (
-              <span {...stylex.props(styles.statusReason)}>
+              <Text as="span" type="inherit" xstyle={styles.statusReason}>
                 {t(`groups.collection.statusReason.${group.service_status_reason}`)}
-              </span>
+              </Text>
             )}
-          </div>
-        </div>
-        <div {...stylex.props(styles.details)}>
+          </Text>
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.details}>
           {/* Unified-mode portal target: GroupSettingsBaseForm teleports its
               enable switch here via createPortal. The id is contractual. */}
-          <div id="group-header-actions" {...stylex.props(styles.actionsTarget)} />
-        </div>
-      </div>
+          <Stack id="group-header-actions" xstyle={styles.actionsTarget}  />
+        </Text>
+      </Text>
     </VStack>
   )
 }

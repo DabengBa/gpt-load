@@ -1,4 +1,4 @@
-import { SegmentedControl, SegmentedControlItem, TextInput } from '@astryxdesign/core'
+import { SegmentedControl, SegmentedControlItem, TextInput, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { useId } from 'react'
 
@@ -50,7 +50,7 @@ export function ProxyOverrideControl({
   const placeholder = proxyPlaceholderURL(base) ?? t('common.proxy.placeholder')
 
   return (
-    <div {...stylex.props(styles.root)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
       <SegmentedControl
         value={mode === 'custom' ? 'custom' : 'direct'}
         label={t('common.proxy.modeLabel')}
@@ -83,6 +83,6 @@ export function ProxyOverrideControl({
           onChange={onEndpointChange}
         />
       )}
-    </div>
+    </Text>
   )
 }

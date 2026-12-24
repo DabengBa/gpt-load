@@ -1,13 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import {
-  Button,
-  Dialog,
-  DialogHeader,
-  Layout,
-  LayoutContent,
-  LayoutFooter,
-  Icon,
-} from '@astryxdesign/core'
+import { Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, Icon, Text } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -189,16 +181,16 @@ export function ModelPriceResetDialog({
           }
           content={
             <LayoutContent>
-              <div {...stylex.props(styles.feedbackStack)}>
-                <div {...stylex.props(styles.warning)} role="status">
+              <Text as="div" type="inherit" display="block" xstyle={styles.feedbackStack}>
+                <Text as="div" type="inherit" display="block" xstyle={styles.warning} role="status">
                   {t(`modelPrices.${action}.warning`)}
-                </div>
+                </Text>
                 {failure && (
-                  <div {...stylex.props(styles.danger)} role="alert">
+                  <Text as="div" type="inherit" display="block" xstyle={styles.danger} role="alert">
                     {failure}
-                  </div>
+                  </Text>
                 )}
-              </div>
+              </Text>
             </LayoutContent>
           }
           footer={

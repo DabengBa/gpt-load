@@ -245,19 +245,19 @@ function CredentialTextareaView({
       />
 
       {structured && fieldSummary && (
-        <div {...stylex.props(styles.format)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.format}>
           <InlineNotice tone="neutral" appearance="hint">
             {t('import.credentials.structuredHint', { fields: fieldSummary })}
           </InlineNotice>
-        </div>
+        </Text>
       )}
 
       {credential !== null && /^sk-gl-/iu.test(credential) && (
-        <div {...stylex.props(styles.warning)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.warning}>
           <InlineNotice tone="warning" appearance="hint">
             {t('import.credentials.accessKeyWarning', { count: 1 })}
           </InlineNotice>
-        </div>
+        </Text>
       )}
     </section>
   )

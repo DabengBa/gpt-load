@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, EmptyState, Skeleton, Icon } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Text } from '@astryxdesign/core'
 import { KeyRound, Layers3, Search, TriangleAlert } from 'lucide-react'
 
 import { pagePath } from '@shared/routing/page-routes'
@@ -10,22 +10,22 @@ import { useT } from '../../app/i18n'
 export function GroupCollectionSkeleton({ rows, height }: { rows: number; height: number }) {
   const t = useT()
   return (
-    <div
-      {...stylex.props(styles.skeletonGrid)}
+    <Text as="div" type="inherit" display="block"
+      xstyle={styles.skeletonGrid}
       role="status"
       aria-label={t('groups.collection.loading')}
     >
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} height={height} radius={2} />
       ))}
-    </div>
+    </Text>
   )
 }
 
 export function GroupCollectionError({ onRetry }: { onRetry: () => void }) {
   const t = useT()
   return (
-    <div {...stylex.props(styles.errorBox)} role="alert">
+    <Text as="div" type="inherit" display="block" xstyle={styles.errorBox} role="alert">
       <EmptyState
         title={t('groups.collection.errorTitle')}
         description={t('groups.collection.errorDescription')}
@@ -39,7 +39,7 @@ export function GroupCollectionError({ onRetry }: { onRetry: () => void }) {
           />
         }
       />
-    </div>
+    </Text>
   )
 }
 
@@ -50,16 +50,16 @@ export function GroupCollectionError({ onRetry }: { onRetry: () => void }) {
 export function GroupCollectionStaleBanner({ onRetry }: { onRetry: () => void }) {
   const t = useT()
   return (
-    <div {...stylex.props(styles.staleBanner)} role="status">
+    <Text as="div" type="inherit" display="block" xstyle={styles.staleBanner} role="status">
       <Icon icon={TriangleAlert} size="xsm" />
-      <span>{t('groups.collection.stale')}</span>
+      <Text as="span" type="inherit">{t('groups.collection.stale')}</Text>
       <Button
         variant="secondary"
         size="sm"
         label={t('groups.collection.retry')}
         onClick={onRetry}
       />
-    </div>
+    </Text>
   )
 }
 

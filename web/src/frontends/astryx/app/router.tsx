@@ -99,9 +99,9 @@ function HeadSync() {
 function RouteAnnouncer() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   return (
-    <div aria-live="polite" {...stylex.props(shellStyles.srOnly)}>
+    <Text as="div" type="inherit" display="block" aria-live="polite" xstyle={shellStyles.srOnly}>
       {pathname}
-    </div>
+    </Text>
   )
 }
 
@@ -150,12 +150,12 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
     }
   },
   component: () => (
-    <div {...stylex.props(shellStyles.shell)} data-testid="astryx-shell">
+    <Text as="div" type="inherit" display="block" xstyle={shellStyles.shell} data-testid="astryx-shell">
       <HeadSync />
       <RouteAnnouncer />
       <ShellOutlet />
       <ToastHost />
-    </div>
+    </Text>
   ),
   notFoundComponent: NotFoundView,
 })
@@ -292,7 +292,7 @@ const routeViews: Record<RouteName, RouteComponent> = {
 function RouteLoadError({ reset }: ErrorComponentProps) {
   const t = useT()
   return (
-    <div role="alert">
+    <Text as="div" type="inherit" display="block" role="alert">
       <Text as="p" display="block">
         {t('common.asyncLoadFailed')}
       </Text>
@@ -304,7 +304,7 @@ function RouteLoadError({ reset }: ErrorComponentProps) {
           window.location.reload()
         }}
       />
-    </div>
+    </Text>
   )
 }
 

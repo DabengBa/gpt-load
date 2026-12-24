@@ -1,12 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import {
-  InternationalizationProvider,
-  Pagination,
-  Selector,
-  useLocale,
-  VStack,
-  Text,
-} from '@astryxdesign/core'
+import { InternationalizationProvider, Pagination, Selector, useLocale, VStack, Text } from '@astryxdesign/core'
 import { useMemo } from 'react'
 
 import type { RequestLogPageSize } from '@shared/control/resources/request-logs'
@@ -71,7 +63,7 @@ export function LogsPagination({
           {t('monitor.logs.resultSummary', { count: resultCount })}
         </Text>
       )}
-      <span {...stylex.props(styles.pageSize)}>
+      <Text as="span" type="inherit" xstyle={styles.pageSize}>
         <Selector
           label={t('common.pagination.pageSizeLabel')}
           isLabelHidden
@@ -87,7 +79,7 @@ export function LogsPagination({
             }
           }}
         />
-      </span>
+      </Text>
       <InternationalizationProvider locale={astryxLocale} overrides={paginationOverrides}>
         <Pagination
           page={page}
@@ -105,7 +97,7 @@ export function LogsPagination({
           size="sm"
         />
       </InternationalizationProvider>
-      <span {...stylex.props(styles.pageNumber)}>{page}</span>
+      <Text as="span" type="inherit" xstyle={styles.pageNumber}>{page}</Text>
     </VStack>
   )
 }

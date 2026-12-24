@@ -61,10 +61,10 @@ export function ModelPriceSlotsEditor({
   const errorID = errorMessages.length > 0 ? `${idPrefix}-errors` : undefined
 
   return (
-    <div {...stylex.props(styles.slots)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.slots}>
       {modelPriceFields.map((field) => (
         <label key={field} {...stylex.props(styles.field)} htmlFor={`${idPrefix}-${field}`}>
-          <span>{t(`modelPrices.fields.${field}`)}</span>
+          <Text as="span" type="inherit">{t(`modelPrices.fields.${field}`)}</Text>
           <TextInput
             id={`${idPrefix}-${field}`}
             label={t(`modelPrices.fields.${field}`)}
@@ -86,6 +86,6 @@ export function ModelPriceSlotsEditor({
           {errorMessages.join(' · ')}
         </Text>
       )}
-    </div>
+    </Text>
   )
 }

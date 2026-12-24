@@ -343,12 +343,12 @@ export function ParameterOverrideRulesEditor({
   )
 
   return (
-    <div {...stylex.props(styles.root)}>
-      <div {...stylex.props(styles.bar)}>
-        <span {...stylex.props(styles.order)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.bar}>
+        <Text as="span" type="inherit" xstyle={styles.order}>
           <Icon icon={ArrowDown} size="xsm" />
           {t('group.settings.parameterOverrides.order')}
-        </span>
+        </Text>
         <Button
           size="sm"
           isDisabled={disabled}
@@ -356,7 +356,7 @@ export function ParameterOverrideRulesEditor({
           icon={<Icon icon={Plus} size="sm" />}
           label={t('group.settings.parameterOverrides.addRule')}
         />
-      </div>
+      </Text>
 
       <Text as="p" display="block" xstyle={styles.srOnly} aria-live="polite">
         {moveAnnouncement}
@@ -391,7 +391,7 @@ export function ParameterOverrideRulesEditor({
           <option key={model} value={model} />
         ))}
       </datalist>
-    </div>
+    </Text>
   )
 }
 
@@ -450,7 +450,7 @@ function RulesList({
           {translate('group.settings.parameterOverrides.empty')}
         </Text>
       ) : (
-        <div ref={listRef} {...stylex.props(styles.list)}>
+        <Text as="div" type="inherit" display="block" ref={listRef} xstyle={styles.list}>
           {rows.map((row, index) => (
             <ParameterOverrideRuleCard
               key={row.key}
@@ -480,7 +480,7 @@ function RulesList({
               onRemove={removeRule}
             />
           ))}
-        </div>
+        </Text>
       )}
     </>
   )

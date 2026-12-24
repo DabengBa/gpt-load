@@ -70,7 +70,7 @@ export function GatewayConnectionView(props: GatewayConnectionViewProps) {
     <section aria-labelledby="gateway-connection-title">
       <HomeSectionHeading id="gateway-connection-title" title={t('home.ledger.connection.title')} />
       {selectedKey === null ? (
-        <div {...stylex.props(styles.empty)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.empty}>
           <Text as="p" display="block" xstyle={styles.emptyText}>
             {t('home.ledger.connection.noAccessKey')}
           </Text>
@@ -82,7 +82,7 @@ export function GatewayConnectionView(props: GatewayConnectionViewProps) {
               {t('home.ledger.connection.createAccessKey')}
             </RouteLink>
           )}
-        </div>
+        </Text>
       ) : (
         <GatewayConnectionPanel {...props} />
       )}

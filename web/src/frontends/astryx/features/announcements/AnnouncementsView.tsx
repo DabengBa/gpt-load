@@ -1,14 +1,4 @@
-import {
-  Badge,
-  Button,
-  EmptyState,
-  Selector,
-  Skeleton,
-  TextInput,
-  Icon,
-  Heading,
-  VStack,
-} from '@astryxdesign/core'
+import { Badge, Button, EmptyState, Selector, Skeleton, TextInput, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -76,7 +66,7 @@ export function AnnouncementsView() {
         )}
       </VStack>
       <ContentPanel>
-        <div {...stylex.props(styles.toolbar)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.toolbar}>
           <Selector
             size="sm"
             variant="input"
@@ -101,16 +91,16 @@ export function AnnouncementsView() {
             value={q}
             onChange={setQ}
           />
-        </div>
+        </Text>
         {query.isPending || query.isPlaceholderData ? (
-          <div
-            {...stylex.props(styles.loading)}
+          <Text as="div" type="inherit" display="block"
+            xstyle={styles.loading}
             role="status"
             aria-label={t('common.asyncLoading')}
           >
             <Skeleton height={80} radius={2} />
             <Skeleton height={80} radius={2} />
-          </div>
+          </Text>
         ) : query.isError && !query.data ? (
           <EmptyState
             title={t('announcements.error')}
@@ -128,7 +118,7 @@ export function AnnouncementsView() {
         ) : (
           <>
             {query.isError && (
-              <div {...stylex.props(styles.stale)} role="status">
+              <Text as="div" type="inherit" display="block" xstyle={styles.stale} role="status">
                 <Icon icon={TriangleAlert} size="sm" />
                 {t('groups.collection.stale')}{' '}
                 <Button
@@ -137,7 +127,7 @@ export function AnnouncementsView() {
                   label={t('announcements.retry')}
                   onClick={() => void query.refetch()}
                 />
-              </div>
+              </Text>
             )}
             <SourceStatusList
               sources={sources}

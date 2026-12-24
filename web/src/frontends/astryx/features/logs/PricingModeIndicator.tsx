@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Tooltip, Icon } from '@astryxdesign/core'
+import { Tooltip, Icon, Text } from '@astryxdesign/core'
 import { ChartNoAxesColumnIncreasing, Zap } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -34,9 +34,9 @@ export function PricingModeIndicator({
     })
     return (
       <Tooltip content={tierLabel}>
-        <span tabIndex={0} aria-label={tierLabel} {...stylex.props(xstyle)}>
+        <Text as="span" type="inherit" tabIndex={0} aria-label={tierLabel} xstyle={xstyle}>
           <Icon icon={ChartNoAxesColumnIncreasing} size="xsm" />
-        </span>
+        </Text>
       </Tooltip>
     )
   }
@@ -44,9 +44,9 @@ export function PricingModeIndicator({
     const fastLabel = t('monitor.logs.pricingMode.fastLabel')
     return (
       <Tooltip content={fastLabel}>
-        <span tabIndex={0} aria-label={fastLabel} {...stylex.props(xstyle)}>
+        <Text as="span" type="inherit" tabIndex={0} aria-label={fastLabel} xstyle={xstyle}>
           <Icon icon={Zap} size="xsm" />
-        </span>
+        </Text>
       </Tooltip>
     )
   }

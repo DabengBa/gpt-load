@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { ReactNode } from 'react'
 
@@ -31,11 +32,11 @@ export function ContentPanel({
   unframedCards?: boolean
 }) {
   return (
-    <div
+    <Text as="div" type="inherit" display="block"
       data-content-panel=""
-      {...stylex.props(styles.panel, unframedCards && styles.unframedCards)}
+      xstyle={[styles.panel, unframedCards && styles.unframedCards]}
     >
       {children}
-    </div>
+    </Text>
   )
 }

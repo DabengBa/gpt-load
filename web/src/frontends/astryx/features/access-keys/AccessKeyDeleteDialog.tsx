@@ -1,14 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import {
-  Banner,
-  Button,
-  Dialog,
-  DialogHeader,
-  Layout,
-  LayoutContent,
-  LayoutFooter,
-  TextInput,
-} from '@astryxdesign/core'
+import { Banner, Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, TextInput, Text } from '@astryxdesign/core'
 import { useEffect, useRef, useState } from 'react'
 
 import { submitDelete } from './accessKeyDialogRequests'
@@ -136,11 +127,11 @@ export function AccessKeyDeleteDialog({
         }
         content={
           <LayoutContent isScrollable>
-            <div {...stylex.props(styles.body)}>
-              <div {...stylex.props(styles.summary)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.body}>
+              <Text as="div" type="inherit" display="block" xstyle={styles.summary}>
                 <strong {...stylex.props(styles.summaryName)}>{keyRecord.name}</strong>
                 <code {...stylex.props(styles.summaryKey)}>{keyRecord.masked_key}</code>
-              </div>
+              </Text>
               {total === 1 && (
                 <Banner status="warning" title={t('accessKeys.delete.lastWarning')} />
               )}
@@ -156,7 +147,7 @@ export function AccessKeyDeleteDialog({
                 hasSpellCheck={false}
               />
               {failed && <Banner status="error" title={t('accessKeys.delete.failed')} />}
-            </div>
+            </Text>
           </LayoutContent>
         }
         footer={

@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
 import type { MessageId } from '@shared/i18n/message-ids'
@@ -143,9 +144,9 @@ export function GroupsView() {
 
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="groups-title">
-      <div {...stylex.props(styles.pageInner)}>
-        <div
-          {...stylex.props(styles.collection)}
+      <Text as="div" type="inherit" display="block" xstyle={styles.pageInner}>
+        <Text as="div" type="inherit" display="block"
+          xstyle={styles.collection}
           aria-busy={collection.collectionBusy || undefined}
         >
           <ContentPanel>
@@ -177,8 +178,8 @@ export function GroupsView() {
               />
             ) : null}
           </ContentPanel>
-        </div>
-      </div>
+        </Text>
+      </Text>
     </section>
   )
 }

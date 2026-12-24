@@ -1,11 +1,4 @@
-import {
-  Button,
-  IconButton,
-  TextInput,
-  ToggleButton,
-  ToggleButtonGroup,
-  Icon,
-} from '@astryxdesign/core'
+import { Button, IconButton, TextInput, ToggleButton, ToggleButtonGroup, Icon, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Plus, X } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
@@ -53,8 +46,8 @@ const styles = stylex.create({
   field: {
     position: 'relative',
     minWidth: 0,
-    gridColumnStart: { [compact]: 1 },
-    gridRow: { [compact]: 'auto' },
+    gridColumnStart: { default: null, [compact]: '1' },
+    gridRow: { default: null, [compact]: 'auto' },
   },
   inputControl: {
     '--font-family-body': 'var(--font-mono)',
@@ -71,8 +64,8 @@ const styles = stylex.create({
     borderStyle: 'solid',
     borderColor: 'var(--color-border-control)',
     borderRadius: 'var(--radius-control)',
-    gridColumnStart: { [compact]: 1 },
-    gridRow: { [compact]: 'auto' },
+    gridColumnStart: { default: null, [compact]: '1' },
+    gridRow: { default: null, [compact]: 'auto' },
   },
   removeHint: {
     display: 'flex',
@@ -89,8 +82,8 @@ const styles = stylex.create({
     fontSize: { default: 'var(--text-meta)', [narrow]: '16px' },
     lineHeight: 1.4,
     minHeight: { default: 'var(--control-xs)', [narrow]: 'var(--touch-target)' },
-    gridColumnStart: { [compact]: 1 },
-    gridRow: { [compact]: 'auto' },
+    gridColumnStart: { default: null, [compact]: '1' },
+    gridRow: { default: null, [compact]: 'auto' },
   },
   iconButton: {
     display: 'inline-flex',
@@ -107,8 +100,8 @@ const styles = stylex.create({
     padding: 0,
     cursor: { default: 'pointer', ':disabled': 'not-allowed' },
     opacity: { ':disabled': 0.55 },
-    gridColumnStart: { [compact]: 2 },
-    gridRowStart: { [compact]: 1 },
+    gridColumnStart: { default: null, [compact]: '2' },
+    gridRowStart: { default: null, [compact]: '1' },
   },
   add: {
     width: 'fit-content',
@@ -290,15 +283,15 @@ export function HeaderRulesEditor({
   return (
     <section {...stylex.props(styles.root)} aria-label={t('common.headerRules.title')}>
       {rows.length > 0 && (
-        <div ref={listRef} {...stylex.props(styles.rows)}>
+        <Text as="div" type="inherit" display="block" ref={listRef} xstyle={styles.rows}>
           {rows.map((row) => {
             const nameId = `${scope}-header-name-${row.key}`
             const valueId = `${scope}-header-value-${row.key}`
             const nameError = rowError(row, 'name')
             const valueError = row.action !== 'remove' ? rowError(row, 'value') : undefined
             return (
-              <div key={row.key} {...stylex.props(styles.rule)}>
-                <div {...stylex.props(styles.field)}>
+              <Text as="div" type="inherit" display="block" key={row.key} xstyle={styles.rule}>
+                <Text as="div" type="inherit" display="block" xstyle={styles.field}>
                   <TextInput
                     id={nameId}
                     label={t('common.headerRules.name')}
@@ -322,9 +315,9 @@ export function HeaderRulesEditor({
                       })
                     }
                   />
-                </div>
+                </Text>
 
-                <div {...stylex.props(styles.mode)}>
+                <Text as="div" type="inherit" display="block" xstyle={styles.mode}>
                   <ToggleButtonGroup
                     type="single"
                     value={row.action}
@@ -348,10 +341,10 @@ export function HeaderRulesEditor({
                       label={removeLabel ?? t('common.headerRules.remove')}
                     />
                   </ToggleButtonGroup>
-                </div>
+                </Text>
 
                 {row.action === 'set' || row.action === 'default' ? (
-                  <div {...stylex.props(styles.field)}>
+                  <Text as="div" type="inherit" display="block" xstyle={styles.field}>
                     <TextInput
                       id={valueId}
                       label={t('common.headerRules.value')}
@@ -378,11 +371,11 @@ export function HeaderRulesEditor({
                         })
                       }
                     />
-                  </div>
+                  </Text>
                 ) : (
-                  <span {...stylex.props(styles.removeHint)}>
+                  <Text as="span" type="inherit" xstyle={styles.removeHint}>
                     {removeHint ?? t('common.headerRules.removeHint')}
-                  </span>
+                  </Text>
                 )}
 
                 <IconButton
@@ -395,10 +388,10 @@ export function HeaderRulesEditor({
                   isDisabled={disabled}
                   onClick={() => removeRow(row.key)}
                 />
-              </div>
+              </Text>
             )
           })}
-        </div>
+        </Text>
       )}
       {showAdd && (
         <Button

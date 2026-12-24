@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
+import { Button, Text } from '@astryxdesign/core'
 import type { RefObject } from 'react'
 
 import { useT } from '../../app/i18n'
@@ -62,7 +62,7 @@ function UnifiedSaveView({
       errorActionLabel={errorActionLabel}
       onErrorAction={onErrorAction}
       statusContent={
-        <div {...stylex.props(styles.statusText)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.statusText}>
           <strong>
             {pending
               ? t('group.settings.saving')
@@ -73,11 +73,11 @@ function UnifiedSaveView({
                   : t('group.settings.saved')}
           </strong>
           {error ? (
-            <span>{error}</span>
+            <Text as="span" type="inherit">{error}</Text>
           ) : (
-            <span {...stylex.props(styles.statusNote)}>{t('group.settings.saveNote')}</span>
+            <Text as="span" type="inherit" xstyle={styles.statusNote}>{t('group.settings.saveNote')}</Text>
           )}
-        </div>
+        </Text>
       }
       actions={
         <>

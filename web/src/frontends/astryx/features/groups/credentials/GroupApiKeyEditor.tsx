@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, TextInput, Icon } from '@astryxdesign/core'
+import { Button, TextInput, Icon, Text } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type RefObject } from 'react'
@@ -121,7 +121,7 @@ function ApiKeyEditorView({
             hasSpellCheck={false}
             onChange={onCredentialChange}
           />
-          <div {...stylex.props(styles.actions)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
             <Button
               type="button"
               variant="secondary"
@@ -141,7 +141,7 @@ function ApiKeyEditorView({
                   : t('group.credentials.update.submit')
               }
             />
-          </div>
+          </Text>
         </form>
       )}
       {error ? (

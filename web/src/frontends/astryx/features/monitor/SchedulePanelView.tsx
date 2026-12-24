@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
+import { Button, Text } from '@astryxdesign/core'
 import { type JSX, type KeyboardEvent, type RefObject } from 'react'
 
 import type { ModelProbeTargetDto } from '@shared/control/resources/model-probe'
@@ -127,7 +127,7 @@ export function SchedulePanelView({
       aria-label={labels.model ?? ''}
     >
       {filterBar}
-      <div {...stylex.props(styles.detail)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.detail}>
         {!probe.open && probe.targets.length > 0 && (
           <Button
             variant="secondary"
@@ -148,7 +148,7 @@ export function SchedulePanelView({
           onRowChange={onRowChange}
           model={model}
         />
-      </div>
+      </Text>
       <ModelProbeDialog
         open={probe.open}
         pending={probe.pending}

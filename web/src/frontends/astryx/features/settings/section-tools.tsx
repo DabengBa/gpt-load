@@ -50,7 +50,7 @@ export function SettingsSectionFrame({
           {description}
         </Text>
       </VStack>
-      <div {...stylex.props(sectionStyles.rows)}>{children}</div>
+      <Text as="div" type="inherit" display="block" xstyle={sectionStyles.rows}>{children}</Text>
     </section>
   )
 }
