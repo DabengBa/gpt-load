@@ -1,4 +1,4 @@
-import { Badge, Button } from '@astryxdesign/core'
+import { Badge, Button, Icon, Link } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { RefreshCw } from 'lucide-react'
 import { useT } from '../../../app/i18n'
@@ -147,7 +147,7 @@ function VersionDetail({
             size="sm"
             isLoading={updateCheckPending}
             label={t('settings.system.checkUpdate')}
-            icon={<RefreshCw size={14} aria-hidden />}
+            icon={<Icon icon={RefreshCw} size="sm" />}
             onClick={() => void checkForUpdate()}
           />
           {updateCheck && (
@@ -170,14 +170,14 @@ function VersionDetail({
                   {t('settings.system.updateAvailable', {
                     version: updateCheck.update.version,
                   })}
-                  <a
-                    {...stylex.props(styles.updateLink)}
+                  <Link
+                    xstyle={styles.updateLink}
                     href={updateCheck.update.release_url}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     {t('settings.system.viewRelease')}
-                  </a>
+                  </Link>
                 </>
               )}
               {updateCheck.kind === 'failed' && t('settings.system.checkUpdateFailed')}

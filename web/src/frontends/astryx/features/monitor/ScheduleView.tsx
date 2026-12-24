@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
+import { Button, Heading } from '@astryxdesign/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useIntl } from 'react-intl'
@@ -102,9 +102,9 @@ function ScheduleViewPresentation({
     <section {...stylex.props(styles.page)} aria-labelledby="schedule-title">
       <div {...stylex.props(styles.sheet)} data-testid="schedule-page">
         <div {...stylex.props(styles.headerRow)}>
-          <h1 id="schedule-title" data-shell-page-title {...stylex.props(styles.title)}>
+          <Heading level={1} id="schedule-title" data-shell-page-title xstyle={styles.title}>
             {t('shell.schedule')}
-          </h1>
+          </Heading>
           {isAdmin && isCanonicalQuery && (
             <Button
               variant="secondary"

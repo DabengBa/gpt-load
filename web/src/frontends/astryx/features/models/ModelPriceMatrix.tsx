@@ -7,7 +7,7 @@ import {
   Layout,
   LayoutContent,
   LayoutFooter,
-  TextInput,
+  TextInput, Icon, VStack,
 } from '@astryxdesign/core'
 import { Plus, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
@@ -400,7 +400,7 @@ function MatrixTierRow({
           size="sm"
           isDisabled={pending}
           label={t('modelPrices.matrix.removeTier')}
-          icon={<X size={14} aria-hidden />}
+          icon={<Icon icon={X} size="sm" />}
           onClick={() => context.onRemoveTier(tier.key)}
         />
         {index === draft.tiers.length - 1 && addTierAction}
@@ -498,7 +498,7 @@ export function ModelPriceMatrix({
       size="sm"
       isDisabled={pending}
       label={t('modelPrices.matrix.addTier')}
-      icon={<Plus size={14} aria-hidden />}
+      icon={<Icon icon={Plus} size="sm" />}
       onClick={onAddTier}
     />
   )
@@ -522,7 +522,7 @@ export function ModelPriceMatrix({
     <div {...stylex.props(styles.matrix)}>
       {failure && !unpricedConfirmOpen && (
         <div {...stylex.props(styles.failureBanner)} role="alert">
-          <TriangleAlert size={13} aria-hidden />
+          <Icon icon={TriangleAlert} size="xsm" />
           <span>{failure}</span>
         </div>
       )}
@@ -569,11 +569,11 @@ export function ModelPriceMatrix({
       <div {...stylex.props(styles.rules)}>
         <p {...stylex.props(styles.cacheRule)}>{t('modelPrices.matrix.oneHourRule')}</p>
         {tierRules.length > 0 && (
-          <ul {...stylex.props(styles.tierRules)}>
+          <VStack as="ul" xstyle={styles.tierRules}>
             {tierRules.map((rule) => (
-              <li key={rule.key}>{rule.description}</li>
+              <VStack as="li" key={rule.key}>{rule.description}</VStack>
             ))}
-          </ul>
+          </VStack>
         )}
       </div>
 
@@ -592,7 +592,7 @@ export function ModelPriceMatrix({
               <div {...stylex.props(styles.dialogMessages)}>
                 {failure && (
                   <div {...stylex.props(styles.failureBanner)} role="alert">
-                    <TriangleAlert size={13} aria-hidden />
+                    <Icon icon={TriangleAlert} size="xsm" />
                     <span>{failure}</span>
                   </div>
                 )}

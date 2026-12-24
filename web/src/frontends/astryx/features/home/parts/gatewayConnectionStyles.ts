@@ -82,6 +82,7 @@ export const styles = stylex.create({
   // it a client with no import would collapse the header to 38px and jump.
   panelHeader: {
     display: 'flex',
+    flexDirection: 'row',
     minHeight: 'var(--control-lg)',
     alignItems: 'center',
     justifyContent: 'space-between',

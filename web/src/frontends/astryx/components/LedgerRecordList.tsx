@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 /**
  * Astryx counterpart of classic `components/collection/LedgerRecordList.vue` —
@@ -55,6 +55,11 @@ const ledgerListStyles = stylex.create({
     justifySelf: 'stretch',
     textAlign: 'start',
   },
+  varGrid: (value: string) => ({ '--ledger-record-list-grid': value }),
+  varCardGrid: (value: string) => ({ '--ledger-record-list-card-grid': value }),
+  varRecordMinHeight: (value: string) => ({ '--ledger-record-list-record-min-height': value }),
+  varRecordPadding: (value: string) => ({ '--ledger-record-list-record-padding': value }),
+  varColumnGap: (value: string) => ({ '--ledger-record-list-column-gap': value }),
 })
 
 export interface LedgerRecordListProps {
@@ -116,23 +121,17 @@ export function LedgerRecordList({
     updateOverflow()
   })
 
-  const vars = {
-    ...(grid !== undefined ? { '--ledger-record-list-grid': grid } : {}),
-    ...(cardGrid !== undefined ? { '--ledger-record-list-card-grid': cardGrid } : {}),
-    ...(recordMinHeight !== undefined
-      ? { '--ledger-record-list-record-min-height': recordMinHeight }
-      : {}),
-    ...(recordPadding !== undefined
-      ? { '--ledger-record-list-record-padding': recordPadding }
-      : {}),
-    ...(columnGap !== undefined ? { '--ledger-record-list-column-gap': columnGap } : {}),
-  } as CSSProperties
-
   return (
     <table
       ref={containerRef}
-      {...stylex.props(ledgerListStyles.list)}
-      style={vars}
+      {...stylex.props(
+        ledgerListStyles.list,
+        grid !== undefined && ledgerListStyles.varGrid(grid),
+        cardGrid !== undefined && ledgerListStyles.varCardGrid(cardGrid),
+        recordMinHeight !== undefined && ledgerListStyles.varRecordMinHeight(recordMinHeight),
+        recordPadding !== undefined && ledgerListStyles.varRecordPadding(recordPadding),
+        columnGap !== undefined && ledgerListStyles.varColumnGap(columnGap),
+      )}
       data-testid="ledger-record-list"
       data-app-table
       aria-label={accessibleLabel}

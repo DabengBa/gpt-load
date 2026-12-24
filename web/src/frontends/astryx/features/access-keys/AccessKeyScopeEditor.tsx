@@ -2,6 +2,8 @@ import * as stylex from '@stylexjs/stylex'
 import {
   Button,
   CheckboxInput,
+  Icon,
+  IconButton,
   SegmentedControl,
   SegmentedControlItem,
   TextInput,
@@ -133,15 +135,15 @@ function ScopeMultiSelect({
                 <small {...stylex.props(selectStyles.chipDescription)}>{option.description}</small>
               ) : null}
             </span>
-            <button
-              type="button"
-              {...stylex.props(selectStyles.chipRemove)}
-              aria-label={t('accessKeys.drawer.removeSelection', { label: option.label })}
-              disabled={inert}
+            <IconButton
+              icon={<Icon icon={X} size="sm" />}
+              size="sm"
+              variant="ghost"
+              xstyle={selectStyles.chipRemove}
+              label={t('accessKeys.drawer.removeSelection', { label: option.label })}
+              isDisabled={inert}
               onClick={() => remove(option.value)}
-            >
-              <X size={15} aria-hidden="true" />
-            </button>
+            />
           </span>
         ))}
       </div>
@@ -152,14 +154,15 @@ function ScopeMultiSelect({
             {selectedCountText}
           </span>
           {value.length > 0 && (
-            <button
+            <Button
               type="button"
-              {...stylex.props(selectStyles.clear)}
-              disabled={inert}
+              variant="ghost"
+              size="sm"
+              xstyle={selectStyles.clear}
+              label={t('accessKeys.drawer.clearSelected')}
+              isDisabled={inert}
               onClick={clear}
-            >
-              {t('accessKeys.drawer.clearSelected')}
-            </button>
+            />
           )}
         </div>
 
@@ -174,7 +177,7 @@ function ScopeMultiSelect({
             isDisabled={inert}
             hasClear
             size="sm"
-            startIcon={<Search size={15} aria-hidden="true" />}
+            startIcon={<Icon icon={Search} size="sm" />}
             onChange={setQuery}
             hasAutoCorrect={false}
             hasSpellCheck={false}
@@ -463,7 +466,7 @@ export function AccessKeyScopeEditor({
                 variant="secondary"
                 size="sm"
                 isDisabled={optionDisabled('models') || modelInput.trim() === ''}
-                icon={<Plus size={14} aria-hidden="true" />}
+                icon={<Icon icon={Plus} size="sm" />}
                 label={t('accessKeys.drawer.addModel')}
                 onClick={onAddModel}
               />

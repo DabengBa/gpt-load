@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Banner, Button, EmptyState, Skeleton, TabList, Tab } from '@astryxdesign/core'
+import { Banner, Button, EmptyState, Skeleton, TabList, Tab, Icon } from '@astryxdesign/core'
 import { Database, TriangleAlert } from 'lucide-react'
 import { useId, useState, type JSX } from 'react'
 
@@ -81,7 +81,7 @@ export function UsageTabContent({
           <div role="alert">
             <EmptyState
               title={t('monitor.usage.loadFailed')}
-              icon={<TriangleAlert size={20} />}
+              icon={<Icon icon={TriangleAlert} size="md" />}
               actions={
                 <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
               }
@@ -206,7 +206,7 @@ function UsageDetails({
     <EmptyState
       title={t('monitor.usage.empty.title')}
       description={t('monitor.usage.empty.description')}
-      icon={<Database size={20} aria-hidden />}
+      icon={<Icon icon={Database} size="md" />}
     />
   ) : (
     <section {...stylex.props(styles.section)} aria-label={t('monitor.usage.breakdown.caption')}>

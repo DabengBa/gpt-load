@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
-import { IconButton, Selector, Switch, TextInput } from '@astryxdesign/core'
+import { IconButton, Selector, Switch, TextInput, Icon, Heading, VStack } from '@astryxdesign/core'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Plus, X } from 'lucide-react'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
 
 import type {
@@ -32,34 +32,6 @@ const quotaProgressStyles = stylex.create({
     flexGrow: 1,
   },
 })
-
-type QuotaProgressTokens = CSSProperties & {
-  '--color-background-muted': string
-  '--color-text-success': string
-  '--color-text-warning': string
-  '--color-text-error': string
-}
-
-const quotaProgressTokens: Record<'success' | 'warning' | 'danger', QuotaProgressTokens> = {
-  success: {
-    '--color-background-muted': 'var(--color-success-bg)',
-    '--color-text-success': 'var(--color-success)',
-    '--color-text-warning': 'var(--color-warning)',
-    '--color-text-error': 'var(--color-danger)',
-  },
-  warning: {
-    '--color-background-muted': 'var(--color-warning-bg)',
-    '--color-text-success': 'var(--color-success)',
-    '--color-text-warning': 'var(--color-warning)',
-    '--color-text-error': 'var(--color-danger)',
-  },
-  danger: {
-    '--color-background-muted': 'var(--color-danger-bg)',
-    '--color-text-success': 'var(--color-success)',
-    '--color-text-warning': 'var(--color-warning)',
-    '--color-text-error': 'var(--color-danger)',
-  },
-}
 
 /** Bordered multi-control box that owns the focus ring for its cells. */
 function InputGroup({
@@ -181,14 +153,13 @@ function RuleRuntime({
   })
   return (
     <div>
-      <div {...stylex.props(styles.runtime)}>
+      <div {...stylex.props(styles.runtime)} data-quota-tone={tone}>
         <ProgressBar
           value={percent}
           variant={quotaProgressVariants[tone]}
           label={label}
           formatValueLabel={() => valueText}
           isLabelHidden
-          style={quotaProgressTokens[tone]}
           xstyle={quotaProgressStyles.root}
         />
         <strong {...stylex.props(styles.runtimeValue, tail === undefined && styles.runtimeTail)}>
@@ -297,9 +268,9 @@ export function AccessKeyCostLimitEditor({
   return (
     <div {...stylex.props(styles.editor)}>
       <section {...stylex.props(styles.section)}>
-        <header {...stylex.props(styles.sectionHeader)}>
+        <VStack as="header" xstyle={styles.sectionHeader}>
           <div {...stylex.props(styles.sectionIntro)}>
-            <h3 {...stylex.props(styles.sectionTitle)}>{totalLabel}</h3>
+            <Heading level={3} xstyle={styles.sectionTitle}>{totalLabel}</Heading>
             <p {...stylex.props(styles.sectionDescription)}>
               {t('accessKeys.drawer.costLimits.totalDescription')}
             </p>
@@ -314,7 +285,7 @@ export function AccessKeyCostLimitEditor({
               onChange={(enabled) => setKindEnabled('total', enabled)}
             />
           </div>
-        </header>
+        </VStack>
 
         {totalCount > 0 && (
           <div {...stylex.props(styles.sectionContent)}>
@@ -352,9 +323,9 @@ export function AccessKeyCostLimitEditor({
       </section>
 
       <section {...stylex.props(styles.section, styles.sectionSibling)}>
-        <header {...stylex.props(styles.sectionHeader)}>
+        <VStack as="header" xstyle={styles.sectionHeader}>
           <div {...stylex.props(styles.sectionIntro)}>
-            <h3 {...stylex.props(styles.sectionTitle)}>{periodicLabel}</h3>
+            <Heading level={3} xstyle={styles.sectionTitle}>{periodicLabel}</Heading>
             <p {...stylex.props(styles.sectionDescription)}>
               {t('accessKeys.drawer.costLimits.periodicDescription')}
             </p>
@@ -369,7 +340,7 @@ export function AccessKeyCostLimitEditor({
               onChange={(enabled) => setKindEnabled('periodic', enabled)}
             />
           </div>
-        </header>
+        </VStack>
 
         {periodicCount > 0 && (
           <div {...stylex.props(styles.sectionContent)}>
@@ -438,7 +409,7 @@ export function AccessKeyCostLimitEditor({
                             variant="ghost"
                             size="sm"
                             label={t('accessKeys.drawer.costLimits.remove')}
-                            icon={<X size={14} aria-hidden="true" />}
+                            icon={<Icon icon={X} size="sm" />}
                             isDisabled={disabled}
                             xstyle={disabled ? styles.ruleActionTint : styles.ruleRemoveTint}
                             onClick={() => removeRule(rule.clientKey)}
@@ -451,7 +422,7 @@ export function AccessKeyCostLimitEditor({
                             variant="ghost"
                             size="sm"
                             label={t('accessKeys.drawer.costLimits.addPeriodic')}
-                            icon={<Plus size={14} aria-hidden="true" />}
+                            icon={<Icon icon={Plus} size="sm" />}
                             isDisabled={disabled || periodicCount >= 10}
                             xstyle={
                               disabled || periodicCount >= 10

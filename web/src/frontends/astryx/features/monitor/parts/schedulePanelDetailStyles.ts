@@ -331,11 +331,12 @@ export const styles = stylex.create({
     borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-border-subtle)',
   },
-  shareFill: {
+  shareFill: (width: string) => ({
+    width,
     height: '100%',
     backgroundColor: 'var(--color-action)',
     borderRadius: 'var(--radius-full)',
-  },
+  }),
   actions: {
     gridArea: 'actions',
     display: 'flex',

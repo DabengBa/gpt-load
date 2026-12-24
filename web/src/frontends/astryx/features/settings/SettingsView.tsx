@@ -1,4 +1,4 @@
-import { Button, Skeleton } from '@astryxdesign/core'
+import { Button, Skeleton, Icon, Heading, VStack } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { TriangleAlert } from 'lucide-react'
 import { SectionNav } from '../../components/SectionNav'
@@ -62,9 +62,9 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
     <div {...stylex.props(styles.page)}>
       <div {...stylex.props(styles.pageInner)}>
         <article {...stylex.props(styles.sheet)} aria-labelledby="settings-title">
-          <h1 id="settings-title" data-shell-page-title {...stylex.props(styles.title)}>
+          <Heading level={1} id="settings-title" data-shell-page-title xstyle={styles.title}>
             {t('settings.title')}
-          </h1>
+          </Heading>
           <span aria-live="polite" {...stylex.props(styles.refreshing)}>
             {settingsRefreshing ? t('settings.loading') : ''}
           </span>
@@ -92,7 +92,7 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
                 </div>
               ) : settingsQuery.isError && resource === null ? (
                 <div {...stylex.props(styles.errorBox, styles.fullWidth)} role="alert">
-                  <TriangleAlert size={16} aria-hidden />
+                  <Icon icon={TriangleAlert} size="sm" />
                   <span>{t('settings.loadFailed')}</span>
                   <Button
                     variant="secondary"
@@ -105,7 +105,7 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
                 <>
                   {settingsQuery.isError && (
                     <div {...stylex.props(styles.staleBanner, styles.fullWidth)} role="status">
-                      <TriangleAlert size={13} aria-hidden />
+                      <Icon icon={TriangleAlert} size="xsm" />
                       <span>{t('settings.stale')}</span>
                       <Button
                         variant="secondary"
@@ -187,9 +187,9 @@ function SettingsValidation({
           <strong {...stylex.props(styles.validationTitle)}>
             {t('settings.validation.title')}
           </strong>
-          <ul {...stylex.props(styles.validationList)}>
+          <VStack as="ul" xstyle={styles.validationList}>
             {invalidKeys.map((key) => (
-              <li key={key}>
+              <VStack as="li" key={key}>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -197,9 +197,9 @@ function SettingsValidation({
                   label={settingLabel(key, t)}
                   onClick={() => focusInvalidSetting(key, navigateSection)}
                 />
-              </li>
+              </VStack>
             ))}
-          </ul>
+          </VStack>
         </section>
       )}
     </>

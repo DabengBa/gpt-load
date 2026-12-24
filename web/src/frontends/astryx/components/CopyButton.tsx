@@ -5,7 +5,7 @@ import {
   Layout,
   LayoutContent,
   LayoutFooter,
-  TextInput,
+  TextInput, Icon,
 } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Check, Copy } from 'lucide-react'
@@ -226,7 +226,7 @@ export function CopyButton({
         size="sm"
         isIconOnly
         label={label}
-        icon={state === 'success' ? <Check size={16} /> : <Copy size={16} />}
+        icon={state === 'success' ? <Icon icon={Check} size="sm" /> : <Icon icon={Copy} size="sm" />}
         isLoading={pending}
         onClick={() => void copy()}
         xstyle={xstyle}

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Banner, Button, EmptyState, Skeleton, TextInput, Popover } from '@astryxdesign/core'
+import { Banner, Button, EmptyState, Skeleton, TextInput, Popover, Icon } from '@astryxdesign/core'
 import { ChevronDown, Search } from 'lucide-react'
 import { type JSX, type KeyboardEvent, type RefObject } from 'react'
 import type { ModelRouteScheduleIndexItemDto } from '@shared/control/resources/model-route-schedule'
@@ -168,7 +168,7 @@ function ModelList({
               : undefined
           }
           hasClear
-          startIcon={<Search size={14} aria-hidden="true" />}
+          startIcon={<Icon icon={Search} size="sm" />}
         />
       </div>
       <div
@@ -240,7 +240,7 @@ export function CompactModelSelector(props: SchedulePanelFilterBarProps) {
               <span {...stylex.props(styles.name)} data-testid="schedule-model-name">
                 {selectedModel || labels.selectModel}
               </span>
-              <ChevronDown size={14} aria-hidden="true" />
+              <Icon icon={ChevronDown} size="sm" />
             </button>
           )}
         </Popover>

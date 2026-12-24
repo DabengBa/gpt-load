@@ -1,4 +1,4 @@
-import { Button, EmptyState, Skeleton } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon } from '@astryxdesign/core'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import * as stylex from '@stylexjs/stylex'
 import { RefreshCw, Settings, TriangleAlert } from 'lucide-react'
@@ -56,7 +56,7 @@ export function GroupSettingsView({
           aria-label={t('group.settings.loading')}
           {...stylex.props(styles.refreshing)}
         >
-          <RefreshCw size={13} aria-hidden />
+          <Icon icon={RefreshCw} size="xsm" />
         </div>
       )}
 
@@ -75,7 +75,7 @@ export function GroupSettingsView({
         <div role="alert">
           <EmptyState
             title={t('group.settings.loadFailed')}
-            icon={<TriangleAlert size={20} />}
+            icon={<Icon icon={TriangleAlert} size="md" />}
             actions={
               <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retry} />
             }
@@ -167,7 +167,7 @@ function GroupSettingsEditor({
                     <Button
                       size="sm"
                       variant="secondary"
-                      icon={<Settings size={15} aria-hidden />}
+                      icon={<Icon icon={Settings} size="sm" />}
                       label={t('group.settings.baseURLHint.connectionSettings')}
                       isDisabled={form.pending}
                       onClick={() => onConnectionPanelChange(true)}

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
+import { Button, Icon, Heading, VStack } from '@astryxdesign/core'
 import { ArrowRight, CircleCheck, KeyRound } from 'lucide-react'
 
 import type { HomeBaseDto } from '@shared/control/resources/home'
@@ -181,11 +181,11 @@ export function HomeWelcome({
 
   return (
     <section {...stylex.props(styles.welcome)} aria-labelledby="home-title">
-      <header {...stylex.props(styles.header)}>
+      <VStack as="header" xstyle={styles.header}>
         <div {...stylex.props(styles.titleRow)}>
-          <h1 id="home-title" {...stylex.props(styles.title)}>
+          <Heading level={1} id="home-title" xstyle={styles.title}>
             {t('home.ledger.welcomeTitle')}
-          </h1>
+          </Heading>
           {update !== null && (
             <HomeReleaseUpdateLink currentVersion={base.version} update={update} />
           )}
@@ -193,7 +193,7 @@ export function HomeWelcome({
         <Button
           variant="primary"
           label={t('home.ledger.importCredentials')}
-          icon={<KeyRound size={16} aria-hidden="true" />}
+          icon={<Icon icon={KeyRound} size="sm" />}
           xstyle={styles.action}
           onClick={() =>
             // The import route is classic-owned: document navigation so the
@@ -201,36 +201,36 @@ export function HomeWelcome({
             window.location.assign(`${pagePath('import')}?mode=new`)
           }
         />
-      </header>
+      </VStack>
 
       <section {...stylex.props(styles.guide)} aria-labelledby="home-welcome-guide-title">
         <p {...stylex.props(styles.description)}>{t('home.ledger.welcomeDescription')}</p>
         <div {...stylex.props(styles.guideHeader)}>
-          <h2 id="home-welcome-guide-title" {...stylex.props(styles.guideTitle)}>
+          <Heading level={2} id="home-welcome-guide-title" xstyle={styles.guideTitle}>
             {t('home.ledger.welcomeGuideTitle')}
-          </h2>
+          </Heading>
           <span {...stylex.props(styles.estimate)}>{t('home.ledger.welcomeEstimatedTime')}</span>
         </div>
-        <ol {...stylex.props(styles.steps)}>
+        <VStack as="ol" xstyle={styles.steps}>
           {stepIds.map((step) => (
-            <li key={step} {...stylex.props(styles.step)}>
+            <VStack as="li" key={step} xstyle={styles.step}>
               <span {...stylex.props(styles.stepNumber)} aria-hidden="true">
                 0{step}
               </span>
               <div>
-                <h3 {...stylex.props(styles.stepTitle)}>
+                <Heading level={3} xstyle={styles.stepTitle}>
                   {t(`home.ledger.welcomeStep${step}Title` as MessageId)}
-                </h3>
+                </Heading>
                 <p {...stylex.props(styles.stepDescription)}>
                   {t(`home.ledger.welcomeStep${step}Description` as MessageId)}
                 </p>
               </div>
-              <ArrowRight {...stylex.props(styles.stepArrow)} size={16} aria-hidden="true" />
-            </li>
+              <Icon icon={ArrowRight} xstyle={styles.stepArrow} size="sm" />
+            </VStack>
           ))}
-        </ol>
+        </VStack>
         <p {...stylex.props(styles.note)}>
-          <CircleCheck {...stylex.props(styles.noteIcon)} size={15} aria-hidden="true" />
+          <Icon icon={CircleCheck} xstyle={styles.noteIcon} size="sm" />
           {t('home.ledger.welcomeSecurityNote')}
         </p>
       </section>

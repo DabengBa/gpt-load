@@ -5,7 +5,7 @@ import {
   DialogHeader,
   Layout,
   LayoutContent,
-  LayoutFooter,
+  LayoutFooter, Icon,
 } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { RotateCcw, Trash2 } from 'lucide-react'
@@ -168,9 +168,9 @@ export function ModelPriceResetDialog({
         aria-label={t(`modelPrices.${action}.open`, { model: row.model_id })}
         icon={
           action === 'reset' ? (
-            <RotateCcw size={14} aria-hidden />
+            <Icon icon={RotateCcw} size="sm" />
           ) : (
-            <Trash2 size={14} aria-hidden />
+            <Icon icon={Trash2} size="sm" />
           )
         }
         label={t(`modelPrices.${action}.confirm`)}

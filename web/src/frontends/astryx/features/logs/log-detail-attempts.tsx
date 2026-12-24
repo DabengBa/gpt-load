@@ -1,3 +1,4 @@
+import { Collapsible } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { ReactNode } from 'react'
 
@@ -5,7 +6,6 @@ import type { RequestLogAttemptDto } from '@shared/control/resources/request-log
 import type { MessageId } from '@shared/i18n/message-ids'
 import type { ChannelDto } from '@shared/control/resources/channels'
 
-import { ChevronRight } from 'lucide-react'
 import { styles } from './log-detail-drawer.styles'
 import { AttemptItem } from './log-detail-attempt-item'
 
@@ -66,17 +66,17 @@ export function AttemptChain(props: AttemptChainProps) {
       data-testid="log-detail__section"
     >
       {attempts.length > 0 ? (
-        <details open data-details-chevron-scope="" {...stylex.props(styles.attemptChain)}>
-          <summary {...stylex.props(styles.chainSummary)}>
-            <ChevronRight
-              size={15}
-              aria-hidden="true"
-              data-details-chevron=""
-              {...stylex.props(styles.chevron)}
-            />
-            <span>{t('monitor.logs.drawer.attempts')}</span>
-            <span {...stylex.props(styles.chainCount)}>{attempts.length}</span>
-          </summary>
+        <Collapsible
+          defaultIsOpen
+          chevronPosition="start"
+          trigger={
+            <span {...stylex.props(styles.chainSummary)}>
+              <span>{t('monitor.logs.drawer.attempts')}</span>
+              <span {...stylex.props(styles.chainCount)}>{attempts.length}</span>
+            </span>
+          }
+          xstyle={styles.attemptChain}
+        >
           {attempts.map((attempt, index) => (
             <AttemptItem
               key={attempt.sequence}
@@ -100,7 +100,7 @@ export function AttemptChain(props: AttemptChainProps) {
               dispatchStateLabel={dispatchStateLabel}
             />
           ))}
-        </details>
+        </Collapsible>
       ) : (
         <p {...stylex.props(styles.empty)}>{t('monitor.logs.drawer.noAttempts')}</p>
       )}

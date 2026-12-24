@@ -1,4 +1,4 @@
-import { Badge, Button, Skeleton } from '@astryxdesign/core'
+import { Badge, Button, Skeleton, Icon, Heading } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import * as stylex from '@stylexjs/stylex'
 import { motionStyles } from '../../theme/motion.styles'
@@ -252,16 +252,16 @@ export function SystemRuntimePanel() {
   return (
     <section {...stylex.props(panelStyles.section)} aria-labelledby="settings-system-runtime">
       <div {...stylex.props(panelStyles.header)}>
-        <h3 id="settings-system-runtime" {...stylex.props(panelStyles.title)}>
+        <Heading level={3} id="settings-system-runtime" xstyle={panelStyles.title}>
           {t('settings.system.runtime.title')}
-        </h3>
+        </Heading>
         <Button
           variant="secondary"
           size="sm"
           label={t('settings.system.runtime.refresh')}
           isDisabled={runtimeQuery.isFetching}
           onClick={() => void runtimeQuery.refetch()}
-          icon={<RefreshCw size={13} aria-hidden {...stylex.props(runtimeQuery.isFetching && motionStyles.spin)} />}
+          icon={<Icon icon={RefreshCw} size="xsm" xstyle={runtimeQuery.isFetching && motionStyles.spin} />}
         />
       </div>
 
@@ -281,7 +281,7 @@ export function SystemRuntimePanel() {
         </div>
       ) : runtimeQuery.isError && runtime === undefined ? (
         <div {...stylex.props(styles.errorBox)} role="alert">
-          <TriangleAlert size={16} aria-hidden />
+          <Icon icon={TriangleAlert} size="sm" />
           <span>{t('settings.system.runtime.loadFailed')}</span>
           <Button
             variant="secondary"
@@ -294,7 +294,7 @@ export function SystemRuntimePanel() {
         <>
           {runtimeQuery.isError && (
             <div {...stylex.props(styles.staleBanner)} role="status">
-              <TriangleAlert size={13} aria-hidden />
+              <Icon icon={TriangleAlert} size="xsm" />
               <span>{t('settings.system.runtime.stale')}</span>
               <Button
                 variant="secondary"

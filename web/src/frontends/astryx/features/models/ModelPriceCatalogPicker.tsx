@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, TextInput } from '@astryxdesign/core'
+import { Badge, Button, TextInput, Icon, VStack } from '@astryxdesign/core'
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -45,6 +45,7 @@ const styles = stylex.create({
   },
   item: {
     display: 'flex',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 'var(--space-2)',
@@ -142,7 +143,7 @@ export function ModelPriceCatalogPicker({
         value={query}
         isDisabled={disabled}
         hasClear
-        startIcon={<Search size={14} aria-hidden="true" />}
+        startIcon={<Icon icon={Search} size="sm" />}
         onChange={(value) => {
           setQuery(value)
           setAppliedHint(false)
@@ -174,12 +175,9 @@ export function ModelPriceCatalogPicker({
         </p>
       )}
       {items.length > 0 && (
-        <ul {...stylex.props(styles.results)}>
+        <VStack as="ul" xstyle={styles.results}>
           {items.map((item) => (
-            <li
-              key={`${item.source}:${item.provider_id}:${item.model_id}`}
-              {...stylex.props(styles.item)}
-            >
+            <VStack as="li" key={`${item.source}:${item.provider_id}:${item.model_id}`} xstyle={styles.item}>
               <div {...stylex.props(styles.itemMeta)}>
                 <div {...stylex.props(styles.itemHead)}>
                   <code {...stylex.props(styles.modelCode)}>{item.model_id}</code>
@@ -214,9 +212,9 @@ export function ModelPriceCatalogPicker({
                   setAppliedHint(true)
                 }}
               />
-            </li>
+            </VStack>
           ))}
-        </ul>
+        </VStack>
       )}
     </div>
   )

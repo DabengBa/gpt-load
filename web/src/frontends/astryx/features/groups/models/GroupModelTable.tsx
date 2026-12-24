@@ -1,4 +1,4 @@
-import { Button, Selector, Switch, Tooltip } from '@astryxdesign/core'
+import { Button, Selector, Switch, Tooltip, Icon } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Trash2 } from 'lucide-react'
 import type { ComponentProps, Ref } from 'react'
@@ -79,7 +79,7 @@ export function GroupModelTable({
         thirdColumnLabel={t('group.modelEditor.schedulingPricing')}
         onChange={updateModels}
         removeColumnLabel={t('group.modelEditor.removeColumn')}
-        removeIcon={<Trash2 size={16} aria-hidden="true" />}
+        removeIcon={<Icon icon={Trash2} size="sm" />}
         extraColumn={{
           label: t('group.modelEditor.testAlias'),
           render: (item) => (

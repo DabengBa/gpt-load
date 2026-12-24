@@ -1,4 +1,4 @@
-import { AlertDialog, Button, EmptyState, Skeleton, Tooltip } from '@astryxdesign/core'
+import { AlertDialog, Button, EmptyState, Skeleton, Tooltip, Icon, Heading, VStack } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Plus, RefreshCw, TriangleAlert } from 'lucide-react'
@@ -108,10 +108,10 @@ export interface GroupModelsTabViewProps {
 function ModelsHeader(props: GroupModelsTabViewProps) {
   const { t, query, pending, operationBlocked, supportsModelDiscovery } = props
   return (
-    <header {...stylex.props(styles.header)}>
-      <h2 id="group-models-heading" {...stylex.props(styles.heading)}>
+    <VStack as="header" xstyle={styles.header}>
+      <Heading level={2} id="group-models-heading" xstyle={styles.heading}>
         {t('group.modelEditor.title')}
-      </h2>
+      </Heading>
       <div {...stylex.props(styles.headerActions)}>
         {supportsModelDiscovery && (
           <Button
@@ -120,7 +120,7 @@ function ModelsHeader(props: GroupModelsTabViewProps) {
             isLoading={pending === 'discover'}
             isDisabled={!query.data || operationBlocked}
             onClick={props.onRequestDiscovery}
-            icon={<RefreshCw size={16} aria-hidden />}
+            icon={<Icon icon={RefreshCw} size="sm" />}
             label={t('group.modelEditor.discover')}
           />
         )}
@@ -128,11 +128,11 @@ function ModelsHeader(props: GroupModelsTabViewProps) {
           size="sm"
           isDisabled={!query.data || operationBlocked}
           onClick={props.onAddManual}
-          icon={<Plus size={16} aria-hidden />}
+          icon={<Icon icon={Plus} size="sm" />}
           label={t('group.modelEditor.add')}
         />
       </div>
-    </header>
+    </VStack>
   )
 }
 
@@ -225,7 +225,7 @@ export function GroupModelsTabView(props: GroupModelsTabViewProps) {
           aria-label={t('group.modelEditor.loading')}
           {...stylex.props(styles.refreshing)}
         >
-          <RefreshCw size={13} aria-hidden />
+          <Icon icon={RefreshCw} size="xsm" />
         </div>
       )}
 
@@ -246,7 +246,7 @@ export function GroupModelsTabView(props: GroupModelsTabViewProps) {
         <div role="alert">
           <EmptyState
             title={t('group.modelEditor.loadFailed')}
-            icon={<TriangleAlert size={20} />}
+            icon={<Icon icon={TriangleAlert} size="md" />}
             actions={
               <Button
                 variant="secondary"

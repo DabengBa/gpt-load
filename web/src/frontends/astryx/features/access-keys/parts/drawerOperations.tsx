@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './accessKeyDrawerStyles'
-import { Button } from '@astryxdesign/core'
+import { Button, Icon } from '@astryxdesign/core'
 import { RotateCcw, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -50,7 +50,7 @@ export function DrawerOperations({
         variant="secondary"
         size="sm"
         isDisabled={rotateActionDisabled}
-        icon={<RotateCcw size={15} />}
+        icon={<Icon icon={RotateCcw} size="sm" />}
         label={rotateOperation ? t('accessKeys.rotate.checkResult') : t('accessKeys.rotate.open')}
         onClick={() => onRotateOpenChange(true)}
       />
@@ -67,7 +67,7 @@ export function DrawerOperations({
         variant="destructive"
         size="sm"
         isDisabled={formLocked}
-        icon={<Trash2 size={15} />}
+        icon={<Icon icon={Trash2} size="sm" />}
         label={t('accessKeys.delete.open')}
         onClick={() => onDeleteOpenChange(true)}
       />

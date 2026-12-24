@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Pagination } from '@astryxdesign/core'
+import { Collapsible, Pagination } from '@astryxdesign/core'
 import { UsageTable, type UsageColumn } from './UsageTable'
 import { useIntl } from 'react-intl'
 
@@ -25,6 +25,17 @@ const styles = stylex.create({
     textUnderlineOffset: 3,
   },
   historySummary: { cursor: 'pointer', listStyle: 'none' },
+  srOnly: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    padding: 0,
+    margin: -1,
+    overflow: 'hidden',
+    clipPath: 'inset(50%)',
+    whiteSpace: 'nowrap',
+    borderWidth: 0,
+  },
   historyBars: { display: 'flex', gap: 2, alignItems: 'center', minHeight: 24 },
   historyBar: {
     width: 5,
@@ -159,41 +170,45 @@ function useBreakdownColumns({
                 })
           return { start, requests, successes, label: `${time}: ${value}` }
         })
+        const historyLabel = [
+          `${t('monitor.usage.breakdown.history')}: ${row.model}`,
+          `${t('monitor.usage.breakdown.columns.clientModel')}: ${row.client_model ?? t('monitor.usage.breakdown.unknownModel')}`,
+          ...(isAdmin
+            ? [
+                `${t('monitor.usage.breakdown.columns.group')}: ${groupName(row)} (#${row.group_id})`,
+                `${t('monitor.usage.breakdown.columns.channel')}: ${row.channel_id}`,
+              ]
+            : []),
+        ].join('; ')
         return (
-          <details>
-            <summary
-              {...stylex.props(styles.historySummary)}
-              aria-label={[
-                `${t('monitor.usage.breakdown.history')}: ${row.model}`,
-                `${t('monitor.usage.breakdown.columns.clientModel')}: ${row.client_model ?? t('monitor.usage.breakdown.unknownModel')}`,
-                ...(isAdmin
-                  ? [
-                      `${t('monitor.usage.breakdown.columns.group')}: ${groupName(row)} (#${row.group_id})`,
-                      `${t('monitor.usage.breakdown.columns.channel')}: ${row.channel_id}`,
-                    ]
-                  : []),
-              ].join('; ')}
-            >
-              <span {...stylex.props(styles.historyBars)} aria-hidden="true">
-                {buckets.map((bucket) => (
-                  <span
-                    key={bucket.start}
-                    title={bucket.label}
-                    {...stylex.props(
-                      styles.historyBar,
-                      bucket.requests > 0 &&
-                        bucket.successes === bucket.requests &&
-                        styles.historySuccess,
-                      bucket.requests > 0 &&
-                        bucket.successes > 0 &&
-                        bucket.successes < bucket.requests &&
-                        styles.historyPartial,
-                      bucket.requests > 0 && bucket.successes === 0 && styles.historyFailure,
-                    )}
-                  />
-                ))}
+          <Collapsible
+            data-testid="usage-history"
+            defaultIsOpen={false}
+            trigger={
+              <span {...stylex.props(styles.historySummary)}>
+                <span {...stylex.props(styles.srOnly)}>{historyLabel}</span>
+                <span {...stylex.props(styles.historyBars)} aria-hidden="true">
+                  {buckets.map((bucket) => (
+                    <span
+                      key={bucket.start}
+                      title={bucket.label}
+                      {...stylex.props(
+                        styles.historyBar,
+                        bucket.requests > 0 &&
+                          bucket.successes === bucket.requests &&
+                          styles.historySuccess,
+                        bucket.requests > 0 &&
+                          bucket.successes > 0 &&
+                          bucket.successes < bucket.requests &&
+                          styles.historyPartial,
+                        bucket.requests > 0 && bucket.successes === 0 && styles.historyFailure,
+                      )}
+                    />
+                  ))}
+                </span>
               </span>
-            </summary>
+            }
+          >
             <ul
               {...stylex.props(styles.historyList)}
               tabIndex={0}
@@ -203,7 +218,7 @@ function useBreakdownColumns({
                 <li key={bucket.start}>{bucket.label}</li>
               ))}
             </ul>
-          </details>
+          </Collapsible>
         )
       },
       total: () => '—',

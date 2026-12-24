@@ -1,3 +1,4 @@
+import { Link as AstryxLink } from '@astryxdesign/core'
 import { Link } from '@tanstack/react-router'
 import type { ComponentProps, ReactNode } from 'react'
 
@@ -14,9 +15,9 @@ export function RouteLink({
 }: { to: string; children?: ReactNode } & Omit<ComponentProps<'a'>, 'href'>) {
   if (externalHrefPattern.test(to)) {
     return (
-      <a href={to} {...rest}>
+      <AstryxLink href={to} {...(rest as Record<string, unknown>)}>
         {children}
-      </a>
+      </AstryxLink>
     )
   }
   return (

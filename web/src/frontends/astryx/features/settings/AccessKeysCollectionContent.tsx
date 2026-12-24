@@ -6,7 +6,7 @@ import {
   Pagination,
   Selector,
   Skeleton,
-  TextInput,
+  TextInput, Icon,
 } from '@astryxdesign/core'
 import { KeyRound, Plus, Search, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -131,7 +131,7 @@ function CollectionToolbar({ state }: AccessKeysCollectionContentProps) {
             label={t('accessKeys.collection.filters.searchLabel')}
             isLabelHidden
             placeholder={t('accessKeys.collection.filters.searchPlaceholder')}
-            startIcon={<Search size={14} />}
+            startIcon={<Icon icon={Search} size="sm" />}
             value={searchDraft}
             hasClear
             onChange={onSearchChange}
@@ -197,12 +197,12 @@ function CollectionResults({ state }: AccessKeysCollectionContentProps) {
       <EmptyState
         title={t('accessKeys.emptyTitle')}
         description={t('accessKeys.emptyDescription')}
-        icon={<KeyRound size={20} />}
+        icon={<Icon icon={KeyRound} size="md" />}
         actions={
           <Button
-            className="access-key-create"
+            data-access-key-create=""
             size="sm"
-            icon={<Plus size={15} aria-hidden />}
+            icon={<Icon icon={Plus} size="sm" />}
             label={t('accessKeys.create')}
             onClick={createKey}
           />
@@ -215,7 +215,7 @@ function CollectionResults({ state }: AccessKeysCollectionContentProps) {
       <EmptyState
         title={t('accessKeys.collection.noResultsTitle')}
         description={t('accessKeys.collection.noResultsDescription')}
-        icon={<Search size={20} />}
+        icon={<Icon icon={Search} size="md" />}
         actions={
           <Button
             variant="secondary"
@@ -282,7 +282,7 @@ export function AccessKeysCollectionContent({ state }: AccessKeysCollectionConte
         <EmptyState
           title={t('accessKeys.collection.errorTitle')}
           description={t('accessKeys.collection.errorDescription')}
-          icon={<TriangleAlert size={20} />}
+          icon={<Icon icon={TriangleAlert} size="md" />}
           actions={
             <Button
               variant="secondary"

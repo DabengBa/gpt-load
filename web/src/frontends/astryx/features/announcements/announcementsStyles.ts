@@ -6,6 +6,7 @@ export const styles = stylex.create({
   },
   heading: {
     display: 'flex',
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 'var(--space-2)',
     paddingBottom: 'var(--space-2)',

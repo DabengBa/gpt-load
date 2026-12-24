@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, EmptyState, Skeleton } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon } from '@astryxdesign/core'
 import { KeyRound, Layers3, Search, TriangleAlert } from 'lucide-react'
 
 import { pagePath } from '@shared/routing/page-routes'
@@ -29,7 +29,7 @@ export function GroupCollectionError({ onRetry }: { onRetry(): void }) {
       <EmptyState
         title={t('groups.collection.errorTitle')}
         description={t('groups.collection.errorDescription')}
-        icon={<TriangleAlert size={20} />}
+        icon={<Icon icon={TriangleAlert} size="md" />}
         actions={
           <Button
             variant="secondary"
@@ -51,7 +51,7 @@ export function GroupCollectionStaleBanner({ onRetry }: { onRetry(): void }) {
   const t = useT()
   return (
     <div {...stylex.props(styles.staleBanner)} role="status">
-      <TriangleAlert size={13} aria-hidden />
+      <Icon icon={TriangleAlert} size="xsm" />
       <span>{t('groups.collection.stale')}</span>
       <Button
         variant="secondary"
@@ -80,7 +80,7 @@ export function GroupCollectionEmpty({
       <EmptyState
         title={t('groups.collection.noResultsTitle')}
         description={t('groups.collection.noResultsDescription')}
-        icon={<Search size={20} />}
+        icon={<Icon icon={Search} size="md" />}
         actions={
           <Button
             variant="secondary"
@@ -96,13 +96,13 @@ export function GroupCollectionEmpty({
     <EmptyState
       title={t('groups.collection.emptyTitle')}
       description={t('groups.collection.emptyDescription')}
-      icon={<Layers3 size={20} />}
+      icon={<Icon icon={Layers3} size="md" />}
       actions={
         <Button
           variant="secondary"
           size="sm"
           label={t('groups.collection.importCredentials')}
-          icon={<KeyRound size={15} />}
+          icon={<Icon icon={KeyRound} size="sm" />}
           href={pagePath('import')}
         />
       }

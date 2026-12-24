@@ -208,7 +208,7 @@ export function useAccessKeyOperations({
     setDeletionAnnouncement(t('accessKeys.delete.deletedAnnouncement', { name }))
     toast.show({ message: t('accessKeys.toast.deleted', { name }) })
     requestAnimationFrame(() => {
-      const target = viewRootRef.current?.querySelector('button.access-key-create')
+      const target = viewRootRef.current?.querySelector('button[data-access-key-create]')
       if (target instanceof HTMLButtonElement && target.isConnected) target.focus()
     })
   }

@@ -1,3 +1,5 @@
+import { VStack } from '@astryxdesign/core/VStack'
+import { Heading } from '@astryxdesign/core/Heading'
 import * as stylex from '@stylexjs/stylex'
 import { useIntl } from 'react-intl'
 
@@ -18,6 +20,7 @@ const NARROW = '@media (max-width: 860px)'
 const styles = stylex.create({
   header: {
     display: 'flex',
+    flexDirection: 'row',
     alignItems: {
       default: 'center',
       [NARROW]: 'start',
@@ -108,9 +111,9 @@ export function HomeSummary({
     observedAtMs === null ? undefined : formatLocalInstant(observedAtMs, intl.locale)
 
   return (
-    <header {...stylex.props(styles.header)}>
+    <VStack as="header" xstyle={styles.header}>
       <div>
-        <h1 id="home-title" {...stylex.props(styles.facts)}>
+        <Heading level={1} id="home-title" xstyle={styles.facts}>
           <span>
             <strong {...stylex.props(styles.factStrong)}>
               {formatInteger(base.inventory.group_count, intl.locale)}
@@ -140,7 +143,7 @@ export function HomeSummary({
             </strong>{' '}
             <span {...stylex.props(styles.factLabel)}>{t('home.ledger.factModels')}</span>
           </span>
-        </h1>
+        </Heading>
       </div>
       <dl {...stylex.props(styles.stamp)}>
         <div {...stylex.props(styles.stampRow)}>
@@ -167,6 +170,6 @@ export function HomeSummary({
           </dd>
         </div>
       </dl>
-    </header>
+    </VStack>
   )
 }

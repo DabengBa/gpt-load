@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
+import { Button, Icon } from '@astryxdesign/core'
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -79,9 +79,9 @@ function LogIdCopyChip({
         isDisabled={pending}
         onClick={() => void copyValue()}
       >
-        {layout === 'leading' && <Copy size={14} aria-hidden="true" />}
+        {layout === 'leading' && <Icon icon={Copy} size="sm" />}
         <span {...stylex.props(styles.copyChipValue)}>{value}</span>
-        {layout === 'trailing' && <Copy size={14} aria-hidden="true" />}
+        {layout === 'trailing' && <Icon icon={Copy} size="sm" />}
       </Button>
       {state !== 'idle' && (
         <span

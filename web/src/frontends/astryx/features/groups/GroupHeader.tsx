@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Icon } from '@astryxdesign/core'
+import { Badge, Icon, Heading, VStack } from '@astryxdesign/core'
 import { ArrowLeft } from 'lucide-react'
 
 import type { GroupSummaryDto } from '@shared/control/resources/groups'
@@ -11,6 +11,7 @@ import { RouteLink } from '../../app/route-link'
 const styles = stylex.create({
   header: {
     display: 'flex',
+    flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 'var(--space-2)',
@@ -102,17 +103,17 @@ export function GroupHeader({ group }: { group: GroupSummaryDto }) {
   const t = useT()
 
   return (
-    <header {...stylex.props(styles.header)}>
+    <VStack as="header" xstyle={styles.header}>
       <RouteLink to={pagePath('groups')} {...stylex.props(styles.back)}>
-        <ArrowLeft size={16} aria-hidden="true" />
+        <Icon icon={ArrowLeft} size="sm" />
         {t('group.backToGroups')}
       </RouteLink>
       <div {...stylex.props(styles.body)}>
         <div {...stylex.props(styles.topline)}>
           <div {...stylex.props(styles.title)}>
-            <h1 id="group-detail-title" {...stylex.props(styles.h1)}>
+            <Heading level={1} id="group-detail-title" xstyle={styles.h1}>
               {group.name}
-            </h1>
+            </Heading>
             <Badge
               variant={serviceBadgeVariant(group.service_status)}
               {...(group.service_status === 'available' ? { xstyle: styles.availableBadge } : {})}
@@ -136,6 +137,6 @@ export function GroupHeader({ group }: { group: GroupSummaryDto }) {
           <div id="group-header-actions" {...stylex.props(styles.actionsTarget)} />
         </div>
       </div>
-    </header>
+    </VStack>
   )
 }

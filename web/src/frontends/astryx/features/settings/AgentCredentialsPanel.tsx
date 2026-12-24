@@ -20,7 +20,7 @@ import {
   proportional,
   pixel,
   type ISODateTimeString,
-  type TableColumn,
+  type TableColumn, Icon, Heading,
 } from '@astryxdesign/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Plus, TriangleAlert } from 'lucide-react'
@@ -151,15 +151,14 @@ export function AgentCredentialsPanel() {
     <div {...stylex.props(styles.panel)}>
       <div {...stylex.props(styles.headerRow)}>
         <div>
-          <h3 {...stylex.props(styles.heading)}>{t('settings.credentials.agent.title')}</h3>
+          <Heading level={3} xstyle={styles.heading}>{t('settings.credentials.agent.title')}</Heading>
           <p {...stylex.props(styles.headingDescription)}>
             {t('settings.credentials.agent.description')}
           </p>
         </div>
         <Button
-          className="agent-credential-create"
           size="sm"
-          icon={<Plus size={15} aria-hidden />}
+          icon={<Icon icon={Plus} size="sm" />}
           label={t('settings.credentials.agent.create')}
           onClick={() => setCreateOpen(true)}
         />
@@ -178,7 +177,7 @@ export function AgentCredentialsPanel() {
           <EmptyState
             title={t('settings.credentials.agent.errorTitle')}
             description={t('settings.credentials.agent.errorDescription')}
-            icon={<TriangleAlert size={20} />}
+            icon={<Icon icon={TriangleAlert} size="md" />}
             actions={
               <Button
                 variant="secondary"
@@ -193,11 +192,11 @@ export function AgentCredentialsPanel() {
         <EmptyState
           title={t('settings.credentials.agent.emptyTitle')}
           description={t('settings.credentials.agent.emptyDescription')}
-          icon={<Bot size={20} />}
+          icon={<Icon icon={Bot} size="md" />}
           actions={
             <Button
               size="sm"
-              icon={<Plus size={15} aria-hidden />}
+              icon={<Icon icon={Plus} size="sm" />}
               label={t('settings.credentials.agent.create')}
               onClick={() => setCreateOpen(true)}
             />

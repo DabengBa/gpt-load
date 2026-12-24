@@ -1,3 +1,4 @@
+import { VStack } from '@astryxdesign/core/VStack'
 import { useLinkProps } from '@tanstack/react-router'
 import type { SharedRouteQueryRaw } from '@shared/routing/route-query'
 import * as stylex from '@stylexjs/stylex'
@@ -125,6 +126,7 @@ const styles = stylex.create({
   },
   desktopListLedger: {
     display: { default: 'grid', [ledgerNarrow]: 'flex' },
+    flexDirection: { [ledgerNarrow]: 'row' },
     gap: '3px',
     borderLeftWidth: 0,
     overflowX: { [ledgerNarrow]: 'auto' },
@@ -208,7 +210,13 @@ export function SectionNav({
   }
 
   return (
-    <nav {...stylex.props(styles.nav, ledger && styles.navLedger)} aria-label={label}>
+    <VStack
+      as="nav"
+      xstyle={
+        (ledger ? [styles.nav, styles.navLedger] : styles.nav) as unknown as stylex.StyleXStyles
+      }
+      aria-label={label}
+    >
       <div {...stylex.props(styles.mobile, ledger && styles.mobileLedger)}>
         <button
           ref={triggerRef}
@@ -222,9 +230,9 @@ export function SectionNav({
           <span aria-hidden="true">⌄</span>
         </button>
         {expanded && (
-          <ul {...stylex.props(styles.options)} id={optionsId}>
+          <VStack as="ul" xstyle={styles.options} id={optionsId}>
             {items.map((item) => (
-              <li key={item.id}>
+              <VStack as="li" key={item.id}>
                 <button
                   {...stylex.props(
                     styles.optionButton,
@@ -240,31 +248,38 @@ export function SectionNav({
                 >
                   {item.label}
                 </button>
-              </li>
+              </VStack>
             ))}
-          </ul>
+          </VStack>
         )}
       </div>
 
       {caption !== undefined && (
         <span {...stylex.props(styles.caption, ledger && styles.captionLedger)}>{caption}</span>
       )}
-      <ul {...stylex.props(styles.desktopList, ledger && styles.desktopListLedger)}>
+      <VStack
+        as="ul"
+        xstyle={
+          (ledger
+            ? [styles.desktopList, styles.desktopListLedger]
+            : styles.desktopList) as stylex.StyleXStyles
+        }
+      >
         {items.map((item) => {
           const isCurrent = item.id === value
           return (
-            <li key={item.id}>
+            <VStack as="li" key={item.id}>
               <SectionLink
                 item={item}
                 ledger={ledger}
                 isCurrent={isCurrent}
                 onNavigate={onNavigate}
               />
-            </li>
+            </VStack>
           )
         })}
-      </ul>
-    </nav>
+      </VStack>
+    </VStack>
   )
 }
 

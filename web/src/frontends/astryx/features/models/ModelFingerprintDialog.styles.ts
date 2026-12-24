@@ -22,6 +22,7 @@ export const styles = stylex.create({
   },
   header: {
     display: 'flex',
+    flexDirection: 'row',
     flex: 'none',
     alignItems: { default: 'center', [SMALL]: 'flex-start' },
     justifyContent: 'space-between',
@@ -379,6 +380,7 @@ export const styles = stylex.create({
   candidateRow: {
     position: 'relative',
     display: 'flex',
+    flexDirection: 'row',
     flex: 'none',
     alignItems: 'center',
     gap: 'var(--space-2-5)',
@@ -395,22 +397,22 @@ export const styles = stylex.create({
       },
     },
   },
-  candidateFill: {
+  candidateFill: (width: string) => ({
     position: 'absolute',
     top: 0,
     bottom: 0,
     left: 0,
     zIndex: 0,
-    width: '100%',
+    width,
     height: '100%',
-    borderRadius: 'var(--radius-control)',
+    borderRadius: 7,
     pointerEvents: 'none',
-  },
+  }),
   candidateFillRect: {
-    fill: 'var(--color-neutral-bg)',
+    backgroundColor: 'var(--color-neutral-bg)',
   },
   candidateFillRectTop: {
-    fill: 'var(--color-action-soft)',
+    backgroundColor: 'var(--color-action-soft)',
   },
   candidateForeground: {
     position: 'relative',
@@ -516,23 +518,27 @@ export const styles = stylex.create({
     borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-neutral-bg)',
   },
-  trackSvg: {
-    display: 'block',
-    width: '100%',
+  trackBar: (width: string) => ({
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width,
     height: '100%',
-  },
+    borderRadius: 4,
+  }),
   base: {
-    fill: 'var(--color-text-faint)',
+    backgroundColor: 'var(--color-text-faint)',
     opacity: 0.55,
   },
   match: {
-    fill: 'var(--color-success)',
+    backgroundColor: 'var(--color-success)',
   },
   extra: {
-    fill: 'color-mix(in srgb, var(--color-success) 40%, transparent)',
+    backgroundColor: 'color-mix(in srgb, var(--color-success) 40%, transparent)',
   },
   extraWarn: {
-    fill: 'var(--color-warning)',
+    backgroundColor: 'var(--color-warning)',
   },
   delta: {
     display: 'flex',

@@ -446,9 +446,7 @@ test('draft actions appear only when needed and deletion is independent', async 
     .locator('footer')
     .filter({ has: page.getByRole('button', { name: 'Save settings' }) })
   await expect(bar).toHaveCount(0)
-  const advanced = page.locator('#group-settings-advanced-target details').filter({
-    has: page.getByText('Advanced configuration', { exact: true }),
-  })
+  const advanced = page.getByTestId('group-settings-advanced')
   await expect(page.getByRole('button', { name: 'Delete Group' })).toBeHidden()
   await advanced.getByText('Advanced configuration', { exact: true }).click()
   const deletion = advanced.getByRole('button', { name: 'Delete Group' })

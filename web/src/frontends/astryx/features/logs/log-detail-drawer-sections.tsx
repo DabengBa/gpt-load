@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, Skeleton } from '@astryxdesign/core'
-import { ChevronRight, RefreshCw, TriangleAlert } from 'lucide-react'
+import { Badge, Button, Collapsible, Skeleton, Icon, Heading, VStack } from '@astryxdesign/core'
+import { RefreshCw, TriangleAlert } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
 import type {
@@ -48,7 +48,7 @@ export function DrawerSkeleton({ initialLoading, t }: { initialLoading: boolean;
 export function DrawerError({ t, onRetry }: { t: T; onRetry: () => void }) {
   return (
     <div role="alert" {...stylex.props(styles.queryFeedback, styles.queryFeedbackError)}>
-      <TriangleAlert size={18} aria-hidden="true" />
+      <Icon icon={TriangleAlert} size="md" />
       <span {...stylex.props(styles.queryFeedbackText)}>{t('monitor.logs.drawer.loadFailed')}</span>
       <Button
         type="button"
@@ -56,7 +56,7 @@ export function DrawerError({ t, onRetry }: { t: T; onRetry: () => void }) {
         size="sm"
         xstyle={styles.queryFeedbackRetry}
         label={t('common.retry')}
-        icon={<RefreshCw size={15} aria-hidden="true" />}
+        icon={<Icon icon={RefreshCw} size="sm" />}
         onClick={onRetry}
       />
     </div>
@@ -65,7 +65,7 @@ export function DrawerError({ t, onRetry }: { t: T; onRetry: () => void }) {
 
 export function DrawerHeader({ log, t }: { log: RequestLogDetailDto; t: T }) {
   return (
-    <header {...stylex.props(styles.summary)}>
+    <VStack as="header" xstyle={styles.summary}>
       <Badge
         variant={badgeVariants[statusTone(log.status)]}
         icon={(() => {
@@ -92,7 +92,7 @@ export function DrawerHeader({ log, t }: { log: RequestLogDetailDto; t: T }) {
           xstyle={styles.requestIdCopy}
         />
       </span>
-    </header>
+    </VStack>
   )
 }
 
@@ -301,7 +301,7 @@ export function DrawerFinal(props: DrawerFinalProps) {
   const { upstreamProtocolLabel, upstreamReasoningLabel } = labels
   return (
     <section {...stylex.props(styles.section)} data-testid="log-detail__section">
-      <h3 {...stylex.props(styles.sectionTitle)}>{t('monitor.logs.drawer.finalExecution')}</h3>
+      <Heading level={3} xstyle={styles.sectionTitle}>{t('monitor.logs.drawer.finalExecution')}</Heading>
       <dl {...stylex.props(styles.grid)}>
         <DrawerFinalRoute
           log={log}
@@ -352,20 +352,17 @@ export function DrawerUsage({ log, selfScoped, t, locale, cost }: DrawerUsagePro
   } = cost
   return (
     <section {...stylex.props(styles.section)} data-testid="log-detail__section">
-      <details
+      <Collapsible
         data-testid="log-usage-chain"
-        data-details-chevron-scope=""
-        {...stylex.props(styles.attemptChain)}
+        defaultIsOpen={false}
+        chevronPosition="start"
+        trigger={
+          <span {...stylex.props(styles.chainSummary)}>
+            <span>{t('monitor.logs.drawer.usage.title')}</span>
+          </span>
+        }
+        xstyle={styles.attemptChain}
       >
-        <summary {...stylex.props(styles.chainSummary)}>
-          <ChevronRight
-            size={15}
-            aria-hidden="true"
-            data-details-chevron=""
-            {...stylex.props(styles.chevron)}
-          />
-          <span>{t('monitor.logs.drawer.usage.title')}</span>
-        </summary>
         <dl {...stylex.props(styles.grid, styles.usageChainGrid)}>
           <div {...stylex.props(styles.gridCell)}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.usage.usageStateLabel')}</dt>
@@ -473,7 +470,7 @@ export function DrawerUsage({ log, selfScoped, t, locale, cost }: DrawerUsagePro
               </div>
             )}
         </dl>
-      </details>
+      </Collapsible>
     </section>
   )
 }

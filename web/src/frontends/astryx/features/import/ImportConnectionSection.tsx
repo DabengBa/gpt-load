@@ -1,7 +1,5 @@
-import { Field, Selector, TextInput } from '@astryxdesign/core'
-import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
+import { Collapsible, Field, Selector, TextInput, Heading } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
-import { ChevronRight } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
 import type { ModelDiscoveryBaseURLSuggestion } from '@shared/control/resources/groups'
@@ -89,12 +87,6 @@ const styles = stylex.create({
     fontWeight: 560,
     userSelect: 'none',
     listStyle: 'none',
-  },
-  moreIcon: {
-    transform: 'rotate(0deg)',
-    transitionProperty: 'transform',
-    transitionDuration: durationVars['--duration-fast'],
-    transitionTimingFunction: easeVars['--ease-standard'],
   },
   moreBody: {
     marginTop: '8px',
@@ -248,7 +240,7 @@ export function ImportConnectionSection({
 
         <section {...stylex.props(styles.fullWidth)} aria-labelledby="import-site-access">
           <div {...stylex.props(styles.siteHeading)}>
-            <h3 id="import-site-access">{t('siteAccess.title')}</h3>
+            <Heading level={3} id="import-site-access">{t('siteAccess.title')}</Heading>
             <span {...stylex.props(styles.siteRoot)}>
               {extractSiteRootUrl(providerUrl)
                 ? `${t('siteAccess.root')} ${extractSiteRootUrl(providerUrl)}`
@@ -274,14 +266,16 @@ export function ImportConnectionSection({
         </section>
 
         {channel && (
-          <details
-            {...stylex.props(styles.moreDetails)}
-            open={proxy.mode !== 'inherit' || Boolean(proxyError) || undefined}
+          <Collapsible
+            defaultIsOpen={proxy.mode !== 'inherit' || Boolean(proxyError)}
+            chevronPosition="start"
+            trigger={
+              <span {...stylex.props(styles.moreSummary)}>
+                {t('import.connection.moreOptions')}
+              </span>
+            }
+            xstyle={styles.moreDetails}
           >
-            <summary {...stylex.props(styles.moreSummary)}>
-              <ChevronRight size={15} aria-hidden="true" {...stylex.props(styles.moreIcon)} />
-              {t('import.connection.moreOptions')}
-            </summary>
             <div {...stylex.props(styles.moreBody)}>
               <ImportProxyField
                 proxySupported={proxySupported}
@@ -292,7 +286,7 @@ export function ImportConnectionSection({
                 onProxyChange={onProxyChange}
               />
             </div>
-          </details>
+          </Collapsible>
         )}
       </div>
     </div>

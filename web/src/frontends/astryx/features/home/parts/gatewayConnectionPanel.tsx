@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, CodeBlock, Selector } from '@astryxdesign/core'
+import { Button, CodeBlock, Selector, Icon, VStack } from '@astryxdesign/core'
 import { Check, Copy, Zap } from 'lucide-react'
 
 import { ClientPicker } from '../ClientPicker'
@@ -60,9 +60,9 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
                 label={t('home.ledger.connection.copyAccessKey')}
                 icon={
                   copySucceeded('key') ? (
-                    <Check size={16} aria-hidden="true" />
+                    <Icon icon={Check} size="sm" />
                   ) : (
-                    <Copy size={16} aria-hidden="true" />
+                    <Icon icon={Copy} size="sm" />
                   )
                 }
                 isLoading={actionBusy}
@@ -85,7 +85,7 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
         </div>
       </div>
       <div {...stylex.props(styles.panel)}>
-        <header {...stylex.props(styles.panelHeader)}>
+        <VStack as="header" xstyle={styles.panelHeader}>
           <span {...stylex.props(styles.panelTitle)}>
             <strong {...stylex.props(styles.panelTitleStrong)}>{clientLabel(clientID)}</strong>
             <span {...stylex.props(styles.panelTitleKind)}>{selectedClientKind(clientID)}</span>
@@ -93,7 +93,7 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
           {quickImportAvailable && (
             <Button
               size="sm"
-              icon={<Zap size={14} aria-hidden="true" />}
+              icon={<Icon icon={Zap} size="sm" />}
               isDisabled={!quickImportReady || actionBusy}
               isLoading={actionBusy}
               label={t(
@@ -104,7 +104,7 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
               onClick={() => props.onConfirmOpenChange(true)}
             />
           )}
-        </header>
+        </VStack>
         <div {...stylex.props(styles.panelBody)}>
           {clientID === 'cc-switch' && (
             <GatewayCcSwitch
@@ -175,9 +175,9 @@ function GatewayGuide(props: GatewayConnectionViewProps) {
               label={copyConfigurationLabel}
               icon={
                 copySucceeded('configuration') ? (
-                  <Check size={16} aria-hidden="true" />
+                  <Icon icon={Check} size="sm" />
                 ) : (
-                  <Copy size={16} aria-hidden="true" />
+                  <Icon icon={Copy} size="sm" />
                 )
               }
               isLoading={actionBusy}
@@ -220,9 +220,9 @@ function GatewayGuide(props: GatewayConnectionViewProps) {
                     })}
                     icon={
                       copySucceeded(field.id) ? (
-                        <Check size={16} aria-hidden="true" />
+                        <Icon icon={Check} size="sm" />
                       ) : (
-                        <Copy size={16} aria-hidden="true" />
+                        <Icon icon={Copy} size="sm" />
                       )
                     }
                     isLoading={field.secret ? actionBusy : false}
@@ -252,18 +252,18 @@ function GatewaySteps({
   return (
     <section {...stylex.props(styles.guideColumn)}>
       <p {...stylex.props(styles.guideCaption)}>{t('home.ledger.connection.stepsTitle')}</p>
-      <ol {...stylex.props(styles.steps)}>
+      <VStack as="ol" xstyle={styles.steps}>
         {Array.from({ length: steps }, (_, index) => index + 1).map((step) => (
-          <li key={step} {...stylex.props(styles.step)}>
+          <VStack as="li" key={step} xstyle={styles.step}>
             <span {...stylex.props(styles.stepNumber)} aria-hidden="true">
               {String(step).padStart(2, '0')}
             </span>
             <p {...stylex.props(styles.stepText)}>
               {t(`home.ledger.connection.steps.${clientID}.s${step}` as MessageId)}
             </p>
-          </li>
+          </VStack>
         ))}
-      </ol>
+      </VStack>
     </section>
   )
 }

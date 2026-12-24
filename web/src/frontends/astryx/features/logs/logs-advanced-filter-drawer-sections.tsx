@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Collapsible, Selector, TextInput } from '@astryxdesign/core'
+import { Collapsible, Selector, TextInput, Heading } from '@astryxdesign/core'
 import type { MessageId } from '@shared/i18n/message-ids'
 
 import { monoInputStyle } from '../../components/mono-input-style'
@@ -42,7 +42,7 @@ export function AdvancedFilterRequestSection({
   const o = options!
   return (
     <section {...stylex.props(styles.section)}>
-      <h3 {...stylex.props(styles.sectionTitle)}>{t('monitor.logs.filters.sections.request')}</h3>
+      <Heading level={3} xstyle={styles.sectionTitle}>{t('monitor.logs.filters.sections.request')}</Heading>
       <div {...stylex.props(styles.grid)}>
         {selfScoped !== true && (
           <Selector

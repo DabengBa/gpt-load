@@ -18,7 +18,7 @@ import { ContentPanel } from '../../components/ContentPanel'
 import { InlineNotice } from '../../components/InlineNotice'
 import { SectionHeader } from '../../components/SectionHeader'
 import { StickySaveBar } from '../../components/StickySaveBar'
-import { Button } from '@astryxdesign/core'
+import { Button, Icon } from '@astryxdesign/core'
 import { ChannelPresetPicker } from '../../components/ChannelPresetPicker'
 import { CredentialTextarea } from './CredentialTextarea'
 import { ImportConnectionSection } from './ImportConnectionSection'
@@ -141,7 +141,7 @@ function ModelDraftActions({
           size="sm"
           isLoading={discoveryLoading}
           isDisabled={!canDiscover}
-          icon={<RefreshCw size={16} aria-hidden="true" />}
+          icon={<Icon icon={RefreshCw} size="sm" />}
           label={t('import.discover')}
           onClick={onDiscover}
         />
@@ -150,7 +150,7 @@ function ModelDraftActions({
         variant="secondary"
         size="sm"
         isDisabled={addDisabled}
-        icon={<Plus size={16} aria-hidden="true" />}
+        icon={<Icon icon={Plus} size="sm" />}
         label={t('import.models.add')}
         onClick={onAdd}
       />
@@ -484,7 +484,7 @@ export function CreateSaveBar(props: {
           isLoading={props.pending}
           isDisabled={!props.canCreate}
           label={t('import.create')}
-          endContent={<ArrowRight size={16} aria-hidden="true" />}
+          endContent={<Icon icon={ArrowRight} size="sm" />}
           onClick={props.onCreate}
         />
       }

@@ -1,3 +1,5 @@
+import { VStack } from '@astryxdesign/core/VStack'
+import { Icon } from '@astryxdesign/core/Icon'
 import * as stylex from '@stylexjs/stylex'
 import { KeyRound, TriangleAlert } from 'lucide-react'
 
@@ -34,6 +36,7 @@ const styles = stylex.create({
   },
   item: {
     display: 'flex',
+    flexDirection: 'row',
     minHeight: '28px',
     alignItems: 'center',
     gap: 'var(--space-2)',
@@ -54,19 +57,19 @@ export function GroupInUseFeedback({ references }: { references: AccessKeyRefere
   const t = useT()
   return (
     <div {...stylex.props(styles.root)} role="alert">
-      <TriangleAlert size={18} aria-hidden="true" />
+      <Icon icon={TriangleAlert} size="md" />
       <div>
         <strong {...stylex.props(styles.strong)}>{t('group.settings.delete.inUseTitle')}</strong>
         <p {...stylex.props(styles.paragraph)}>{t('group.settings.delete.inUseDescription')}</p>
-        <ul {...stylex.props(styles.list)}>
+        <VStack as="ul" xstyle={styles.list}>
           {references.map((reference) => (
-            <li key={reference.id} {...stylex.props(styles.item)}>
-              <KeyRound size={15} aria-hidden="true" />
+            <VStack as="li" key={reference.id} xstyle={styles.item}>
+              <Icon icon={KeyRound} size="sm" />
               <span>{reference.name}</span>
               <code {...stylex.props(styles.code)}>#{reference.id}</code>
-            </li>
+            </VStack>
           ))}
-        </ul>
+        </VStack>
         <RouteLink
           to={`${pagePath('settings')}?section=credentials`}
           {...stylex.props(styles.manageLink)}

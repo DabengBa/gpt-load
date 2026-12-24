@@ -1,4 +1,4 @@
-import { Button } from '@astryxdesign/core'
+import { Button, Icon } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { ArrowDown, Plus } from 'lucide-react'
 import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
@@ -346,14 +346,14 @@ export function ParameterOverrideRulesEditor({
     <div {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.bar)}>
         <span {...stylex.props(styles.order)}>
-          <ArrowDown size={13} aria-hidden="true" />
+          <Icon icon={ArrowDown} size="xsm" />
           {t('group.settings.parameterOverrides.order')}
         </span>
         <Button
           size="sm"
           isDisabled={disabled}
           onClick={addRule}
-          icon={<Plus size={15} aria-hidden="true" />}
+          icon={<Icon icon={Plus} size="sm" />}
           label={t('group.settings.parameterOverrides.addRule')}
         />
       </div>

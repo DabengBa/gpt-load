@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, IconButton, Tooltip } from '@astryxdesign/core'
+import { Badge, Button, IconButton, Tooltip, Icon } from '@astryxdesign/core'
 import {
   ArrowRight,
   Brain,
@@ -221,9 +221,9 @@ function ModelProtocolCell({
               size="sm"
               icon={
                 log.model_consistency === 'mismatch' ? (
-                  <TriangleAlert size={14} aria-hidden />
+                  <Icon icon={TriangleAlert} size="sm" />
                 ) : (
-                  <CircleHelp size={13} aria-hidden />
+                  <Icon icon={CircleHelp} size="xsm" />
                 )
               }
               xstyle={[
@@ -292,11 +292,11 @@ function ResponseCell({ log, derived }: { log: RequestLogItemDto; derived: LogRo
                 aria-label={affinityTooltip}
               >
                 {log.affinity_hit ? (
-                  <Magnet size={13} aria-hidden />
+                  <Icon icon={Magnet} size="xsm" />
                 ) : log.continuity_hit ? (
-                  <ArrowRight size={13} aria-hidden />
+                  <Icon icon={ArrowRight} size="xsm" />
                 ) : (
-                  <Info size={13} aria-hidden />
+                  <Icon icon={Info} size="xsm" />
                 )}
               </span>
             </Tooltip>
@@ -388,7 +388,7 @@ function TokensCell({
                   aria-label={thinkingLabel}
                   title={thinkingLabel}
                 >
-                  <Brain size={12} aria-hidden />
+                  <Icon icon={Brain} size="xsm" />
                   {log.thinking_tokens === null
                     ? '—'
                     : formatCompactLogTokenCount(log.thinking_tokens, locale)}
@@ -410,7 +410,7 @@ function TokensCell({
                     .join(' · ')}
                   variant="ghost"
                   size="sm"
-                  icon={<Layers size={12} aria-hidden />}
+                  icon={<Icon icon={Layers} size="xsm" />}
                   data-testid={cacheAvailable ? 'logs-list__cache-rate' : 'logs-list__cache-state'}
                   xstyle={[
                     rowStyles.hint,
@@ -494,7 +494,7 @@ function ActionCell({ log, ctx }: { log: RequestLogItemDto; ctx: LogRowContext }
           variant="ghost"
           size="sm"
           label={t('monitor.logs.details')}
-          icon={<ArrowRight size={16} aria-hidden />}
+          icon={<Icon icon={ArrowRight} size="sm" />}
           onClick={() => ctx.onOpenDetail(log.request_id)}
         />
       </span>

@@ -1,4 +1,4 @@
-import { Badge, Button, EmptyState, Selector, Skeleton, TextInput } from '@astryxdesign/core'
+import { Badge, Button, EmptyState, Selector, Skeleton, TextInput, Icon, Heading, VStack } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -57,14 +57,14 @@ export function AnnouncementsView() {
   const items = [...(query.data?.items ?? [])].sort(announcementItemSort)
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="announcements-title">
-      <header {...stylex.props(styles.heading)}>
-        <h1 id="announcements-title" data-shell-page-title {...stylex.props(styles.title)}>
+      <VStack as="header" xstyle={styles.heading}>
+        <Heading level={1} id="announcements-title" data-shell-page-title xstyle={styles.title}>
           {t('nav.announcements')}
-        </h1>
+        </Heading>
         {query.data && !query.isPlaceholderData && (
           <Badge variant="neutral" label={intl.formatNumber(items.length)} />
         )}
-      </header>
+      </VStack>
       <ContentPanel>
         <div {...stylex.props(styles.toolbar)}>
           <Selector
@@ -87,7 +87,7 @@ export function AnnouncementsView() {
             label={t('announcements.search')}
             isLabelHidden
             placeholder={t('announcements.searchPlaceholder')}
-            startIcon={<Search size={14} aria-hidden />}
+            startIcon={<Icon icon={Search} size="sm" />}
             value={q}
             onChange={setQ}
           />
@@ -119,7 +119,7 @@ export function AnnouncementsView() {
           <>
             {query.isError && (
               <div {...stylex.props(styles.stale)} role="status">
-                <TriangleAlert size={14} aria-hidden />
+                <Icon icon={TriangleAlert} size="sm" />
                 {t('groups.collection.stale')}{' '}
                 <Button
                   size="sm"

@@ -1,4 +1,4 @@
-import { Switch, TextInput } from '@astryxdesign/core'
+import { Collapsible, Switch, TextInput, Heading, VStack } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { ReactNode } from 'react'
 
@@ -432,9 +432,9 @@ function AffinityRow({
 function RuntimeSettingsSection(props: RuntimeProps) {
   return (
     <section id="settings-runtime" {...stylex.props(styles.section)}>
-      <header>
-        <h3 {...stylex.props(styles.sectionTitle)}>{props.t('group.settings.sections.runtime')}</h3>
-      </header>
+      <VStack as="header">
+        <Heading level={3} xstyle={styles.sectionTitle}>{props.t('group.settings.sections.runtime')}</Heading>
+      </VStack>
       <div {...stylex.props(styles.runtime)}>
         <WebsocketRow {...props} />
         <ReasoningRow {...props} />
@@ -455,12 +455,12 @@ function ParameterSettingsSection({
 }: Pick<AdvancedProps, 'pending' | 'draft' | 'parameterOverrides'> & { t: AdvancedTranslate }) {
   return (
     <section id="settings-parameters" {...stylex.props(styles.section)}>
-      <header>
-        <h3 {...stylex.props(styles.sectionTitle)}>{t('group.settings.sections.parameters')}</h3>
+      <VStack as="header">
+        <Heading level={3} xstyle={styles.sectionTitle}>{t('group.settings.sections.parameters')}</Heading>
         <p {...stylex.props(styles.sectionDescription)}>
           {t('group.settings.parameterOverrides.description')}
         </p>
-      </header>
+      </VStack>
       <ParameterOverrideRulesEditor
         key={parameterOverrides.revision}
         value={draft.overrides.parameter_overrides ?? []}
@@ -538,13 +538,17 @@ export function GroupSettingsAdvanced(props: GroupSettingsAdvancedProps) {
   const t = useT()
   const { standalone = false, footer } = props
   return (
-    <details {...stylex.props(styles.advanced, standalone && styles.standalone)}>
-      <summary {...stylex.props(styles.advancedSummary)}>{t('group.settings.advanced')}</summary>
+    <Collapsible
+      defaultIsOpen={false}
+      trigger={<span {...stylex.props(styles.advancedSummary)}>{t('group.settings.advanced')}</span>}
+      xstyle={[styles.advanced, standalone && styles.standalone]}
+      data-testid="group-settings-advanced"
+    >
       <div {...stylex.props(styles.advancedContent)}>
         <AdvancedSections {...props} t={t} />
         {footer && <footer {...stylex.props(styles.dangerActions)}>{footer}</footer>}
       </div>
-    </details>
+    </Collapsible>
   )
 }
 

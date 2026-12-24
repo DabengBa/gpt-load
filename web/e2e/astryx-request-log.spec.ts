@@ -109,7 +109,7 @@ test('logs show thinking tokens in the Token cell and usage detail', async ({ pa
 
   await records(page).first().getByRole('button', { name: '查看详情' }).click()
   const usage = page.getByTestId('log-usage-chain')
-  await usage.locator('summary').click()
+  await usage.getByRole('button').first().click()
   await expect(usage.getByText('思考 Token', { exact: true })).toBeVisible()
   await expect(usage.getByText('128.6K', { exact: true })).toHaveAttribute('title', '128,640')
   await expect(usage.getByText('32.8K', { exact: true })).toHaveAttribute('title', '32,768')

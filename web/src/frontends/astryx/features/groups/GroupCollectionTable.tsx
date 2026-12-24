@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import {
   Badge,
   IconButton,
+  Link,
   Switch,
   Table,
   Tooltip,
@@ -9,7 +10,7 @@ import {
   proportional,
   useTablePagination,
   useTableStickyColumns,
-  type TableColumn,
+  type TableColumn, Icon,
 } from '@astryxdesign/core'
 import type { TablePlugin } from '@astryxdesign/core/Table'
 import { useNavigate } from '@tanstack/react-router'
@@ -313,16 +314,16 @@ export function GroupCollectionTable({
                 </span>
               </span>
               {group.provider_url !== null && (
-                <a
-                  {...stylex.props(styles.providerLink)}
+                <Link
+                  xstyle={styles.providerLink}
                   href={group.provider_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={t('group.openProviderUrl', { url: group.provider_url })}
+                  label={t('group.openProviderUrl', { url: group.provider_url })}
                 >
-                  <ExternalLink size={11} aria-hidden />
+                  <Icon icon={ExternalLink} size="xsm" />
                   <span>{t('group.settings.base.providerUrl')}</span>
-                </a>
+                </Link>
               )}
             </span>
           )
@@ -442,7 +443,7 @@ export function GroupCollectionTable({
               variant="ghost"
               size="sm"
               label={t('groups.collection.manageCredentialFor', { name: group.name })}
-              icon={<KeyRound size={15} />}
+              icon={<Icon icon={KeyRound} size="sm" />}
               onClick={() =>
                 void navigate({
                   to: groupDetailHref(group.id),
@@ -454,7 +455,7 @@ export function GroupCollectionTable({
               variant="ghost"
               size="sm"
               label={t('groups.collection.copyFor', { name: group.name })}
-              icon={<Copy size={15} />}
+              icon={<Icon icon={Copy} size="sm" />}
               isLoading={copyingGroupIDs.has(group.id)}
               onClick={() => onCopy(group)}
             />
@@ -462,7 +463,7 @@ export function GroupCollectionTable({
               variant="ghost"
               size="sm"
               label={t('groups.collection.openDetail', { name: group.name })}
-              icon={<ArrowRight size={15} />}
+              icon={<Icon icon={ArrowRight} size="sm" />}
               href={groupDetailHref(group.id)}
             />
             <GroupDeleteDialog groupId={group.id} groupName={group.name} context="list" />
@@ -488,7 +489,7 @@ export function GroupCollectionTable({
   return (
     <div {...stylex.props(styles.tableWrap)}>
       <div {...stylex.props(styles.scrollHint)}>
-        <MoveHorizontal size={14} aria-hidden />
+        <Icon icon={MoveHorizontal} size="sm" />
         <span>{t('groups.collection.scrollHint')}</span>
       </div>
       <Table<GroupRow>

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button } from '@astryxdesign/core'
+import { Button, Icon } from '@astryxdesign/core'
 import { Save } from 'lucide-react'
 
 import type { MessageId } from '@shared/i18n/message-ids'
@@ -120,7 +120,7 @@ export function DrawerFooter({
       />
       <Button
         size="sm"
-        icon={<Save size={15} aria-hidden />}
+        icon={<Icon icon={Save} size="sm" />}
         label={saveLabel}
         aria-describedby="access-key-save-blocker"
         isLoading={pending}

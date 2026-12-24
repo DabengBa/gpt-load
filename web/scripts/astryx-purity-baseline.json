@@ -1,0 +1,16 @@
+{
+  "total": 1450,
+  "byCategory": {
+    "Astryx components": 1323,
+    "Icons": 0,
+    "Styling": 127
+  },
+  "strictZero": {
+    "iconLibrary": 0,
+    "rawSvg": 0,
+    "rawInlineStyle": 0,
+    "rawClassName": 0,
+    "rawInput": 0,
+    "disallowedStylesheetImport": 0
+  }
+}

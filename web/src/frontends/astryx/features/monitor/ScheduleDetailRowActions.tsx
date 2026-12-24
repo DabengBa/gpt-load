@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import type { JSX } from 'react'
 import { styles } from './parts/schedulePanelDetailStyles'
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
-import { Button, Popover, Switch } from '@astryxdesign/core'
+import { Button, Popover, Switch, Icon } from '@astryxdesign/core'
 import { Ellipsis } from 'lucide-react'
 import { ScheduleNumberInput } from './ScheduleNumberInput'
 import { FIELD_BOUNDS, fieldKey } from './schedule-detail-model'
@@ -120,7 +120,7 @@ function ScheduleRowMenu({
     >
       <Button
         label={`${t('monitor.schedule.detail.more')} ${rowLabel}`}
-        icon={<Ellipsis size={16} aria-hidden="true" />}
+        icon={<Icon icon={Ellipsis} size="sm" />}
         isIconOnly
         variant="ghost"
         size="sm"

@@ -30,6 +30,7 @@ export const styles = stylex.create({
   },
   summary: {
     display: 'flex',
+    flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
     rowGap: 8,
@@ -226,8 +227,6 @@ export const styles = stylex.create({
   attemptChain: {
     margin: 0,
   },
-  // `.log-attempt-chain summary` — marker removal lands via
-  // [data-details-chevron-scope] in entry.css (WebKit pseudo-element).
   chainSummary: {
     display: 'flex',
     minHeight: 24,
@@ -238,12 +237,6 @@ export const styles = stylex.create({
     fontSize: 'var(--text-sm)',
     fontWeight: 650,
     listStyleType: 'none',
-  },
-  chevron: {
-    color: 'var(--color-text-faint)',
-    transitionProperty: 'transform',
-    transitionDuration: durationVars['--duration-fast'],
-    transitionTimingFunction: easeVars['--ease-standard'],
   },
   chainCount: {
     color: 'var(--color-text-faint)',
@@ -265,6 +258,7 @@ export const styles = stylex.create({
   },
   attemptHeader: {
     display: 'flex',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,

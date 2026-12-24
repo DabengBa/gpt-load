@@ -56,11 +56,7 @@ for (const width of [390, 1280]) {
       const panel = dialog(page)
       await expect(panel).toBeVisible()
       if (principal === 'admin') {
-        await panel
-          .locator('details')
-          .filter({ has: page.getByText('Cost calculation', { exact: true }) })
-          .locator('summary')
-          .click()
+        await panel.getByTestId('log-usage-chain').getByRole('button').first().click()
         await expect(panel.getByText('Cost calculation', { exact: true })).toBeVisible()
         await expect(panel).toContainText('10 × $1.00/1M × 8/5')
         await expect(panel).toContainText('$0.000016')

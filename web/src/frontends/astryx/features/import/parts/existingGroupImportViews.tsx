@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Selector, Skeleton } from '@astryxdesign/core'
+import { Button, Selector, Skeleton, Heading, VStack } from '@astryxdesign/core'
 import type { ReactNode, Ref } from 'react'
 
 import type { ModelDiscoveryBaseURLSuggestion } from '@shared/control/resources/groups'
@@ -55,16 +55,16 @@ export function ExistingGroupTargetSection({
 }) {
   return (
     <section {...stylex.props(styles.target)} aria-labelledby="existing-target-heading">
-      <header {...stylex.props(styles.sectionHeader)}>
-        <h2 id="existing-target-heading" {...stylex.props(styles.sectionTitle)}>
+      <VStack as="header" xstyle={styles.sectionHeader}>
+        <Heading level={2} id="existing-target-heading" xstyle={styles.sectionTitle}>
           {title}
-        </h2>
+        </Heading>
         <div {...stylex.props(styles.sectionActions)}>
           {groupCount !== undefined && (
             <span {...stylex.props(styles.groupCount)}>{groupCount}</span>
           )}
         </div>
-      </header>
+      </VStack>
       <div
         role="status"
         aria-live="polite"

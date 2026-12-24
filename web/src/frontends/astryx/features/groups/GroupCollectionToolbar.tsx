@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Selector, TextInput } from '@astryxdesign/core'
+import { Button, Selector, TextInput, Icon } from '@astryxdesign/core'
 import { Search } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -55,7 +55,7 @@ export function GroupCollectionToolbar({
           label={t('groups.collection.filters.searchLabel')}
           isLabelHidden
           placeholder={t('groups.collection.filters.searchPlaceholder')}
-          startIcon={<Search size={14} />}
+          startIcon={<Icon icon={Search} size="sm" />}
           value={searchDraft}
           hasClear
           onChange={onSearchChange}

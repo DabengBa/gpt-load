@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Tooltip } from '@astryxdesign/core'
+import { Button, Tooltip, Icon } from '@astryxdesign/core'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -309,7 +309,7 @@ function GroupLink({
       title={derived.groupLinkAction}
       onClick={(event) => event.stopPropagation()}
     >
-      <ArrowRight size={14} aria-hidden="true" />
+      <Icon icon={ArrowRight} size="sm" />
     </RouteLink>
   )
 }
@@ -337,7 +337,7 @@ function ProviderLink({
       title={t('monitor.logs.routeIdentity.openProviderUrl', { url: providerUrl })}
       onClick={(event) => event.stopPropagation()}
     >
-      <ExternalLink size={12} aria-hidden="true" />
+      <Icon icon={ExternalLink} size="xsm" />
     </a>
   )
 }

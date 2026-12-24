@@ -1,3 +1,4 @@
+import { Button } from '@astryxdesign/core/Button'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -15,26 +16,23 @@ function Fixture() {
   const services = { toast: controller } as unknown as AppServices
   return (
     <AppServicesProvider value={services}>
-      <button
+      <Button
         type="button"
+        label="Show info toast"
         onClick={() => controller.show({ message: 'Saved info toast', duration: 20_000 })}
-      >
-        Show info toast
-      </button>
-      <button
+      />
+      <Button
         type="button"
+        label="Show error toast"
         onClick={() =>
           controller.show({ message: 'Failed error toast', tone: 'danger', duration: 5_000 })
         }
-      >
-        Show error toast
-      </button>
-      <button
+      />
+      <Button
         type="button"
+        label="Show auto toast"
         onClick={() => controller.show({ message: 'Auto hiding toast', duration: 400 })}
-      >
-        Show auto toast
-      </button>
+      />
       <ToastHost />
     </AppServicesProvider>
   )

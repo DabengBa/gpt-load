@@ -1,3 +1,4 @@
+import { Heading } from '@astryxdesign/core/Heading'
 import * as stylex from '@stylexjs/stylex'
 import type { RefObject } from 'react'
 
@@ -98,9 +99,9 @@ export function DrawerContent({
       }}
     >
       <section aria-labelledby="access-key-impact-summary">
-        <h3 id="access-key-impact-summary" {...stylex.props(styles.sectionTitle)}>
+        <Heading level={3} id="access-key-impact-summary" xstyle={styles.sectionTitle}>
           {t('accessKeys.drawer.impactSummary')}
-        </h3>
+        </Heading>
         <p {...stylex.props(styles.sectionDescription)}>
           {t(
             editing
@@ -116,9 +117,9 @@ export function DrawerContent({
       />
 
       <section>
-        <h3 id="access-key-basic-information" {...stylex.props(styles.sectionTitle)}>
+        <Heading level={3} id="access-key-basic-information" xstyle={styles.sectionTitle}>
           {t('accessKeys.drawer.basicInformation')}
-        </h3>
+        </Heading>
         <p {...stylex.props(styles.sectionDescription)}>
           {t('accessKeys.drawer.basicInformationDescription')}
         </p>
@@ -146,7 +147,7 @@ export function DrawerContent({
       </section>
 
       <section {...stylex.props(styles.section)}>
-        <h3 {...stylex.props(styles.sectionTitle)}>{t('accessKeys.drawer.accessPolicy')}</h3>
+        <Heading level={3} xstyle={styles.sectionTitle}>{t('accessKeys.drawer.accessPolicy')}</Heading>
         <p {...stylex.props(styles.sectionDescription)}>
           {t('accessKeys.drawer.accessPolicyDescription')}
         </p>
@@ -165,7 +166,7 @@ export function DrawerContent({
       </section>
 
       <section id="access-key-scope" {...stylex.props(styles.section)}>
-        <h3 {...stylex.props(styles.sectionTitle)}>{t('accessKeys.drawer.permissionScope')}</h3>
+        <Heading level={3} xstyle={styles.sectionTitle}>{t('accessKeys.drawer.permissionScope')}</Heading>
         <p {...stylex.props(styles.sectionDescription)}>
           {t('accessKeys.drawer.permissionScopeDescription')}
         </p>

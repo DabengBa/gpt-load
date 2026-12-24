@@ -1,5 +1,4 @@
 import * as stylex from '@stylexjs/stylex'
-import { ChevronRight } from 'lucide-react'
 
 import type { MessageId } from '@shared/i18n/message-ids'
 
@@ -8,7 +7,7 @@ import type { ChannelDto } from '@shared/control/resources/channels'
 import { formatLogDuration } from '@shared/domain/monitor/log-format'
 
 import { LogRouteIdentity } from './LogRouteIdentity'
-import { Badge } from '@astryxdesign/core'
+import { Badge, Collapsible, VStack } from '@astryxdesign/core'
 import { TranslatedTerm } from './log-detail-attempts'
 import { ErrorMessageToggle } from './log-detail-drawer-parts'
 import { attemptTone, errorMessageNeedsDisclosure, timingTone } from './log-detail-drawer-model'
@@ -132,16 +131,16 @@ function AttemptDetailFields(props: AttemptItemProps) {
 function AttemptDetails(props: AttemptItemProps) {
   const { t, attempt, errorCodeNeedsDetails } = props
   return (
-    <details open data-details-chevron-scope="" {...stylex.props(styles.attemptDetails)}>
-      <summary {...stylex.props(styles.attemptDetailsSummary)}>
-        <ChevronRight
-          size={13}
-          aria-hidden="true"
-          data-details-chevron=""
-          {...stylex.props(styles.chevron)}
-        />
-        <span>{t('monitor.logs.drawer.attemptDetails')}</span>
-      </summary>
+    <Collapsible
+      defaultIsOpen
+      chevronPosition="start"
+      trigger={
+        <span {...stylex.props(styles.attemptDetailsSummary)}>
+          {t('monitor.logs.drawer.attemptDetails')}
+        </span>
+      }
+      xstyle={styles.attemptDetails}
+    >
       <AttemptDetailFields {...props} />
       {errorCodeNeedsDetails(attempt) && (
         <div {...stylex.props(styles.errorMessage, styles.errorMessageAttempt)}>
@@ -151,7 +150,7 @@ function AttemptDetails(props: AttemptItemProps) {
           </p>
         </div>
       )}
-    </details>
+    </Collapsible>
   )
 }
 
@@ -170,7 +169,7 @@ export function AttemptItem(props: AttemptItemProps) {
         index > 0 && styles.attemptBordered,
       )}
     >
-      <header {...stylex.props(styles.attemptHeader)}>
+      <VStack as="header" xstyle={styles.attemptHeader}>
         <span>{t('monitor.logs.drawer.attempt', { sequence: attempt.sequence })}</span>
         <Badge
           variant={badgeVariants[tone]}
@@ -180,7 +179,7 @@ export function AttemptItem(props: AttemptItemProps) {
           )}${attempt.status_code ? ` · ${attempt.status_code}` : ''}`}
           xstyle={styles.badge}
         />
-      </header>
+      </VStack>
       <div {...stylex.props(styles.attemptPrimary)}>
         <LogRouteIdentity
           groupId={attempt.group_id}

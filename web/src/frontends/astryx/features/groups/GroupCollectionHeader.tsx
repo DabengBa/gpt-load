@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { IconButton } from '@astryxdesign/core'
+import { IconButton, Icon, Heading, VStack } from '@astryxdesign/core'
 import { RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -21,11 +21,11 @@ export function GroupCollectionHeader({
 
   return (
     <>
-      <header {...stylex.props(styles.header)}>
+      <VStack as="header" xstyle={styles.header}>
         <div {...stylex.props(styles.heading)}>
-          <h1 id="groups-title" data-shell-page-title {...stylex.props(styles.title)}>
+          <Heading level={1} id="groups-title" data-shell-page-title xstyle={styles.title}>
             {t('groups.title')}
-          </h1>
+          </Heading>
         </div>
         {children && <div {...stylex.props(styles.summary)}>{children}</div>}
         <div {...stylex.props(styles.headerActions)}>
@@ -33,12 +33,12 @@ export function GroupCollectionHeader({
             variant="ghost"
             size="sm"
             label={t('groups.collection.retry')}
-            icon={<RefreshCw size={15} />}
+            icon={<Icon icon={RefreshCw} size="sm" />}
             isLoading={refreshing}
             onClick={onRefresh}
           />
         </div>
-      </header>
+      </VStack>
       <span aria-live="polite" {...stylex.props(styles.refreshing)}>
         {refreshingLabel}
       </span>
@@ -49,6 +49,7 @@ export function GroupCollectionHeader({
 const styles = stylex.create({
   header: {
     display: 'flex',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, TextInput } from '@astryxdesign/core'
+import { Button, TextInput, Icon } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type RefObject } from 'react'
@@ -93,7 +93,7 @@ function ApiKeyEditorView({
             label={t(
               credential ? 'group.credentials.update.action' : 'group.credentials.configure',
             )}
-            icon={credential ? undefined : <Plus size={16} aria-hidden="true" />}
+            icon={credential ? undefined : <Icon icon={Plus} size="sm" />}
             onClick={onToggleEditing}
           />
         }

@@ -254,10 +254,9 @@ export function ScheduleShareCell({
       <div data-share-track aria-hidden="true" {...stylex.props(styles.shareTrack)}>
         <div
           data-share-fill
-          {...stylex.props(styles.shareFill)}
-          style={{
-            width: `${Math.min(100, Math.max(0, Number(displayedShare)))}%`,
-          }}
+          {...stylex.props(
+            styles.shareFill(`${Math.min(100, Math.max(0, Number(displayedShare)))}%`),
+          )}
         />
       </div>
     </td>

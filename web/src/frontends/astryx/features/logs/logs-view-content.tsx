@@ -1,4 +1,4 @@
-import { Banner } from '@astryxdesign/core'
+import { Banner, Heading } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { AccessKeyOptionDto } from '@shared/control/types'
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -119,9 +119,9 @@ export function LogsViewContent({
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="logs-title">
       <div {...stylex.props(styles.sheet)} data-testid="logs-tab">
-        <h1 id="logs-title" data-shell-page-title {...stylex.props(styles.title)}>
+        <Heading level={1} id="logs-title" data-shell-page-title xstyle={styles.title}>
           {t('shell.logs')}
-        </h1>
+        </Heading>
 
         <LogsFilterForm
           draft={draft}

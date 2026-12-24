@@ -1,3 +1,5 @@
+import { Button } from '@astryxdesign/core/Button'
+import { VStack } from '@astryxdesign/core/VStack'
 import { Theme } from '@astryxdesign/core/theme'
 import { createRoot } from 'react-dom/client'
 import { InlineNotice } from '../../src/frontends/astryx/components/InlineNotice'
@@ -6,31 +8,31 @@ import '../../src/frontends/astryx/entry.css'
 
 createRoot(document.getElementById('root')!).render(
   <Theme theme={gptloadTheme} mode="light">
-    <div id="status">
-      <InlineNotice tone="success" glyph="★" action={<button>Retry</button>}>
+    <VStack id="status">
+      <InlineNotice tone="success" glyph="★" action={<Button label="Retry" />}>
         Saved
       </InlineNotice>
-    </div>
-    <div id="alert">
-      <InlineNotice tone="danger" action={<button>Fix</button>}>
+    </VStack>
+    <VStack id="alert">
+      <InlineNotice tone="danger" action={<Button label="Fix" />}>
         Failed
       </InlineNotice>
-    </div>
-    <div id="hint">
+    </VStack>
+    <VStack id="hint">
       <InlineNotice appearance="hint">Hint</InlineNotice>
-    </div>
-    <div id="ledger">
+    </VStack>
+    <VStack id="ledger">
       <InlineNotice appearance="ledger" tone="warning">
         Ledger
       </InlineNotice>
-    </div>
-    <div id="ledger-hint">
+    </VStack>
+    <VStack id="ledger-hint">
       <InlineNotice appearance="ledger-hint">Ledger hint</InlineNotice>
-    </div>
-    <div id="auth">
+    </VStack>
+    <VStack id="auth">
       <InlineNotice appearance="auth" tone="danger">
         Auth
       </InlineNotice>
-    </div>
+    </VStack>
   </Theme>,
 )
