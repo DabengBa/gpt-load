@@ -1,13 +1,4 @@
-import {
-  AlertDialog,
-  Button,
-  EmptyState,
-  Skeleton,
-  Tooltip,
-  Icon,
-  Heading,
-  VStack,
-} from '@astryxdesign/core'
+import { AlertDialog, Button, EmptyState, Skeleton, Tooltip, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Plus, RefreshCw, TriangleAlert } from 'lucide-react'
@@ -121,7 +112,7 @@ function ModelsHeader(props: GroupModelsTabViewProps) {
       <Heading level={2} id="group-models-heading" xstyle={styles.heading}>
         {t('group.modelEditor.title')}
       </Heading>
-      <div {...stylex.props(styles.headerActions)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.headerActions}>
         {supportsModelDiscovery && (
           <Button
             variant="secondary"
@@ -140,7 +131,7 @@ function ModelsHeader(props: GroupModelsTabViewProps) {
           icon={<Icon icon={Plus} size="sm" />}
           label={t('group.modelEditor.add')}
         />
-      </div>
+      </Text>
     </VStack>
   )
 }
@@ -157,7 +148,7 @@ function RecoveryAlert({
   onReview: () => void
 }) {
   return (
-    <div role="alert">
+    <Text as="div" type="inherit" display="block" role="alert">
       {t(
         recovery === 'failed'
           ? 'group.modelEditor.recoveryFailed'
@@ -171,7 +162,7 @@ function RecoveryAlert({
       {(recovery === 'ready' || recovery === 'conflict') && (
         <Button size="sm" label={t('group.modelEditor.reviewServer')} onClick={onReview} />
       )}
-    </div>
+    </Text>
   )
 }
 
@@ -206,12 +197,12 @@ function ModelStatusNote({
   invalidRowCount: number
   t: ReturnType<typeof useT>
 }) {
-  if (savePending) return <span>{t('group.modelEditor.savingNote')}</span>
-  if (savedFeedback) return <span>{t('group.modelEditor.savedFeedbackNote')}</span>
+  if (savePending) return <Text as="span" type="inherit">{t('group.modelEditor.savingNote')}</Text>
+  if (savedFeedback) return <Text as="span" type="inherit">{t('group.modelEditor.savedFeedbackNote')}</Text>
   if (dirty && invalidRowCount > 0)
-    return <span>{t('group.modelEditor.invalidNote', { count: invalidRowCount })}</span>
-  if (dirty) return <span>{t('group.modelEditor.dirtyNote')}</span>
-  return <span>{t('group.modelEditor.saveNote')}</span>
+    return <Text as="span" type="inherit">{t('group.modelEditor.invalidNote', { count: invalidRowCount })}</Text>
+  if (dirty) return <Text as="span" type="inherit">{t('group.modelEditor.dirtyNote')}</Text>
+  return <Text as="span" type="inherit">{t('group.modelEditor.saveNote')}</Text>
 }
 
 export function GroupModelsTabView(props: GroupModelsTabViewProps) {
@@ -229,20 +220,20 @@ export function GroupModelsTabView(props: GroupModelsTabViewProps) {
       )}
 
       {queryRefreshing && (
-        <div
+        <Text as="div" type="inherit" display="block"
           role="status"
           aria-label={t('group.modelEditor.loading')}
-          {...stylex.props(styles.refreshing)}
+          xstyle={styles.refreshing}
         >
           <Icon icon={RefreshCw} size="xsm" />
-        </div>
+        </Text>
       )}
 
       {(query.isPending && !query.data) || initialLoading ? (
-        <div
+        <Text as="div" type="inherit" display="block"
           role="status"
           aria-label={t('group.modelEditor.loading')}
-          {...stylex.props(styles.skeleton)}
+          xstyle={styles.skeleton}
         >
           <Skeleton height={58} radius={2} />
           <Skeleton height={58} radius={2} />
@@ -250,9 +241,9 @@ export function GroupModelsTabView(props: GroupModelsTabViewProps) {
           <Skeleton height={58} radius={2} />
           <Skeleton height={58} radius={2} />
           <Skeleton height={58} radius={2} />
-        </div>
+        </Text>
       ) : query.isError && !query.data ? (
-        <div role="alert">
+        <Text as="div" type="inherit" display="block" role="alert">
           <EmptyState
             title={t('group.modelEditor.loadFailed')}
             icon={<Icon icon={TriangleAlert} size="md" />}
@@ -265,7 +256,7 @@ export function GroupModelsTabView(props: GroupModelsTabViewProps) {
               />
             }
           />
-        </div>
+        </Text>
       ) : query.data ? (
         <>
           <GroupModelsTabContent {...props} />
@@ -419,10 +410,10 @@ function ModelSaveStatus({
   t: ReturnType<typeof useT>
 }) {
   return (
-    <div>
+    <Text as="div" type="inherit" display="block">
       <ModelStatusText {...{ savePending, savedFeedback, dirty, invalidRowCount, t }} />
       <ModelStatusNote {...{ savePending, savedFeedback, dirty, invalidRowCount, t }} />
-    </div>
+    </Text>
   )
 }
 

@@ -175,20 +175,20 @@ export function DrawerContent({
         <Text as="p" display="block" xstyle={styles.sectionDescription}>
           {t('accessKeys.drawer.permissionScopeDescription')}
         </Text>
-        <div {...stylex.props(styles.scopeLogic)} aria-label={t('accessKeys.drawer.scopeLogic')}>
-          <span {...stylex.props(styles.scopeLogicTerm)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.scopeLogic} aria-label={t('accessKeys.drawer.scopeLogic')}>
+          <Text as="span" type="inherit" xstyle={styles.scopeLogicTerm}>
             {t('accessKeys.drawer.scopeLogicGroups')}
-          </span>
+          </Text>
           <b {...stylex.props(styles.scopeLogicJoin)}>AND</b>
-          <span {...stylex.props(styles.scopeLogicTerm)}>
+          <Text as="span" type="inherit" xstyle={styles.scopeLogicTerm}>
             {t('accessKeys.drawer.scopeLogicProtocols')}
-          </span>
+          </Text>
           <b {...stylex.props(styles.scopeLogicJoin)}>AND</b>
-          <span {...stylex.props(styles.scopeLogicTerm)}>
+          <Text as="span" type="inherit" xstyle={styles.scopeLogicTerm}>
             {t('accessKeys.drawer.scopeLogicModels')}
-          </span>
-        </div>
-        <div {...stylex.props(styles.scopeEditors)}>
+          </Text>
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.scopeEditors}>
           <AccessKeyScopeEditor
             modelInput={modelInput}
             modes={draft.scopeModes}
@@ -206,15 +206,15 @@ export function DrawerContent({
             onModelInputChange={onModelInputChange}
             onAddModel={addModel}
           />
-        </div>
-        <div {...stylex.props(styles.scopeWarning)}>
-          <span {...stylex.props(styles.scopeWarningGlyph)} aria-hidden="true">
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.scopeWarning}>
+          <Text as="span" type="inherit" xstyle={styles.scopeWarningGlyph} aria-hidden="true">
             !
-          </span>
+          </Text>
           <Text as="p" display="block" type="inherit" xstyle={styles.scopeWarningText}>
             {t('accessKeys.drawer.scopeExpansionWarning')}
           </Text>
-        </div>
+        </Text>
       </section>
     </form>
   )

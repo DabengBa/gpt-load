@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { motionStyles } from '../../theme/motion.styles'
-import { Button, EmptyState, Skeleton, Icon, Heading, Text } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Heading, Text, Stack } from '@astryxdesign/core'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
@@ -157,7 +157,7 @@ const styles = stylex.create({
 
 function InvalidGroupIdView({ t }: { t: ReturnType<typeof useT> }) {
   return (
-    <div {...stylex.props(styles.invalid)} role="alert">
+    <Text as="div" type="inherit" display="block" xstyle={styles.invalid} role="alert">
       <Heading level={1} id="group-detail-title" xstyle={styles.invalidHeading}>
         {t('group.invalidTitle')}
       </Heading>
@@ -165,21 +165,21 @@ function InvalidGroupIdView({ t }: { t: ReturnType<typeof useT> }) {
         {t('group.invalidDescription')}
       </Text>
       <RouteLink to={pagePath('groups')}>{t('group.backToGroups')}</RouteLink>
-    </div>
+    </Text>
   )
 }
 
 function SummaryRefreshing({ t }: { t: ReturnType<typeof useT> }) {
   return (
-    <div role="status" aria-label={t('group.loading')} {...stylex.props(styles.refreshing)}>
+    <Text as="div" type="inherit" display="block" role="status" aria-label={t('group.loading')} xstyle={styles.refreshing}>
       <Icon icon={RefreshCw} size="xsm" xstyle={motionStyles.spin} />
-    </div>
+    </Text>
   )
 }
 
 function GroupLoadError({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry: () => void }) {
   return (
-    <div role="alert">
+    <Text as="div" type="inherit" display="block" role="alert">
       <EmptyState
         title={t('group.loadFailed')}
         icon={<Icon icon={TriangleAlert} size="md" />}
@@ -187,17 +187,17 @@ function GroupLoadError({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry: (
           <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
         }
       />
-    </div>
+    </Text>
   )
 }
 
 function GroupStaleBanner({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry: () => void }) {
   return (
-    <div {...stylex.props(styles.staleBanner)} role="status">
+    <Text as="div" type="inherit" display="block" xstyle={styles.staleBanner} role="status">
       <Icon icon={TriangleAlert} size="xsm" />
-      <span>{t('group.stale')}</span>
+      <Text as="span" type="inherit">{t('group.stale')}</Text>
       <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
-    </div>
+    </Text>
   )
 }
 
@@ -220,9 +220,9 @@ function SummaryBody({
 }) {
   if (summaryQuery.isPending || initialLoading) {
     return (
-      <div role="status" aria-label={t('group.loading')}>
+      <Text as="div" type="inherit" display="block" role="status" aria-label={t('group.loading')}>
         <Skeleton height={220} radius={2} />
-      </div>
+      </Text>
     )
   }
   if (summaryQuery.isError && !summaryQuery.data) {
@@ -332,11 +332,11 @@ function DetailPanels({
       </ContentPanel>
       {/* Unified-mode portal target: GroupSettingsTab portals its advanced
           section here via createPortal. Contractual id. */}
-      <div {...stylex.props(styles.advancedPanel)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.advancedPanel}>
         <ContentPanel>
-          <div id="group-settings-advanced-target" />
+          <Stack id="group-settings-advanced-target" />
         </ContentPanel>
-      </div>
+      </Text>
       <GroupUnifiedSaveBar
         groupId={groupId}
         settingsState={settingsState}

@@ -1,14 +1,4 @@
-import {
-  Button,
-  Dialog,
-  DialogHeader,
-  Layout,
-  LayoutContent,
-  LayoutFooter,
-  SegmentedControl,
-  SegmentedControlItem,
-  VStack,
-} from '@astryxdesign/core'
+import { Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, SegmentedControl, SegmentedControlItem, VStack, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
 import type { ModelCandidate } from '@shared/control/resources/providers'
@@ -80,7 +70,7 @@ export function GroupModelSyncDialog({
         }
         content={
           <LayoutContent>
-            <div {...stylex.props(styles.root)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.root}>
               <SegmentedControl
                 xstyle={styles.modes}
                 value={mode}
@@ -103,7 +93,7 @@ export function GroupModelSyncDialog({
                 />
               </SegmentedControl>
 
-              <div {...stylex.props(styles.changes)}>
+              <Text as="div" type="inherit" display="block" xstyle={styles.changes}>
                 {showAdditions && (
                   <section {...stylex.props(styles.section, styles.sectionAddition)}>
                     <strong {...stylex.props(styles.sectionTitleAddition)}>
@@ -120,14 +110,14 @@ export function GroupModelSyncDialog({
                         ))}
                       </VStack>
                     ) : (
-                      <span {...stylex.props(styles.empty)}>
+                      <Text as="span" type="inherit" xstyle={styles.empty}>
                         {t('group.modelEditor.sync.noAdditions')}
-                      </span>
+                      </Text>
                     )}
                     {additionRemainder > 0 && (
-                      <span {...stylex.props(styles.remainder)}>
+                      <Text as="span" type="inherit" xstyle={styles.remainder}>
                         {t('group.modelEditor.sync.more', { count: additionRemainder })}
-                      </span>
+                      </Text>
                     )}
                   </section>
                 )}
@@ -146,7 +136,7 @@ export function GroupModelSyncDialog({
                             <code {...stylex.props(styles.code)}>{model.id}</code>
                             {model.alias_enabled && (
                               <>
-                                <span aria-hidden="true">→</span>
+                                <Text as="span" type="inherit" aria-hidden="true">→</Text>
                                 <code {...stylex.props(styles.code)}>{model.alias}</code>
                               </>
                             )}
@@ -154,18 +144,18 @@ export function GroupModelSyncDialog({
                         ))}
                       </VStack>
                     ) : (
-                      <span {...stylex.props(styles.empty)}>
+                      <Text as="span" type="inherit" xstyle={styles.empty}>
                         {t('group.modelEditor.sync.noRemovals')}
-                      </span>
+                      </Text>
                     )}
                     {removalRemainder > 0 && (
-                      <span {...stylex.props(styles.remainder)}>
+                      <Text as="span" type="inherit" xstyle={styles.remainder}>
                         {t('group.modelEditor.sync.more', { count: removalRemainder })}
-                      </span>
+                      </Text>
                     )}
                   </section>
                 )}
-              </div>
+              </Text>
 
               {conflicts.length > 0 && (
                 <InlineNotice tone="danger">
@@ -173,7 +163,7 @@ export function GroupModelSyncDialog({
                 </InlineNotice>
               )}
               {error !== '' && <InlineNotice tone="danger">{error}</InlineNotice>}
-            </div>
+            </Text>
           </LayoutContent>
         }
         footer={

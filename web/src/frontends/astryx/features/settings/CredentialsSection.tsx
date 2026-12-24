@@ -74,34 +74,34 @@ function AdminKeyBlock() {
   const authKey = systemInfo.data?.auth_key
 
   return (
-    <div {...stylex.props(styles.adminBlock)}>
-      <div>
+    <Text as="div" type="inherit" display="block" xstyle={styles.adminBlock}>
+      <Text as="div" type="inherit" display="block">
         <Heading level={3} xstyle={styles.heading}>
           {t('settings.credentials.adminTitle')}
         </Heading>
         <Text as="p" display="block" xstyle={styles.headingDescription}>
           {t('settings.credentials.adminDescription')}
         </Text>
-      </div>
+      </Text>
       {systemInfo.isPending ? (
         <Skeleton height={28} radius={2} />
       ) : systemInfo.isError || authKey === undefined ? (
-        <div {...stylex.props(styles.adminError)} role="alert">
+        <Text as="div" type="inherit" display="block" xstyle={styles.adminError} role="alert">
           <Icon icon={TriangleAlert} size="sm" />
-          <span>{t('settings.credentials.adminLoadFailed')}</span>
+          <Text as="span" type="inherit">{t('settings.credentials.adminLoadFailed')}</Text>
           <Button
             variant="secondary"
             size="sm"
             label={t('common.retry')}
             onClick={() => void systemInfo.refetch()}
           />
-        </div>
+        </Text>
       ) : (
         <>
-          <div {...stylex.props(styles.adminRow)}>
-            <span {...stylex.props(styles.adminLabel)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.adminRow}>
+            <Text as="span" type="inherit" xstyle={styles.adminLabel}>
               {t('settings.credentials.adminSource')}
-            </span>
+            </Text>
             <Badge
               variant="neutral"
               label={t(
@@ -113,13 +113,13 @@ function AdminKeyBlock() {
             {authKey.path !== null && (
               <code {...stylex.props(styles.adminPath)}>{authKey.path}</code>
             )}
-          </div>
+          </Text>
           <Text as="p" display="block" xstyle={styles.adminNote}>
             {t('settings.credentials.adminNote')}
           </Text>
         </>
       )}
-    </div>
+    </Text>
   )
 }
 
@@ -137,7 +137,7 @@ export function CredentialsSection() {
       title={t('settings.credentials.title')}
       description={t('settings.credentials.description')}
     >
-      <div {...stylex.props(styles.subsections)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.subsections}>
         <ContentPanel>
           <AdminKeyBlock />
         </ContentPanel>
@@ -147,7 +147,7 @@ export function CredentialsSection() {
         <ContentPanel>
           <AgentCredentialsPanel />
         </ContentPanel>
-      </div>
+      </Text>
     </SettingsSectionFrame>
   )
 }

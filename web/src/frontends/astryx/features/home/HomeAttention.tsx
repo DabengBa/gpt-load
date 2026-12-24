@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Icon } from '@astryxdesign/core/Icon'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
@@ -142,19 +143,19 @@ export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
           )}
         >
           <Icon icon={CircleAlert} xstyle={styles.icon} size="sm" />
-          <span>{runtimeItemText(t, item)}</span>
-          <span {...stylex.props(styles.go)} aria-hidden="true">
+          <Text as="span" type="inherit">{runtimeItemText(t, item)}</Text>
+          <Text as="span" type="inherit" xstyle={styles.go} aria-hidden="true">
             {t('home.ledger.attention.inspect')} →
-          </span>
+          </Text>
         </RouteLink>
       ))}
       {overflowing ? (
         <RouteLink to={pagePath('groups')} {...stylex.props(styles.row, styles.rowDanger)}>
           <Icon icon={CircleAlert} xstyle={styles.icon} size="sm" />
-          <span>{t('home.ledger.attention.summary', { count: total })}</span>
-          <span {...stylex.props(styles.go)} aria-hidden="true">
+          <Text as="span" type="inherit">{t('home.ledger.attention.summary', { count: total })}</Text>
+          <Text as="span" type="inherit" xstyle={styles.go} aria-hidden="true">
             {t('home.ledger.attention.action')} →
-          </span>
+          </Text>
         </RouteLink>
       ) : (
         items.map((item) => (
@@ -165,15 +166,15 @@ export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
           >
             <Icon icon={CircleAlert} xstyle={styles.icon} size="sm" />
             {item.kind === 'blacklisted' && (
-              <span>
+              <Text as="span" type="inherit">
                 {t('home.ledger.attention.blacklisted', {
                   group: item.groupName,
                   count: item.value,
                 })}
-              </span>
+              </Text>
             )}
             {item.kind === 'billing' && (
-              <span {...stylex.props(styles.detail)}>
+              <Text as="span" type="inherit" xstyle={styles.detail}>
                 {t('home.ledger.attention.billing', {
                   group: item.groupName,
                   count: item.value,
@@ -181,11 +182,11 @@ export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
                 {item.cooldownUntilMS !== undefined && (
                   <RelativeInstant instant={item.cooldownUntilMS} emptyLabel="" />
                 )}
-              </span>
+              </Text>
             )}
-            <span {...stylex.props(styles.go)} aria-hidden="true">
+            <Text as="span" type="inherit" xstyle={styles.go} aria-hidden="true">
               {t('home.ledger.attention.action')} →
-            </span>
+            </Text>
           </RouteLink>
         ))
       )}

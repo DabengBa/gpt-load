@@ -18,38 +18,36 @@ export function SourceStatusList({
       {sources
         .filter((source) => !site || source.site_root_url === site)
         .map((source) => (
-          <div
+          <Text as="div" type="inherit" display="block"
             key={source.group.id}
-            {...stylex.props(
-              styles.source,
+            xstyle={[styles.source,
               (source.announcement.status !== 'ok' || source.notice.status !== 'ok') &&
-                styles.sourceWarning,
-            )}
+                styles.sourceWarning]}
           >
             <strong>
               {source.site_name || source.site_root_url} · {source.group.name}
             </strong>
-            <span>
+            <Text as="span" type="inherit">
               {t('announcements.sourceAnnouncement')}:{' '}
               {t(`announcements.sourceStatus.${source.announcement.status}`)}
-            </span>
-            <span>
+            </Text>
+            <Text as="span" type="inherit">
               {t('announcements.sourceNotice')}:{' '}
               {t(`announcements.sourceStatus.${source.notice.status}`)}
-            </span>
+            </Text>
             {(source.announcement.status === 'error' || source.notice.status === 'error') && (
               <>
                 {source.announcement.status === 'error' && (
-                  <span {...stylex.props(styles.sourceHelp)}>
+                  <Text as="span" type="inherit" xstyle={styles.sourceHelp}>
                     {t('announcements.sourceAnnouncement')}:{' '}
                     {source.announcement.last_error || t('announcements.sourceFailureHelp')}
-                  </span>
+                  </Text>
                 )}
                 {source.notice.status === 'error' && (
-                  <span {...stylex.props(styles.sourceHelp)}>
+                  <Text as="span" type="inherit" xstyle={styles.sourceHelp}>
                     {t('announcements.sourceNotice')}:{' '}
                     {source.notice.last_error || t('announcements.sourceFailureHelp')}
-                  </span>
+                  </Text>
                 )}
                 <Button
                   size="sm"
@@ -60,7 +58,7 @@ export function SourceStatusList({
                 />
               </>
             )}
-          </div>
+          </Text>
         ))}
     </>
   )
@@ -98,10 +96,10 @@ export function AnnouncementItemList({
       }
     />
   ) : (
-    <div {...stylex.props(styles.list)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.list}>
       {items.map((item) => (
         <article key={item.id} {...stylex.props(styles.item)}>
-          <div {...stylex.props(styles.meta)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.meta}>
             <Link
               xstyle={styles.siteLink}
               href={item.site_root_url}
@@ -140,7 +138,7 @@ export function AnnouncementItemList({
                 timeStyle: 'short',
               })}
             </time>
-          </div>
+          </Text>
           <Text as="p" display="block" xstyle={styles.content}>
             {item.content}
           </Text>
@@ -151,6 +149,6 @@ export function AnnouncementItemList({
           )}
         </article>
       ))}
-    </div>
+    </Text>
   )
 }

@@ -1,4 +1,4 @@
-import { Button, EmptyState, Skeleton, Icon } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Text } from '@astryxdesign/core'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import * as stylex from '@stylexjs/stylex'
 import { RefreshCw, Settings, TriangleAlert } from 'lucide-react'
@@ -43,36 +43,36 @@ export function GroupSettingsView({
       )}
 
       {recovery === 'failed' && (
-        <div role="alert">
+        <Text as="div" type="inherit" display="block" role="alert">
           {t('group.settings.recoveryFailed')}
           <Button size="sm" label={t('common.retry')} onClick={() => void recoverCombined()} />
-        </div>
+        </Text>
       )}
-      {recovery === 'review' && <div role="alert">{t('group.settings.recoveryReview')}</div>}
+      {recovery === 'review' && <Text as="div" type="inherit" display="block" role="alert">{t('group.settings.recoveryReview')}</Text>}
 
       {refreshing && (
-        <div
+        <Text as="div" type="inherit" display="block"
           role="status"
           aria-label={t('group.settings.loading')}
-          {...stylex.props(styles.refreshing)}
+          xstyle={styles.refreshing}
         >
           <Icon icon={RefreshCw} size="xsm" />
-        </div>
+        </Text>
       )}
 
       {loading ? (
-        <div
+        <Text as="div" type="inherit" display="block"
           role="status"
           aria-label={t('group.settings.loading')}
-          {...stylex.props(styles.skeleton)}
+          xstyle={styles.skeleton}
         >
           <Skeleton height={42} radius={2} />
           <Skeleton height={42} radius={2} />
           <Skeleton height={42} radius={2} />
           <Skeleton height={120} radius={2} />
-        </div>
+        </Text>
       ) : failed ? (
-        <div role="alert">
+        <Text as="div" type="inherit" display="block" role="alert">
           <EmptyState
             title={t('group.settings.loadFailed')}
             icon={<Icon icon={TriangleAlert} size="md" />}
@@ -80,7 +80,7 @@ export function GroupSettingsView({
               <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retry} />
             }
           />
-        </div>
+        </Text>
       ) : editor ? (
         <GroupSettingsEditor {...editor} />
       ) : null}
@@ -147,8 +147,8 @@ function GroupSettingsEditor({
           {t('group.settings.base.channelCatalogUnavailable')}
         </InlineNotice>
       )}
-      <div {...stylex.props(styles.layout)}>
-        <div {...stylex.props(styles.content)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.layout}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.content}>
           {unified ? (
             <GroupSettingsSiteAccessSection
               {...siteAccess}
@@ -191,8 +191,8 @@ function GroupSettingsEditor({
           )}
 
           {advanced}
-        </div>
-      </div>
+        </Text>
+      </Text>
       {unified && connectionPanelOpen && (
         <Dialog
           isOpen={connectionPanelOpen}
@@ -208,7 +208,7 @@ function GroupSettingsEditor({
               if (!open) onConnectionPanelChange(false)
             }}
           />
-          <div {...stylex.props(styles.connectionPanel)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.connectionPanel}>
             {siteAccessInvalid && connectionSiteAccessMissing && (
               <InlineNotice tone="danger">{connectionSiteAccessMissing}</InlineNotice>
             )}
@@ -227,7 +227,7 @@ function GroupSettingsEditor({
                 />
               }
             />
-          </div>
+          </Text>
         </Dialog>
       )}
       {!unified && <GroupSettingsSaveBar {...saveBar} />}
