@@ -11,6 +11,8 @@ import {
   useTablePagination,
   useTableStickyColumns,
   type TableColumn, Icon,
+  Stack,
+  Text,
 } from '@astryxdesign/core'
 import type { TablePlugin } from '@astryxdesign/core/Table'
 import { useNavigate } from '@tanstack/react-router'
@@ -265,7 +267,7 @@ export function GroupCollectionTable({
         header: t('groups.collection.columns.group'),
         width: narrowViewport ? pixel(120) : proportional(1.3),
         renderCell: (group): ReactNode => (
-          <span {...stylex.props(styles.nameCell)}>
+          <Text as="span" type="inherit" xstyle={styles.nameCell}>
             <RouteLink
               to={groupDetailHref(group.id)}
               {...stylex.props(styles.nameLink)}
@@ -276,7 +278,7 @@ export function GroupCollectionTable({
             >
               {group.name}
             </RouteLink>
-          </span>
+          </Text>
         ),
       },
       {
@@ -284,7 +286,7 @@ export function GroupCollectionTable({
         header: t('groups.collection.columns.status'),
         width: pixel(180),
         renderCell: (group): ReactNode => (
-          <span {...stylex.props(styles.statusCell)}>
+          <Text as="span" type="inherit" xstyle={styles.statusCell}>
             <Switch
               value={groupEnabled(group, optimisticEnabled)}
               isDisabled={togglingGroupIDs.has(group.id)}
@@ -296,7 +298,7 @@ export function GroupCollectionTable({
               variant={statusBadgeVariant(group.status)}
               label={t(statusLabelIds[group.status])}
             />
-          </span>
+          </Text>
         ),
       },
       {
@@ -306,13 +308,13 @@ export function GroupCollectionTable({
         renderCell: (group): ReactNode => {
           const channel = channelsByID[group.channel_id]
           return (
-            <span {...stylex.props(styles.channelCell)}>
-              <span {...stylex.props(styles.channelHeading)}>
+            <Text as="span" type="inherit" xstyle={styles.channelCell}>
+              <Text as="span" type="inherit" xstyle={styles.channelHeading}>
                 {channel !== undefined && <ChannelIcon icon={channel.icon} mark={channel.mark} />}
-                <span {...stylex.props(styles.channelName)} title={channelName(group.channel_id)}>
+                <Text as="span" type="inherit" xstyle={styles.channelName}>
                   {channelName(group.channel_id)}
-                </span>
-              </span>
+                </Text>
+              </Text>
               {group.provider_url !== null && (
                 <Link
                   xstyle={styles.providerLink}
@@ -322,10 +324,10 @@ export function GroupCollectionTable({
                   label={t('group.openProviderUrl', { url: group.provider_url })}
                 >
                   <Icon icon={ExternalLink} size="xsm" />
-                  <span>{t('group.settings.base.providerUrl')}</span>
+                  <Text as="span" type="inherit">{t('group.settings.base.providerUrl')}</Text>
                 </Link>
               )}
-            </span>
+            </Text>
           )
         },
       },
@@ -338,11 +340,11 @@ export function GroupCollectionTable({
           if (!site) return '—'
           if (site.remaining_amount !== null)
             return (
-              <span {...stylex.props(styles.siteMetric)}>
-                <span {...stylex.props(styles.siteValue)}>
+              <Text as="span" type="inherit" xstyle={styles.siteMetric}>
+                <Text as="span" type="inherit" xstyle={styles.siteValue}>
                   {site.currency_symbol}
                   {site.remaining_amount.toFixed(2)}
-                </span>
+                </Text>
                 {site.status === 'error' ? (
                   <Badge variant="warning" label={t('groups.collection.siteStale')} />
                 ) : site.fetched_at_ms !== null ? (
@@ -356,7 +358,7 @@ export function GroupCollectionTable({
                     })}
                   </time>
                 ) : null}
-              </span>
+              </Text>
             )
           if (site.status === 'pending') return t('groups.collection.sitePending')
           if (site.status === 'error') return t('groups.collection.siteError')
@@ -373,17 +375,17 @@ export function GroupCollectionTable({
           if (site.group_ratio === null && !site.effective_group)
             return site.status === 'error' ? t('groups.collection.siteError') : '—'
           return (
-            <span {...stylex.props(styles.siteMetric)}>
-              <span {...stylex.props(styles.siteValue)}>
+            <Text as="span" type="inherit" xstyle={styles.siteMetric}>
+              <Text as="span" type="inherit" xstyle={styles.siteValue}>
                 {site.group_ratio !== null ? `${formatGroupRatio(site.group_ratio)}x` : '—'}
-              </span>
+              </Text>
               {site.effective_group && (
-                <span {...stylex.props(styles.siteMeta)}>{site.effective_group}</span>
+                <Text as="span" type="inherit" xstyle={styles.siteMeta}>{site.effective_group}</Text>
               )}
               {site.status === 'error' && (
                 <Badge variant="warning" label={t('groups.collection.siteError')} />
               )}
-            </span>
+            </Text>
           )
         },
       },
@@ -391,26 +393,26 @@ export function GroupCollectionTable({
         key: 'models',
         header: (
           <Tooltip content={t('groups.collection.modelsHelp')}>
-            <span tabIndex={0}>{t('groups.collection.columns.models')}</span>
+            <Text as="span" type="inherit" tabIndex={0}>{t('groups.collection.columns.models')}</Text>
           </Tooltip>
         ),
         width: pixel(130),
         align: 'end',
         renderCell: (group): ReactNode => (
-          <span {...stylex.props(styles.modelCount)}>
+          <Text as="span" type="inherit" xstyle={styles.modelCount}>
             <Tooltip
               content={t('groups.collection.modelsHelpValue', {
                 client: intl.formatNumber(group.client_model_count),
                 total: intl.formatNumber(group.model_count),
               })}
             >
-              <span tabIndex={0}>{intl.formatNumber(group.client_model_count)}</span>
+              <Text as="span" type="inherit" tabIndex={0}>{intl.formatNumber(group.client_model_count)}</Text>
             </Tooltip>
-            <span {...stylex.props(styles.modelTotal)}>
+            <Text as="span" type="inherit" xstyle={styles.modelTotal}>
               {' / '}
               {intl.formatNumber(group.model_count)}
-            </span>
-          </span>
+            </Text>
+          </Text>
         ),
       },
       {
@@ -418,18 +420,15 @@ export function GroupCollectionTable({
         header: t('groups.collection.columns.credentialHealth'),
         width: proportional(narrowViewport ? 1.2 : 1),
         renderCell: (group): ReactNode => (
-          <span {...stylex.props(styles.credentialCell)}>
-            <span
-              {...stylex.props(
-                styles.credentialDot,
-                credentialDotStyle(group.credential_status, group.credential_configured),
-              )}
+          <Text as="span" type="inherit" xstyle={styles.credentialCell}>
+            <Stack as="span"
+              xstyle={[styles.credentialDot, credentialDotStyle(group.credential_status, group.credential_configured)]}
               aria-hidden="true"
             />
             {group.credential_configured && group.credential_status !== null
               ? t(`group.credentials.effective.${group.credential_status}`)
               : t('group.unified.noCredentials')}
-          </span>
+          </Text>
         ),
       },
       {
@@ -438,7 +437,7 @@ export function GroupCollectionTable({
         width: pixel(narrowViewport ? 260 : 212),
         align: 'end',
         renderCell: (group): ReactNode => (
-          <span {...stylex.props(styles.actionsCell)}>
+          <Text as="span" type="inherit" xstyle={styles.actionsCell}>
             <IconButton
               variant="ghost"
               size="sm"
@@ -467,7 +466,7 @@ export function GroupCollectionTable({
               href={groupDetailHref(group.id)}
             />
             <GroupDeleteDialog groupId={group.id} groupName={group.name} context="list" />
-          </span>
+          </Text>
         ),
       },
     ],
@@ -487,11 +486,11 @@ export function GroupCollectionTable({
   )
 
   return (
-    <div {...stylex.props(styles.tableWrap)}>
-      <div {...stylex.props(styles.scrollHint)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.tableWrap}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.scrollHint}>
         <Icon icon={MoveHorizontal} size="sm" />
-        <span>{t('groups.collection.scrollHint')}</span>
-      </div>
+        <Text as="span" type="inherit">{t('groups.collection.scrollHint')}</Text>
+      </Text>
       <Table<GroupRow>
         data={items as GroupRow[]}
         columns={columns}
@@ -508,7 +507,7 @@ export function GroupCollectionTable({
           appearance: collectionAppearance,
         }}
       />
-    </div>
+    </Text>
   )
 }
 

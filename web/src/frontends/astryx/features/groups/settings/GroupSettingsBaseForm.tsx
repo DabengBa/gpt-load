@@ -1,4 +1,4 @@
-import { Button, Selector, Switch, TextInput, useCollapsible, Heading, VStack, Text } from '@astryxdesign/core'
+import { Button, Selector, Switch, TextInput, useCollapsible, Heading, VStack, Text, HStack, Stack } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
 import { type ReactNode } from 'react'
@@ -148,7 +148,7 @@ function TestActionButtons(props: BaseURLTestProps) {
           {props.baseURLMigrationWarning}
         </Text>
       )}
-      <div {...stylex.props(styles.testRow)}>
+      <HStack xstyle={styles.testRow}>
         <Button
           size="sm"
           variant="secondary"
@@ -173,8 +173,8 @@ function TestActionButtons(props: BaseURLTestProps) {
           {...disclosure.triggerProps}
           isDisabled={props.pending || props.paramsDisabled || props.baseURLTestPending}
         />
-      </div>
-      <div {...disclosure.regionProps} hidden={!disclosure.isOpen}>
+      </HStack>
+      <Text as="div" type="inherit" display="block" {...disclosure.regionProps} hidden={!disclosure.isOpen}>
         {disclosure.isOpen && (
           <TemporaryKeyControls
             temporaryCredential={props.temporaryCredential}
@@ -186,7 +186,7 @@ function TestActionButtons(props: BaseURLTestProps) {
             onTestBaseURLWithTemporaryKey={props.onTestBaseURLWithTemporaryKey}
           />
         )}
-      </div>
+      </Text>
     </>
   )
 }
@@ -216,14 +216,14 @@ function TestFeedback(props: BaseURLTestProps) {
         </Text>
       )}
       {props.baseURLSuggestion && (
-        <div {...stylex.props(styles.suggestion)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.suggestion}>
           <BaseURLSuggestionNotice
             suggestion={props.baseURLSuggestion}
             currentBaseURL={props.params.base_url ?? ''}
             disabled={props.pending || props.paramsDisabled}
             onApply={props.onApplyBaseURLSuggestion}
           />
-        </div>
+        </Text>
       )}
     </>
   )
@@ -299,9 +299,9 @@ function ParamField({
   const error = paramErrors[field.key]
   const label = field.key === 'base_url' ? t('group.settings.base.upstreamUrl') : field.label
   return (
-    <div key={field.key} {...stylex.props(styles.field)}>
-      <div {...stylex.props(compact ? styles.compactLabelRow : styles.fieldLabel)}>
-        <span {...stylex.props(styles.fieldLabel)}>{label}</span>
+    <Stack key={field.key} xstyle={styles.field}>
+      <Text as="div" type="inherit" display="block" xstyle={compact ? styles.compactLabelRow : styles.fieldLabel}>
+        <Text as="span" type="inherit" xstyle={styles.fieldLabel}>{label}</Text>
         {compact && (
           <FillDefaultButton
             field={field}
@@ -312,7 +312,7 @@ function ParamField({
             onParamChange={onParamChange}
           />
         )}
-      </div>
+      </Text>
       <TextInput
         label={label}
         isLabelHidden
@@ -331,7 +331,7 @@ function ParamField({
         controlXstyle={[styles.mono, compact && styles.compactControl]}
       />
       {!compact && field.key === 'base_url' && testControls}
-    </div>
+    </Stack>
   )
 }
 
@@ -370,9 +370,9 @@ function ChannelField({
     })),
   ]
   return (
-    <div {...stylex.props(styles.field)}>
+    <Stack xstyle={styles.field}>
       {compact && (
-        <span {...stylex.props(styles.compactLabelRow)}>{t('group.settings.base.channel')}</span>
+        <Text as="span" type="inherit" xstyle={styles.compactLabelRow}>{t('group.settings.base.channel')}</Text>
       )}
       <Selector
         id="settings-channel"
@@ -398,7 +398,7 @@ function ChannelField({
       )}
       {channelsLoading && <small role="status">{t('import.presets.loading')}</small>}
       {channelsError && channels.length === 0 && (
-        <div role="alert">
+        <Text as="div" type="inherit" display="block" role="alert">
           {t('import.presets.loadFailed')}{' '}
           <Button
             variant="ghost"
@@ -407,19 +407,19 @@ function ChannelField({
             xstyle={styles.retryAction}
             onClick={onChannelsRetry}
           />
-        </div>
+        </Text>
       )}
-    </div>
+    </Stack>
   )
 }
 
 function EnabledSwitchRow({ props, t }: { props: BaseFormProps; t: BaseFormTranslate }) {
   return (
-    <div {...stylex.props(styles.switchRow)}>
-      <span {...stylex.props(styles.switchCopy)}>
+    <HStack xstyle={styles.switchRow}>
+      <Text as="span" type="inherit" xstyle={styles.switchCopy}>
         <strong {...stylex.props(styles.switchTitle)}>{t('group.settings.base.enabled')}</strong>
         <small {...stylex.props(styles.switchHint)}>{t('group.settings.base.enabledHelp')}</small>
-      </span>
+      </Text>
       <Switch
         label={t('group.settings.base.enabled')}
         isLabelHidden
@@ -427,7 +427,7 @@ function EnabledSwitchRow({ props, t }: { props: BaseFormProps; t: BaseFormTrans
         isDisabled={props.pending || props.enabledPending}
         onChange={props.onSetEnabled}
       />
-    </div>
+    </HStack>
   )
 }
 
@@ -435,15 +435,15 @@ function BaseFormHeader({ props, t }: { props: BaseFormProps; t: BaseFormTransla
   if (props.unified) {
     return (
       <VStack as="header" xstyle={styles.cardHeader}>
-        <div {...stylex.props(styles.headerGroup)}>
+        <HStack xstyle={styles.headerGroup}>
           <Heading level={3} xstyle={styles.sectionHeading}>{t('group.settings.base.cardTitle')}</Heading>
           {(props.selectedChannel || props.channelId) && (
-            <span {...stylex.props(styles.channelBadge)}>
+            <Text as="span" type="inherit" xstyle={styles.channelBadge}>
               {props.selectedChannel?.name || props.channelId}
-            </span>
+            </Text>
           )}
-        </div>
-        <div {...stylex.props(styles.headerGroup)}>{props.siteAccessHeader}</div>
+        </HStack>
+        <HStack xstyle={styles.headerGroup}>{props.siteAccessHeader}</HStack>
       </VStack>
     )
   }
@@ -504,12 +504,12 @@ function BaseFormGrid({ props, t }: { props: BaseFormProps; t: BaseFormTranslate
   const switchRow = <EnabledSwitchRow props={props} t={t} />
 
   return (
-    <div {...stylex.props(styles.grid, props.unified && styles.cardGrid)}>
+    <Stack xstyle={[styles.grid, props.unified && styles.cardGrid]}>
       {!props.connectionPanelOpen && (
-        <div {...stylex.props(styles.field)}>
-          <span {...stylex.props(props.unified ? styles.compactLabelRow : styles.fieldLabel)}>
+        <Stack xstyle={styles.field}>
+          <Text as="span" type="inherit" xstyle={props.unified ? styles.compactLabelRow : styles.fieldLabel}>
             {t('group.settings.base.name')}
-          </span>
+          </Text>
           <TextInput
             label={t('group.settings.base.name')}
             isLabelHidden
@@ -521,7 +521,7 @@ function BaseFormGrid({ props, t }: { props: BaseFormProps; t: BaseFormTranslate
             onChange={props.onNameChange}
             controlXstyle={props.unified ? styles.compactControl : undefined}
           />
-        </div>
+        </Stack>
       )}
       {props.hideConnectionFields && (
         <ChannelField
@@ -542,7 +542,7 @@ function BaseFormGrid({ props, t }: { props: BaseFormProps; t: BaseFormTranslate
           .filter((field) => field.key === 'base_url')
           .map((field) => renderParam(field, true))}
       {props.providerField && (
-        <div {...stylex.props(styles.cardProvider)}>{props.providerField}</div>
+        <Text as="div" type="inherit" display="block" xstyle={styles.cardProvider}>{props.providerField}</Text>
       )}
       {props.siteAccessFields}
 
@@ -550,9 +550,9 @@ function BaseFormGrid({ props, t }: { props: BaseFormProps; t: BaseFormTranslate
         props.paramFields.map((field) => {
           if (field.key !== 'base_url' || !props.connectionPanelOpen) return renderParam(field)
           return (
-            <div key={field.key} {...stylex.props(styles.field)}>
+            <Stack key={field.key} xstyle={styles.field}>
               {testControls}
-            </div>
+            </Stack>
           )
         })}
       {props.unified && props.headerActionsTarget
@@ -564,7 +564,7 @@ function BaseFormGrid({ props, t }: { props: BaseFormProps; t: BaseFormTranslate
             props.headerActionsTarget,
           )
         : !props.connectionPanelOpen && switchRow}
-    </div>
+    </Stack>
   )
 }
 
@@ -602,7 +602,7 @@ function TemporaryKeyControls({
 }) {
   const t = useT()
   return (
-    <div {...stylex.props(styles.temporaryKeyPanel)}>
+    <Stack xstyle={styles.temporaryKeyPanel}>
       <Heading level={4} xstyle={styles.temporaryKeyTitle}>
         {t('group.settings.baseURLHint.temporaryKeyTitle')}
       </Heading>
@@ -637,6 +637,6 @@ function TemporaryKeyControls({
         }
         onClick={onTestBaseURLWithTemporaryKey}
       />
-    </div>
+    </Stack>
   )
 }

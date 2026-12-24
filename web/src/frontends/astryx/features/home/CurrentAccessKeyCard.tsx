@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Tooltip, Icon, Heading, VStack, Text } from '@astryxdesign/core'
+import { Badge, Tooltip, Icon, Heading, VStack, Text, HStack, Stack } from '@astryxdesign/core'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Gauge, KeyRound, LockKeyhole } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -304,56 +304,56 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
   return (
     <section {...stylex.props(styles.section)} aria-labelledby="current-access-key-title">
       <VStack as="header" xstyle={styles.header}>
-        <div {...stylex.props(styles.title)}>
+        <HStack xstyle={styles.title}>
           <Icon icon={KeyRound} xstyle={styles.titleIcon} size="sm" />
-          <div>
+          <Text as="div" type="inherit" display="block">
             <Text as="p" display="block" xstyle={styles.eyebrow}>{t('home.ledger.currentAccessKey.eyebrow')}</Text>
             <Heading level={2} id="current-access-key-title" xstyle={styles.name}>
               {keyRecord.name}
             </Heading>
-          </div>
-        </div>
-        <div {...stylex.props(styles.identity)}>
+          </Text>
+        </HStack>
+        <HStack xstyle={styles.identity}>
           <Badge variant="success" label={t('home.ledger.currentAccessKey.active')} />
           <code {...stylex.props(styles.maskedKey)}>{keyRecord.masked_key}</code>
-        </div>
+        </HStack>
       </VStack>
 
-      <div {...stylex.props(styles.boundary)}>
+      <HStack xstyle={styles.boundary}>
         <Icon icon={LockKeyhole} xstyle={styles.boundaryIcon} size="sm" />
-        <span>{t('home.ledger.currentAccessKey.readOnly')}</span>
-      </div>
+        <Text as="span" type="inherit">{t('home.ledger.currentAccessKey.readOnly')}</Text>
+      </HStack>
 
       <dl {...stylex.props(styles.facts)}>
-        <div {...stylex.props(styles.fact)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.fact}>
           <dt {...stylex.props(styles.factTerm)}>{t('home.ledger.currentAccessKey.rpm')}</dt>
           <dd {...stylex.props(styles.factValue)}>{rpm}</dd>
-        </div>
-        <div {...stylex.props(styles.fact)}>
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.fact}>
           <dt {...stylex.props(styles.factTerm)}>{t('home.ledger.currentAccessKey.protocols')}</dt>
           <dd {...stylex.props(styles.factValue)}>
             <Tooltip content={protocols}>
-              <span>{protocols}</span>
+              <Text as="span" type="inherit">{protocols}</Text>
             </Tooltip>
           </dd>
-        </div>
-        <div {...stylex.props(styles.fact)}>
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.fact}>
           <dt {...stylex.props(styles.factTerm)}>{t('home.ledger.currentAccessKey.groups')}</dt>
           <dd {...stylex.props(styles.factValue)}>
             <Tooltip content={groups}>
-              <span>{groups}</span>
+              <Text as="span" type="inherit">{groups}</Text>
             </Tooltip>
           </dd>
-        </div>
-        <div {...stylex.props(styles.fact)}>
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.fact}>
           <dt {...stylex.props(styles.factTerm)}>{t('home.ledger.currentAccessKey.models')}</dt>
           <dd {...stylex.props(styles.factValue)}>
             <Tooltip content={models}>
-              <span>{models}</span>
+              <Text as="span" type="inherit">{models}</Text>
             </Tooltip>
           </dd>
-        </div>
-        <div {...stylex.props(styles.fact)}>
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.fact}>
           <dt {...stylex.props(styles.factTerm)}>
             {t('home.ledger.currentAccessKey.lastRequest')}
           </dt>
@@ -363,10 +363,10 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
                 {formatLocalInstant(keyRecord.last_request_at_ms, intl.locale)}
               </time>
             ) : (
-              <span>{t('home.ledger.currentAccessKey.neverRequested')}</span>
+              <Text as="span" type="inherit">{t('home.ledger.currentAccessKey.neverRequested')}</Text>
             )}
           </dd>
-        </div>
+        </Text>
       </dl>
 
       <CurrentAccessKeyCostLimits costLimits={costLimits} />
@@ -427,12 +427,12 @@ function CurrentAccessKeyCostLimits({
     costLimits.rules.length > 0 && (
       <section {...stylex.props(styles.limits)} aria-labelledby="cost-limits-title">
         <VStack as="header" xstyle={styles.limitsHeader}>
-          <div {...stylex.props(styles.limitsTitle)}>
+          <HStack xstyle={styles.limitsTitle}>
             <Icon icon={Gauge} size="sm" />
             <Heading level={3} id="cost-limits-title" xstyle={styles.limitsHeading}>
               {t('home.ledger.currentAccessKey.costLimits.title')}
             </Heading>
-          </div>
+          </HStack>
           <Badge
             variant={costLimits.allowed ? 'success' : 'error'}
             label={t(
@@ -443,7 +443,7 @@ function CurrentAccessKeyCostLimits({
           />
         </VStack>
 
-        <div {...stylex.props(styles.limitList)}>
+        <Stack xstyle={styles.limitList}>
           {costLimits.rules.map((rule) => {
             const tone = ruleTone(rule)
             const percent = remainingPercent(rule)
@@ -457,22 +457,19 @@ function CurrentAccessKeyCostLimits({
                   tone !== 'success' ? limitCardTones[tone] : undefined,
                 )}
               >
-                <div {...stylex.props(styles.limitHeading)}>
+                <HStack xstyle={styles.limitHeading}>
                   <strong>{label}</strong>
                   <Badge
                     variant={ruleStateVariants[rule.status]}
                     label={t(`accessKeys.costLimits.status.${rule.status}` as MessageId)}
                   />
-                </div>
-                <div
-                  {...stylex.props(
-                    styles.limitProgress,
-                    tone === 'success' ? styles.limitProgressSuccess : limitProgressStyles[tone],
-                  )}
+                </HStack>
+                <Stack
+                  xstyle={[styles.limitProgress, tone === 'success' ? styles.limitProgressSuccess : limitProgressStyles[tone]]}
                   data-quota-tone={tone}
                 >
                   <Tooltip content={usage}>
-                    <span {...stylex.props(styles.limitUsage)}>{usage}</span>
+                    <Text as="span" type="inherit" xstyle={styles.limitUsage}>{usage}</Text>
                   </Tooltip>
                   <strong {...stylex.props(styles.limitPercent)}>
                     {intl.formatNumber(percent)}%
@@ -489,8 +486,8 @@ function CurrentAccessKeyCostLimits({
                     isLabelHidden
                     xstyle={styles.limitProgressBar}
                   />
-                </div>
-                <div {...stylex.props(styles.limitRecovery)}>
+                </Stack>
+                <HStack xstyle={styles.limitRecovery}>
                   {rule.kind === 'periodic' ? (
                     <>
                       {t(
@@ -506,11 +503,11 @@ function CurrentAccessKeyCostLimits({
                     rule.status === 'exhausted' &&
                     t('home.ledger.currentAccessKey.costLimits.notAutomatic')
                   )}
-                </div>
+                </HStack>
               </article>
             )
           })}
-        </div>
+        </Stack>
       </section>
     )
   )

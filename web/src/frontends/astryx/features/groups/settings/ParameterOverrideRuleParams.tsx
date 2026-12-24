@@ -1,4 +1,4 @@
-import { Button, IconButton, Selector, TextArea, TextInput, Tooltip, Icon } from '@astryxdesign/core'
+import { Button, IconButton, Selector, TextArea, TextInput, Tooltip, Icon, HStack, Stack, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Plus, X } from 'lucide-react'
 
@@ -58,11 +58,11 @@ function MatchFields(props: RuleParamsProps) {
   const { row, errors, options, matches, instanceId, disabled, tr, onUpdateRule } = props
   const protocolOptions = options.protocols
   return (
-    <div {...stylex.props(styles.field)}>
-      <span {...stylex.props(styles.fieldLabel)}>
+    <Stack xstyle={styles.field}>
+      <Text as="span" type="inherit" xstyle={styles.fieldLabel}>
         {tr('group.settings.parameterOverrides.match')}
-      </span>
-      <div {...stylex.props(styles.matchInputs)}>
+      </Text>
+      <Stack xstyle={styles.matchInputs}>
         <Selector
           label={tr('group.settings.parameterOverrides.protocol')}
           isLabelHidden
@@ -73,7 +73,7 @@ function MatchFields(props: RuleParamsProps) {
           onChange={(value) => onUpdateRule(row.key, { protocol: value })}
           controlXstyle={styles.protocolSelect}
         />
-        <span {...stylex.props(styles.modelCell)}>
+        <Text as="span" type="inherit" xstyle={styles.modelCell}>
           <TextInput
             ref={(el) => {
               if (el) el.setAttribute('list', `${instanceId}-models`)
@@ -89,18 +89,18 @@ function MatchFields(props: RuleParamsProps) {
             autoComplete="off"
             onChange={(value) => onUpdateRule(row.key, { model: value })}
           />
-        </span>
+        </Text>
         {matches !== undefined && (
-          <span {...stylex.props(styles.count, matches === 0 && styles.countZero)}>
+          <Text as="span" type="inherit" xstyle={[styles.count, matches === 0 && styles.countZero]}>
             {matches === 0
               ? tr('group.settings.parameterOverrides.modelNoMatch')
               : tr('group.settings.parameterOverrides.modelMatch', {
                   count: matches,
                 })}
-          </span>
+          </Text>
         )}
-      </div>
-    </div>
+      </Stack>
+    </Stack>
   )
 }
 
@@ -120,7 +120,7 @@ function ParamList(props: RuleParamsProps) {
   } = props
   const listRef = useMotionList<HTMLDivElement>()
   return (
-    <div ref={listRef} {...stylex.props(styles.params)}>
+    <Stack ref={listRef} xstyle={styles.params}>
       {row.params
         .filter(({ op }) => !row.json || op === 'remove')
         .map((param) => (
@@ -140,14 +140,14 @@ function ParamList(props: RuleParamsProps) {
             onRemoveParam={onRemoveParam}
           />
         ))}
-    </div>
+    </Stack>
   )
 }
 
 function ParamsFoot(props: RuleParamsProps) {
   const { row, disabled, switchBlocked, tr, onAddParam, onFormatSetText, onToggleJSON } = props
   return (
-    <div {...stylex.props(styles.paramsFoot)}>
+    <HStack xstyle={styles.paramsFoot}>
       <Button
         variant="ghost"
         size="sm"
@@ -161,7 +161,7 @@ function ParamsFoot(props: RuleParamsProps) {
         }
         xstyle={styles.linkButton}
       />
-      <span {...stylex.props(styles.paramsActions)}>
+      <Text as="span" type="inherit" xstyle={styles.paramsActions}>
         {row.json && (
           <Button
             variant="ghost"
@@ -192,11 +192,11 @@ function ParamsFoot(props: RuleParamsProps) {
             size="sm"
             xstyle={styles.hint}
             label={tr('group.settings.parameterOverrides.pathHint')}
-            icon={<span aria-hidden="true">?</span>}
+            icon={<Text as="span" type="inherit" aria-hidden="true">?</Text>}
           />
         </Tooltip>
-      </span>
-    </div>
+      </Text>
+    </HStack>
   )
 }
 
@@ -223,13 +223,13 @@ export function ParameterOverrideRuleParams(props: RuleParamsProps) {
   const { row, errors, instanceId, tr } = props
   const pathsCrossing = pathsCross(row)
   return (
-    <div id={`${instanceId}-rule-${row.key}`} {...stylex.props(styles.ruleBody)}>
+    <Stack id={`${instanceId}-rule-${row.key}`} xstyle={styles.ruleBody}>
       <MatchFields {...props} />
-      <div {...stylex.props(styles.field, styles.fieldParams)}>
-        <span {...stylex.props(styles.fieldLabel)}>
+      <Stack xstyle={[styles.field, styles.fieldParams]}>
+        <Text as="span" type="inherit" xstyle={styles.fieldLabel}>
           {tr('group.settings.parameterOverrides.params')}
-        </span>
-        <div {...stylex.props(styles.paramsStack)}>
+        </Text>
+        <Stack xstyle={styles.paramsStack}>
           {row.json && <SetTextArea {...props} />}
           {(!row.json || row.params.some(({ op }) => op === 'remove')) && <ParamList {...props} />}
           {pathsCrossing && (
@@ -238,10 +238,10 @@ export function ParameterOverrideRuleParams(props: RuleParamsProps) {
             </InlineNotice>
           )}
           <ParamsFoot {...props} />
-        </div>
-      </div>
+        </Stack>
+      </Stack>
       {errors?.action !== undefined && <InlineNotice tone="danger">{errors.action}</InlineNotice>}
-    </div>
+    </Stack>
   )
 }
 
@@ -276,14 +276,14 @@ function ParameterRuleParam({
 }: ParameterRuleParamProps) {
   const paramError = errors?.params.get(param.key)
   return (
-    <div key={param.key} {...stylex.props(styles.param, param.op === 'remove' && styles.paramDrop)}>
+    <Stack key={param.key} xstyle={[styles.param, param.op === 'remove' && styles.paramDrop]}>
       {/* JSON 视图下 set 归 textarea，行只可能是删除，下拉就成了死控件。 */}
       {row.json ? (
-        <span {...stylex.props(styles.opStatic)}>
+        <Text as="span" type="inherit" xstyle={styles.opStatic}>
           {tr('group.settings.parameterOverrides.opRemove')}
-        </span>
+        </Text>
       ) : (
-        <span {...stylex.props(styles.op)}>
+        <Text as="span" type="inherit" xstyle={styles.op}>
           <Selector
             label={tr('group.settings.parameterOverrides.paramAction')}
             isLabelHidden
@@ -293,9 +293,9 @@ function ParameterRuleParam({
             isDisabled={disabled}
             onChange={(value) => onSetParamOp(row, param, value)}
           />
-        </span>
+        </Text>
       )}
-      <span {...stylex.props(styles.pathCell)}>
+      <Text as="span" type="inherit" xstyle={styles.pathCell}>
         <fieldset disabled={disabled} {...stylex.props(styles.controlFieldset)}>
           <TextInput
             id={`${instanceId}-path-${param.key}`}
@@ -311,10 +311,10 @@ function ParameterRuleParam({
             onChange={(value) => onUpdateParam(row.key, param.key, { path: value })}
           />
         </fieldset>
-      </span>
+      </Text>
       {param.op === 'set' && (
         <>
-          <span {...stylex.props(styles.kind)}>
+          <Text as="span" type="inherit" xstyle={styles.kind}>
             <Selector
               label={tr('group.settings.parameterOverrides.paramKind')}
               isLabelHidden
@@ -324,14 +324,14 @@ function ParameterRuleParam({
               isDisabled={disabled}
               onChange={(value) => onSetParamKind(row, param, value)}
             />
-          </span>
+          </Text>
           {/* 值控件跟着类型走：布尔只有两个取值，空值没有值可填。 */}
           {param.kind === 'null' ? (
-            <span {...stylex.props(styles.valueNone)} aria-hidden>
+            <Text as="span" type="inherit" xstyle={styles.valueNone} aria-hidden>
               —
-            </span>
+            </Text>
           ) : param.kind === 'boolean' ? (
-            <span {...stylex.props(styles.bool)}>
+            <Text as="span" type="inherit" xstyle={styles.bool}>
               <Selector
                 label={tr('group.settings.parameterOverrides.paramValue')}
                 isLabelHidden
@@ -341,7 +341,7 @@ function ParameterRuleParam({
                 isDisabled={disabled}
                 onChange={(value) => onUpdateParam(row.key, param.key, { valueText: value })}
               />
-            </span>
+            </Text>
           ) : (
             <fieldset disabled={disabled} {...stylex.props(styles.controlFieldset)}>
               <TextInput
@@ -370,7 +370,7 @@ function ParameterRuleParam({
         onClick={() => onRemoveParam(row, param.key)}
         icon={<Icon icon={X} size="sm" />}
       />
-    </div>
+    </Stack>
   )
 }
 

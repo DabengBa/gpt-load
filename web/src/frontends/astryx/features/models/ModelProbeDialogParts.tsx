@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Collapsible, LayoutFooter, Switch, Icon, Heading, VStack, Text } from '@astryxdesign/core'
+import { Badge, Banner, Button, Collapsible, LayoutFooter, Switch, Icon, Heading, VStack, Text, HStack } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { motionStyles } from '../../theme/motion.styles'
 import { LoaderCircle } from 'lucide-react'
@@ -56,10 +56,10 @@ export function ProbeBanners({
   return (
     <>
       {pending && results.length === 0 && (
-        <div {...stylex.props(styles.loading)} role="status">
+        <HStack xstyle={styles.loading} role="status">
           <Icon icon={LoaderCircle} size="md" xstyle={motionStyles.spin} />
-          <span>{t('monitor.modelProbe.loading')}</span>
-        </div>
+          <Text as="span" type="inherit">{t('monitor.modelProbe.loading')}</Text>
+        </HStack>
       )}
       {failed && <Banner status="error" title={t('monitor.modelProbe.requestFailed')} />}
       {stopped && (
@@ -98,9 +98,9 @@ function ProbeTechnicalDetails({
       defaultIsOpen={false}
       xstyle={styles.technical}
       trigger={
-        <span {...stylex.props(styles.technicalSummary)}>
+        <Text as="span" type="inherit" xstyle={styles.technicalSummary}>
           {t('monitor.modelProbe.technicalDetails')}
-        </span>
+        </Text>
       }
     >
       <dl {...stylex.props(styles.details)}>
@@ -228,14 +228,14 @@ export function ProbeConclusion({
           <Text as="p" display="block" xstyle={styles.conclusionMeta}>{t('monitor.modelProbe.disabledResult')}</Text>
         )}
         <Text as="p" display="block" xstyle={styles.conclusionMeta}>{t('monitor.modelProbe.scope')}</Text>
-        <div {...stylex.props(styles.meta)}>
-          <span>{t('monitor.modelProbe.fields.logId')}:</span>
+        <HStack xstyle={styles.meta}>
+          <Text as="span" type="inherit">{t('monitor.modelProbe.fields.logId')}:</Text>
           {detail.log_id ? (
             <LogIdActions logId={detail.log_id} onViewLog={onViewLog} />
           ) : (
             t('monitor.modelProbe.logUnavailable')
           )}
-        </div>
+        </HStack>
       </section>
       <ProbeTechnicalDetails labels={labels} detail={detail} />
     </>
@@ -258,8 +258,8 @@ export function ProbeResultRows({
         const logId = result.log_id
         return (
           <VStack as="li" key={`${result.group_id}:${result.model}`}>
-            <div {...stylex.props(styles.row)}>
-              <span {...stylex.props(styles.identity)}>
+            <HStack xstyle={styles.row}>
+              <Text as="span" type="inherit" xstyle={styles.identity}>
                 {groupLabel(result)} · {result.model}
                 {isDisabledGroup(result) && (
                   <Badge
@@ -268,43 +268,38 @@ export function ProbeResultRows({
                     xstyle={styles.disabledBadge}
                   />
                 )}
-              </span>
-              <span
-                {...stylex.props(
-                  styles.outcome,
-                  tone(result) === 'success' && styles.outcomeSuccess,
-                  tone(result) === 'danger' && styles.outcomeDanger,
-                  tone(result) === 'warning' && styles.outcomeWarning,
-                )}
+              </Text>
+              <Text as="span" type="inherit"
+                xstyle={[styles.outcome, tone(result) === 'success' && styles.outcomeSuccess, tone(result) === 'danger' && styles.outcomeDanger, tone(result) === 'warning' && styles.outcomeWarning]}
               >
                 {outcomeLabel(result)}
-              </span>
-            </div>
-            <div {...stylex.props(styles.meta)}>
-              <span>
+              </Text>
+            </HStack>
+            <HStack xstyle={styles.meta}>
+              <Text as="span" type="inherit">
                 {t('monitor.modelProbe.fields.protocol')}:{' '}
                 {result.protocol ?? t('monitor.modelProbe.unknownValue')}
-              </span>
-              <span>
+              </Text>
+              <Text as="span" type="inherit">
                 {t('monitor.modelProbe.fields.routeMode')}: {routeModeLabel(result)}
-              </span>
-              {result.reason && <span>{reasonLabel(result)}</span>}
+              </Text>
+              {result.reason && <Text as="span" type="inherit">{reasonLabel(result)}</Text>}
               {result.credential_label && (
-                <span>
+                <Text as="span" type="inherit">
                   {t('monitor.modelProbe.credential', {
                     credential: result.credential_label,
                   })}
-                </span>
+                </Text>
               )}
               {result.outcome === 'passed' && (
-                <span>
+                <Text as="span" type="inherit">
                   {result.recovered
                     ? t('monitor.modelProbe.recovered')
                     : t('monitor.modelProbe.recoveryNotReported')}
-                </span>
+                </Text>
               )}
               {logId && <LogIdActions logId={logId} layout="trailing" onViewLog={onViewLog} />}
-            </div>
+            </HStack>
           </VStack>
         )
       })}
@@ -342,7 +337,7 @@ export function ProbeToggleSection({
         {t('monitor.modelProbe.toggle.title')}
       </Heading>
       <Text as="p" display="block" xstyle={styles.toggleHint}>{t('monitor.modelProbe.toggle.hint')}</Text>
-      <div {...stylex.props(styles.toggleActions)}>
+      <HStack xstyle={styles.toggleActions}>
         <Button
           variant="secondary"
           size="sm"
@@ -361,25 +356,22 @@ export function ProbeToggleSection({
           label={t('monitor.modelProbe.toggle.reset')}
           onClick={resetProposedGroups}
         />
-      </div>
+      </HStack>
       <VStack as="ul" xstyle={styles.toggleList}>
         {groups.map((group) => (
           <VStack as="li" key={group.group_id} xstyle={styles.toggleRow}>
-            <span {...stylex.props(styles.toggleIdentity)}>
+            <Text as="span" type="inherit" xstyle={styles.toggleIdentity}>
               {group.group_name === '' ? `#${group.group_id}` : group.group_name}
-            </span>
-            <span
-              {...stylex.props(
-                styles.toggleState,
-                proposedEnabled.get(group.group_id)
+            </Text>
+            <Text as="span" type="inherit"
+              xstyle={[styles.toggleState, proposedEnabled.get(group.group_id)
                   ? styles.toggleStateEnabled
-                  : styles.toggleStateDisabled,
-              )}
+                  : styles.toggleStateDisabled]}
             >
               {proposedEnabled.get(group.group_id)
                 ? t('monitor.modelProbe.toggle.groupEnabled')
                 : t('monitor.modelProbe.toggle.groupDisabled')}
-            </span>
+            </Text>
             <Switch
               label={groupToggleLabel(group.group_id, group.group_name)}
               isLabelHidden
@@ -391,7 +383,7 @@ export function ProbeToggleSection({
           </VStack>
         ))}
       </VStack>
-      <div {...stylex.props(styles.toggleFooter)}>
+      <HStack xstyle={styles.toggleFooter}>
         <Button
           variant="primary"
           size="sm"
@@ -400,11 +392,11 @@ export function ProbeToggleSection({
           onClick={apply}
         />
         {!hasChanges && (
-          <span {...stylex.props(styles.toggleNote)}>
+          <Text as="span" type="inherit" xstyle={styles.toggleNote}>
             {t('monitor.modelProbe.toggle.noChanges')}
-          </span>
+          </Text>
         )}
-      </div>
+      </HStack>
     </section>
   )
 }

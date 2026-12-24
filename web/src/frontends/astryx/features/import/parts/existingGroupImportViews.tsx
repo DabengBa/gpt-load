@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Selector, Skeleton, Heading, VStack } from '@astryxdesign/core'
+import { Button, Selector, Skeleton, Heading, VStack, HStack, Stack, Text } from '@astryxdesign/core'
 import type { ReactNode, Ref } from 'react'
 
 import type { ModelDiscoveryBaseURLSuggestion } from '@shared/control/resources/groups'
@@ -12,11 +12,11 @@ import { styles } from './existingGroupImportStyles'
 
 export function ExistingGroupIntro({ message }: { message: string }) {
   return (
-    <div {...stylex.props(styles.intro)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.intro}>
       <InlineNotice tone="neutral" appearance="ledger-hint" glyph="i">
         {message}
       </InlineNotice>
-    </div>
+    </Text>
   )
 }
 
@@ -59,23 +59,23 @@ export function ExistingGroupTargetSection({
         <Heading level={2} id="existing-target-heading" xstyle={styles.sectionTitle}>
           {title}
         </Heading>
-        <div {...stylex.props(styles.sectionActions)}>
+        <HStack xstyle={styles.sectionActions}>
           {groupCount !== undefined && (
-            <span {...stylex.props(styles.groupCount)}>{groupCount}</span>
+            <Text as="span" type="inherit" xstyle={styles.groupCount}>{groupCount}</Text>
           )}
-        </div>
+        </HStack>
       </VStack>
-      <div
+      <Text as="div" type="inherit" display="block"
         role="status"
         aria-live="polite"
-        {...stylex.props(refreshing ? styles.refreshVisible : styles.refreshHidden)}
+        xstyle={refreshing ? styles.refreshVisible : styles.refreshHidden}
       >
         {refreshing ? refreshingMessage : ''}
-      </div>
+      </Text>
       {loading ? (
-        <div role="status" aria-label={loadingLabel} {...stylex.props(styles.skeleton)}>
+        <Stack role="status" aria-label={loadingLabel} xstyle={styles.skeleton}>
           <Skeleton height={64} radius={2} />
-        </div>
+        </Stack>
       ) : queryError ? (
         <ExistingGroupQueryError
           message={failedMessage}
@@ -103,10 +103,10 @@ export function ExistingGroupQueryError({
   onRetry(): void
 }) {
   return (
-    <div {...stylex.props(styles.queryError)}>
+    <HStack xstyle={styles.queryError}>
       <InlineNotice tone="danger">{message}</InlineNotice>
       <Button variant="secondary" size="sm" label={retryLabel} onClick={onRetry} />
-    </div>
+    </HStack>
   )
 }
 
@@ -133,7 +133,7 @@ export function ExistingGroupTargetBody({
 }) {
   return (
     <>
-      <div {...stylex.props(styles.targetBody)}>
+      <Stack xstyle={styles.targetBody}>
         <Selector
           label={label}
           options={[{ value: placeholder, label: placeholderLabel }, ...options]}
@@ -143,7 +143,7 @@ export function ExistingGroupTargetBody({
           onChange={onSelect}
         />
         {meta}
-      </div>
+      </Stack>
       {missing}
     </>
   )
@@ -161,11 +161,11 @@ export function ExistingGroupMeta({
   previewLabel(url: string): string
 }) {
   return (
-    <div {...stylex.props(styles.groupMeta)}>
+    <HStack xstyle={styles.groupMeta}>
       <strong {...stylex.props(styles.groupMetaTitle)}>{title}</strong>
-      <span>{unchangedLabel}</span>
-      {modelListURL && <span data-gptload-mono>{previewLabel(modelListURL)}</span>}
-    </div>
+      <Text as="span" type="inherit">{unchangedLabel}</Text>
+      {modelListURL && <Text as="span" type="inherit" data-gptload-mono>{previewLabel(modelListURL)}</Text>}
+    </HStack>
   )
 }
 
@@ -179,10 +179,10 @@ export function ExistingGroupOccupiedNotice({
   manageHref: string
 }) {
   return (
-    <div {...stylex.props(styles.credentials)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.credentials}>
       <InlineNotice tone="info">{message}</InlineNotice>
       <Button variant="secondary" size="sm" label={manageLabel} href={manageHref} />
-    </div>
+    </Text>
   )
 }
 
@@ -216,10 +216,10 @@ export function ExistingGroupCredentialsSection({
   openSettingsHref: string
 }) {
   return (
-    <div {...stylex.props(styles.credentials)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.credentials}>
       <CredentialTextarea {...textarea} />
       {testable && (
-        <div {...stylex.props(styles.testRow)}>
+        <HStack xstyle={styles.testRow}>
           <Button
             variant="secondary"
             size="sm"
@@ -228,7 +228,7 @@ export function ExistingGroupCredentialsSection({
             label={testLabel}
             onClick={onTest}
           />
-        </div>
+        </HStack>
       )}
       {testStatus !== null && (
         <InlineNotice tone={testStatus === 'success' ? 'success' : 'danger'}>
@@ -236,12 +236,12 @@ export function ExistingGroupCredentialsSection({
         </InlineNotice>
       )}
       {suggestion !== null && (
-        <div {...stylex.props(styles.suggestion)}>
+        <Stack xstyle={styles.suggestion}>
           <InlineNotice tone={suggestionTone}>{suggestionMessage}</InlineNotice>
           <Button variant="secondary" size="sm" label={openSettingsLabel} href={openSettingsHref} />
-        </div>
+        </Stack>
       )}
-    </div>
+    </Text>
   )
 }
 
@@ -263,7 +263,7 @@ export function ExistingGroupOperationNotice({
   onAbandon(): void
 }) {
   return (
-    <div {...stylex.props(styles.notice)}>
+    <HStack xstyle={styles.notice}>
       <ImportOperationNotice
         messageKey={noticeKey}
         resourceIdentity={resourceIdentity}
@@ -273,7 +273,7 @@ export function ExistingGroupOperationNotice({
         onRetry={onRetry}
         onAbandon={onAbandon}
       />
-    </div>
+    </HStack>
   )
 }
 
@@ -285,9 +285,9 @@ export function ExistingGroupSubmissionError({
   errorRef: Ref<HTMLDivElement>
 }) {
   return (
-    <div ref={errorRef} {...stylex.props(styles.error)} tabIndex={-1}>
+    <Text as="div" type="inherit" display="block" ref={errorRef} xstyle={styles.error} tabIndex={-1}>
       <InlineNotice tone="danger">{message}</InlineNotice>
-    </div>
+    </Text>
   )
 }
 export function ExistingGroupFooter({
@@ -307,10 +307,10 @@ export function ExistingGroupFooter({
 }) {
   return (
     <footer {...stylex.props(styles.actions)}>
-      <div aria-live="polite" {...stylex.props(styles.actionsSummary)}>
+      <Text as="div" type="inherit" display="block" aria-live="polite" xstyle={styles.actionsSummary}>
         <strong {...stylex.props(styles.actionsSummaryTitle)}>{summary}</strong>
-        <span {...stylex.props(styles.actionsSummaryHelp)}>{help}</span>
-      </div>
+        <Text as="span" type="inherit" xstyle={styles.actionsSummaryHelp}>{help}</Text>
+      </Text>
       <Button
         size="sm"
         isLoading={pending}
