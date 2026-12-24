@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Icon, Heading, VStack } from '@astryxdesign/core'
+import { Button, Icon, Heading, VStack, HStack, Stack, Text } from '@astryxdesign/core'
 import { ChevronDown, ChevronUp, Lock, RotateCcw } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
@@ -169,18 +169,12 @@ function CredentialStatusTag({
 }) {
   const { status, variant } = presentation
   return (
-    <span
-      {...stylex.props(
-        styles.tag,
-        styles.status,
-        variant === 'success' && styles.success,
-        variant === 'warning' && styles.warning,
-        variant === 'error' && styles.danger,
-      )}
+    <Text as="span" type="inherit"
+      xstyle={[styles.tag, styles.status, variant === 'success' && styles.success, variant === 'warning' && styles.warning, variant === 'error' && styles.danger]}
     >
-      <span {...stylex.props(styles.dot)} aria-hidden="true" />
+      <Stack as="span" xstyle={styles.dot} aria-hidden="true" />
       {status ? t(`group.credentials.effective.${status}`) : t('group.credentials.notConfigured')}
-    </span>
+    </Text>
   )
 }
 
@@ -195,27 +189,27 @@ function CredentialIdentity({
 }) {
   const { hasFailure, open, category } = presentation
   return (
-    <div {...stylex.props(styles.identity)}>
+    <HStack xstyle={styles.identity}>
       <Heading level={2} id="group-credentials-heading" xstyle={styles.heading}>
         {t('group.credentials.apiKeysTitle')}
       </Heading>
       <CredentialStatusTag presentation={presentation} t={t} />
       {item ? (
         <>
-          <span {...stylex.props(styles.tag, styles.mask)}>
+          <Text as="span" type="inherit" xstyle={[styles.tag, styles.mask]}>
             <Icon icon={Lock} size="xsm" />
             {item.mask || t('group.credentials.encrypted')}
-          </span>
+          </Text>
           {hasFailure && !open && (
-            <span {...stylex.props(styles.tag)}>
+            <Text as="span" type="inherit" xstyle={styles.tag}>
               {t('group.credentials.failurePreview', { category: category ?? '' })}
-            </span>
+            </Text>
           )}
         </>
       ) : (
-        <span {...stylex.props(styles.muted)}>{t('group.credentials.emptyDescription')}</span>
+        <Text as="span" type="inherit" xstyle={styles.muted}>{t('group.credentials.emptyDescription')}</Text>
       )}
-    </div>
+    </HStack>
   )
 }
 
@@ -229,22 +223,22 @@ function CredentialStats({
   t: Translate
 }) {
   return (
-    <div {...stylex.props(styles.stats)}>
-      <span {...stylex.props(styles.stat)}>
-        <span {...stylex.props(styles.muted)}>{t('group.credentials.successCount')}</span>
+    <HStack xstyle={styles.stats}>
+      <Text as="span" type="inherit" xstyle={styles.stat}>
+        <Text as="span" type="inherit" xstyle={styles.muted}>{t('group.credentials.successCount')}</Text>
         <strong {...stylex.props(styles.value)}>
           {intl.formatNumber(item.recent_success_count)}
         </strong>
-      </span>
-      <span {...stylex.props(styles.stat, styles.divider)}>
-        <span {...stylex.props(styles.muted)}>{t('group.credentials.detailsConsecutive')}</span>
+      </Text>
+      <Text as="span" type="inherit" xstyle={[styles.stat, styles.divider]}>
+        <Text as="span" type="inherit" xstyle={styles.muted}>{t('group.credentials.detailsConsecutive')}</Text>
         <strong
           {...stylex.props(styles.value, item.consecutive_failure_count > 0 && styles.warningText)}
         >
           {intl.formatNumber(item.consecutive_failure_count)}
         </strong>
-      </span>
-    </div>
+      </Text>
+    </HStack>
   )
 }
 
@@ -271,7 +265,7 @@ function CredentialControls({
 }) {
   const { canRestore, hasDetails, open } = presentation
   return (
-    <div {...stylex.props(styles.controls)}>
+    <HStack xstyle={styles.controls}>
       {item && <CredentialStats item={item} intl={intl} t={t} />}
       {item && canRestore && (
         <Button
@@ -301,7 +295,7 @@ function CredentialControls({
           onClick={onToggleDetails}
         />
       )}
-    </div>
+    </HStack>
   )
 }
 
@@ -346,17 +340,17 @@ function CredentialDetails({ item, t, intl, presentation, detailsId }: Credentia
   const { status, category, detail, hasFailure } = presentation
   return (
     <dl id={detailsId} {...stylex.props(styles.details)}>
-      <div {...stylex.props(styles.pair)}>
+      <Stack xstyle={styles.pair}>
         <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsFailure')}</dt>
         <dd {...stylex.props(styles.detailValue)}>
-          <div {...stylex.props(styles.category)}>
-            <span {...stylex.props(styles.tag, hasFailure && styles.warning)}>{category}</span>
+          <HStack xstyle={styles.category}>
+            <Text as="span" type="inherit" xstyle={[styles.tag, hasFailure && styles.warning]}>{category}</Text>
             {hasFailure && item.last_status_code !== null && (
-              <span {...stylex.props(styles.muted)}>HTTP {item.last_status_code}</span>
+              <Text as="span" type="inherit" xstyle={styles.muted}>HTTP {item.last_status_code}</Text>
             )}
-          </div>
+          </HStack>
           {detail && (
-            <div {...stylex.props(styles.failure)}>
+            <HStack xstyle={styles.failure}>
               <code {...stylex.props(styles.code)}>{detail}</code>
               <CopyButton
                 value={detail}
@@ -364,11 +358,11 @@ function CredentialDetails({ item, t, intl, presentation, detailsId }: Credentia
                 successLabel={t('common.copied')}
                 failureLabel={t('common.copyFailed')}
               />
-            </div>
+            </HStack>
           )}
         </dd>
-      </div>
-      <div {...stylex.props(styles.pair, styles.detailDivider)}>
+      </Stack>
+      <Stack xstyle={[styles.pair, styles.detailDivider]}>
         <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsRecovery')}</dt>
         <dd {...stylex.props(styles.detailValue)}>
           {status === 'disabled'
@@ -379,8 +373,8 @@ function CredentialDetails({ item, t, intl, presentation, detailsId }: Credentia
                 })
               : t(`group.credentials.recovery.${item.recovery.mode}`)}
         </dd>
-      </div>
-      <div {...stylex.props(styles.pair, styles.detailDivider)}>
+      </Stack>
+      <Stack xstyle={[styles.pair, styles.detailDivider]}>
         <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsConsecutive')}</dt>
         <dd
           {...stylex.props(
@@ -391,7 +385,7 @@ function CredentialDetails({ item, t, intl, presentation, detailsId }: Credentia
         >
           {intl.formatNumber(item.consecutive_failure_count)}
         </dd>
-      </div>
+      </Stack>
     </dl>
   )
 }

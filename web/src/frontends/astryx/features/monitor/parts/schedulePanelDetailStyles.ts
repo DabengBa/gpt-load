@@ -348,7 +348,7 @@ export const styles = stylex.create({
     maxWidth: 90,
     marginTop: 4,
     marginInline: { default: 'auto', [narrow]: '0' },
-    marginInlineStart: { [narrow]: 'auto' },
+    marginInlineStart: { default: null, [narrow]: 'auto' },
     overflow: 'hidden',
     borderRadius: 'var(--radius-full)',
     backgroundColor: 'var(--color-border-subtle)',

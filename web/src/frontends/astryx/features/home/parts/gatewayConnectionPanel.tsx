@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, CodeBlock, Selector, Icon, VStack, Text } from '@astryxdesign/core'
+import { Button, CodeBlock, Selector, Icon, VStack, Text, HStack, Stack } from '@astryxdesign/core'
 import { Check, Copy, Zap } from 'lucide-react'
 
 import { ClientPicker } from '../ClientPicker'
@@ -34,12 +34,12 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
   } = props
   return (
     <>
-      <div {...stylex.props(styles.toolbar)}>
-        <div {...stylex.props(styles.keyField)}>
+      <HStack xstyle={styles.toolbar}>
+        <Stack xstyle={styles.keyField}>
           <label {...stylex.props(styles.label)} htmlFor="gateway-access-key">
             {t('home.ledger.connection.accessKey')}
           </label>
-          <div {...stylex.props(styles.keyControl)}>
+          <HStack xstyle={styles.keyControl}>
             <Selector
               id="gateway-access-key"
               variant="ghost"
@@ -52,7 +52,7 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
               isDisabled={actionBusy || props.selfScoped}
               onChange={props.onSelectKey}
             />
-            <span {...stylex.props(styles.keyCopy)}>
+            <Text as="span" type="inherit" xstyle={styles.keyCopy}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -69,27 +69,27 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
                 isDisabled={actionBusy}
                 onClick={onCopyKey}
               />
-            </span>
-          </div>
-        </div>
-        <div {...stylex.props(styles.clients)}>
-          <span id="gateway-client-label" {...stylex.props(styles.label)}>
+            </Text>
+          </HStack>
+        </Stack>
+        <Stack xstyle={styles.clients}>
+          <Text as="span" type="inherit" id="gateway-client-label" xstyle={styles.label}>
             {t('home.ledger.connection.clients.label')}
-          </span>
+          </Text>
           <ClientPicker
             value={clientID}
             protocols={selectedKey?.protocols ?? []}
             disabled={actionBusy}
             onChange={props.onClientChange}
           />
-        </div>
-      </div>
-      <div {...stylex.props(styles.panel)}>
+        </Stack>
+      </HStack>
+      <Stack xstyle={styles.panel}>
         <VStack as="header" xstyle={styles.panelHeader}>
-          <span {...stylex.props(styles.panelTitle)}>
+          <Text as="span" type="inherit" xstyle={styles.panelTitle}>
             <strong {...stylex.props(styles.panelTitleStrong)}>{clientLabel(clientID)}</strong>
-            <span {...stylex.props(styles.panelTitleKind)}>{selectedClientKind(clientID)}</span>
-          </span>
+            <Text as="span" type="inherit" xstyle={styles.panelTitleKind}>{selectedClientKind(clientID)}</Text>
+          </Text>
           {quickImportAvailable && (
             <Button
               size="sm"
@@ -105,7 +105,7 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
             />
           )}
         </VStack>
-        <div {...stylex.props(styles.panelBody)}>
+        <Stack xstyle={styles.panelBody}>
           {clientID === 'cc-switch' && (
             <GatewayCcSwitch
               t={t}
@@ -121,9 +121,9 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
           )}
           {!selectedKeySupportsClient && (
             <Text as="p" display="block" xstyle={[styles.hint, styles.hintWarning]} role="status">
-              <span {...stylex.props(styles.hintGlyph)} aria-hidden="true">
+              <Text as="span" type="inherit" xstyle={styles.hintGlyph} aria-hidden="true">
                 ▲
-              </span>
+              </Text>
               {t('home.ledger.connection.protocolUnavailable', {
                 client: quickImportClientLabel,
                 protocol: currentRequiredProtocol ?? '',
@@ -132,15 +132,15 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
           )}
           {quickImportRequiresModel && !ccSwitchModel.trim() && (
             <Text as="p" display="block" xstyle={[styles.hint, styles.hintWarning]} role="status">
-              <span {...stylex.props(styles.hintGlyph)} aria-hidden="true">
+              <Text as="span" type="inherit" xstyle={styles.hintGlyph} aria-hidden="true">
                 ▲
-              </span>
+              </Text>
               {t('home.ledger.connection.ccSwitchModelRequired')}
             </Text>
           )}
           <GatewayGuide {...props} />
-        </div>
-      </div>
+        </Stack>
+      </Stack>
     </>
   )
 }
@@ -163,11 +163,11 @@ function GatewayGuide(props: GatewayConnectionViewProps) {
     onCopyField,
   } = props
   return (
-    <div {...stylex.props(styles.guide)}>
+    <Stack xstyle={styles.guide}>
       {currentClient.configKind === 'snippet' ? (
-        <div {...stylex.props(styles.guideColumn)}>
+        <VStack xstyle={styles.guideColumn}>
           <Text as="p" display="block" xstyle={styles.guideCaption}>
-            <span>{configurationLanguage}</span>
+            <Text as="span" type="inherit">{configurationLanguage}</Text>
             <Button
               variant="ghost"
               size="sm"
@@ -199,13 +199,13 @@ function GatewayGuide(props: GatewayConnectionViewProps) {
             isWrapped
             xstyle={styles.guideCode}
           />
-        </div>
+        </VStack>
       ) : (
         <section {...stylex.props(styles.guideColumn)}>
           <Text as="p" display="block" xstyle={styles.guideCaption}>{t('home.ledger.connection.fieldsTitle')}</Text>
           <dl {...stylex.props(styles.fields)}>
             {clientFieldList.map((field) => (
-              <div key={field.id} {...stylex.props(styles.fieldRow)}>
+              <Stack key={field.id} xstyle={styles.fieldRow}>
                 <dt {...stylex.props(styles.fieldTerm)}>
                   {t(`home.ledger.connection.fields.${field.id}` as MessageId)}
                 </dt>
@@ -230,13 +230,13 @@ function GatewayGuide(props: GatewayConnectionViewProps) {
                     onClick={() => onCopyField(field)}
                   />
                 </dd>
-              </div>
+              </Stack>
             ))}
           </dl>
         </section>
       )}
       <GatewaySteps t={t} clientID={clientID} steps={currentClient.steps} />
-    </div>
+    </Stack>
   )
 }
 
@@ -255,9 +255,9 @@ function GatewaySteps({
       <VStack as="ol" xstyle={styles.steps}>
         {Array.from({ length: steps }, (_, index) => index + 1).map((step) => (
           <VStack as="li" key={step} xstyle={styles.step}>
-            <span {...stylex.props(styles.stepNumber)} aria-hidden="true">
+            <Text as="span" type="inherit" xstyle={styles.stepNumber} aria-hidden="true">
               {String(step).padStart(2, '0')}
-            </span>
+            </Text>
             <Text as="p" display="block" xstyle={styles.stepText}>
               {t(`home.ledger.connection.steps.${clientID}.s${step}` as MessageId)}
             </Text>

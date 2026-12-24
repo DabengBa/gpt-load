@@ -7,6 +7,9 @@ import {
   Skeleton,
   TextInput,
   Tooltip, Icon,
+  HStack,
+  Stack,
+  Text,
 } from '@astryxdesign/core'
 import { CircleDollarSign, Radar, RefreshCw, Search } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -106,7 +109,7 @@ function DiscoveryFilters({
   onFilterChange(filter: DiscoveryFilter): void
 }) {
   return (
-    <div {...stylex.props(styles.filters)}>
+    <HStack xstyle={styles.filters}>
       <TextInput
         controlXstyle={styles.search}
         label={labels.search}
@@ -131,7 +134,7 @@ function DiscoveryFilters({
         <SegmentedControlItem value="all" label={labels.filterAll} />
         <SegmentedControlItem value="unadded" label={labels.filterUnadded} />
       </SegmentedControl>
-    </div>
+    </HStack>
   )
 }
 
@@ -154,19 +157,19 @@ function DiscoveryState({
 }) {
   if (loading || loadingVisible) {
     return (
-      <div role="status" aria-label={labels.loading} {...stylex.props(styles.skeleton)}>
+      <Stack role="status" aria-label={labels.loading} xstyle={styles.skeleton}>
         <Skeleton height={58} radius={2} />
         <Skeleton height={58} radius={2} />
         <Skeleton height={58} radius={2} />
         <Skeleton height={58} radius={2} />
         <Skeleton height={58} radius={2} />
-      </div>
+      </Stack>
     )
   }
-  if (diagnostic) return <div {...stylex.props(styles.state)}>{diagnostic}</div>
+  if (diagnostic) return <Stack xstyle={styles.state}>{diagnostic}</Stack>
   if (error) {
     return (
-      <div {...stylex.props(styles.state)}>
+      <Stack xstyle={styles.state}>
         <InlineNotice
           tone="danger"
           action={
@@ -182,7 +185,7 @@ function DiscoveryState({
         >
           {error}
         </InlineNotice>
-      </div>
+      </Stack>
     )
   }
   return null
@@ -213,38 +216,38 @@ function DiscoveryCandidateRow({
         disabledMessage={added ? labels.alreadyAdded : undefined}
         onChange={onSelect}
       />
-      <span {...stylex.props(styles.identity)}>
+      <Text as="span" type="inherit" xstyle={styles.identity}>
         <strong {...stylex.props(styles.identityName)} title={candidate.name}>
           {candidate.name}
         </strong>
         <code {...stylex.props(styles.identityId)} title={candidate.id}>
           {candidate.id}
         </code>
-      </span>
-      <span {...stylex.props(styles.evidence)}>
+      </Text>
+      <Text as="span" type="inherit" xstyle={styles.evidence}>
         {candidate.sources.includes('live') && (
           <Tooltip content={labels.sources.live}>
-            <span
-              {...stylex.props(styles.statusIcon, styles.statusIconLive)}
+            <Text as="span" type="inherit"
+              xstyle={[styles.statusIcon, styles.statusIconLive]}
               role="img"
               aria-label={labels.sources.live}
             >
               <Icon icon={Radar} size="md" />
-            </span>
+            </Text>
           </Tooltip>
         )}
         {candidate.pricing_source && (
           <Tooltip content={labels.pricingDiscovered(candidate.pricing_source)}>
-            <span
-              {...stylex.props(styles.statusIcon, styles.statusIconPricing)}
+            <Text as="span" type="inherit"
+              xstyle={[styles.statusIcon, styles.statusIconPricing]}
               role="img"
               aria-label={labels.pricingDiscovered(candidate.pricing_source)}
             >
               <Icon icon={CircleDollarSign} size="md" />
-            </span>
+            </Text>
           </Tooltip>
         )}
-      </span>
+      </Text>
     </label>
   )
 }
@@ -269,20 +272,20 @@ function DiscoveryCandidateList({
   return (
     <fieldset {...stylex.props(styles.candidateList)}>
       <legend {...stylex.props(styles.srOnly)}>{labels.filterLabel}</legend>
-      <div {...stylex.props(styles.legend)} role="group" aria-label={labels.legendLabel}>
-        <span {...stylex.props(styles.legendItem)}>
-          <span {...stylex.props(styles.statusIcon, styles.statusIconLive)} aria-hidden>
+      <HStack xstyle={styles.legend} role="group" aria-label={labels.legendLabel}>
+        <Text as="span" type="inherit" xstyle={styles.legendItem}>
+          <Text as="span" type="inherit" xstyle={[styles.statusIcon, styles.statusIconLive]} aria-hidden>
             <Icon icon={Radar} size="sm" />
-          </span>
+          </Text>
           {labels.sources.live}
-        </span>
-        <span {...stylex.props(styles.legendItem)}>
-          <span {...stylex.props(styles.statusIcon, styles.statusIconPricing)} aria-hidden>
+        </Text>
+        <Text as="span" type="inherit" xstyle={styles.legendItem}>
+          <Text as="span" type="inherit" xstyle={[styles.statusIcon, styles.statusIconPricing]} aria-hidden>
             <Icon icon={CircleDollarSign} size="sm" />
-          </span>
+          </Text>
           {labels.pricingLegend}
-        </span>
-      </div>
+        </Text>
+      </HStack>
       {visibleCandidates.map((candidate) => (
         <DiscoveryCandidateRow
           key={candidate.id}
@@ -295,11 +298,11 @@ function DiscoveryCandidateList({
         />
       ))}
       {visibleCandidates.length === 0 && (
-        <div {...stylex.props(styles.emptyFeedback)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.emptyFeedback}>
           <InlineNotice tone="warning">
             {candidates.length ? labels.noMatches : labels.empty}
           </InlineNotice>
-        </div>
+        </Text>
       )}
     </fieldset>
   )
@@ -409,8 +412,8 @@ export function ModelDiscoveryDrawer({
       dismissible={dismissible && !loading}
       onOpenChange={onOpenChange}
       footer={
-        <div {...stylex.props(styles.footer)}>
-          <div {...stylex.props(styles.selection)}>
+        <HStack xstyle={styles.footer}>
+          <HStack xstyle={styles.selection}>
             <Button
               variant="secondary"
               size="sm"
@@ -418,15 +421,15 @@ export function ModelDiscoveryDrawer({
               onClick={toggleVisibleCandidates}
               label={allVisibleSelected ? labels.deselectAll : labels.selectAll}
             />
-            <span aria-live="polite">{labels.selected(selectedIds.length)}</span>
-            <span {...stylex.props(styles.selectionDetail)} aria-live="polite">
+            <Text as="span" type="inherit" aria-live="polite">{labels.selected(selectedIds.length)}</Text>
+            <Text as="span" type="inherit" xstyle={styles.selectionDetail} aria-live="polite">
               {labels.selectedDetail(
                 selectableVisible.filter(({ id }) => selected.has(id)).length,
                 selectableVisible.length,
               )}
-            </span>
-          </div>
-          <div {...stylex.props(styles.actions)}>
+            </Text>
+          </HStack>
+          <HStack xstyle={styles.actions}>
             {footerActions}
             <Button
               variant="secondary"
@@ -441,8 +444,8 @@ export function ModelDiscoveryDrawer({
               onClick={confirm}
               label={labels.confirm}
             />
-          </div>
-        </div>
+          </HStack>
+        </HStack>
       }
     >
       <DiscoveryFilters
@@ -453,7 +456,7 @@ export function ModelDiscoveryDrawer({
         onSearchChange={setSearchValue}
         onFilterChange={setFilterValue}
       />
-      <div aria-busy={loading || undefined}>
+      <Text as="div" type="inherit" display="block" aria-busy={loading || undefined}>
         <DiscoveryState
           loading={loading}
           loadingVisible={loadingVisible}
@@ -474,7 +477,7 @@ export function ModelDiscoveryDrawer({
             onSelect={setCandidate}
           />
         )}
-      </div>
+      </Text>
     </DetailPanel>
   )
 }
@@ -553,7 +556,7 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     justifyContent: { default: 'flex-end', '@media (max-width: 520px)': 'flex-start' },
-    gridColumn: { '@media (max-width: 520px)': '2' },
+    gridColumn: { default: null, '@media (max-width: 520px)': '2' },
     flexWrap: 'wrap',
     gap: 'var(--space-2)',
   },
@@ -588,7 +591,7 @@ const styles = stylex.create({
   selection: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: { '@media (max-width: 520px)': 'space-between' },
+    justifyContent: { default: null, '@media (max-width: 520px)': 'space-between' },
     gap: 'var(--space-2)',
   },
   selectionDetail: {

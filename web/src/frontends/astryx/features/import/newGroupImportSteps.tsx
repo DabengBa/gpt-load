@@ -18,7 +18,7 @@ import { ContentPanel } from '../../components/ContentPanel'
 import { InlineNotice } from '../../components/InlineNotice'
 import { SectionHeader } from '../../components/SectionHeader'
 import { StickySaveBar } from '../../components/StickySaveBar'
-import { Button, Icon } from '@astryxdesign/core'
+import { Button, Icon, HStack, Text } from '@astryxdesign/core'
 import { ChannelPresetPicker } from '../../components/ChannelPresetPicker'
 import { CredentialTextarea } from './CredentialTextarea'
 import { ImportConnectionSection } from './ImportConnectionSection'
@@ -44,15 +44,15 @@ function StepSummary({
 }): React.JSX.Element | null {
   if (!text) return null
   return (
-    <span {...stylex.props(styles.stepSummary, error ? styles.stepSummaryError : null)}>
+    <Text as="span" type="inherit" xstyle={[styles.stepSummary, error ? styles.stepSummaryError : null]}>
       {children}
-      <span>{text}</span>
-    </span>
+      <Text as="span" type="inherit">{text}</Text>
+    </Text>
   )
 }
 
 function StepBody({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <div {...stylex.props(styles.stepBody)}>{children}</div>
+  return <Text as="div" type="inherit" display="block" xstyle={styles.stepBody}>{children}</Text>
 }
 
 function StepSectionHeader({
@@ -76,14 +76,11 @@ function StepSectionHeader({
       title={
         <>
           {title}
-          <span
-            {...stylex.props(
-              styles.requirement,
-              optional ? styles.requirementOptional : styles.requirementRequired,
-            )}
+          <Text as="span" type="inherit"
+            xstyle={[styles.requirement, optional ? styles.requirementOptional : styles.requirementRequired]}
           >
             {t(optional ? 'import.optional' : 'import.required')}
-          </span>
+          </Text>
         </>
       }
       actions={actions}
@@ -134,7 +131,7 @@ function ModelDraftActions({
 }) {
   const t = useT()
   return (
-    <div {...stylex.props(xstyle)}>
+    <Text as="div" type="inherit" display="block" xstyle={xstyle}>
       {showDiscovery && (
         <Button
           variant="secondary"
@@ -154,7 +151,7 @@ function ModelDraftActions({
         label={t('import.models.add')}
         onClick={onAdd}
       />
-    </div>
+    </Text>
   )
 }
 
@@ -185,7 +182,7 @@ export function ChannelStep(props: {
   const t = useT()
   return (
     <StepSection state={props.stepState} labelledBy="import-channel-step-heading">
-      <div {...stylex.props(styles.stepHeader)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.stepHeader}>
         <StepSectionHeader
           headingId="import-channel-step-heading"
           step={1}
@@ -203,7 +200,7 @@ export function ChannelStep(props: {
             />
           }
         />
-      </div>
+      </Text>
 
       <StepBody>
         <ChannelPresetPicker
@@ -261,7 +258,7 @@ export function CredentialsStep(props: {
       labelledBy="import-credentials-step-heading"
       extraStyle={styles.credentialsStep}
     >
-      <div {...stylex.props(styles.stepHeader)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.stepHeader}>
         <StepSectionHeader
           headingId="import-credentials-step-heading"
           step={2}
@@ -269,7 +266,7 @@ export function CredentialsStep(props: {
           optional={false}
           actions={<StepSummary text={props.stepSummary} error={props.stepState === 'error'} />}
         />
-      </div>
+      </Text>
 
       <StepBody>
         <CredentialTextarea
@@ -333,7 +330,7 @@ export function ModelsStep({
   const t = useT()
   return (
     <StepSection state={stepState} labelledBy="import-models-heading">
-      <div {...stylex.props(styles.stepHeader)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.stepHeader}>
         <StepSectionHeader
           headingId="import-models-heading"
           step={3}
@@ -341,12 +338,12 @@ export function ModelsStep({
           optional
           actions={<StepSummary text={stepSummary} error={hasVisibleErrors} />}
         />
-      </div>
+      </Text>
 
-      <div id="import-models-content" {...stylex.props(styles.stepBody, styles.modelsBody)}>
+      <Text as="div" type="inherit" display="block" id="import-models-content" xstyle={[styles.stepBody, styles.modelsBody]}>
         {models.length === 0 && (
-          <div {...stylex.props(styles.modelsEmpty)}>
-            <span>{t('import.models.empty')}</span>
+          <HStack xstyle={styles.modelsEmpty}>
+            <Text as="span" type="inherit">{t('import.models.empty')}</Text>
             <ModelDraftActions
               showDiscovery={showDiscovery}
               discoveryLoading={discoveryLoading}
@@ -356,7 +353,7 @@ export function ModelsStep({
               onAdd={onAddManual}
               xstyle={styles.modelsActions}
             />
-          </div>
+          </HStack>
         )}
 
         {models.length > 0 && (
@@ -372,7 +369,7 @@ export function ModelsStep({
         )}
 
         {models.length > 0 && (
-          <div {...stylex.props(styles.modelEditor)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.modelEditor}>
             <ModelAliasEditor
               ref={editorRef}
               value={models}
@@ -395,9 +392,9 @@ export function ModelsStep({
               onChange={onModelsChange}
               onSearchChange={onSearchChange}
             />
-          </div>
+          </Text>
         )}
-      </div>
+      </Text>
     </StepSection>
   )
 }
@@ -473,10 +470,10 @@ export function CreateSaveBar(props: {
       pending={props.pending}
       status={props.canCreate ? 'saved' : props.indeterminate ? 'indeterminate' : 'idle'}
       statusContent={
-        <div {...stylex.props(styles.createStatus)}>
+        <HStack xstyle={styles.createStatus}>
           <strong>{props.title}</strong>
-          {props.description && <span>{props.description}</span>}
-        </div>
+          {props.description && <Text as="span" type="inherit">{props.description}</Text>}
+        </HStack>
       }
       actions={
         <Button
@@ -506,10 +503,10 @@ export function SubmissionError({
   const t = useT()
   if (!message) return null
   return (
-    <div ref={errorRef} {...stylex.props(styles.error)} tabIndex={-1}>
+    <Text as="div" type="inherit" display="block" ref={errorRef} xstyle={styles.error} tabIndex={-1}>
       <InlineNotice tone="danger" appearance="ledger">
-        <span {...stylex.props(styles.errorContent)}>
-          <span>{message}</span>
+        <Text as="span" type="inherit" xstyle={styles.errorContent}>
+          <Text as="span" type="inherit">{message}</Text>
           {canLocate && (
             <Button
               type="button"
@@ -520,8 +517,8 @@ export function SubmissionError({
               onClick={onLocate}
             />
           )}
-        </span>
+        </Text>
       </InlineNotice>
-    </div>
+    </Text>
   )
 }

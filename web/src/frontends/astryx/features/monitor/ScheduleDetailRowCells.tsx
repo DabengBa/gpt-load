@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import type { JSX } from 'react'
 import { styles } from './parts/schedulePanelDetailStyles'
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
-import { Button, Selector } from '@astryxdesign/core'
+import { Button, Selector, Stack, Text } from '@astryxdesign/core'
 import { TableCell } from '@astryxdesign/core/Table'
 import { RouteLink } from '../../app/route-link'
 import { ScheduleNumberInput } from './ScheduleNumberInput'
@@ -57,9 +57,9 @@ export function ScheduleIdentityCell({
       {entry.alias !== '' &&
         entry.alias !== detail.external_model &&
         entry.alias !== entry.model_id && (
-          <span {...stylex.props(styles.cellSmall)}>{entry.alias}</span>
+          <Text as="span" type="inherit" xstyle={styles.cellSmall}>{entry.alias}</Text>
         )}
-      {derived && <span {...stylex.props(styles.cellSmall)}>{text('derivedReadOnly')}</span>}
+      {derived && <Text as="span" type="inherit" xstyle={styles.cellSmall}>{text('derivedReadOnly')}</Text>}
     </TableCell>
   )
 }
@@ -82,52 +82,49 @@ export function ScheduleStatusCell({
   return (
     <TableCell xstyle={[styles.cell, styles.statusCell]}>
       {eligibility !== null && (
-        <span
-          {...stylex.props(
-            styles.eligibility,
-            reason === 'group_disabled' || (reason === 'entry_disabled' && !enabled)
+        <Text as="span" type="inherit"
+          xstyle={[styles.eligibility, reason === 'group_disabled' || (reason === 'entry_disabled' && !enabled)
               ? styles.statusDisabled
               : (reason === null || reason === 'tier_demoted') && entry.routable
                 ? styles.statusAvailable
-                : styles.statusWarningBadge,
-          )}
+                : styles.statusWarningBadge]}
         >
           {eligibility}
-        </span>
+        </Text>
       )}
       {entry.runtime.state !== 'available' && (
-        <span {...stylex.props(styles.cellSmall, styles.statusAttention)}>
+        <Text as="span" type="inherit" xstyle={[styles.cellSmall, styles.statusAttention]}>
           {t('monitor.schedule.detail.entryHealth')}:{' '}
           {entry.runtime.state === 'cooldown' ? text('cooldown') : text('blacklisted')}
-        </span>
+        </Text>
       )}
       {eligibility === null &&
         entry.runtime.state === 'available' &&
         entry.runtime.failure_count === 0 &&
         '—'}
       {entry.runtime.failure_count > 0 && (
-        <span {...stylex.props(styles.cellSmall)}>
+        <Text as="span" type="inherit" xstyle={styles.cellSmall}>
           {entry.runtime.failure_count} {text('failures')}
-        </span>
+        </Text>
       )}
       {(entry.effective_weight !== entry.weight ||
         entry.effective_concurrency_limit !== entry.concurrency_limit) && (
-        <span {...stylex.props(styles.cellSmall)}>
+        <Text as="span" type="inherit" xstyle={styles.cellSmall}>
           {labels.effectiveWeight ?? 'Effective weight'}: {entry.effective_weight}
-        </span>
+        </Text>
       )}
       {entry.effective_concurrency_limit !== entry.concurrency_limit && (
-        <span {...stylex.props(styles.cellSmall)}>
+        <Text as="span" type="inherit" xstyle={styles.cellSmall}>
           {labels.effectiveConcurrencyLimit ?? 'Effective concurrency limit'}:{' '}
           {entry.effective_concurrency_limit}
-        </span>
+        </Text>
       )}
       {entry.recovery_state !== 4 && (
-        <span {...stylex.props(styles.cellSmall)}>
+        <Text as="span" type="inherit" xstyle={styles.cellSmall}>
           {labels.recoveryState ?? 'Recovery state'}:{' '}
           {labels.recoveryPhases?.[entry.recovery_state] ?? entry.recovery_state}
           {` · ${entry.recovery_cycle} · ${entry.recovery_occupancy}`}
-        </span>
+        </Text>
       )}
     </TableCell>
   )
@@ -143,14 +140,14 @@ export function ScheduleMetricsCell({
 }): JSX.Element {
   return (
     <TableCell xstyle={[styles.cell, styles.metrics]}>
-      <span {...stylex.props(styles.metricValue)}>
-        <span {...stylex.props(styles.metricLabel)}>{text('calls24h')}</span>
+      <Text as="span" type="inherit" xstyle={styles.metricValue}>
+        <Text as="span" type="inherit" xstyle={styles.metricLabel}>{text('calls24h')}</Text>
         {formatCount(group.request_count)}
-      </span>
-      <span {...stylex.props(styles.metricValue, styles.metricRate)}>
-        <span {...stylex.props(styles.metricLabel)}>{text('successRate24h')}</span>
+      </Text>
+      <Text as="span" type="inherit" xstyle={[styles.metricValue, styles.metricRate]}>
+        <Text as="span" type="inherit" xstyle={styles.metricLabel}>{text('successRate24h')}</Text>
         {group.request_count === 0 ? '—' : formatRate(group.success_rate)}
-      </span>
+      </Text>
     </TableCell>
   )
 }
@@ -195,10 +192,10 @@ export function ScheduleSettingsCell({
       {/* Priority then weight: one definition so the visible
                             bounds and the accessible names cannot drift apart. */}
       {ROW_NUMBER_FIELDS.map((field) => (
-        <div key={field} {...stylex.props(styles.controlGroup)}>
-          <span aria-hidden {...stylex.props(styles.controlLabel)}>
+        <Stack key={field} xstyle={styles.controlGroup}>
+          <Text as="span" type="inherit" aria-hidden xstyle={styles.controlLabel}>
             {text(field)}
-          </span>
+          </Text>
           <ScheduleNumberInput
             id={`${field}-${index}`}
             compact
@@ -211,12 +208,12 @@ export function ScheduleSettingsCell({
             disabled={pending || derived}
             onChange={(value) => setInput(group.group_id, entry, field, value)}
           />
-        </div>
+        </Stack>
       ))}
-      <div {...stylex.props(styles.controlGroup)}>
-        <span aria-hidden {...stylex.props(styles.controlLabel)}>
+      <Stack xstyle={styles.controlGroup}>
+        <Text as="span" type="inherit" aria-hidden xstyle={styles.controlLabel}>
           {text('reasoning')}
-        </span>
+        </Text>
         <Selector
           label={`${text('reasoning')} ${rowLabel}`}
           isLabelHidden
@@ -228,7 +225,7 @@ export function ScheduleSettingsCell({
           isDisabled={pending || derived}
           onChange={(value) => setEntryReasoning(group.group_id, entry, value)}
         />
-      </div>
+      </Stack>
     </TableCell>
   )
 }
@@ -251,16 +248,14 @@ export function ScheduleShareCell({
         (!group.enabled || !enabled) && styles.disabledContent,
       ]}
     >
-      <span {...stylex.props(styles.shareLabel)}>{text('share')} </span>
+      <Text as="span" type="inherit" xstyle={styles.shareLabel}>{text('share')} </Text>
       {`${displayedShare}%`}
-      <div data-share-track aria-hidden="true" {...stylex.props(styles.shareTrack)}>
-        <div
+      <Text as="div" type="inherit" display="block" data-share-track aria-hidden="true" xstyle={styles.shareTrack}>
+        <Stack
           data-share-fill
-          {...stylex.props(
-            styles.shareFill(`${Math.min(100, Math.max(0, Number(displayedShare)))}%`),
-          )}
+          xstyle={styles.shareFill(`${Math.min(100, Math.max(0, Number(displayedShare)))}%`)}
         />
-      </div>
+      </Text>
     </TableCell>
   )
 }

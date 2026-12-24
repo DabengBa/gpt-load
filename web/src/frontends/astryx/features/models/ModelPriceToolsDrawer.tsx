@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, EmptyState, Selector, Tab, TabList, TextInput, Icon, Heading, VStack, Text } from '@astryxdesign/core'
+import { Badge, Button, EmptyState, Selector, Tab, TabList, TextInput, Icon, Heading, VStack, Text, HStack, Stack } from '@astryxdesign/core'
 import { Plus, Search, Trash2 } from 'lucide-react'
 import { startTransition, useEffect, useId, useState } from 'react'
 
@@ -389,7 +389,7 @@ export function ModelPriceToolsDrawer({
       title={t('modelPrices.tools.title')}
       width="wide"
     >
-      <div {...stylex.props(styles.body)}>
+      <Stack xstyle={styles.body}>
         <TabList
           role="tablist"
           aria-label={t('modelPrices.tools.tabsLabel')}
@@ -402,9 +402,9 @@ export function ModelPriceToolsDrawer({
 
         <ViewSwap swapKey={tab}>
           {tab === 'search' ? (
-            <div id={`${id}-search`} role="tabpanel" {...stylex.props(styles.tabPanel)}>
-              <div {...stylex.props(styles.body)}>
-              <div {...stylex.props(styles.filterRow)}>
+            <Text as="div" type="inherit" display="block" id={`${id}-search`} role="tabpanel" xstyle={styles.tabPanel}>
+              <Stack xstyle={styles.body}>
+              <Stack xstyle={styles.filterRow}>
                 <TextInput
                   label={t('modelPrices.search.label')}
                   placeholder={t('modelPrices.search.placeholder')}
@@ -425,7 +425,7 @@ export function ModelPriceToolsDrawer({
                   ]}
                   onChange={(value) => setPriceStatus(value as 'all' | 'pending' | 'configured')}
                 />
-              </div>
+              </Stack>
               {priceLoading && (
                 <Text as="p" display="block" xstyle={styles.note} role="status">
                   {t('modelPrices.search.loading')}
@@ -443,43 +443,43 @@ export function ModelPriceToolsDrawer({
                 <VStack as="ul" xstyle={styles.list}>
                   {priceItems.map((item) => (
                     <VStack as="li" key={item.id} xstyle={styles.card}>
-                      <div {...stylex.props(styles.cardHead)}>
-                        <div {...stylex.props(styles.identity)}>
+                      <HStack xstyle={styles.cardHead}>
+                        <HStack xstyle={styles.identity}>
                           <code {...stylex.props(styles.code)}>{item.model_id}</code>
                           <ModelPriceStatusBadge price={item} />
-                          <span {...stylex.props(styles.meta)}>
+                          <Text as="span" type="inherit" xstyle={styles.meta}>
                             {item.channel_name || item.channel_id}
-                          </span>
-                        </div>
+                          </Text>
+                        </HStack>
                         <Button
                           variant="secondary"
                           size="sm"
                           label={t('modelPrices.search.edit')}
                           onClick={() => onEditPrice(item.id)}
                         />
-                      </div>
-                      <span {...stylex.props(styles.meta)}>
+                      </HStack>
+                      <Text as="span" type="inherit" xstyle={styles.meta}>
                         {t('modelPrices.rules.slotSummary', {
                           input: slotText(item.prices.input),
                           output: slotText(item.prices.output),
                           cacheRead: slotText(item.prices.cache_read),
                           cacheWrite: slotText(item.prices.cache_write),
                         })}
-                      </span>
+                      </Text>
                     </VStack>
                   ))}
                 </VStack>
               )}
-              </div>
-            </div>
+              </Stack>
+            </Text>
           ) : (
-            <div id={`${id}-rules`} role="tabpanel" {...stylex.props(styles.tabPanel)}>
-              <div {...stylex.props(styles.body)}>
+            <Text as="div" type="inherit" display="block" id={`${id}-rules`} role="tabpanel" xstyle={styles.tabPanel}>
+              <Stack xstyle={styles.body}>
               <Text as="p" display="block" xstyle={styles.note}>{t('modelPrices.rules.description')}</Text>
 
-              <div {...stylex.props(styles.formBox)}>
+              <Stack xstyle={styles.formBox}>
                 <Heading level={3} xstyle={styles.formTitle}>{t('modelPrices.rules.previewTitle')}</Heading>
-                <div {...stylex.props(styles.previewRow)}>
+                <Stack xstyle={styles.previewRow}>
                   <Selector
                     label={t('modelPrices.rules.channelLabel')}
                     size="sm"
@@ -502,7 +502,7 @@ export function ModelPriceToolsDrawer({
                     label={t('modelPrices.rules.previewAction')}
                     onClick={() => void runPreview()}
                   />
-                </div>
+                </Stack>
                 {previewError !== '' && (
                   <Text as="p" display="block" xstyle={styles.error} role="alert">
                     {previewError}
@@ -527,15 +527,15 @@ export function ModelPriceToolsDrawer({
                       : ''}
                   </Text>
                 )}
-              </div>
+              </Stack>
 
-              <div {...stylex.props(styles.formBox)}>
+              <Stack xstyle={styles.formBox}>
                 <Heading level={3} xstyle={styles.formTitle}>
                   {ruleForm.id === null
                     ? t('modelPrices.rules.addTitle')
                     : t('modelPrices.rules.editTitle')}
                 </Heading>
-                <div {...stylex.props(styles.gridTwo)}>
+                <Stack xstyle={styles.gridTwo}>
                   <TextInput
                     label={t('modelPrices.rules.patternLabel')}
                     placeholder={t('modelPrices.rules.patternPlaceholder')}
@@ -550,7 +550,7 @@ export function ModelPriceToolsDrawer({
                     inputMode="numeric"
                     onChange={(value) => setRuleForm((prev) => ({ ...prev, priority: value }))}
                   />
-                </div>
+                </Stack>
                 <Selector
                   label={t('modelPrices.rules.channelLabel')}
                   size="sm"
@@ -559,7 +559,7 @@ export function ModelPriceToolsDrawer({
                   onChange={(value) => setRuleForm((prev) => ({ ...prev, channel_id: value }))}
                 />
                 <ModelPriceCatalogPicker disabled={ruleSaving} onApply={applyCatalogToRule} />
-                <div {...stylex.props(styles.gridFour)}>
+                <Stack xstyle={styles.gridFour}>
                   <TextInput
                     label={t('modelPrices.fields.input')}
                     size="sm"
@@ -588,13 +588,13 @@ export function ModelPriceToolsDrawer({
                     inputMode="decimal"
                     onChange={(value) => setRuleForm((prev) => ({ ...prev, cache_write: value }))}
                   />
-                </div>
+                </Stack>
                 {ruleFormError !== '' && (
                   <Text as="p" display="block" xstyle={styles.error} role="alert">
                     {ruleFormError}
                   </Text>
                 )}
-                <div {...stylex.props(styles.actions)}>
+                <HStack xstyle={styles.actions}>
                   <Button
                     variant="primary"
                     size="sm"
@@ -619,8 +619,8 @@ export function ModelPriceToolsDrawer({
                       }}
                     />
                   )}
-                </div>
-              </div>
+                </HStack>
+              </Stack>
 
               <TextInput
                 label={t('modelPrices.rules.searchLabel')}
@@ -648,16 +648,16 @@ export function ModelPriceToolsDrawer({
                 <VStack as="ul" xstyle={styles.list}>
                   {rules.map((rule) => (
                     <VStack as="li" key={rule.id} xstyle={styles.card}>
-                      <div {...stylex.props(styles.cardHead)}>
-                        <div {...stylex.props(styles.identity)}>
+                      <HStack xstyle={styles.cardHead}>
+                        <HStack xstyle={styles.identity}>
                           <code {...stylex.props(styles.code)}>{rule.pattern}</code>
                           <Badge
                             variant="neutral"
                             label={rule.channel_name || t('modelPrices.rules.allChannels')}
                           />
                           <Badge variant="info" label={`P${rule.priority}`} />
-                        </div>
-                        <div {...stylex.props(styles.actions)}>
+                        </HStack>
+                        <HStack xstyle={styles.actions}>
                           <Button
                             variant="secondary"
                             size="sm"
@@ -684,25 +684,25 @@ export function ModelPriceToolsDrawer({
                             label={t('modelPrices.rules.delete')}
                             onClick={() => void removeRule(rule.id)}
                           />
-                        </div>
-                      </div>
-                      <span {...stylex.props(styles.meta)}>
+                        </HStack>
+                      </HStack>
+                      <Text as="span" type="inherit" xstyle={styles.meta}>
                         {t('modelPrices.rules.slotSummary', {
                           input: slotText(rule.prices.input),
                           output: slotText(rule.prices.output),
                           cacheRead: slotText(rule.prices.cache_read),
                           cacheWrite: slotText(rule.prices.cache_write),
                         })}
-                      </span>
+                      </Text>
                     </VStack>
                   ))}
                 </VStack>
               )}
-              </div>
-            </div>
+              </Stack>
+            </Text>
           )}
         </ViewSwap>
-      </div>
+      </Stack>
     </DetailPanel>
   )
 }
