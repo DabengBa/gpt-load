@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Heading } from '@astryxdesign/core'
+import { Badge, Heading, Text } from '@astryxdesign/core'
 
 import type { RequestLogDetailDto } from '@shared/control/resources/request-logs'
 import { formatLogDuration } from '@shared/domain/monitor/log-format'
@@ -122,15 +122,15 @@ function DispatchReasonSummary({
   const scheduleModel = clientModel?.trim() ?? ''
   return (
     <div {...stylex.props(dispatchStyles.box)}>
-      <p {...stylex.props(styles.errorMessageLabel)}>{t('monitor.logs.dispatchReasonTitle')}</p>
+      <Text as="p" display="block" xstyle={styles.errorMessageLabel}>{t('monitor.logs.dispatchReasonTitle')}</Text>
       {dispatchSummary.staticCode !== '' && (
-        <p {...stylex.props(styles.description)}>
+        <Text as="p" display="block" xstyle={styles.description}>
           {t('monitor.logs.dispatchReasonStaticLabel', {
             reason: t(
               `monitor.logs.dispatchReasonCodes.${dispatchSummary.staticCode}` as MessageId,
             ),
           })}
-        </p>
+        </Text>
       )}
       {(dispatchSummary.capacityBlocked || dispatchSummary.reasons.length > 0) && (
         <div {...stylex.props(dispatchStyles.badges)}>
@@ -256,17 +256,14 @@ export function LogDetailSummary(props: LogDetailSummaryProps) {
       )}
       {keyReasonText !== '' && (
         <div {...stylex.props(styles.errorMessage)}>
-          <p {...stylex.props(styles.errorMessageLabel)}>{keyReasonLabel}</p>
-          <p
-            {...stylex.props(
-              styles.errorMessageContent,
-              !errorMessageExpanded &&
+          <Text as="p" display="block" xstyle={styles.errorMessageLabel}>{keyReasonLabel}</Text>
+          <Text as="p" display="block"
+            xstyle={[styles.errorMessageContent, !errorMessageExpanded &&
                 errorMessageNeedsDisclosure(keyReasonText) &&
-                styles.errorMessageCollapsed,
-            )}
+                styles.errorMessageCollapsed]}
           >
             {keyReasonText}
-          </p>
+          </Text>
           {errorMessageNeedsDisclosure(keyReasonText) && (
             <ErrorMessageToggle
               expanded={errorMessageExpanded}
@@ -274,16 +271,16 @@ export function LogDetailSummary(props: LogDetailSummaryProps) {
             />
           )}
           {keyReasonCode !== '' && (
-            <p {...stylex.props(styles.errorMessageCode)}>
+            <Text as="p" display="block" xstyle={styles.errorMessageCode}>
               <span>{t('monitor.logs.drawer.errorCode')}</span>
               <code {...stylex.props(styles.errorMessageCodeValue)}>{keyReasonCode}</code>
-            </p>
+            </Text>
           )}
           {requestErrorCode !== '' && (
-            <p {...stylex.props(styles.errorMessageCode)}>
+            <Text as="p" display="block" xstyle={styles.errorMessageCode}>
               <span>{t('monitor.logs.drawer.requestErrorCode')}</span>
               <code {...stylex.props(styles.errorMessageCodeValue)}>{requestErrorCode}</code>
-            </p>
+            </Text>
           )}
         </div>
       )}

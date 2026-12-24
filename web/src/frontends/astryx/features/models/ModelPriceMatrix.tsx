@@ -8,6 +8,7 @@ import {
   LayoutContent,
   LayoutFooter,
   TextInput, Icon, VStack,
+  Text,
 } from '@astryxdesign/core'
 import { Plus, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
@@ -185,9 +186,9 @@ function dedupe(messages: (string | undefined)[]): string[] {
 function ValidationErrors({ messages }: { messages: string[] }) {
   if (messages.length === 0) return null
   return (
-    <p {...stylex.props(styles.error)} role="alert">
+    <Text as="p" display="block" xstyle={styles.error} role="alert">
       {messages.join(' · ')}
-    </p>
+    </Text>
   )
 }
 
@@ -567,7 +568,7 @@ export function ModelPriceMatrix({
       </div>
 
       <div {...stylex.props(styles.rules)}>
-        <p {...stylex.props(styles.cacheRule)}>{t('modelPrices.matrix.oneHourRule')}</p>
+        <Text as="p" display="block" xstyle={styles.cacheRule}>{t('modelPrices.matrix.oneHourRule')}</Text>
         {tierRules.length > 0 && (
           <VStack as="ul" xstyle={styles.tierRules}>
             {tierRules.map((rule) => (

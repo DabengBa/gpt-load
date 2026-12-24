@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
-import { Button, Popover, TextInput, Icon, Heading } from '@astryxdesign/core'
+import { Button, Popover, TextInput, Icon, Heading, Text } from '@astryxdesign/core'
 import { ChevronDown, Search } from 'lucide-react'
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 
@@ -544,9 +544,9 @@ function PickerSearch({
             </InlineNotice>
           )}
           {compatibleAlternative && (
-            <p id={compatibleHelpId} {...stylex.props(styles.compatibleHelp)}>
+            <Text as="p" display="block" id={compatibleHelpId} xstyle={styles.compatibleHelp}>
               {compatibleHelpLabel}
-            </p>
+            </Text>
           )}
           {matches.length > 0 && (
             <div

@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Button } from '@astryxdesign/core/Button'
@@ -176,21 +177,21 @@ export function NotFoundView() {
         <VStack as="aside" xstyle={styles.code}>
           <div>
             <strong {...stylex.props(styles.codeNumber)}>404</strong>
-            <p {...stylex.props(styles.codeMeta)}>
+            <Text as="p" display="block" xstyle={styles.codeMeta}>
               ROUTE_NOT_FOUND
               <br />
               MANAGEMENT_PLANE
-            </p>
+            </Text>
           </div>
           <span {...stylex.props(styles.codeFooter)}>{t('common.appName')} · Console</span>
         </VStack>
 
         <section {...stylex.props(styles.content)} aria-labelledby="not-found-title">
-          <p {...stylex.props(styles.eyebrow)}>{t('notFound.eyebrow')}</p>
+          <Text as="p" display="block" xstyle={styles.eyebrow}>{t('notFound.eyebrow')}</Text>
           <Heading level={1} id="not-found-title" tabIndex={-1} xstyle={styles.title}>
             {t('notFound.title')}
           </Heading>
-          <p {...stylex.props(styles.description)}>{t('notFound.description')}</p>
+          <Text as="p" display="block" xstyle={styles.description}>{t('notFound.description')}</Text>
 
           <div {...stylex.props(styles.path)}>
             <span {...stylex.props(styles.pathLabel)}>{t('notFound.requestedPath')}</span>

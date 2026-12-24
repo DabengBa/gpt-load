@@ -1,4 +1,4 @@
-import { Collapsible, Field, Selector, TextInput, Heading } from '@astryxdesign/core'
+import { Collapsible, Field, Selector, TextInput, Heading, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -180,9 +180,9 @@ export function ImportConnectionSection({
   return (
     <div {...stylex.props(styles.root)}>
       {channel?.channel_id === 'multi_protocol' && (
-        <p {...stylex.props(styles.disabledReason)}>
+        <Text as="p" display="block" xstyle={styles.disabledReason}>
           {t('import.presets.followClientProtocolHelp')}
-        </p>
+        </Text>
       )}
       <div {...stylex.props(styles.fields)}>
         <div {...stylex.props(styles.minWidth)}>
@@ -379,7 +379,7 @@ function ImportProxyField({
           )}
         </div>
         {proxyDisabledReason !== undefined && (
-          <p {...stylex.props(styles.disabledReason)}>{proxyDisabledReason}</p>
+          <Text as="p" display="block" xstyle={styles.disabledReason}>{proxyDisabledReason}</Text>
         )}
       </div>
     </Field>
@@ -442,9 +442,9 @@ function ImportParamField({
         }
       />
       {isBaseURL && (
-        <p {...stylex.props(styles.preview)} data-gptload-mono>
+        <Text as="p" display="block" xstyle={styles.preview} data-gptload-mono>
           {baseURLPreview(channel, params, t)}
-        </p>
+        </Text>
       )}
       {isBaseURL && baseURLSuggestion !== null && (
         <div {...stylex.props(styles.suggestion)}>

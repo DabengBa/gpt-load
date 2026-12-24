@@ -1,4 +1,4 @@
-import { Collapsible } from '@astryxdesign/core'
+import { Collapsible, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { ReactNode } from 'react'
 
@@ -102,7 +102,7 @@ export function AttemptChain(props: AttemptChainProps) {
           ))}
         </Collapsible>
       ) : (
-        <p {...stylex.props(styles.empty)}>{t('monitor.logs.drawer.noAttempts')}</p>
+        <Text as="p" display="block" xstyle={styles.empty}>{t('monitor.logs.drawer.noAttempts')}</Text>
       )}
     </section>
   )

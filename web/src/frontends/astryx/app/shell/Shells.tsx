@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { Link } from '@astryxdesign/core/Link'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -278,7 +279,7 @@ function MobileNavItems({
   const t = useT()
   return (
     <VStack as="nav" xstyle={styles.mobileNav} aria-label={t('shell.primaryNavigation')}>
-      <p {...stylex.props(styles.mobileNavLabel)}>{t('shell.primaryNavigation')}</p>
+      <Text as="p" display="block" xstyle={styles.mobileNavLabel}>{t('shell.primaryNavigation')}</Text>
       {items.map((item) => {
         const active = item.key === activeKey
         return (

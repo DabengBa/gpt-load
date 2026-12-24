@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Skeleton, Table, type TableColumn } from '@astryxdesign/core'
+import { Skeleton, Table, type TableColumn, Text } from '@astryxdesign/core'
 import type { TablePlugin } from '@astryxdesign/core/Table'
 import { useMemo, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
@@ -232,7 +232,7 @@ export function HomeSpend({
         </div>
       ) : (
         <>
-          <p {...stylex.props(styles.value)}>{totalCost}</p>
+          <Text as="p" display="block" xstyle={styles.value}>{totalCost}</Text>
           {snapshot !== null && (
             <div {...stylex.props(styles.noticeWrap)}>
               <CostIntegrityNotice
@@ -247,7 +247,7 @@ export function HomeSpend({
 
       <div {...stylex.props(styles.tableWrap)} aria-busy={loading ? 'true' : undefined}>
         {!loading && rows.length === 0 ? (
-          <p {...stylex.props(styles.empty)}>{t('home.ledger.spend.empty')}</p>
+          <Text as="p" display="block" xstyle={styles.empty}>{t('home.ledger.spend.empty')}</Text>
         ) : (
           <Table<SpendRow>
             data={rows}

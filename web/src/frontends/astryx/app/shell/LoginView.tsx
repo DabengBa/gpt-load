@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -387,7 +388,7 @@ function LoginBody({
           <Heading level={1} id="login-intro-title" xstyle={styles.headline}>
             {t('auth.headline')}
           </Heading>
-          <p {...stylex.props(styles.lead)}>{t('auth.lead')}</p>
+          <Text as="p" display="block" xstyle={styles.lead}>{t('auth.lead')}</Text>
 
           <VStack as="ol" xstyle={styles.capabilities}>
             {([1, 2, 3] as const).map((number) => (
@@ -399,9 +400,9 @@ function LoginBody({
                   <strong {...stylex.props(styles.capabilityTitle)}>
                     {t(`auth.capabilities.${number}.title`)}
                   </strong>
-                  <p {...stylex.props(styles.capabilityDescription)}>
+                  <Text as="p" display="block" xstyle={styles.capabilityDescription}>
                     {t(`auth.capabilities.${number}.description`)}
-                  </p>
+                  </Text>
                 </div>
               </VStack>
             ))}
@@ -413,7 +414,7 @@ function LoginBody({
             <Heading level={2} id="login-title" xstyle={styles.authTitle}>
               {t('auth.loginTitle')}
             </Heading>
-            <p {...stylex.props(styles.authDescription)}>{t('auth.loginDescription')}</p>
+            <Text as="p" display="block" xstyle={styles.authDescription}>{t('auth.loginDescription')}</Text>
 
             <form {...stylex.props(styles.form)} noValidate onSubmit={login.onSubmit}>
               <InputGroup
@@ -463,11 +464,11 @@ function LoginBody({
                 isDisabled={controlsDisabled}
               />
 
-              <p {...stylex.props(styles.sessionNote)}>
+              <Text as="p" display="block" xstyle={styles.sessionNote}>
                 {t('auth.sessionNotePrefix')}
                 <code {...stylex.props(styles.code)}>localStorage</code>
                 {t('auth.sessionNoteSuffix')}
-              </p>
+              </Text>
             </form>
 
             <div {...stylex.props(styles.help)}>
@@ -481,44 +482,44 @@ function LoginBody({
                     <strong {...stylex.props(styles.helpSourceTitle)}>
                       {t('auth.help.accessKeyTitle')}
                     </strong>
-                    <p {...stylex.props(styles.helpSourceBody)}>
+                    <Text as="p" display="block" xstyle={styles.helpSourceBody}>
                       {t('auth.help.accessKeyDescription')}
-                    </p>
+                    </Text>
                   </div>
                   <div>
                     <strong {...stylex.props(styles.helpSourceTitle)}>
                       {t('auth.help.environmentTitle')}
                     </strong>
-                    <p {...stylex.props(styles.helpSourceBody)}>
+                    <Text as="p" display="block" xstyle={styles.helpSourceBody}>
                       {t('auth.help.environmentDescription', { key: 'AUTH_KEY' })}
-                    </p>
+                    </Text>
                   </div>
                   <div>
                     <strong {...stylex.props(styles.helpSourceTitle)}>
                       {t('auth.help.fileTitle')}
                     </strong>
-                    <p {...stylex.props(styles.helpSourceBody)}>
+                    <Text as="p" display="block" xstyle={styles.helpSourceBody}>
                       {t('auth.help.fileDescription', {
                         path: '${DATA_DIR}/auth.key',
                         containerPath: '/app/data/auth.key',
                       })}
-                    </p>
+                    </Text>
                   </div>
                   <div>
                     <strong {...stylex.props(styles.helpSourceTitle)}>
                       {t('auth.help.dockerTitle')}
                     </strong>
-                    <p {...stylex.props(styles.helpSourceBody)}>
+                    <Text as="p" display="block" xstyle={styles.helpSourceBody}>
                       {t('auth.help.dockerDescription', {
                         command: 'docker exec -it gpt-load sh',
                       })}
-                    </p>
+                    </Text>
                   </div>
                 </div>
               </Collapsible>
             </div>
 
-            <p {...stylex.props(styles.recovery)}>
+            <Text as="p" display="block" xstyle={styles.recovery}>
               {t('auth.recoveryPrefix')}{' '}
               <Button
                 type="button"
@@ -530,11 +531,11 @@ function LoginBody({
                 onClick={() => void login.retryFromHelp()}
               />{' '}
               {t('auth.recoverySuffix')}
-            </p>
+            </Text>
 
-            <p {...stylex.props(styles.instance)}>
+            <Text as="p" display="block" xstyle={styles.instance}>
               {t('auth.instance', { origin: window.location.origin })}
-            </p>
+            </Text>
           </div>
         </section>
       </div>

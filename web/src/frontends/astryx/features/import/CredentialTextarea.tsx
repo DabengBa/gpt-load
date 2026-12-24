@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { TextArea, Heading, VStack } from '@astryxdesign/core'
+import { TextArea, Heading, VStack, Text } from '@astryxdesign/core'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
 import type { MessageId } from '@shared/i18n/message-ids'
@@ -277,7 +277,7 @@ function CredentialTextareaHeader({
       <Heading level={2} id="channel-credentials-heading" xstyle={styles.heading}>
         {title}
       </Heading>
-      {show && <p {...stylex.props(styles.headerDescription)}>{description}</p>}
+      {show && <Text as="p" display="block" xstyle={styles.headerDescription}>{description}</Text>}
     </VStack>
   )
 }

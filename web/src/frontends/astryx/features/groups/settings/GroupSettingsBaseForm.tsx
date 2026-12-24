@@ -1,4 +1,4 @@
-import { Button, Selector, Switch, TextInput, useCollapsible, Heading, VStack } from '@astryxdesign/core'
+import { Button, Selector, Switch, TextInput, useCollapsible, Heading, VStack, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
 import { type ReactNode } from 'react'
@@ -135,18 +135,18 @@ function TestActionButtons(props: BaseURLTestProps) {
   })
   return (
     <>
-      <p {...stylex.props(styles.hint)} data-gptload-mono>
+      <Text as="p" display="block" xstyle={styles.hint} data-gptload-mono>
         {props.baseURLPreview}
-      </p>
+      </Text>
       {props.baseURLVersionWarning && (
-        <p {...stylex.props(styles.warning)} role="status">
+        <Text as="p" display="block" xstyle={styles.warning} role="status">
           {props.baseURLVersionWarning}
-        </p>
+        </Text>
       )}
       {props.baseURLMigrationWarning && (
-        <p {...stylex.props(styles.warning)} role="status">
+        <Text as="p" display="block" xstyle={styles.warning} role="status">
           {props.baseURLMigrationWarning}
-        </p>
+        </Text>
       )}
       <div {...stylex.props(styles.testRow)}>
         <Button
@@ -196,24 +196,24 @@ function TestFeedback(props: BaseURLTestProps) {
   return (
     <>
       {props.savedCredentialUnavailable && (
-        <p {...stylex.props(styles.warning)} role="status">
+        <Text as="p" display="block" xstyle={styles.warning} role="status">
           {t('group.settings.baseURLHint.channelChanged')}
-        </p>
+        </Text>
       )}
       {props.baseURLTestResult === 'success' && (
-        <p {...stylex.props(styles.hint)} role="status">
+        <Text as="p" display="block" xstyle={styles.hint} role="status">
           {t('group.settings.baseURLHint.success')}
-        </p>
+        </Text>
       )}
       {props.baseURLTestResult === 'error' && (
-        <p {...stylex.props(styles.error)} role="alert">
+        <Text as="p" display="block" xstyle={styles.error} role="alert">
           {t('group.settings.baseURLHint.error')}
-        </p>
+        </Text>
       )}
       {props.baseURLTestHint !== undefined && (
-        <p {...stylex.props(styles.warning)} role="status">
+        <Text as="p" display="block" xstyle={styles.warning} role="status">
           {props.baseURLTestHint}
-        </p>
+        </Text>
       )}
       {props.baseURLSuggestion && (
         <div {...stylex.props(styles.suggestion)}>
@@ -454,7 +454,7 @@ function BaseFormHeader({ props, t }: { props: BaseFormProps; t: BaseFormTransla
         <Heading level={3} xstyle={styles.sectionHeading}>{t('group.settings.sections.general')}</Heading>
       )}
       {props.showDescription && (
-        <p {...stylex.props(styles.sectionDescription)}>{t('group.settings.base.description')}</p>
+        <Text as="p" display="block" xstyle={styles.sectionDescription}>{t('group.settings.base.description')}</Text>
       )}
     </VStack>
   )
@@ -606,7 +606,7 @@ function TemporaryKeyControls({
       <Heading level={4} xstyle={styles.temporaryKeyTitle}>
         {t('group.settings.baseURLHint.temporaryKeyTitle')}
       </Heading>
-      <p {...stylex.props(styles.hint)}>{t('group.settings.baseURLHint.temporaryKeyHelp')}</p>
+      <Text as="p" display="block" xstyle={styles.hint}>{t('group.settings.baseURLHint.temporaryKeyHelp')}</Text>
       <TextInput
         label={t('group.settings.baseURLHint.credential')}
         isLabelHidden

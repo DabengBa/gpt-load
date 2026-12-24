@@ -1,4 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
+import { Text } from '@astryxdesign/core'
 import { SettingBlock } from '../../components/setting-chrome'
 import { useT } from '../../app/i18n'
 import type { SettingsSectionProps } from './section-tool-utils'
@@ -35,13 +35,13 @@ export function CorsPolicyBlock({
       {corsOverridden ? (
         <CorsPolicyFields {...props} cors={cors} />
       ) : (
-        <p {...stylex.props(styles.summary)}>
+        <Text as="p" display="block" xstyle={styles.summary}>
           {cors.enabled
             ? t('settings.browserAccess.cors.enabledSummary', {
                 count: cors.allowed_origins.length,
               })
             : t('settings.browserAccess.cors.disabledSummary')}
-        </p>
+        </Text>
       )}
     </SettingBlock>
   )

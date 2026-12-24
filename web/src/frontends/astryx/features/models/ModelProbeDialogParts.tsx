@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Collapsible, LayoutFooter, Switch, Icon, Heading, VStack } from '@astryxdesign/core'
+import { Badge, Banner, Button, Collapsible, LayoutFooter, Switch, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { motionStyles } from '../../theme/motion.styles'
 import { LoaderCircle } from 'lucide-react'
@@ -210,7 +210,7 @@ export function ProbeConclusion({
         <Heading level={3} xstyle={[styles.conclusionTitle, tone(detail) === 'success' && styles.conclusionSuccess, tone(detail) === 'danger' && styles.conclusionDanger, tone(detail) === 'warning' && styles.conclusionWarning]}>
           {outcomeLabel(detail)}
         </Heading>
-        <p {...stylex.props(styles.conclusionMeta)}>
+        <Text as="p" display="block" xstyle={styles.conclusionMeta}>
           {groupLabel(detail)} · {detail.model}
           {isDisabledGroup(detail) && (
             <Badge
@@ -219,15 +219,15 @@ export function ProbeConclusion({
               xstyle={styles.disabledBadge}
             />
           )}
-        </p>
-        {detail.reason && <p {...stylex.props(styles.conclusionText)}>{reasonLabel(detail)}</p>}
-        <p {...stylex.props(styles.conclusionText)}>
+        </Text>
+        {detail.reason && <Text as="p" display="block" xstyle={styles.conclusionText}>{reasonLabel(detail)}</Text>}
+        <Text as="p" display="block" xstyle={styles.conclusionText}>
           <strong>{t('monitor.modelProbe.nextLabel')}</strong> {nextStep(detail)}
-        </p>
+        </Text>
         {isDisabledGroup(detail) && (
-          <p {...stylex.props(styles.conclusionMeta)}>{t('monitor.modelProbe.disabledResult')}</p>
+          <Text as="p" display="block" xstyle={styles.conclusionMeta}>{t('monitor.modelProbe.disabledResult')}</Text>
         )}
-        <p {...stylex.props(styles.conclusionMeta)}>{t('monitor.modelProbe.scope')}</p>
+        <Text as="p" display="block" xstyle={styles.conclusionMeta}>{t('monitor.modelProbe.scope')}</Text>
         <div {...stylex.props(styles.meta)}>
           <span>{t('monitor.modelProbe.fields.logId')}:</span>
           {detail.log_id ? (
@@ -341,7 +341,7 @@ export function ProbeToggleSection({
       <Heading level={3} id="model-probe-toggle-title" xstyle={styles.toggleTitle}>
         {t('monitor.modelProbe.toggle.title')}
       </Heading>
-      <p {...stylex.props(styles.toggleHint)}>{t('monitor.modelProbe.toggle.hint')}</p>
+      <Text as="p" display="block" xstyle={styles.toggleHint}>{t('monitor.modelProbe.toggle.hint')}</Text>
       <div {...stylex.props(styles.toggleActions)}>
         <Button
           variant="secondary"

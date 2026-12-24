@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { useIntl } from 'react-intl'
 import type { UsageReportDto, UsageBreakdownSortDirection } from '@shared/control/resources/usage'
@@ -35,8 +36,8 @@ export function AffinityComparison({
 }) {
   const t = useT()
   const intl = useIntl()
-  if (!report.affinity_detail_retained) return <p>{t('monitor.usage.affinity.notRetained')}</p>
-  if (!report.affinity_comparison.length) return <p>{t('monitor.usage.affinity.empty')}</p>
+  if (!report.affinity_detail_retained) return <Text as="p" display="block">{t('monitor.usage.affinity.notRetained')}</Text>
+  if (!report.affinity_comparison.length) return <Text as="p" display="block">{t('monitor.usage.affinity.empty')}</Text>
   const admin = report.breakdown.scope === 'admin'
   const scope =
     groupId === undefined
@@ -147,9 +148,9 @@ export function AffinityComparison({
   return (
     <>
       {admin && (
-        <p {...stylex.props(styles.scope)}>
+        <Text as="p" display="block" xstyle={styles.scope}>
           {t('monitor.usage.affinity.groupScope', { group: scope })}
-        </p>
+        </Text>
       )}
       <UsageTable
         caption={t('monitor.usage.affinityTitle')}

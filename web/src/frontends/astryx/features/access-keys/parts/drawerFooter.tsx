@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Icon } from '@astryxdesign/core'
+import { Button, Icon, Text } from '@astryxdesign/core'
 import { Save } from 'lucide-react'
 
 import type { MessageId } from '@shared/i18n/message-ids'
@@ -87,12 +87,11 @@ export function DrawerFooter({
           onDeleted={onDeleted}
         />
       )}
-      <p
+      <Text as="p" display="block"
         id="access-key-save-blocker"
-        {...stylex.props(styles.saveBlocker)}
+        xstyle={styles.saveBlocker}
         role="status"
         aria-live="polite"
-        title={saveBlockerKey ? t(saveBlockerKey) : undefined}
       >
         {saveBlockerKey && blockerAnchor ? (
           <>
@@ -110,7 +109,7 @@ export function DrawerFooter({
         ) : (
           ''
         )}
-      </p>
+      </Text>
       <Button
         variant="secondary"
         size="sm"

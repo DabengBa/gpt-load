@@ -1,4 +1,3 @@
-import * as stylex from '@stylexjs/stylex'
 import {
   Button,
   Dialog,
@@ -6,6 +5,7 @@ import {
   Layout,
   LayoutContent,
   LayoutFooter,
+  Text,
 } from '@astryxdesign/core'
 import { useT } from '../../../app/i18n'
 import { styles } from './scheduleViewStyles'
@@ -52,14 +52,14 @@ export function ScheduleNavigationDialog({
         content={
           <LayoutContent>
             {invalid && (
-              <p {...stylex.props(styles.switchError)}>
+              <Text as="p" display="block" xstyle={styles.switchError}>
                 {t('monitor.schedule.detail.invalidSwitch')}
-              </p>
+              </Text>
             )}
             {switchError !== '' && (
-              <p role="alert" {...stylex.props(styles.switchError)}>
+              <Text as="p" display="block" role="alert" xstyle={styles.switchError}>
                 {switchError}
-              </p>
+              </Text>
             )}
           </LayoutContent>
         }

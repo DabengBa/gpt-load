@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { DateTimeInput, Selector, TextArea, type ISODateTimeString } from '@astryxdesign/core'
+import { DateTimeInput, Selector, TextArea, type ISODateTimeString, Text } from '@astryxdesign/core'
 
 import { useState } from 'react'
 
@@ -158,9 +158,9 @@ export function AccessKeyPolicyFields({
           <strong {...stylex.props(styles.rowLabelTitle)}>
             {t('accessKeys.drawer.expiration')}
           </strong>
-          <p {...stylex.props(styles.rowLabelText)}>
+          <Text as="p" display="block" xstyle={styles.rowLabelText}>
             {t('accessKeys.drawer.expirationDescription')}
-          </p>
+          </Text>
         </div>
         <Selector
           label={t('accessKeys.drawer.expiration')}
@@ -194,7 +194,7 @@ export function AccessKeyPolicyFields({
       <div {...stylex.props(styles.row)}>
         <div>
           <strong {...stylex.props(styles.rowLabelTitle)}>{t('accessKeys.drawer.sourceIP')}</strong>
-          <p {...stylex.props(styles.rowLabelText)}>{t('accessKeys.drawer.sourceIPDescription')}</p>
+          <Text as="p" display="block" xstyle={styles.rowLabelText}>{t('accessKeys.drawer.sourceIPDescription')}</Text>
         </div>
         <Selector
           label={t('accessKeys.drawer.sourceIP')}
@@ -222,7 +222,7 @@ export function AccessKeyPolicyFields({
             controlXstyle={styles.cidrField}
             onChange={setCIDRs}
           />
-          <p {...stylex.props(styles.cidrWarning)}>{t('accessKeys.drawer.proxyIPWarning')}</p>
+          <Text as="p" display="block" xstyle={styles.cidrWarning}>{t('accessKeys.drawer.proxyIPWarning')}</Text>
         </div>
       )}
     </div>

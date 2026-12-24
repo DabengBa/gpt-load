@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { motionStyles } from '../../theme/motion.styles'
-import { Button, EmptyState, Skeleton, Icon, Heading } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Heading, Text } from '@astryxdesign/core'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
@@ -161,7 +161,7 @@ function InvalidGroupIdView({ t }: { t: ReturnType<typeof useT> }) {
       <Heading level={1} id="group-detail-title" xstyle={styles.invalidHeading}>
         {t('group.invalidTitle')}
       </Heading>
-      <p {...stylex.props(styles.invalidText)}>{t('group.invalidDescription')}</p>
+      <Text as="p" display="block" xstyle={styles.invalidText}>{t('group.invalidDescription')}</Text>
       <RouteLink to={pagePath('groups')}>{t('group.backToGroups')}</RouteLink>
     </div>
   )

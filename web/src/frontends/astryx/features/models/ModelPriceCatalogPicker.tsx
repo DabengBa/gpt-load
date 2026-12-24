@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, TextInput, Icon, VStack } from '@astryxdesign/core'
+import { Badge, Button, TextInput, Icon, VStack, Text } from '@astryxdesign/core'
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -155,24 +155,24 @@ export function ModelPriceCatalogPicker({
         }}
       />
       {appliedHint && (
-        <p {...stylex.props(styles.applied)} role="status">
+        <Text as="p" display="block" xstyle={styles.applied} role="status">
           {t('modelPrices.catalog.appliedHint')}
-        </p>
+        </Text>
       )}
       {loading && (
-        <p {...stylex.props(styles.hint)} role="status">
+        <Text as="p" display="block" xstyle={styles.hint} role="status">
           {t('modelPrices.catalog.searching')}
-        </p>
+        </Text>
       )}
       {error !== '' && (
-        <p {...stylex.props(styles.error)} role="alert">
+        <Text as="p" display="block" xstyle={styles.error} role="alert">
           {error}
-        </p>
+        </Text>
       )}
       {!loading && error === '' && query.trim() !== '' && items.length === 0 && (
-        <p {...stylex.props(styles.hint)} role="status">
+        <Text as="p" display="block" xstyle={styles.hint} role="status">
           {t('modelPrices.catalog.empty')}
-        </p>
+        </Text>
       )}
       {items.length > 0 && (
         <VStack as="ul" xstyle={styles.results}>

@@ -1,4 +1,4 @@
-import { Switch, TextInput } from '@astryxdesign/core'
+import { Switch, TextInput, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { CORSConfigDto } from '@shared/control/resources/settings'
 import { useT } from '../../app/i18n'
@@ -149,9 +149,9 @@ export function CorsPolicyFields({
         />
       </div>
 
-      <p {...stylex.props(styles.notice)} role="note">
+      <Text as="p" display="block" xstyle={styles.notice} role="note">
         {t('settings.browserAccess.cors.securityNotice')}
-      </p>
+      </Text>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Icon } from '@astryxdesign/core'
+import { Button, Icon, Text } from '@astryxdesign/core'
 import { TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
@@ -191,12 +191,8 @@ function SaveBarError({
 }) {
   if (error === '') return null
   return (
-    <p
-      {...stylex.props(
-        styles.error,
-        ledger && styles.errorLedger,
-        placement === 'floating' && styles.errorFloating,
-      )}
+    <Text as="p" display="block"
+      xstyle={[styles.error, ledger && styles.errorLedger, placement === 'floating' && styles.errorFloating]}
       role="alert"
     >
       {placement === 'floating' && <Icon icon={TriangleAlert} size="sm" />}
@@ -204,7 +200,7 @@ function SaveBarError({
       {actionLabel !== '' && (
         <Button variant="ghost" size="sm" label={actionLabel} onClick={onAction} />
       )}
-    </p>
+    </Text>
   )
 }
 

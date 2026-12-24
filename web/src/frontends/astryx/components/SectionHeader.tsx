@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Heading } from '@astryxdesign/core/Heading'
 import * as stylex from '@stylexjs/stylex'
@@ -31,7 +32,7 @@ export function SectionHeader({
           )}
           <span {...stylex.props(styles.title)}>{title}</span>
         </Heading>
-        {description !== undefined && <p {...stylex.props(styles.description)}>{description}</p>}
+        {description !== undefined && <Text as="p" display="block" xstyle={styles.description}>{description}</Text>}
       </div>
       {actions !== undefined && (
         <div {...stylex.props(styles.actions, step !== undefined && styles.stepActions)}>

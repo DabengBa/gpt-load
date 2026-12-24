@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { TextInput } from '@astryxdesign/core'
+import { TextInput, Text } from '@astryxdesign/core'
 
 import {
   modelPriceFields,
@@ -82,9 +82,9 @@ export function ModelPriceSlotsEditor({
         </label>
       ))}
       {errorMessages.length > 0 && (
-        <p {...stylex.props(styles.error)} id={errorID} role="alert">
+        <Text as="p" display="block" xstyle={styles.error} id={errorID} role="alert">
           {errorMessages.join(' · ')}
-        </p>
+        </Text>
       )}
     </div>
   )
