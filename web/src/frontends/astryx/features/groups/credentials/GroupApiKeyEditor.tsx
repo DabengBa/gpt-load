@@ -33,14 +33,14 @@ interface CredentialSubmitContext {
   value: string
   controller: AbortController
   operationID: string
-  isCurrent(): boolean
-  clearOperationID(): void
-  clearInput(): void
-  stopEditing(): void
-  markSaved(): void
-  setReconcileError(): void
-  setSubmitError(message: string): void
-  finish(): void
+  isCurrent: () => boolean
+  clearOperationID: () => void
+  clearInput: () => void
+  stopEditing: () => void
+  markSaved: () => void
+  setReconcileError: () => void
+  setSubmitError: (message: string) => void
+  finish: () => void
 }
 
 interface ApiKeyEditorViewProps {
@@ -52,11 +52,11 @@ interface ApiKeyEditorViewProps {
   error: string
   saved: boolean
   nextCredential: string
-  onToggleEditing(): void
-  onCancelEditing(): void
-  onSubmit(): void
-  onCredentialChange(value: string): void
-  onRestore(item: CredentialItemDto): void
+  onToggleEditing: () => void
+  onCancelEditing: () => void
+  onSubmit: () => void
+  onCredentialChange: (value: string) => void
+  onRestore: (item: CredentialItemDto) => void
   actionRef: RefObject<HTMLButtonElement | null>
 }
 
@@ -273,7 +273,7 @@ export function GroupApiKeyEditor({
   groupId: number
   credential: CredentialItemDto | null
   disabled?: boolean
-  onRestore(item: CredentialItemDto): void
+  onRestore: (item: CredentialItemDto) => void
 }) {
   const t = useT()
   const { apiClient } = useAppServices()

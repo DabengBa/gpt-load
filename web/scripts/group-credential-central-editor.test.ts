@@ -17,7 +17,7 @@ const settings =
   readSource('features/groups/settings/GroupSettingsTab.tsx') +
   readSource('features/groups/settings/use-group-connection-test.ts')
 
-test('credential replacement lives only in the central API keys card', () => {
+void test('credential replacement lives only in the central API keys card', () => {
   assert.match(card, /import\s*\{[^}]*GroupApiKeyEditor/s)
   assert.match(card, /<GroupApiKeyEditor\b/)
   assert.doesNotMatch(settings, /GroupApiKeyEditor/)
@@ -28,7 +28,7 @@ test('credential replacement lives only in the central API keys card', () => {
   assert.match(settings, /credentials_mode:\s*'temporary'/)
 })
 
-test('the credential editor has no Copy key or reveal flow', () => {
+void test('the credential editor has no Copy key or reveal flow', () => {
   const credentialSurface = editor + card + record
   assert.doesNotMatch(credentialSurface, /revealCredential|group\.credentials\.copy['"]/)
   assert.match(record, /<CopyButton\s+value=\{detail\}/)

@@ -109,7 +109,7 @@ export function LogIdActions({
 }: {
   logId: string
   layout?: 'leading' | 'trailing'
-  onViewLog(logId: string): void
+  onViewLog: (logId: string) => void
 }) {
   const t = useT()
   return (

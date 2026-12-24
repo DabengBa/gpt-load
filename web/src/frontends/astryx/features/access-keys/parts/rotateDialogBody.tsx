@@ -16,7 +16,7 @@ export interface RotateDialogBodyProps {
   hasRevealedKey: boolean
   keyID: number
   updatedAtMS: number
-  onResolveKey(): Promise<string>
+  onResolveKey: () => Promise<string>
 }
 
 export function RotateDialogBody({

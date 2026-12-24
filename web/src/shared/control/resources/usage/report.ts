@@ -220,10 +220,7 @@ export function projectUsageReport(value: unknown): UsageReportDto {
     distributions,
     collection_health: projectCollectionHealth(record.collection_health),
     breakdown,
-    affinity_comparison: projectArray(
-      record.affinity_comparison,
-      projectAffinityComparisonGroup,
-    ),
+    affinity_comparison: projectArray(record.affinity_comparison, projectAffinityComparisonGroup),
     affinity_detail_retained: projectBoolean(record.affinity_detail_retained),
   }
 }

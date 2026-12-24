@@ -5,7 +5,8 @@ import {
   Layout,
   LayoutContent,
   LayoutFooter,
-  TextInput, Icon,
+  TextInput,
+  Icon,
   Text,
 } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
@@ -79,7 +80,7 @@ export function CopyFallbackDialog({
   onClose,
 }: {
   value: string | undefined
-  onClose(): void
+  onClose: () => void
 }) {
   const t = useT()
   const [pending, setPending] = useState(false)
@@ -227,7 +228,9 @@ export function CopyButton({
         size="sm"
         isIconOnly
         label={label}
-        icon={state === 'success' ? <Icon icon={Check} size="sm" /> : <Icon icon={Copy} size="sm" />}
+        icon={
+          state === 'success' ? <Icon icon={Check} size="sm" /> : <Icon icon={Copy} size="sm" />
+        }
         isLoading={pending}
         onClick={() => void copy()}
         xstyle={xstyle}

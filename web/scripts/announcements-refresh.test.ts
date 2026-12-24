@@ -28,7 +28,7 @@ function emptyFeed(): AnnouncementsResponseDto {
   return { items: [], sites: [] }
 }
 
-test('announcement source status survives projection and legacy feeds remain readable', () => {
+void test('announcement source status survives projection and legacy feeds remain readable', () => {
   const legacy = projectAnnouncementsResponse({ items: [], sites: [] })
   assert.deepEqual(legacy.sources, [])
   const sources = [
@@ -79,11 +79,11 @@ function observe(api: ApiClient) {
   return { client, observer, unsubscribe }
 }
 
-function contents(observer: QueryObserver): string[] {
+function contents(observer: QueryObserver<AnnouncementsResponseDto>): string[] {
   return (observer.getCurrentResult().data?.items ?? []).map((item) => item.content)
 }
 
-test('announcement polling stays on one interval for empty and populated feeds', () => {
+void test('announcement polling stays on one interval for empty and populated feeds', () => {
   const options = announcementsQueryOptions({
     request: async () => emptyFeed(),
   } as unknown as ApiClient)
@@ -96,7 +96,7 @@ test('announcement polling stays on one interval for empty and populated feeds',
   assert.equal(options.refetchOnWindowFocus, 'always')
 })
 
-test('an announcement published before 1970 keeps its negative event time', () => {
+void test('an announcement published before 1970 keeps its negative event time', () => {
   const feed = feedWith('announcement from 1960')
   feed.items[0].event_at_ms = -315_619_200_000
 
@@ -108,13 +108,13 @@ test('an announcement published before 1970 keeps its negative event time', () =
   assert.equal(projected.items[0].content, 'announcement from 1960')
 })
 
-test('a page with a pre-1970 announcement renders the whole feed', async () => {
+void test('a page with a pre-1970 announcement renders the whole feed', async () => {
   let calls = 0
   const api: ApiClient = {
-    request: async () => {
+    request: async <T = unknown>() => {
       calls++
       const feed = feedWith('announcement from 1960')
-      return { ...feed, items: [{ ...feed.items[0], event_at_ms: -315_619_200_000 }] }
+      return { ...feed, items: [{ ...feed.items[0], event_at_ms: -315_619_200_000 }] } as T
     },
   }
   const { client, observer, unsubscribe } = observe(api)
@@ -131,14 +131,14 @@ test('a page with a pre-1970 announcement renders the whole feed', async () => {
   }
 })
 
-test('an empty page kept open past 30 empty responses shows a new announcement', async () => {
+void test('an empty page kept open past 30 empty responses shows a new announcement', async () => {
   let calls = 0
   const api: ApiClient = {
-    request: async () => {
+    request: async <T = unknown>() => {
       calls++
       // The periodic sync only produces the first announcement long after the
       // old bounded fast window had expired (31 empty reads).
-      return calls <= 31 ? emptyFeed() : feedWith('announcement after 30 empty reads')
+      return (calls <= 31 ? emptyFeed() : feedWith('announcement after 30 empty reads')) as T
     },
   }
   const { client, observer, unsubscribe } = observe(api)
@@ -159,25 +159,27 @@ test('an empty page kept open past 30 empty responses shows a new announcement',
   }
 })
 
-test('a populated page picks up announcements from later periodic syncs', async () => {
+void test('a populated page picks up announcements from later periodic syncs', async () => {
   let calls = 0
   const api: ApiClient = {
-    request: async () => {
+    request: async <T = unknown>() => {
       calls++
-      return calls === 1
-        ? feedWith('first announcement')
-        : {
-            items: [
-              ...feedWith('first announcement').items,
-              {
-                ...feedWith('second announcement').items[0],
-                id: 'https://site.example#notice-2',
-                content: 'second announcement',
-                event_at_ms: 1_700_000_100_000,
-              },
-            ],
-            sites: feedWith('second announcement').sites,
-          }
+      return (
+        calls === 1
+          ? feedWith('first announcement')
+          : {
+              items: [
+                ...feedWith('first announcement').items,
+                {
+                  ...feedWith('second announcement').items[0],
+                  id: 'https://site.example#notice-2',
+                  content: 'second announcement',
+                  event_at_ms: 1_700_000_100_000,
+                },
+              ],
+              sites: feedWith('second announcement').sites,
+            }
+      ) as T
     },
   }
   const { client, observer, unsubscribe } = observe(api)

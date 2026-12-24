@@ -41,34 +41,34 @@ interface GatewayActionsInput {
 
 interface GatewayActionsOps {
   /** `/api/access-keys/:id/reveal` —— 管理员路径；AccessKey 会话直接用 credential。 */
-  reveal(accessKeyID: number, signal: AbortSignal): Promise<string | undefined>
+  reveal: (accessKeyID: number, signal: AbortSignal) => Promise<string | undefined>
   /** 宿主把剪贴板对话框等瞬时状态一并清掉。 */
-  onInvalidate(): void
+  onInvalidate: () => void
 }
 
 export interface GatewayActionsController {
-  subscribe(listener: () => void): () => void
-  getSnapshot(): GatewayActionsSnapshot
-  setInput(input: GatewayActionsInput): void
-  setOps(ops: GatewayActionsOps): void
-  setConfirmOpen(open: boolean): void
+  subscribe: (listener: () => void) => () => void
+  getSnapshot: () => GatewayActionsSnapshot
+  setInput: (input: GatewayActionsInput) => void
+  setOps: (ops: GatewayActionsOps) => void
+  setConfirmOpen: (open: boolean) => void
   /** 密钥/客户端/配置输入变化：终止进行中的敏感操作并清空反馈。 */
-  invalidate(): void
+  invalidate: () => void
   /** 选中项从已加载列表消失（immediate watch 语义）：invalidate + 关确认框。 */
-  selectionLost(): void
+  selectionLost: () => void
   /** 访问密钥或客户端切换：invalidate + 关确认框。 */
-  selectionChanged(): void
+  selectionChanged: () => void
   /** 无需 reveal 的即时反馈（quick-import 弹窗被拦等）。 */
-  reportImmediate(target: GatewayActionTarget, kind: GatewayActionKind): void
+  reportImmediate: (target: GatewayActionTarget, kind: GatewayActionKind) => void
   /**
    * 取回密钥（管理员 reveal / AccessKey 会话 credential）后执行带身份守卫的
    * 敏感操作。操作返回 'fallback'/'cancelled' 时不报成功。
    */
-  withRevealedKey(
+  withRevealedKey: (
     target: GatewayActionTarget,
     operation: (key: string, isCurrent: () => boolean) => Promise<GatewayCopyOutcome | void> | void,
-  ): Promise<boolean>
-  dispose(): void
+  ) => Promise<boolean>
+  dispose: () => void
 }
 
 export function createGatewayActionsController(

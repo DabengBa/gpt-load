@@ -81,8 +81,7 @@ export const controlQueryKeys = {
   debugCaptures: {
     all: ['control', 'debug-captures'] as const,
     requests: () => ['control', 'debug-captures', 'requests'] as const,
-    request: (requestID: string) =>
-      ['control', 'debug-captures', 'request', requestID] as const,
+    request: (requestID: string) => ['control', 'debug-captures', 'request', requestID] as const,
   },
   logs: {
     all: ['control', 'logs'] as const,

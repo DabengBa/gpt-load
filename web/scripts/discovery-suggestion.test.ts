@@ -14,8 +14,9 @@ function clientReturning(data: unknown) {
   const client = createApiClient({
     fetch: async (input, init) => {
       requests.push({
-        path: String(input),
-        body: init?.body ? JSON.parse(String(init.body)) : null,
+        path:
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url,
+        body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
         method: init?.method,
       })
       return new Response(JSON.stringify({ code: 0, message: 'ok', data }), {
@@ -32,7 +33,7 @@ function clientReturning(data: unknown) {
 
 const request = { channel_id: 'openai_compatible', params: { base_url: 'https://example.com/v1' } }
 
-test('discovery result without a suggestion keeps working', async () => {
+void test('discovery result without a suggestion keeps working', async () => {
   const { client, requests } = clientReturning({
     models: [
       {
@@ -50,7 +51,7 @@ test('discovery result without a suggestion keeps working', async () => {
   assert.equal(result.models.length, 1)
 })
 
-test('discovery result exposes the suggested base URL and status', async () => {
+void test('discovery result exposes the suggested base URL and status', async () => {
   const { client } = clientReturning({
     models: [],
     base_url_suggestion: { base_url: 'https://example.com/v1', status_code: 200 },
@@ -62,7 +63,7 @@ test('discovery result exposes the suggested base URL and status', async () => {
   })
 })
 
-test('a 401/403 suggestion still projects as unverified', async () => {
+void test('a 401/403 suggestion still projects as unverified', async () => {
   for (const status of [401, 403]) {
     const { client } = clientReturning({
       models: [],
@@ -73,7 +74,7 @@ test('a 401/403 suggestion still projects as unverified', async () => {
   }
 })
 
-test('suggestion with an unknown field is rejected', async () => {
+void test('suggestion with an unknown field is rejected', async () => {
   const { client } = clientReturning({
     models: [],
     base_url_suggestion: { base_url: 'https://example.com', status_code: 200, api_key: 'sk-live' },
@@ -81,7 +82,7 @@ test('suggestion with an unknown field is rejected', async () => {
   await assert.rejects(() => discoverModels(client, request))
 })
 
-test('suggestion with an invalid base URL is rejected', async () => {
+void test('suggestion with an invalid base URL is rejected', async () => {
   for (const base_url of ['', 'not a url', 'ftp://example.com', ' https://example.com']) {
     const { client } = clientReturning({
       models: [],
@@ -91,7 +92,7 @@ test('suggestion with an invalid base URL is rejected', async () => {
   }
 })
 
-test('suggestion with an out-of-range status is rejected', async () => {
+void test('suggestion with an out-of-range status is rejected', async () => {
   for (const status_code of [0, 99, 600, 200.5]) {
     const { client } = clientReturning({
       models: [],
@@ -101,16 +102,16 @@ test('suggestion with an out-of-range status is rejected', async () => {
   }
 })
 
-test('a 200 suggestion is verified because the model list parsed', () => {
+void test('a 200 suggestion is verified because the model list parsed', () => {
   assert.equal(classifyBaseURLSuggestion(200), 'verified')
 })
 
-test('401 and 403 suggestions are unverified: the URL exists but auth failed', () => {
+void test('401 and 403 suggestions are unverified: the URL exists but auth failed', () => {
   assert.equal(classifyBaseURLSuggestion(401), 'unverified')
   assert.equal(classifyBaseURLSuggestion(403), 'unverified')
 })
 
-test('other suggestion statuses are unknown', () => {
+void test('other suggestion statuses are unknown', () => {
   for (const status of [201, 301, 404, 500, 599]) {
     assert.equal(classifyBaseURLSuggestion(status), 'unknown', `status ${status}`)
   }

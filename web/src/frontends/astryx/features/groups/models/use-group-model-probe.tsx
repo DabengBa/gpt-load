@@ -151,12 +151,12 @@ export function useGroupModelProbe({
   function fingerprintRow(item: ModelDraftItem): void {
     const target = fingerprintRowTarget(item)
     if (target === null) return
-    void fingerprint.start(target)
+    fingerprint.start(target)
   }
 
   function retryFingerprint(): void {
     const target = fingerprint.run.target
-    if (target !== null) void fingerprint.start(target)
+    if (target !== null) fingerprint.start(target)
   }
 
   // Persist the probe's proposed enabled changes per group and invalidate the
@@ -227,7 +227,7 @@ export function useGroupModelProbe({
         onRetryChallenge={(challengeId) => {
           const result = fingerprint.run.result
           if (result?.run_id == null) return
-          void fingerprint.retryChallenge({
+          fingerprint.retryChallenge({
             group_id: result.group_id,
             model: result.model,
             run_id: result.run_id,

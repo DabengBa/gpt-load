@@ -23,27 +23,27 @@ interface AccessKeyDrawerOpenInput {
 export interface AccessKeyDrawerDeps {
   client: ApiClient
   queryClient: QueryClient
-  generateOperationID(): string
+  generateOperationID: () => string
 }
 
 export interface AccessKeyDrawerRuntime {
-  isOpen(): boolean
-  onSaved(kind: 'created' | 'updated', name: string): void
-  onDeleted(name: string): void
-  setCreateOperation(operation: PendingAccessKeyCreateOperation | null): void
-  setEditOperation(operation: PendingAccessKeyEditOperation | null): void
+  isOpen: () => boolean
+  onSaved: (kind: 'created' | 'updated', name: string) => void
+  onDeleted: (name: string) => void
+  setCreateOperation: (operation: PendingAccessKeyCreateOperation | null) => void
+  setEditOperation: (operation: PendingAccessKeyEditOperation | null) => void
 }
 
 export type AccessKeyDrawerOps = AccessKeyDrawerDeps & AccessKeyDrawerRuntime
 
 export interface AccessKeyDrawerCore {
-  getState(): AccessKeyDrawerSnapshot
-  getSnapshot(): AccessKeyDrawerSnapshot
-  patchState(patch: Partial<AccessKeyDrawerSnapshot>): void
-  clearLocalState(): void
-  resetForOpen(input: AccessKeyDrawerOpenInput): void
-  getController(): AbortController | null
-  setController(controller: AbortController | null): void
+  getState: () => AccessKeyDrawerSnapshot
+  getSnapshot: () => AccessKeyDrawerSnapshot
+  patchState: (patch: Partial<AccessKeyDrawerSnapshot>) => void
+  clearLocalState: () => void
+  resetForOpen: (input: AccessKeyDrawerOpenInput) => void
+  getController: () => AbortController | null
+  setController: (controller: AbortController | null) => void
   ops: AccessKeyDrawerOps
   listeners: Set<() => void>
 }

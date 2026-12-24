@@ -1,6 +1,6 @@
 export interface DebouncedAction {
-  schedule(action: () => void): void
-  cancel(): void
+  schedule: (action: () => void) => void
+  cancel: () => void
 }
 
 // Framework-neutral trailing-edge debounce; the per-framework hooks

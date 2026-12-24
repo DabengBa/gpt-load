@@ -9,7 +9,7 @@ import {
   createAccessKeyDraft,
 } from '@shared/domain/access-keys/access-key-patch'
 
-test('concurrency edit is saved and quota amounts are projected', () => {
+void test('concurrency edit is saved and quota amounts are projected', () => {
   const rule = projectAccessKeyCostLimitRuleStatus({
     id: 1,
     kind: 'total',

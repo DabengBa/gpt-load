@@ -60,12 +60,12 @@ function makeHealth(overrides: Partial<RuntimeHealthDto> = {}): RuntimeHealthDto
   }
 }
 
-test('collectRuntimeAttentionItems stays empty on healthy snapshot', () => {
+void test('collectRuntimeAttentionItems stays empty on healthy snapshot', () => {
   assert.deepEqual(collectRuntimeAttentionItems(null), [])
   assert.deepEqual(collectRuntimeAttentionItems(makeHealth()), [])
 })
 
-test('collectRuntimeAttentionItems surfaces silent failure signals and blocked keys', () => {
+void test('collectRuntimeAttentionItems surfaces silent failure signals and blocked keys', () => {
   const base = makeHealth()
   const items = collectRuntimeAttentionItems(
     makeHealth({
@@ -92,12 +92,13 @@ test('collectRuntimeAttentionItems surfaces silent failure signals and blocked k
             {
               id: 1,
               kind: 'total',
-              limit_nano_usd: '1000000000',
-              used_nano_usd: '1000000000',
-              remaining_nano_usd: '0',
-              period_seconds: null,
-              window_start_ms: null,
-              window_end_ms: null,
+              limit_usd: '1.00',
+              used_usd: '1.00',
+              reserved_usd: '0.00',
+              remaining_usd: '0.00',
+              period_seconds: 0,
+              window_started_at_ms: null,
+              window_ends_at_ms: null,
               status: 'exhausted',
             },
           ],
@@ -114,7 +115,7 @@ test('collectRuntimeAttentionItems surfaces silent failure signals and blocked k
   ])
 })
 
-test('collectRuntimeAttentionItems reports debug capture error text even with zero sweep failures', () => {
+void test('collectRuntimeAttentionItems reports debug capture error text even with zero sweep failures', () => {
   const base = makeHealth()
   const items = collectRuntimeAttentionItems(
     makeHealth({

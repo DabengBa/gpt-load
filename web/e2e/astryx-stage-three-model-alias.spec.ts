@@ -14,7 +14,6 @@ test('model alias editor keeps native draft, focus, group and Astryx input contr
         id: 'gpt-5.2-variant',
         alias: '',
         alias_enabled: false,
-        name: 'GPT-5.2',
         weight: 2,
         priority: 3,
       },

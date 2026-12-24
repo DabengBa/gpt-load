@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSectionNavigationController } from '../src/shared/controllers/section-navigation.ts'
 
-test('selection updates subscribers and scrolls using explicit and reduced-motion behavior', (t) => {
+void test('selection updates subscribers and scrolls using explicit and reduced-motion behavior', (t) => {
   const calls: unknown[] = []
   const oldWindow = globalThis.window
   const oldDocument = globalThis.document

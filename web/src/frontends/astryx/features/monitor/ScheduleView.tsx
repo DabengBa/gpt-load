@@ -35,13 +35,15 @@ function createNavigationPrompt() {
   const listeners = new Set<() => void>()
   return {
     get: () => current,
-    set(prompt: ScheduleNavigationPrompt | null) {
+    set: (prompt: ScheduleNavigationPrompt | null) => {
       current = prompt
       for (const notify of listeners) notify()
     },
-    subscribe(notify: () => void) {
+    subscribe: (notify: () => void) => {
       listeners.add(notify)
-      return () => listeners.delete(notify)
+      return () => {
+        listeners.delete(notify)
+      }
     },
   }
 }
@@ -50,7 +52,7 @@ export interface ScheduleNavigationPrompt {
   model: string
   invalid: boolean
   target: { pathname: string; state: ScheduleMonitorState }
-  resolve(blocked: boolean): void
+  resolve: (blocked: boolean) => void
 }
 
 interface ScheduleViewPresentationProps {
@@ -69,9 +71,9 @@ interface ScheduleViewPresentationProps {
   openPrice: ReturnType<typeof useScheduleNavigation>['openPrice']
   withDrawerBypass: ReturnType<typeof useScheduleNavigation>['withDrawerBypass']
   navigateScheduleState: ReturnType<typeof useScheduleNavigation>['navigateScheduleState']
-  finishNavigation(blocked: boolean): void
-  discardAndContinue(): void
-  saveAndContinue(): Promise<void>
+  finishNavigation: (blocked: boolean) => void
+  discardAndContinue: () => void
+  saveAndContinue: () => Promise<void>
 }
 
 function ScheduleViewPresentation({
@@ -185,7 +187,7 @@ function ScheduleViewPresentation({
 }
 
 async function saveAndContinueWithPanel(
-  panel: { save(): Promise<boolean> } | null,
+  panel: { save: () => Promise<boolean> } | null,
   switchSaving: boolean,
   setSwitchSaving: (saving: boolean) => void,
   setSwitchError: (error: string) => void,

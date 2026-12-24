@@ -38,8 +38,8 @@ export interface ImportOperationNoticeProps {
   canRetry: boolean
   canAbandon: boolean
   pending: boolean
-  onRetry(): void
-  onAbandon(): void
+  onRetry: () => void
+  onAbandon: () => void
 }
 
 export function ImportOperationNotice({

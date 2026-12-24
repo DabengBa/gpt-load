@@ -61,7 +61,8 @@ export default {
     openInspector: 'Inspect with current state (not a historical replay)',
     capture: {
       title: 'Captured evidence',
-      description: 'Retained debug evidence linked by request ID. Downloads contain raw captured content.',
+      description:
+        'Retained debug evidence linked by request ID. Downloads contain raw captured content.',
       download: 'Download capture ZIP',
       refresh: 'Refresh capture status',
       loading: 'Checking captured evidence…',

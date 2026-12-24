@@ -70,7 +70,7 @@ function Segments<T extends string>({
   label: string
   options: readonly SegmentOption<T>[]
   value: T
-  onChange(value: T): void
+  onChange: (value: T) => void
 }) {
   const t = useT()
   return (
@@ -118,7 +118,7 @@ function PreferencesPanel({
 }: {
   showSignOut?: boolean
   mobileNav?: ReactNode
-  onSignOut?(): void
+  onSignOut?: () => void
 }) {
   const t = useT()
   const services = useAppServices()
@@ -176,7 +176,7 @@ export function PreferencesControl({
   triggerLabel?: string
   showSignOut?: boolean
   mobileNav?: ReactNode
-  onSignOut?(): void
+  onSignOut?: () => void
 }) {
   const t = useT()
   const [open, setOpen] = useState(false)

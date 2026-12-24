@@ -12,7 +12,7 @@ export function chipLabel(
   if (key === 'access_key_id') {
     const accessKey = accessKeyOptions?.find(({ id }) => id === value)
     return t('monitor.logs.filters.appliedAccessKey', {
-      value: accessKey?.name ?? `#${value}`,
+      value: accessKey?.name ?? `#${String(value)}`,
     })
   }
   if (key === 'channel_id') {

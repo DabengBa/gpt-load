@@ -73,14 +73,14 @@ function validPayload() {
   }
 }
 
-test('projectSystemRuntime accepts a valid payload', () => {
+void test('projectSystemRuntime accepts a valid payload', () => {
   const dto = projectSystemRuntime(validPayload())
   assert.equal(dto.blocked_access_keys_count, 1)
   assert.equal(dto.gateway.upstream_retries_total, 3)
   assert.equal(dto.access_quota.reserved_nano_usd, 500_000)
 })
 
-test('projectSystemRuntime rejects secret-like keys, negative values, and missing nested objects', () => {
+void test('projectSystemRuntime rejects secret-like keys, negative values, and missing nested objects', () => {
   const withSecret = { ...validPayload(), api_key: 'sk-secret' }
   assert.throws(() => projectSystemRuntime(withSecret), InvalidResponseError)
 

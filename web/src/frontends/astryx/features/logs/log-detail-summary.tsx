@@ -109,20 +109,16 @@ export function parseDispatchReasonSummary(raw: string | undefined): ParsedDispa
   }
 }
 
-function DispatchReasonSummary({
-  raw,
-  clientModel,
-}: {
-  raw: string
-  clientModel: string | null
-}) {
+function DispatchReasonSummary({ raw, clientModel }: { raw: string; clientModel: string | null }) {
   const t = useT()
   const dispatchSummary = parseDispatchReasonSummary(raw)
   if (dispatchSummary === null) return null
   const scheduleModel = clientModel?.trim() ?? ''
   return (
     <div {...stylex.props(dispatchStyles.box)}>
-      <Text as="p" display="block" xstyle={styles.errorMessageLabel}>{t('monitor.logs.dispatchReasonTitle')}</Text>
+      <Text as="p" display="block" xstyle={styles.errorMessageLabel}>
+        {t('monitor.logs.dispatchReasonTitle')}
+      </Text>
       {dispatchSummary.staticCode !== '' && (
         <Text as="p" display="block" xstyle={styles.description}>
           {t('monitor.logs.dispatchReasonStaticLabel', {
@@ -135,10 +131,7 @@ function DispatchReasonSummary({
       {(dispatchSummary.capacityBlocked || dispatchSummary.reasons.length > 0) && (
         <div {...stylex.props(dispatchStyles.badges)}>
           {dispatchSummary.capacityBlocked && (
-            <Badge
-              variant="warning"
-              label={t('monitor.logs.dispatchReasonCodes.capacity_full')}
-            />
+            <Badge variant="warning" label={t('monitor.logs.dispatchReasonCodes.capacity_full')} />
           )}
           {dispatchSummary.reasons.map(([code, count]) => (
             <Badge
@@ -189,7 +182,9 @@ export function LogDetailSummary(props: LogDetailSummaryProps) {
   } = props
   return (
     <section {...stylex.props(styles.section)} data-testid="log-detail__section">
-      <Heading level={3} xstyle={styles.sectionTitle}>{t('monitor.logs.drawer.summary')}</Heading>
+      <Heading level={3} xstyle={styles.sectionTitle}>
+        {t('monitor.logs.drawer.summary')}
+      </Heading>
       <dl {...stylex.props(styles.grid)}>
         <div {...stylex.props(styles.gridCell)}>
           <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.status')}</dt>
@@ -226,19 +221,16 @@ export function LogDetailSummary(props: LogDetailSummaryProps) {
             </dd>
           </div>
         )}
-        {log.affinity_fallback_reason !== undefined &&
-          log.affinity_fallback_reason !== 'none' && (
-            <div {...stylex.props(styles.gridCell)}>
-              <dt {...stylex.props(styles.term)}>
-                {t('monitor.logs.affinityFallbackReasonTitle')}
-              </dt>
-              <dd {...stylex.props(styles.description)}>
-                {t(
-                  `monitor.logs.affinityFallbackReason.${log.affinity_fallback_reason}` as MessageId,
-                )}
-              </dd>
-            </div>
-          )}
+        {log.affinity_fallback_reason !== undefined && log.affinity_fallback_reason !== 'none' && (
+          <div {...stylex.props(styles.gridCell)}>
+            <dt {...stylex.props(styles.term)}>{t('monitor.logs.affinityFallbackReasonTitle')}</dt>
+            <dd {...stylex.props(styles.description)}>
+              {t(
+                `monitor.logs.affinityFallbackReason.${log.affinity_fallback_reason}` as MessageId,
+              )}
+            </dd>
+          </div>
+        )}
         {log.retry_stop_reason !== undefined && log.retry_stop_reason !== 'none' && (
           <div {...stylex.props(styles.gridCell)}>
             <dt {...stylex.props(styles.term)}>{t('monitor.logs.retryStopReasonTitle')}</dt>
@@ -249,18 +241,22 @@ export function LogDetailSummary(props: LogDetailSummaryProps) {
         )}
       </dl>
       {!selfScoped && (
-        <DispatchReasonSummary
-          raw={log.dispatch_reason_summary}
-          clientModel={log.client_model}
-        />
+        <DispatchReasonSummary raw={log.dispatch_reason_summary} clientModel={log.client_model} />
       )}
       {keyReasonText !== '' && (
         <div {...stylex.props(styles.errorMessage)}>
-          <Text as="p" display="block" xstyle={styles.errorMessageLabel}>{keyReasonLabel}</Text>
-          <Text as="p" display="block"
-            xstyle={[styles.errorMessageContent, !errorMessageExpanded &&
+          <Text as="p" display="block" xstyle={styles.errorMessageLabel}>
+            {keyReasonLabel}
+          </Text>
+          <Text
+            as="p"
+            display="block"
+            xstyle={[
+              styles.errorMessageContent,
+              !errorMessageExpanded &&
                 errorMessageNeedsDisclosure(keyReasonText) &&
-                styles.errorMessageCollapsed]}
+                styles.errorMessageCollapsed,
+            ]}
           >
             {keyReasonText}
           </Text>

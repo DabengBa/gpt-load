@@ -141,8 +141,8 @@ export function LogsViewContent({
           onUpdateField={updateDraftField}
           onApplyFacet={applyFacet}
           onRemoveFilter={removeFilter}
-          onApply={() => void applyFilters()}
-          onReset={() => void resetFilters()}
+          onApply={() => applyFilters()}
+          onReset={() => resetFilters()}
         />
 
         {optionsPartiallyFailed && (
@@ -168,7 +168,7 @@ export function LogsViewContent({
             filterByCredential={filterByCredential}
             filterByClientModel={filterByClientModel}
             filterByAffinityKey={filterByAffinityKey}
-            openDetail={(id) => void setDetailOpen(id, true)}
+            openDetail={(id) => setDetailOpen(id, true)}
             currentPage={currentPage}
             pageSize={appliedFilters.limit ?? 20}
             resultCount={logs.length}
@@ -182,7 +182,7 @@ export function LogsViewContent({
             logsError={logsQuery.isError}
             logsLoaded={logsQuery.data !== undefined}
             loadingInitial={loading.initial}
-            retry={() => void refreshLogs()}
+            retry={() => refreshLogs()}
           />
         )}
 
@@ -195,7 +195,7 @@ export function LogsViewContent({
           providerUrls={groupProviderUrls}
           channels={channelsByID}
           onOpenChange={(open: boolean) => {
-            if (!open) void setDetailOpen(undefined, false)
+            if (!open) setDetailOpen(undefined, false)
           }}
         />
       </div>

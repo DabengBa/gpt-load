@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 const read = (path: string) => readFile(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
 
-test('discovery drawer renders the legend from labels without tooltip-only evidence', async () => {
+void test('discovery drawer renders the legend from labels without tooltip-only evidence', async () => {
   const source = await read('../src/frontends/astryx/features/models/ModelDiscoveryDrawer.tsx')
 
   assert.match(source, /labels\.legendLabel/)
@@ -19,7 +19,7 @@ test('discovery drawer renders the legend from labels without tooltip-only evide
   assert.match(source, /aria-label=\{labels\.legendLabel\}/)
 })
 
-test('the labels type carries the legend and scoped-selection contract', async () => {
+void test('the labels type carries the legend and scoped-selection contract', async () => {
   const source = await read('../src/shared/domain/models/model-draft.ts')
 
   assert.match(source, /legendLabel: string/)
@@ -31,7 +31,7 @@ for (const caller of [
   '../src/frontends/astryx/features/groups/models/GroupModelsTab.tsx',
   '../src/frontends/astryx/features/import/newGroupImportValidation.ts',
 ]) {
-  test(`${caller.split('/').at(-1)} wires the discovery legend labels`, async () => {
+  void test(`${caller.split('/').at(-1)} wires the discovery legend labels`, async () => {
     const source = await read(caller)
 
     assert.match(source, /legendLabel: t\(/)
@@ -40,7 +40,7 @@ for (const caller of [
   })
 }
 
-test('NewGroupImport wires the built labels into the discovery drawer', async () => {
+void test('NewGroupImport wires the built labels into the discovery drawer', async () => {
   const presentation = await read(
     '../src/frontends/astryx/features/import/newGroupImportPresentation.ts',
   )
@@ -50,7 +50,7 @@ test('NewGroupImport wires the built labels into the discovery drawer', async ()
   assert.match(drawer, /labels=\{discoveryDrawerLabels\}/)
 })
 
-test('upstream model drawer keeps the save/reset scope in the context notice', async () => {
+void test('upstream model drawer keeps the save/reset scope in the context notice', async () => {
   const source = await read('../src/frontends/astryx/features/models/ModelUpstreamDrawer.tsx')
 
   assert.match(source, /contextNotice=/)

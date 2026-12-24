@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { parseCssDurationMs } from '../src/frontends/astryx/theme/use-motion-list.ts'
 
-test('parseCssDurationMs parses ms and s values and rejects invalid inputs', () => {
+void test('parseCssDurationMs parses ms and s values and rejects invalid inputs', () => {
   assert.equal(parseCssDurationMs('105ms'), 105)
   assert.equal(parseCssDurationMs(' 255ms '), 255)
   assert.equal(parseCssDurationMs('0ms'), 0)

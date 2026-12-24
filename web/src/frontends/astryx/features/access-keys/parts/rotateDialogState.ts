@@ -14,12 +14,12 @@ type RotateDialogState = {
   operationID: string
   result: AccessKeyRotateResultDto | null
   current: AccessKeyDto | null
-  setFailed(value: boolean): void
-  setRefreshFailed(value: boolean): void
-  setOperationState(value: RotateOperationState): void
-  setOperationID(value: string): void
-  setResult(value: AccessKeyRotateResultDto | null): void
-  setCurrent(value: AccessKeyDto | null): void
+  setFailed: (value: boolean) => void
+  setRefreshFailed: (value: boolean) => void
+  setOperationState: (value: RotateOperationState) => void
+  setOperationID: (value: string) => void
+  setResult: (value: AccessKeyRotateResultDto | null) => void
+  setCurrent: (value: AccessKeyDto | null) => void
 }
 
 export function useRotateDialogState(

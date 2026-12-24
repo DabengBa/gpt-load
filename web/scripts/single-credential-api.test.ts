@@ -15,8 +15,9 @@ function clientReturning(data: unknown) {
   const client = createApiClient({
     fetch: async (input, init) => {
       requests.push({
-        path: String(input),
-        body: init?.body ? JSON.parse(String(init.body)) : null,
+        path:
+          typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url,
+        body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
         method: init?.method,
       })
       return new Response(JSON.stringify({ code: 0, message: 'ok', data }), {
@@ -31,7 +32,7 @@ function clientReturning(data: unknown) {
   return { client, requests }
 }
 
-test('create and configure send one credential and consume one identity', async () => {
+void test('create and configure send one credential and consume one identity', async () => {
   const { client, requests } = clientReturning({
     group_id: 1,
     group_name: 'Provider',
@@ -71,18 +72,18 @@ const summary = {
   model_count: 1,
 }
 
-test('summary rejects an empty group carrying a disabled credential status', () => {
+void test('summary rejects an empty group carrying a disabled credential status', () => {
   assert.throws(() => projectGroupSummary({ ...summary, credential_status: 'disabled' }))
   assert.equal(projectGroupSummary(summary).credential_status, null)
 })
 
-test('actual summary fixture rejects retired pricing and collection fields', () => {
+void test('actual summary fixture rejects retired pricing and collection fields', () => {
   assert.equal(projectGroupSummary(summary).name, 'Provider')
   assert.throws(() => projectGroupSummary({ ...summary, price_multiplier: '1' }))
   assert.throws(() => projectGroupSummary({ ...summary, credential_count: 1 }))
 })
 
-test('collection projects empty and configured states without credential counts', async () => {
+void test('collection projects empty and configured states without credential counts', async () => {
   const { client, requests } = clientReturning({
     observed_at_ms: 1,
     summary: { total: 2, available: 1, unavailable: 1, disabled: 0 },
@@ -122,7 +123,7 @@ test('collection projects empty and configured states without credential counts'
   assert.equal('credential_counts' in (result.items[1] ?? {}), false)
 })
 
-test('settings reads and writes explicitly request the site extension', async () => {
+void test('settings reads and writes explicitly request the site extension', async () => {
   const { client, requests } = clientReturning({
     name: 'Provider',
     channel_id: 'openai',

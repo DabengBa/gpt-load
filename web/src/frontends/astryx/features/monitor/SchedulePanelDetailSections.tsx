@@ -266,7 +266,7 @@ function ScheduleDetailSaveBar({
             size="sm"
             isDisabled={pending || invalid}
             label={text('save')}
-            onClick={() => void save()}
+            onClick={() => save()}
           />
         </>
       }

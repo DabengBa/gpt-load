@@ -20,14 +20,14 @@ export interface ModelPriceSyncSnapshot {
 }
 
 export interface ModelPriceSyncController {
-  isPending(): boolean
-  hasFailed(): boolean
-  hasSucceeded(): boolean
+  isPending: () => boolean
+  hasFailed: () => boolean
+  hasSucceeded: () => boolean
   /** Memoized store snapshot for useSyncExternalStore (see model-price-editor). */
-  getSnapshot(): ModelPriceSyncSnapshot
-  subscribe(listener: () => void): () => void
-  run(): Promise<void>
-  dispose(): void
+  getSnapshot: () => ModelPriceSyncSnapshot
+  subscribe: (listener: () => void) => () => void
+  run: () => Promise<void>
+  dispose: () => void
 }
 
 export function createModelPriceSyncController(

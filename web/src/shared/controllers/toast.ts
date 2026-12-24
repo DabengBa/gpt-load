@@ -13,16 +13,16 @@ interface ToastInput {
 }
 
 export interface ToastController {
-  getCurrent(): ToastMessage | null
-  subscribe(listener: () => void): () => void
-  show(input: ToastInput): void
-  dismiss(): void
-  dispose(): void
+  getCurrent: () => ToastMessage | null
+  subscribe: (listener: () => void) => () => void
+  show: (input: ToastInput) => void
+  dismiss: () => void
+  dispose: () => void
 }
 
 interface ToastControllerDependencies {
-  setTimer(callback: () => void, duration: number): number
-  clearTimer(timer: number): void
+  setTimer: (callback: () => void, duration: number) => number
+  clearTimer: (timer: number) => void
 }
 
 export function createToastController(deps: ToastControllerDependencies): ToastController {

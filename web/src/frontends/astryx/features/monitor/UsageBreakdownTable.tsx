@@ -60,7 +60,7 @@ const styles = stylex.create({
 
 interface BreakdownColumn extends UsageColumn<UsageBreakdownRowDto> {
   adminOnly?: boolean
-  total(breakdown: UsageBreakdownDto): string
+  total: (breakdown: UsageBreakdownDto) => string
 }
 
 function useBreakdownColumns({

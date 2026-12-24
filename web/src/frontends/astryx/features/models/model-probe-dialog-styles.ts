@@ -191,11 +191,17 @@ export const styles = stylex.create({
     minHeight: 0,
     borderWidth: 0,
     backgroundColor: 'transparent',
-    color: { default: 'var(--color-action)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-hover)' } },
+    color: {
+      default: 'var(--color-action)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-hover)' },
+    },
     padding: 0,
     verticalAlign: 'baseline',
     cursor: 'pointer',
-    textDecorationLine: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
+    textDecorationLine: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
   },
   // Classic CopyChip — unbordered mono value+icon button with transient
   // feedback popover beneath it.
@@ -217,8 +223,14 @@ export const styles = stylex.create({
     gap: 7,
     borderWidth: 0,
     borderRadius: 'var(--radius-tag)',
-    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
-    color: { default: 'var(--color-text-faint)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' } },
+    backgroundColor: {
+      default: 'transparent',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
+    color: {
+      default: 'var(--color-text-faint)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
+    },
     paddingBlock: 3,
     paddingInline: 0,
     fontFamily: 'var(--font-mono)',
@@ -242,14 +254,20 @@ export const styles = stylex.create({
       default: 'var(--color-surface-sunken)',
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
     },
-    color: { default: 'var(--color-success)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-success)' } },
+    color: {
+      default: 'var(--color-success)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-success)' },
+    },
   },
   copyChipFailure: {
     backgroundColor: {
       default: 'var(--color-surface-sunken)',
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
     },
-    color: { default: 'var(--color-danger)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-danger)' } },
+    color: {
+      default: 'var(--color-danger)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-danger)' },
+    },
   },
   copyChipFeedback: {
     position: 'absolute',

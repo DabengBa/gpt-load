@@ -145,7 +145,11 @@ const styles = stylex.create({
   },
   groupedInput: {
     borderWidth: 0,
-    boxShadow: { default: 'none', ':focus-within': 'none', '@media (hover: hover)': { default: null, ':hover': 'none' } },
+    boxShadow: {
+      default: 'none',
+      ':focus-within': 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'none' },
+    },
   },
   reveal: {
     alignSelf: 'center',
@@ -388,7 +392,9 @@ function LoginBody({
           <Heading level={1} id="login-intro-title" xstyle={styles.headline}>
             {t('auth.headline')}
           </Heading>
-          <Text as="p" display="block" xstyle={styles.lead}>{t('auth.lead')}</Text>
+          <Text as="p" display="block" xstyle={styles.lead}>
+            {t('auth.lead')}
+          </Text>
 
           <VStack as="ol" xstyle={styles.capabilities}>
             {([1, 2, 3] as const).map((number) => (
@@ -414,7 +420,9 @@ function LoginBody({
             <Heading level={2} id="login-title" xstyle={styles.authTitle}>
               {t('auth.loginTitle')}
             </Heading>
-            <Text as="p" display="block" xstyle={styles.authDescription}>{t('auth.loginDescription')}</Text>
+            <Text as="p" display="block" xstyle={styles.authDescription}>
+              {t('auth.loginDescription')}
+            </Text>
 
             <form {...stylex.props(styles.form)} noValidate onSubmit={login.onSubmit}>
               <InputGroup

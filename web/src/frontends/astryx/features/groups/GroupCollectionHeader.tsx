@@ -14,7 +14,7 @@ export function GroupCollectionHeader({
 }: {
   refreshing: boolean
   refreshingLabel: string
-  onRefresh(): void
+  onRefresh: () => void
   children?: ReactNode
 }) {
   const t = useT()

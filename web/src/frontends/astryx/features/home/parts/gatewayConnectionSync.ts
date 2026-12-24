@@ -19,9 +19,9 @@ export interface GatewaySyncInput {
   selectedProtocols: readonly string[]
   ccSwitchTargetID: CCSwitchTargetID
   ccSwitchModel: string
-  setCcSwitchModel(value: string): void
-  setCcSwitchTargetID(id: CCSwitchTargetID): void
-  resetCopy(): void
+  setCcSwitchModel: (value: string) => void
+  setCcSwitchTargetID: (id: CCSwitchTargetID) => void
+  resetCopy: () => void
   reveal: (accessKeyID: number, signal: AbortSignal) => Promise<string>
 }
 

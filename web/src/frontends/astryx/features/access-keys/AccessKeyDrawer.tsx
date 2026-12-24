@@ -61,13 +61,13 @@ export function AccessKeyDrawer({
   createOperation: PendingAccessKeyCreateOperation | null
   editOperation: PendingAccessKeyEditOperation | null
   rotateOperation: PendingAccessKeyRotateOperation | null
-  onCreateOperation(operation: PendingAccessKeyCreateOperation | null): void
-  onEditOperation(operation: PendingAccessKeyEditOperation | null): void
-  onRotateOperation(operation: PendingAccessKeyRotateOperation | null): void
-  onOpenChange(open: boolean): Promise<void>
-  onSaved(kind: 'created' | 'updated', name: string): void
-  onRotated(name: string): void
-  onDeleted(name: string): void
+  onCreateOperation: (operation: PendingAccessKeyCreateOperation | null) => void
+  onEditOperation: (operation: PendingAccessKeyEditOperation | null) => void
+  onRotateOperation: (operation: PendingAccessKeyRotateOperation | null) => void
+  onOpenChange: (open: boolean) => Promise<void>
+  onSaved: (kind: 'created' | 'updated', name: string) => void
+  onRotated: (name: string) => void
+  onDeleted: (name: string) => void
   // The unsaved-changes dialog reads a shared controller store; hosts that
   // already mount a useUnsavedChanges dialog (e.g. SettingsView) set this to
   // false so only one AlertDialog instance renders.
@@ -91,8 +91,8 @@ export function AccessKeyDrawer({
 
   const { controller, snapshot } = useAccessKeyDrawerController({
     isOpen: () => openRef.current,
-    onSaved: (kind, name) => void onSaved(kind, name),
-    onDeleted: (name) => void onDeleted(name),
+    onSaved: (kind, name) => onSaved(kind, name),
+    onDeleted: (name) => onDeleted(name),
     onCreateOperation,
     onEditOperation,
   })

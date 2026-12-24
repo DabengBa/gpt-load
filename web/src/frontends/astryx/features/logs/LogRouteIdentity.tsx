@@ -135,7 +135,10 @@ const styles = stylex.create({
     minWidth: 'var(--control-compact)',
     minHeight: 'var(--control-compact)',
     borderRadius: 'var(--radius-control)',
-    color: { default: 'var(--color-text-faint)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' } },
+    color: {
+      default: 'var(--color-text-faint)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
+    },
   },
   compactActionIcon: {
     width: { default: null, '@media (max-width: 860px)': 44 },

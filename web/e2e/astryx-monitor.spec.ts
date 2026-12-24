@@ -7,7 +7,7 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 const now = 1730000000000
 const hourMs = 3_600_000
 
-function usageAggregate(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+function usageAggregate(overrides: Record<string, unknown> = {}) {
   // The strict projector requires success+failure === request_count and
   // total_tokens === sum(token parts) — keep the fixture honest by default.
   return {

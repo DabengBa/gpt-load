@@ -158,12 +158,20 @@ export function createGroupSettingsDraft(group: GroupSettingsDto): GroupSettings
   }
 }
 
+function hasControlOrBackslash(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i)
+    if (code <= 0x1f || code === 0x7f || code === 0x5c) return true
+  }
+  return false
+}
+
 export function extractSiteRootUrl(providerUrl: string): string {
   try {
     const value = providerUrl.trim()
     if (
       !/^https?:\/\//i.test(value) ||
-      /[\\\x00-\x1f\x7f]/.test(value) ||
+      hasControlOrBackslash(value) ||
       /%(?![\da-f]{2})/i.test(value.split('?')[0])
     )
       return ''

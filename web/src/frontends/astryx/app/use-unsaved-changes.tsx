@@ -29,8 +29,8 @@ export interface UnsavedChangesOptions {
 }
 
 export interface UnsavedChangesGuard {
-  confirmDiscard(): Promise<boolean>
-  runWithoutPrompt<T>(navigate: () => Promise<T>): Promise<T>
+  confirmDiscard: () => Promise<boolean>
+  runWithoutPrompt: <T>(navigate: () => Promise<T>) => Promise<T>
   dialog: ReactNode
 }
 

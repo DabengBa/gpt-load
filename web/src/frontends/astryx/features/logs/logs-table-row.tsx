@@ -53,7 +53,11 @@ export function createCacheRateFormatter(locale: string): Intl.NumberFormat {
 }
 
 function CellLabel({ children }: { children: ReactNode }) {
-  return <Text as="span" type="inherit" xstyle={rowStyles.cellLabel}>{children}</Text>
+  return (
+    <Text as="span" type="inherit" xstyle={rowStyles.cellLabel}>
+      {children}
+    </Text>
+  )
 }
 
 const badgeVariants = {
@@ -73,18 +77,19 @@ type StatusTone = keyof typeof badgeVariants
 function StatusBadge({ tone, label }: { tone: StatusTone; label: string }) {
   const ToneIcon: LucideIcon = badgeIcons[tone]
   return (
-    <Badge
-      variant={badgeVariants[tone]}
-      icon={<Icon icon={ToneIcon} size="xsm" />}
-      label={label}
-    />
+    <Badge variant={badgeVariants[tone]} icon={<Icon icon={ToneIcon} size="xsm" />} label={label} />
   )
 }
 
 export function TimeCell({ log, newDay }: { log: RequestLogItemDto; newDay: boolean }) {
   const t = useT()
   return (
-    <Text as="div" type="inherit" display="block" xstyle={[tableStyles.cellInnerTime, rowStyles.time]}>
+    <Text
+      as="div"
+      type="inherit"
+      display="block"
+      xstyle={[tableStyles.cellInnerTime, rowStyles.time]}
+    >
       <CellLabel>{t('monitor.logs.columns.time')}</CellLabel>
       <Text as="span" type="inherit" xstyle={rowStyles.cellValue}>
         <small {...stylex.props(rowStyles.dayLabel, !newDay && rowStyles.repeatedDay)}>
@@ -106,7 +111,12 @@ export function TimeCell({ log, newDay }: { log: RequestLogItemDto; newDay: bool
 export function AffinityKeyCell({ log, ctx }: { log: RequestLogItemDto; ctx: LogRowContext }) {
   const t = useT()
   return (
-    <Text as="div" type="inherit" display="block" xstyle={[tableStyles.cellInner, rowStyles.affinityKeyCell]}>
+    <Text
+      as="div"
+      type="inherit"
+      display="block"
+      xstyle={[tableStyles.cellInner, rowStyles.affinityKeyCell]}
+    >
       <CellLabel>{t('monitor.logs.columns.affinityKey')}</CellLabel>
       <Text as="span" type="inherit" xstyle={rowStyles.cellValue}>
         {log.affinity_key !== null ? (
@@ -203,7 +213,12 @@ export function ModelProtocolCell({
         )}
         {log.upstream_model !== null && log.upstream_model !== log.client_model && (
           <Tooltip content={log.upstream_model}>
-            <Text as="span" type="inherit" xstyle={rowStyles.modelMapping} data-testid="logs-list__model-mapping">
+            <Text
+              as="span"
+              type="inherit"
+              xstyle={rowStyles.modelMapping}
+              data-testid="logs-list__model-mapping"
+            >
               -&gt;{log.upstream_model}
             </Text>
           </Tooltip>
@@ -231,7 +246,9 @@ export function ModelProtocolCell({
       </Text>
       <Text as="span" type="inherit" xstyle={rowStyles.protocolLine}>
         <Tooltip content={log.protocol}>
-          <Text as="span" type="inherit"
+          <Text
+            as="span"
+            type="inherit"
             xstyle={rowStyles.protocol}
             data-testid="logs-list__protocol"
             tabIndex={0}
@@ -281,7 +298,9 @@ export function ResponseCell({ log, derived }: { log: RequestLogItemDto; derived
           )}
           {showAffinityObservation && (
             <Tooltip content={affinityTooltip}>
-              <Text as="span" type="inherit"
+              <Text
+                as="span"
+                type="inherit"
                 xstyle={[rowStyles.hint, rowStyles.hintCompact]}
                 tabIndex={0}
                 aria-label={affinityTooltip}
@@ -317,7 +336,9 @@ export function CostCell({ log, derived }: { log: RequestLogItemDto; derived: Lo
       <CellLabel>{t('monitor.logs.columns.cost')}</CellLabel>
       <Text as="span" type="inherit" xstyle={[rowStyles.cellValue, rowStyles.costLine]}>
         <Tooltip content={costLabel}>
-          <Text as="span" type="inherit"
+          <Text
+            as="span"
+            type="inherit"
             data-tone={costState !== 'complete' ? 'warning' : undefined}
             xstyle={[rowStyles.ellipsis, costState !== 'complete' && rowStyles.stateWarning]}
           >
@@ -359,7 +380,12 @@ export function TokensCell({
       <CellLabel>{t('monitor.logs.columns.tokens')}</CellLabel>
       <Text as="span" type="inherit" xstyle={rowStyles.cellValue}>
         {usageState === 'reported' ? (
-          <Text as="span" type="inherit" xstyle={rowStyles.tokenValues} data-testid="logs-list__token-values">
+          <Text
+            as="span"
+            type="inherit"
+            xstyle={rowStyles.tokenValues}
+            data-testid="logs-list__token-values"
+          >
             <Tooltip
               content={`${t('monitor.logs.tokens.input')}: ${formatLogTokenCount(log.input_tokens, locale)}\n${t('monitor.logs.tokens.output')}: ${formatLogTokenCount(log.output_tokens, locale)}`}
             >
@@ -417,7 +443,9 @@ export function TokensCell({
           </Text>
         ) : (
           <>
-            <Text as="span" type="inherit"
+            <Text
+              as="span"
+              type="inherit"
               xstyle={rowStyles.stateWarning}
               data-testid="logs-list__state"
               data-tone="warning"
@@ -446,18 +474,23 @@ export function TimingCell({ log, derived }: { log: RequestLogItemDto; derived: 
       <CellLabel>{t('monitor.logs.columns.timing')}</CellLabel>
       <Text as="span" type="inherit" xstyle={rowStyles.cellValue}>
         <Tooltip content={timingPrimary}>
-          <Text as="span" type="inherit"
+          <Text
+            as="span"
+            type="inherit"
             data-testid="logs-list__timing"
             data-tone={
               log.feedback_status === 'slow' || log.feedback_status === 'faulty'
                 ? log.feedback_status
                 : undefined
             }
-            xstyle={[rowStyles.ellipsis, log.feedback_status === 'slow'
+            xstyle={[
+              rowStyles.ellipsis,
+              log.feedback_status === 'slow'
                 ? rowStyles.timingSlow
                 : log.feedback_status === 'faulty'
                   ? rowStyles.timingFaulty
-                  : null]}
+                  : null,
+            ]}
           >
             {timingPrimary}
           </Text>
@@ -476,7 +509,9 @@ export function ActionCell({ log, ctx }: { log: RequestLogItemDto; ctx: LogRowCo
   const t = useT()
   return (
     <Stack xstyle={rowStyles.action}>
-      <Text as="span" type="inherit" xstyle={rowStyles.actionLabel}>{t('monitor.logs.columns.actions')}</Text>
+      <Text as="span" type="inherit" xstyle={rowStyles.actionLabel}>
+        {t('monitor.logs.columns.actions')}
+      </Text>
       <Text as="span" type="inherit" xstyle={[rowStyles.cellValue, rowStyles.actionValue]}>
         <IconButton
           id={`log-details-${log.request_id}`}

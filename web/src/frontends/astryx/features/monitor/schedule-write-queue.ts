@@ -64,14 +64,14 @@ export async function observeCommittedWrite({
 }: {
   apiClient: Parameters<typeof getModelRouteScheduleDetail>[0]
   queryClient: Parameters<typeof applyInvalidationPlan>[0]
-  toast: { show(options: { message: string; tone: 'danger' }): void }
+  toast: { show: (options: { message: string; tone: 'danger' }) => void }
   mountedRef: { current: boolean }
   currentDetailRef: { current: ModelRouteScheduleDetailDto | undefined }
   dirtyRef: { current: boolean }
-  blockWrite(context: string, kind: WriteBlock['kind'], revision?: number): void
+  blockWrite: (context: string, kind: WriteBlock['kind'], revision?: number) => void
   staleDraftRef: { current: boolean }
-  setSaveStatus(status: 'idle' | 'saved' | 'error'): void
-  setSaveError(error: string): void
+  setSaveStatus: (status: 'idle' | 'saved' | 'error') => void
+  setSaveError: (error: string) => void
   t: (key: MessageId) => string
   current: ModelRouteScheduleDetailDto
   context: string
@@ -147,7 +147,7 @@ export async function sendCoordinatedWrite({
   mountedRef: { current: boolean }
   currentDetailRef: { current: ModelRouteScheduleDetailDto | undefined }
   dirtyRef: { current: boolean }
-  blockWrite(context: string, kind: WriteBlock['kind'], revision?: number): void
+  blockWrite: (context: string, kind: WriteBlock['kind'], revision?: number) => void
   staleDraftRef: { current: boolean }
   body: ModelRouteSchedulePatchRequest
   current: ModelRouteScheduleDetailDto

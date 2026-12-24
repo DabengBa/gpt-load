@@ -156,8 +156,8 @@ interface CredentialHeaderProps {
   busy: boolean
   detailsId: string
   action: ReactNode
-  onToggleDetails(): void
-  onRestore(item: CredentialItemDto): void
+  onToggleDetails: () => void
+  onRestore: (item: CredentialItemDto) => void
 }
 
 function CredentialStatusTag({
@@ -169,8 +169,16 @@ function CredentialStatusTag({
 }) {
   const { status, variant } = presentation
   return (
-    <Text as="span" type="inherit"
-      xstyle={[styles.tag, styles.status, variant === 'success' && styles.success, variant === 'warning' && styles.warning, variant === 'error' && styles.danger]}
+    <Text
+      as="span"
+      type="inherit"
+      xstyle={[
+        styles.tag,
+        styles.status,
+        variant === 'success' && styles.success,
+        variant === 'warning' && styles.warning,
+        variant === 'error' && styles.danger,
+      ]}
     >
       <Stack as="span" xstyle={styles.dot} aria-hidden="true" />
       {status ? t(`group.credentials.effective.${status}`) : t('group.credentials.notConfigured')}
@@ -207,7 +215,9 @@ function CredentialIdentity({
           )}
         </>
       ) : (
-        <Text as="span" type="inherit" xstyle={styles.muted}>{t('group.credentials.emptyDescription')}</Text>
+        <Text as="span" type="inherit" xstyle={styles.muted}>
+          {t('group.credentials.emptyDescription')}
+        </Text>
       )}
     </HStack>
   )
@@ -225,13 +235,17 @@ function CredentialStats({
   return (
     <HStack xstyle={styles.stats}>
       <Text as="span" type="inherit" xstyle={styles.stat}>
-        <Text as="span" type="inherit" xstyle={styles.muted}>{t('group.credentials.successCount')}</Text>
+        <Text as="span" type="inherit" xstyle={styles.muted}>
+          {t('group.credentials.successCount')}
+        </Text>
         <strong {...stylex.props(styles.value)}>
           {intl.formatNumber(item.recent_success_count)}
         </strong>
       </Text>
       <Text as="span" type="inherit" xstyle={[styles.stat, styles.divider]}>
-        <Text as="span" type="inherit" xstyle={styles.muted}>{t('group.credentials.detailsConsecutive')}</Text>
+        <Text as="span" type="inherit" xstyle={styles.muted}>
+          {t('group.credentials.detailsConsecutive')}
+        </Text>
         <strong
           {...stylex.props(styles.value, item.consecutive_failure_count > 0 && styles.warningText)}
         >
@@ -259,8 +273,8 @@ function CredentialControls({
   busy: boolean
   detailsId: string
   action: ReactNode
-  onToggleDetails(): void
-  onRestore(item: CredentialItemDto): void
+  onToggleDetails: () => void
+  onRestore: (item: CredentialItemDto) => void
   t: Translate
 }) {
   const { canRestore, hasDetails, open } = presentation
@@ -285,13 +299,7 @@ function CredentialControls({
           label={t(open ? 'group.credentials.hideDetails' : 'group.credentials.showDetails')}
           aria-expanded={open}
           aria-controls={open ? detailsId : undefined}
-          icon={
-            open ? (
-              <Icon icon={ChevronUp} size="sm" />
-            ) : (
-              <Icon icon={ChevronDown} size="sm" />
-            )
-          }
+          icon={open ? <Icon icon={ChevronUp} size="sm" /> : <Icon icon={ChevronDown} size="sm" />}
           onClick={onToggleDetails}
         />
       )}
@@ -344,9 +352,13 @@ function CredentialDetails({ item, t, intl, presentation, detailsId }: Credentia
         <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsFailure')}</dt>
         <dd {...stylex.props(styles.detailValue)}>
           <HStack xstyle={styles.category}>
-            <Text as="span" type="inherit" xstyle={[styles.tag, hasFailure && styles.warning]}>{category}</Text>
+            <Text as="span" type="inherit" xstyle={[styles.tag, hasFailure && styles.warning]}>
+              {category}
+            </Text>
             {hasFailure && item.last_status_code !== null && (
-              <Text as="span" type="inherit" xstyle={styles.muted}>HTTP {item.last_status_code}</Text>
+              <Text as="span" type="inherit" xstyle={styles.muted}>
+                HTTP {item.last_status_code}
+              </Text>
             )}
           </HStack>
           {detail && (
@@ -398,7 +410,7 @@ export function GroupCredentialRecord({
 }: {
   item: CredentialItemDto | null
   busy: boolean
-  onRestore(item: CredentialItemDto): void
+  onRestore: (item: CredentialItemDto) => void
   action: ReactNode
 }) {
   const t = useT()

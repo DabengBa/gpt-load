@@ -4,7 +4,7 @@ import test from 'node:test'
 import type { ModelRouteScheduleDetailDto } from '../src/shared/control/resources/model-route-schedule'
 import { scheduleRows } from '../src/frontends/astryx/features/monitor/schedule-detail-model.ts'
 
-test('saved priority tiers sort by exact configured share, with disabled rows at zero and stable ties', () => {
+void test('saved priority tiers sort by exact configured share, with disabled rows at zero and stable ties', () => {
   const candidate = (
     entry_id: string,
     priority: number,

@@ -13,7 +13,7 @@ function normalizeModelCollectionFilters(filters: ModelCollectionFilters): Model
     page_size: filters.page_size,
   }
   const query = filters.q?.trim()
-  if (query) normalized.q = [...query].slice(0, 200).join('')
+  if (query) normalized.q = Array.from(query).slice(0, 200).join('')
   return normalized
 }
 

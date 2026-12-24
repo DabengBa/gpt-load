@@ -137,16 +137,16 @@ export interface ImportConnectionSectionProps {
   baseURLSuggestion: ModelDiscoveryBaseURLSuggestion | null
 
   disabled?: boolean
-  onNameChange(value: string): void
-  onProviderUrlChange(value: string): void
-  onSiteUserIdChange(value: string): void
-  onSiteAccessTokenChange(value: string): void
+  onNameChange: (value: string) => void
+  onProviderUrlChange: (value: string) => void
+  onSiteUserIdChange: (value: string) => void
+  onSiteAccessTokenChange: (value: string) => void
 
-  onParamChange(key: string, value: string): void
-  onProxyChange(value: ImportProxyDraft): void
-  onApplyBaseURLSuggestion(baseURL: string): void
+  onParamChange: (key: string, value: string) => void
+  onProxyChange: (value: ImportProxyDraft) => void
+  onApplyBaseURLSuggestion: (baseURL: string) => void
 
-  onParamBlur(key: string): void
+  onParamBlur: (key: string) => void
 }
 
 export function ImportConnectionSection({
@@ -240,7 +240,9 @@ export function ImportConnectionSection({
 
         <section {...stylex.props(styles.fullWidth)} aria-labelledby="import-site-access">
           <div {...stylex.props(styles.siteHeading)}>
-            <Heading level={3} id="import-site-access">{t('siteAccess.title')}</Heading>
+            <Heading level={3} id="import-site-access">
+              {t('siteAccess.title')}
+            </Heading>
             <span {...stylex.props(styles.siteRoot)}>
               {extractSiteRootUrl(providerUrl)
                 ? `${t('siteAccess.root')} ${extractSiteRootUrl(providerUrl)}`
@@ -319,7 +321,7 @@ function ImportProxyField({
   proxyError: string | undefined
   disabled: boolean
   t: Translate
-  onProxyChange(value: ImportProxyDraft): void
+  onProxyChange: (value: ImportProxyDraft) => void
 }) {
   const proxyDescription =
     !proxySupported || proxy.mode === 'custom' ? undefined : t(`common.proxy.help.${proxy.mode}`)
@@ -379,7 +381,9 @@ function ImportProxyField({
           )}
         </div>
         {proxyDisabledReason !== undefined && (
-          <Text as="p" display="block" xstyle={styles.disabledReason}>{proxyDisabledReason}</Text>
+          <Text as="p" display="block" xstyle={styles.disabledReason}>
+            {proxyDisabledReason}
+          </Text>
         )}
       </div>
     </Field>
@@ -405,9 +409,9 @@ function ImportParamField({
   baseURLSuggestion: ModelDiscoveryBaseURLSuggestion | null
   disabled: boolean
   t: Translate
-  onParamChange(key: string, value: string): void
-  onParamBlur(key: string): void
-  onApplyBaseURLSuggestion(baseURL: string): void
+  onParamChange: (key: string, value: string) => void
+  onParamBlur: (key: string) => void
+  onApplyBaseURLSuggestion: (baseURL: string) => void
 }) {
   const isBaseURL = param.key === 'base_url'
   const versionWarning = isBaseURL ? baseURLVersionWarning(channel, params, t) : undefined

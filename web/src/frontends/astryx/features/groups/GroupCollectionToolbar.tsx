@@ -36,9 +36,9 @@ export function GroupCollectionToolbar({
   totalItems: number
   showResult: boolean
   hasChangedConditions: boolean
-  onSearchChange(value: string): void
-  onSortChange(value: string): void
-  onReset(): void
+  onSearchChange: (value: string) => void
+  onSortChange: (value: string) => void
+  onReset: () => void
 }) {
   const t = useT()
   const intl = useIntl()

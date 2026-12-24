@@ -34,11 +34,11 @@ export function AccessKeyRotateDialog({
 }: {
   keyRecord: AccessKeyDto
   open: boolean
-  onOpenChange(open: boolean): void
+  onOpenChange: (open: boolean) => void
   operation?: PendingAccessKeyRotateOperation | null
-  onRotated(accessKey: AccessKeyDto): void
-  onPendingChange(pending: boolean): void
-  onOperationChange(operation: PendingAccessKeyRotateOperation | null): void
+  onRotated: (accessKey: AccessKeyDto) => void
+  onPendingChange: (pending: boolean) => void
+  onOperationChange: (operation: PendingAccessKeyRotateOperation | null) => void
 }) {
   const t = useT()
   const { apiClient } = useAppServices()

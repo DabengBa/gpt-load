@@ -161,7 +161,9 @@ function InvalidGroupIdView({ t }: { t: ReturnType<typeof useT> }) {
       <Heading level={1} id="group-detail-title" xstyle={styles.invalidHeading}>
         {t('group.invalidTitle')}
       </Heading>
-      <Text as="p" display="block" xstyle={styles.invalidText}>{t('group.invalidDescription')}</Text>
+      <Text as="p" display="block" xstyle={styles.invalidText}>
+        {t('group.invalidDescription')}
+      </Text>
       <RouteLink to={pagePath('groups')}>{t('group.backToGroups')}</RouteLink>
     </div>
   )
@@ -175,7 +177,7 @@ function SummaryRefreshing({ t }: { t: ReturnType<typeof useT> }) {
   )
 }
 
-function GroupLoadError({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry(): void }) {
+function GroupLoadError({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry: () => void }) {
   return (
     <div role="alert">
       <EmptyState
@@ -189,7 +191,7 @@ function GroupLoadError({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry():
   )
 }
 
-function GroupStaleBanner({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry(): void }) {
+function GroupStaleBanner({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry: () => void }) {
   return (
     <div {...stylex.props(styles.staleBanner)} role="status">
       <Icon icon={TriangleAlert} size="xsm" />
@@ -262,10 +264,10 @@ interface DetailPanelsProps {
   combinedPending: boolean
   settingsEditorRef: RefObject<GroupSettingsEditorHandle | null>
   modelsEditorRef: RefObject<GroupModelsEditorHandle | null>
-  onSettingsStateChange(state: GroupEditorState): void
-  onModelsStateChange(state: GroupEditorState): void
-  onDeletePendingChange(pending: boolean): void
-  onCombinedPendingChange(pending: boolean): void
+  onSettingsStateChange: (state: GroupEditorState) => void
+  onModelsStateChange: (state: GroupEditorState) => void
+  onDeletePendingChange: (pending: boolean) => void
+  onCombinedPendingChange: (pending: boolean) => void
 }
 
 function DetailPanels({

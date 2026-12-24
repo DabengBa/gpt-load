@@ -86,7 +86,7 @@ export function currentTimeZone(): string {
   try {
     // Resolve the system zone live, including after an OS timezone change.
     const { Temporal } = globalThis as typeof globalThis & {
-      Temporal?: { Now: { timeZoneId(): string } }
+      Temporal?: { Now: { timeZoneId: () => string } }
     }
     return Temporal?.Now.timeZoneId() || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   } catch {

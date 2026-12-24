@@ -18,8 +18,8 @@ export function useGatewayConnectionModel(props: {
   clientID: GatewayClientID
   credential?: string
   selfScoped: boolean
-  onAccessKeyChange(id: number): void
-  onClientChange(id: GatewayClientID): void
+  onAccessKeyChange: (id: number) => void
+  onClientChange: (id: GatewayClientID) => void
 }) {
   const { accessKeys, selectedAccessKeyID, clientID, credential, selfScoped } = props
   const { apiClient } = useAppServices()

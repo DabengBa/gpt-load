@@ -84,7 +84,7 @@ export interface DebugCaptureSectionProps {
   fetchError: boolean
   apiClient: ApiClientWithResponse
   t: T
-  onRefresh(): void
+  onRefresh: () => void
 }
 
 export function DebugCaptureSection({
@@ -123,7 +123,9 @@ export function DebugCaptureSection({
 
   return (
     <section {...stylex.props(styles.section)} data-testid="log-detail__capture">
-      <Heading level={3} xstyle={styles.sectionTitle}>{t('monitor.logs.drawer.capture.title')}</Heading>
+      <Heading level={3} xstyle={styles.sectionTitle}>
+        {t('monitor.logs.drawer.capture.title')}
+      </Heading>
       <Text as="p" display="block" xstyle={[styles.description, captureStyles.feedback]}>
         {t('monitor.logs.drawer.capture.description')}
       </Text>
@@ -184,7 +186,12 @@ export function DebugCaptureSection({
       {sessions
         .flatMap((session) => session.attempts)
         .map((attempt) => (
-          <Text as="p" display="block" key={attempt.capture_attempt_id} xstyle={captureStyles.attemptLine}>
+          <Text
+            as="p"
+            display="block"
+            key={attempt.capture_attempt_id}
+            xstyle={captureStyles.attemptLine}
+          >
             {attempt.link_state === 'linked' && attempt.logical_attempt_sequence !== null
               ? t('monitor.logs.drawer.capture.linkedAttempt', {
                   sequence: attempt.logical_attempt_sequence,
@@ -196,9 +203,7 @@ export function DebugCaptureSection({
             })}
           </Text>
         ))}
-      {status === 'unavailable' && (
-        <Icon icon={TriangleAlert} size="sm" />
-      )}
+      {status === 'unavailable' && <Icon icon={TriangleAlert} size="sm" />}
     </section>
   )
 }

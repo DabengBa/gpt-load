@@ -3,9 +3,7 @@ import { useEffect, useRef } from 'react'
 // Mirrors the classic composable: refetch everything when the tab returns
 // from hidden. Server-driven collections own freshness via manual refetch,
 // so visibility is the only automatic trigger.
-export function useVisibleRefetch(
-  refetchers: ReadonlyArray<() => unknown | Promise<unknown>>,
-): void {
+export function useVisibleRefetch(refetchers: ReadonlyArray<() => unknown>): void {
   const refetchersRef = useRef(refetchers)
 
   useEffect(() => {

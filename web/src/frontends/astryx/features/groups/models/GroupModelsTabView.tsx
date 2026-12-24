@@ -1,4 +1,13 @@
-import { AlertDialog, Button, EmptyState, Skeleton, Tooltip, Icon, Heading, VStack } from '@astryxdesign/core'
+import {
+  AlertDialog,
+  Button,
+  EmptyState,
+  Skeleton,
+  Tooltip,
+  Icon,
+  Heading,
+  VStack,
+} from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Plus, RefreshCw, TriangleAlert } from 'lucide-react'
@@ -60,7 +69,7 @@ export interface GroupModelsTabViewProps {
   aliasEditorLabels: ModelAliasEditorLabels
   modelEditorRef: Ref<ModelAliasEditorHandle>
   savedModelIDByKey: Map<number, string>
-  scheduleHrefFor(item: ModelDraftItem): string
+  scheduleHrefFor: (item: ModelDraftItem) => string
   probeDialogs: ReactNode
   unsavedChangesDialog: ReactNode
   dirty: boolean
@@ -84,25 +93,25 @@ export interface GroupModelsTabViewProps {
     | 'fingerprintRunning'
     | 'fingerprintRow'
   >
-  onRequestDiscovery(): void
-  onAddManual(): void
-  onRefreshRecovery(): void
-  onQueryRetry(): void
-  onCreateManualRow(): ModelDraftItem
-  onUpdateModels(models: ModelDraftItem[]): void
-  onDiscoveryOpenChange(open: boolean): void
-  onDiscoverySearchChange(value: string): void
-  onDiscoveryFilterChange(value: 'unadded' | 'all'): void
-  onConfirmCandidates(candidates: ModelCandidate[]): void
-  onRequestSync(): void
-  onSyncDialogOpenChange(open: boolean): void
-  onSyncModeChange(mode: 'full' | 'add' | 'cleanup'): void
-  onConfirmSync(): void
-  onEmptyConfirmOpenChange(open: boolean): void
-  onEmptyConfirmAction(): void
-  onDiscard(): void
-  onRequestSave(): void
-  onFocusFirstInvalid(): void
+  onRequestDiscovery: () => void
+  onAddManual: () => void
+  onRefreshRecovery: () => void
+  onQueryRetry: () => void
+  onCreateManualRow: () => ModelDraftItem
+  onUpdateModels: (models: ModelDraftItem[]) => void
+  onDiscoveryOpenChange: (open: boolean) => void
+  onDiscoverySearchChange: (value: string) => void
+  onDiscoveryFilterChange: (value: 'unadded' | 'all') => void
+  onConfirmCandidates: (candidates: ModelCandidate[]) => void
+  onRequestSync: () => void
+  onSyncDialogOpenChange: (open: boolean) => void
+  onSyncModeChange: (mode: 'full' | 'add' | 'cleanup') => void
+  onConfirmSync: () => void
+  onEmptyConfirmOpenChange: (open: boolean) => void
+  onEmptyConfirmAction: () => void
+  onDiscard: () => void
+  onRequestSave: () => void
+  onFocusFirstInvalid: () => void
 }
 
 function ModelsHeader(props: GroupModelsTabViewProps) {
@@ -144,8 +153,8 @@ function RecoveryAlert({
 }: {
   recovery: GroupModelsTabViewProps['recovery']
   t: ReturnType<typeof useT>
-  onRetry(): void
-  onReview(): void
+  onRetry: () => void
+  onReview: () => void
 }) {
   return (
     <div role="alert">
@@ -214,7 +223,7 @@ export function GroupModelsTabView(props: GroupModelsTabViewProps) {
         <RecoveryAlert
           recovery={recovery}
           t={t}
-          onRetry={() => void props.onRefreshRecovery()}
+          onRetry={() => props.onRefreshRecovery()}
           onReview={props.onDiscard}
         />
       )}

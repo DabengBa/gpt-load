@@ -76,7 +76,9 @@ function AdminKeyBlock() {
   return (
     <div {...stylex.props(styles.adminBlock)}>
       <div>
-        <Heading level={3} xstyle={styles.heading}>{t('settings.credentials.adminTitle')}</Heading>
+        <Heading level={3} xstyle={styles.heading}>
+          {t('settings.credentials.adminTitle')}
+        </Heading>
         <Text as="p" display="block" xstyle={styles.headingDescription}>
           {t('settings.credentials.adminDescription')}
         </Text>
@@ -112,7 +114,9 @@ function AdminKeyBlock() {
               <code {...stylex.props(styles.adminPath)}>{authKey.path}</code>
             )}
           </div>
-          <Text as="p" display="block" xstyle={styles.adminNote}>{t('settings.credentials.adminNote')}</Text>
+          <Text as="p" display="block" xstyle={styles.adminNote}>
+            {t('settings.credentials.adminNote')}
+          </Text>
         </>
       )}
     </div>

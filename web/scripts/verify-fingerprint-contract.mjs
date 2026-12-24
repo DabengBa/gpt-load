@@ -331,7 +331,7 @@ for (const [path, pattern] of [
   assert.match(sources[path], pattern, `${path} does not match ${pattern}`)
 const dialog = await read('../src/frontends/astryx/features/models/ModelFingerprintDialog.tsx')
 for (const key of [
-  'monitor.modelFingerprint.fields.prediction',
+  'monitor.modelFingerprint.decision.${analysis.decision}',
   'monitor.modelFingerprint.fields.probability',
   'monitor.modelFingerprint.candidatesTitle',
   'monitor.modelFingerprint.fields.detectedAt',

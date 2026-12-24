@@ -1,4 +1,16 @@
-import { Button, Icon, Link, Switch, TextInput, Tooltip, useCollapsible, HStack, Stack, Text, VStack } from '@astryxdesign/core'
+import {
+  Button,
+  Icon,
+  Link,
+  Switch,
+  TextInput,
+  Tooltip,
+  useCollapsible,
+  HStack,
+  Stack,
+  Text,
+  VStack,
+} from '@astryxdesign/core'
 import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import * as stylex from '@stylexjs/stylex'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -65,7 +77,7 @@ export function GroupSettingsSiteAccessSection({
   access: GroupSiteAccessDto
   disabled: boolean
   forceConfirmation: boolean
-  onChange(value: Partial<GroupSettingsDraft>): void
+  onChange: (value: Partial<GroupSettingsDraft>) => void
 }) {
   const t = useT()
   const intl = useIntl()
@@ -160,7 +172,10 @@ export function GroupSettingsSiteAccessSection({
         />
       </>,
       provider,
-      <Text as="div" type="inherit" display="block"
+      <Text
+        as="div"
+        type="inherit"
+        display="block"
         {...disclosure.regionProps}
         hidden={!disclosure.isOpen}
         xstyle={styles.disclosureRegion}
@@ -203,7 +218,7 @@ function SiteAccessCardHeader({
   snapshot: GroupSiteAccessDto['snapshot']
   pending: boolean
   isError: boolean
-  onRetry(): void
+  onRetry: () => void
   t: ReturnType<typeof useT>
 }) {
   return (
@@ -224,7 +239,11 @@ function SiteAccessCardHeader({
         }
         onClick={onRetry}
       />
-      {isError && <Text as="span" type="inherit" role="alert">{t('siteAccess.status.error')}</Text>}
+      {isError && (
+        <Text as="span" type="inherit" role="alert">
+          {t('siteAccess.status.error')}
+        </Text>
+      )}
     </>
   )
 }
@@ -245,14 +264,29 @@ function SiteAccessSummary({
       : null
   return (
     <Text as="span" type="inherit" xstyle={styles.syncSummary} data-slot="site-access-summary">
-      <Stack as="span"
-        xstyle={[styles.syncDot, snapshot?.status === 'error' && styles.errorDot, snapshot?.status !== 'ok' && snapshot?.status !== 'error' && styles.neutralDot]}
+      <Stack
+        as="span"
+        xstyle={[
+          styles.syncDot,
+          snapshot?.status === 'error' && styles.errorDot,
+          snapshot?.status !== 'ok' && snapshot?.status !== 'error' && styles.neutralDot,
+        ]}
         aria-hidden="true"
       />
-      <Text as="span" type="inherit">{syncLabel}</Text>
-      {syncDate && <Text as="span" type="inherit" xstyle={styles.syncDate}>· {syncDate}</Text>}
-      <Text as="span" type="inherit" xstyle={styles.summaryDivider}>·</Text>
-      <Text as="span" type="inherit">{t('siteAccess.refresh')}</Text>
+      <Text as="span" type="inherit">
+        {syncLabel}
+      </Text>
+      {syncDate && (
+        <Text as="span" type="inherit" xstyle={styles.syncDate}>
+          · {syncDate}
+        </Text>
+      )}
+      <Text as="span" type="inherit" xstyle={styles.summaryDivider}>
+        ·
+      </Text>
+      <Text as="span" type="inherit">
+        {t('siteAccess.refresh')}
+      </Text>
     </Text>
   )
 }
@@ -284,11 +318,15 @@ function ProviderField({
   hasDistinctRoot: boolean
   disabled: boolean
   t: ReturnType<typeof useT>
-  onChange(value: Partial<GroupSettingsDraft>): void
+  onChange: (value: Partial<GroupSettingsDraft>) => void
 }) {
   return (
     <VStack xstyle={[styles.siteField, renderCard && styles.cardField]}>
-      <Text as="span" type="inherit" xstyle={[styles.labelRow, renderCard && styles.providerLabelRow]}>
+      <Text
+        as="span"
+        type="inherit"
+        xstyle={[styles.labelRow, renderCard && styles.providerLabelRow]}
+      >
         <Text as="span" type="inherit" xstyle={styles.fieldLabel} id={`${providerLabelId}-label`}>
           {t('group.settings.base.providerUrl')}
         </Text>
@@ -367,13 +405,15 @@ function CredentialFields({
   tokenLabelId: string
   disabled: boolean
   t: ReturnType<typeof useT>
-  onChange(value: Partial<GroupSettingsDraft>): void
+  onChange: (value: Partial<GroupSettingsDraft>) => void
 }) {
   return (
     <>
       <VStack xstyle={styles.siteField}>
         <Text as="span" type="inherit" xstyle={styles.labelRow}>
-          <Text as="span" type="inherit" xstyle={styles.fieldLabel}>{t('siteAccess.userId')}</Text>
+          <Text as="span" type="inherit" xstyle={styles.fieldLabel}>
+            {t('siteAccess.userId')}
+          </Text>
         </Text>
         <TextInput
           aria-labelledby={undefined}
@@ -391,10 +431,16 @@ function CredentialFields({
             {t('siteAccess.token')}
           </Text>
           {access.token_configured && (
-            <Text as="span" type="inherit"
-              xstyle={[styles.savedIndicator, draft.clearSiteAccessToken && styles.clearingIndicator]}
+            <Text
+              as="span"
+              type="inherit"
+              xstyle={[
+                styles.savedIndicator,
+                draft.clearSiteAccessToken && styles.clearingIndicator,
+              ]}
             >
-              <Stack as="span"
+              <Stack
+                as="span"
                 xstyle={[styles.savedDot, draft.clearSiteAccessToken && styles.clearingDot]}
                 aria-hidden="true"
               />
@@ -443,7 +489,7 @@ function RootConfirmation({
   draft: GroupSettingsDraft
   disabled: boolean
   t: ReturnType<typeof useT>
-  onChange(value: Partial<GroupSettingsDraft>): void
+  onChange: (value: Partial<GroupSettingsDraft>) => void
 }) {
   return (
     <HStack xstyle={styles.confirm}>
@@ -471,13 +517,15 @@ function SiteAccessStatus({
   renderCard: boolean
   retryPending: boolean
   t: ReturnType<typeof useT>
-  onRetry(): void
+  onRetry: () => void
 }) {
   return (
     <section aria-label={t('siteAccess.title')} {...stylex.props(styles.statusPanel)}>
       <Stack data-slot="site-access-ledger" xstyle={styles.ledger}>
         <Stack xstyle={styles.statusItem}>
-          <Text as="span" type="inherit" xstyle={styles.statusLabel}>{t('siteAccess.balance')}</Text>
+          <Text as="span" type="inherit" xstyle={styles.statusLabel}>
+            {t('siteAccess.balance')}
+          </Text>
           <Text as="span" type="inherit" xstyle={styles.balanceValue}>
             {snapshot.remaining_amount === null
               ? '—'
@@ -485,10 +533,14 @@ function SiteAccessStatus({
           </Text>
         </Stack>
         <Stack xstyle={styles.groupItem}>
-          <Text as="span" type="inherit" xstyle={styles.statusLabel}>{t('siteAccess.apiKeyGroup')}</Text>
+          <Text as="span" type="inherit" xstyle={styles.statusLabel}>
+            {t('siteAccess.apiKeyGroup')}
+          </Text>
           <HStack xstyle={styles.groupRow}>
             <Tooltip content={snapshot.effective_group ?? ''}>
-              <Text as="span" type="inherit"
+              <Text
+                as="span"
+                type="inherit"
                 xstyle={styles.effectiveGroup}
                 tabIndex={snapshot.effective_group ? 0 : undefined}
               >
@@ -496,7 +548,9 @@ function SiteAccessStatus({
               </Text>
             </Tooltip>
             {snapshot.group_ratio !== null && (
-              <Text as="span" type="inherit"
+              <Text
+                as="span"
+                type="inherit"
                 xstyle={styles.ratioChip}
                 aria-label={`${t('siteAccess.ratioLabel')} ${formatGroupRatio(snapshot.group_ratio)}`}
               >
@@ -506,7 +560,9 @@ function SiteAccessStatus({
           </HStack>
         </Stack>
         <Stack xstyle={styles.statusItem}>
-          <Text as="span" type="inherit" xstyle={styles.statusLabel}>{t('siteAccess.announcements')}</Text>
+          <Text as="span" type="inherit" xstyle={styles.statusLabel}>
+            {t('siteAccess.announcements')}
+          </Text>
           {snapshot.announcement_count > 0 ? (
             <RouteLink
               to={`/announcements?site=${encodeURIComponent(snapshot.site_root_url)}`}
@@ -517,7 +573,9 @@ function SiteAccessStatus({
               <Icon icon="chevronRight" size="sm" />
             </RouteLink>
           ) : (
-            <Text as="span" type="inherit" xstyle={styles.zeroValue}>0</Text>
+            <Text as="span" type="inherit" xstyle={styles.zeroValue}>
+              0
+            </Text>
           )}
         </Stack>
       </Stack>
@@ -610,9 +668,15 @@ const styles = stylex.create({
     height: 24,
     flexShrink: 0,
     borderRadius: 'var(--radius-inner)',
-    color: { default: 'var(--color-text-muted)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-text-primary)' } },
+    color: {
+      default: 'var(--color-text-muted)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text-primary)' },
+    },
     textDecoration: 'none',
-    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
+    backgroundColor: {
+      default: 'transparent',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
   },
   rootText: {
     color: 'var(--color-text-faint)',

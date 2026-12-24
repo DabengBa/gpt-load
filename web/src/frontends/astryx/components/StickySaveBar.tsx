@@ -15,7 +15,7 @@ export interface StickySaveBarProps {
   appearance?: 'default' | 'ledger'
   alwaysVisible?: boolean
   compactOnMobile?: boolean
-  onErrorAction?(): void
+  onErrorAction?: () => void
   statusContent?: ReactNode
   actions?: ReactNode
   xstyle?: stylex.StyleXStyles
@@ -191,8 +191,15 @@ function SaveBarError({
 }) {
   if (error === '') return null
   return (
-    <Text as="div" type="inherit" display="block"
-      xstyle={[styles.error, ledger && styles.errorLedger, placement === 'floating' && styles.errorFloating]}
+    <Text
+      as="div"
+      type="inherit"
+      display="block"
+      xstyle={[
+        styles.error,
+        ledger && styles.errorLedger,
+        placement === 'floating' && styles.errorFloating,
+      ]}
       role="alert"
     >
       {placement === 'floating' && <Icon icon={TriangleAlert} size="sm" />}

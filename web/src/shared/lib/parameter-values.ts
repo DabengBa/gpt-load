@@ -36,12 +36,19 @@ export function hasEmptyParameterKey(value: unknown): boolean {
   return Object.entries(value).some(([key, nested]) => key === '' || hasEmptyParameterKey(nested))
 }
 
+function hasAsciiControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    if (value.charCodeAt(i) <= 0x1f) return true
+  }
+  return false
+}
+
 /** 裸文本会被重新推断成别的类型时，才需要补引号。 */
 function needsQuoting(value: string): boolean {
   return (
     value === '' ||
     value.trim() !== value ||
-    /[\u0000-\u001f]/u.test(value) ||
+    hasAsciiControlChar(value) ||
     value === 'true' ||
     value === 'false' ||
     value === 'null' ||

@@ -20,7 +20,7 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
   routes: Array<{ name: string; path: string; astryx?: boolean }>
 }
 
-test('manifest adapter covers every route name exactly once', () => {
+void test('manifest adapter covers every route name exactly once', () => {
   const descriptors = astryxRoutePaths(manifest.routes)
   assert.equal(descriptors.length, manifest.routes.length)
   assert.deepEqual(
@@ -29,7 +29,7 @@ test('manifest adapter covers every route name exactly once', () => {
   )
 })
 
-test('manifest adapter converts vue :param segments to tanstack $param', () => {
+void test('manifest adapter converts vue :param segments to tanstack $param', () => {
   assert.equal(toTanStackPath('/groups/:id'), '/groups/$id')
   assert.equal(toTanStackPath('/'), '/')
   assert.equal(toTanStackPath('/settings'), '/settings')
@@ -39,7 +39,7 @@ test('manifest adapter converts vue :param segments to tanstack $param', () => {
   assert.equal(groupDetail?.path, '/groups/$id')
 })
 
-test('every manifest route has shared page meta', () => {
+void test('every manifest route has shared page meta', () => {
   for (const route of manifest.routes) {
     assert.notEqual(
       pageRouteMeta[route.name],
@@ -49,7 +49,7 @@ test('every manifest route has shared page meta', () => {
   }
 })
 
-test('auth meta mirrors the classic route contract', () => {
+void test('auth meta mirrors the classic route contract', () => {
   assert.equal(pageRouteMeta.login.requiresAuth, undefined)
   assert.equal(pageRouteMeta.settings.requiresAuth, true)
   assert.equal(pageRouteMeta.settings.adminOnly, true)
@@ -59,7 +59,7 @@ test('auth meta mirrors the classic route contract', () => {
 
 // U001: /schedule is the single model entry. The retired /models page must
 // disappear from the manifest outright — no compatibility redirect.
-test('models page route is retired from the manifest and the route meta', () => {
+void test('models page route is retired from the manifest and the route meta', () => {
   const modelRoutes = manifest.routes.filter(
     (route) => route.name === 'models' || route.path === '/models',
   )
@@ -69,7 +69,7 @@ test('models page route is retired from the manifest and the route meta', () => 
 
 // schedule stays auth-gated but is no longer adminOnly, so an access_key
 // principal reaches it too, and it loads the namespaces the price entry needs.
-test('schedule opens to both principals and loads the model price namespaces', () => {
+void test('schedule opens to both principals and loads the model price namespaces', () => {
   const schedule = pageRouteMeta.schedule
   assert.equal(schedule.requiresAuth, true)
   assert.equal(schedule.adminOnly, undefined)
@@ -87,7 +87,7 @@ test('schedule opens to both principals and loads the model price namespaces', (
 // Source-level routing contract: the shell nav exposes schedule for both
 // principals and no longer links the retired models page. Runtime nav proof
 // belongs to the Playwright shell journey (U004); this is the fast-lane guard.
-test('shell nav links schedule and drops the models link', () => {
+void test('shell nav links schedule and drops the models link', () => {
   const shell = readFileSync(shellPath, 'utf8')
   assert.ok(shell.includes("pagePath('schedule')"), 'shell nav has no schedule link')
   assert.ok(!shell.includes("pagePath('models')"), 'shell nav still links the models page')
@@ -95,7 +95,7 @@ test('shell nav links schedule and drops the models link', () => {
 
 // Price deep link moves to schedule with the selected_price_id the schedule
 // query state consumes.
-test('price entry jumps to schedule with selected_price_id', () => {
+void test('price entry jumps to schedule with selected_price_id', () => {
   const groupModelTable = readFileSync(groupModelTablePath, 'utf8')
   assert.ok(
     groupModelTable.includes("pagePath('schedule')"),
@@ -107,7 +107,7 @@ test('price entry jumps to schedule with selected_price_id', () => {
 
 // The router must not build a models route any more; otherwise pagePath
 // ('models') would throw and ModelsView would stay reachable.
-test('router no longer wires the models route', () => {
+void test('router no longer wires the models route', () => {
   const router = readFileSync(routerPath, 'utf8')
   assert.ok(!router.includes('models-route'), 'router still imports the models route codec')
   assert.ok(!router.includes('ModelsView'), 'router still mounts ModelsView')
@@ -118,7 +118,7 @@ test('router no longer wires the models route', () => {
 })
 
 // Announcement navigation is a guarded, first-class page.
-test('announcements route is registered for administrators', () => {
+void test('announcements route is registered for administrators', () => {
   assert.ok(
     manifest.routes.some(
       (route) => route.name === 'announcements' && route.path === '/announcements',

@@ -187,11 +187,15 @@ export function NotFoundView() {
         </VStack>
 
         <section {...stylex.props(styles.content)} aria-labelledby="not-found-title">
-          <Text as="p" display="block" xstyle={styles.eyebrow}>{t('notFound.eyebrow')}</Text>
+          <Text as="p" display="block" xstyle={styles.eyebrow}>
+            {t('notFound.eyebrow')}
+          </Text>
           <Heading level={1} id="not-found-title" tabIndex={-1} xstyle={styles.title}>
             {t('notFound.title')}
           </Heading>
-          <Text as="p" display="block" xstyle={styles.description}>{t('notFound.description')}</Text>
+          <Text as="p" display="block" xstyle={styles.description}>
+            {t('notFound.description')}
+          </Text>
 
           <div {...stylex.props(styles.path)}>
             <span {...stylex.props(styles.pathLabel)}>{t('notFound.requestedPath')}</span>

@@ -14,7 +14,7 @@ const styles = stylex.create({
 })
 
 export interface AccessKeyFormFieldsHandle {
-  focusName(): void
+  focusName: () => void
 }
 
 // Port of classic AccessKeyFormFields.vue: name / enabled
@@ -40,10 +40,10 @@ export function AccessKeyFormFields({
   concurrencyLimit: number
 
   disabled: boolean
-  onNameChange(value: string): void
-  onStatusChange(value: AccessKeyDto['status']): void
-  onRpmLimitChange(value: number): void
-  onConcurrencyLimitChange(value: number): void
+  onNameChange: (value: string) => void
+  onStatusChange: (value: AccessKeyDto['status']) => void
+  onRpmLimitChange: (value: number) => void
+  onConcurrencyLimitChange: (value: number) => void
 
   ref?: Ref<AccessKeyFormFieldsHandle>
 }) {

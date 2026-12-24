@@ -15,7 +15,7 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-test('unused announcement forwarders stay removed', async () => {
+void test('unused announcement forwarders stay removed', async () => {
   assert.equal(await exists('src/shared/control/client.ts'), false)
   assert.equal(await exists('src/shared/control/resources/index.ts'), false)
 
@@ -41,7 +41,7 @@ for (const [name, path, removed] of [
     'siteToken',
   ],
 ] as const) {
-  test(`${name} keeps only styles the component applies`, async () => {
+  void test(`${name} keeps only styles the component applies`, async () => {
     const source = await readFile(file(path), 'utf8')
     assert.doesNotMatch(
       source,

@@ -1,5 +1,14 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Selector, Skeleton, Heading, VStack, HStack, Stack, Text } from '@astryxdesign/core'
+import {
+  Button,
+  Selector,
+  Skeleton,
+  Heading,
+  VStack,
+  HStack,
+  Stack,
+  Text,
+} from '@astryxdesign/core'
 import type { ReactNode, Ref } from 'react'
 
 import type { ModelDiscoveryBaseURLSuggestion } from '@shared/control/resources/groups'
@@ -46,7 +55,7 @@ export function ExistingGroupTargetSection({
   queryError: boolean
   failedMessage: string
   retryLabel: string
-  onRetry(): void
+  onRetry: () => void
   stale: boolean
   staleMessage: string
   empty: boolean
@@ -61,11 +70,16 @@ export function ExistingGroupTargetSection({
         </Heading>
         <HStack xstyle={styles.sectionActions}>
           {groupCount !== undefined && (
-            <Text as="span" type="inherit" xstyle={styles.groupCount}>{groupCount}</Text>
+            <Text as="span" type="inherit" xstyle={styles.groupCount}>
+              {groupCount}
+            </Text>
           )}
         </HStack>
       </VStack>
-      <Text as="div" type="inherit" display="block"
+      <Text
+        as="div"
+        type="inherit"
+        display="block"
         role="status"
         aria-live="polite"
         xstyle={refreshing ? styles.refreshVisible : styles.refreshHidden}
@@ -100,7 +114,7 @@ export function ExistingGroupQueryError({
 }: {
   message: string
   retryLabel: string
-  onRetry(): void
+  onRetry: () => void
 }) {
   return (
     <HStack xstyle={styles.queryError}>
@@ -127,7 +141,7 @@ export function ExistingGroupTargetBody({
   options: { value: string; label: string }[]
   value: string
   disabled: boolean
-  onSelect(value: string): void
+  onSelect: (value: string) => void
   meta?: ReactNode
   missing?: ReactNode
 }) {
@@ -158,13 +172,19 @@ export function ExistingGroupMeta({
   title: string
   unchangedLabel: string
   modelListURL: string | null
-  previewLabel(url: string): string
+  previewLabel: (url: string) => string
 }) {
   return (
     <HStack xstyle={styles.groupMeta}>
       <strong {...stylex.props(styles.groupMetaTitle)}>{title}</strong>
-      <Text as="span" type="inherit">{unchangedLabel}</Text>
-      {modelListURL && <Text as="span" type="inherit" data-gptload-mono>{previewLabel(modelListURL)}</Text>}
+      <Text as="span" type="inherit">
+        {unchangedLabel}
+      </Text>
+      {modelListURL && (
+        <Text as="span" type="inherit" data-gptload-mono>
+          {previewLabel(modelListURL)}
+        </Text>
+      )}
     </HStack>
   )
 }
@@ -206,7 +226,7 @@ export function ExistingGroupCredentialsSection({
   testLabel: string
   testPending: boolean
   testDisabled: boolean
-  onTest(): void
+  onTest: () => void
   testStatus: 'success' | 'error' | null
   statusMessage: string
   suggestion: ModelDiscoveryBaseURLSuggestion | null
@@ -259,8 +279,8 @@ export function ExistingGroupOperationNotice({
   canRetry: boolean
   canAbandon: boolean
   pending: boolean
-  onRetry(): void
-  onAbandon(): void
+  onRetry: () => void
+  onAbandon: () => void
 }) {
   return (
     <HStack xstyle={styles.notice}>
@@ -285,7 +305,14 @@ export function ExistingGroupSubmissionError({
   errorRef: Ref<HTMLDivElement>
 }) {
   return (
-    <Text as="div" type="inherit" display="block" ref={errorRef} xstyle={styles.error} tabIndex={-1}>
+    <Text
+      as="div"
+      type="inherit"
+      display="block"
+      ref={errorRef}
+      xstyle={styles.error}
+      tabIndex={-1}
+    >
       <InlineNotice tone="danger">{message}</InlineNotice>
     </Text>
   )
@@ -303,13 +330,21 @@ export function ExistingGroupFooter({
   pending: boolean
   canSubmit: boolean
   submitLabel: string
-  onSubmit(): void
+  onSubmit: () => void
 }) {
   return (
     <footer {...stylex.props(styles.actions)}>
-      <Text as="div" type="inherit" display="block" aria-live="polite" xstyle={styles.actionsSummary}>
+      <Text
+        as="div"
+        type="inherit"
+        display="block"
+        aria-live="polite"
+        xstyle={styles.actionsSummary}
+      >
         <strong {...stylex.props(styles.actionsSummaryTitle)}>{summary}</strong>
-        <Text as="span" type="inherit" xstyle={styles.actionsSummaryHelp}>{help}</Text>
+        <Text as="span" type="inherit" xstyle={styles.actionsSummaryHelp}>
+          {help}
+        </Text>
       </Text>
       <Button
         size="sm"

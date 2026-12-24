@@ -11,9 +11,9 @@ type ApiPath = `/api/${string}`
 
 export interface ApiClientDependencies {
   fetch: typeof fetch
-  getAuthKey(): string
-  getLocale(): AppLocale
-  onUnauthorized(): void
+  getAuthKey: () => string
+  getLocale: () => AppLocale
+  onUnauthorized: () => void
 }
 
 interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'> {
@@ -31,19 +31,19 @@ interface ApiResponse<T> {
 }
 
 export interface ApiClient {
-  request<T = unknown>(path: ApiPath, options?: ApiRequestOptions): Promise<T>
-  requestWithResponse?<T = unknown>(
+  request: <T = unknown>(path: ApiPath, options?: ApiRequestOptions) => Promise<T>
+  requestWithResponse?: <T = unknown>(
     path: ApiPath,
     options?: ApiRequestOptions,
-  ): Promise<ApiResponse<T>>
+  ) => Promise<ApiResponse<T>>
 }
 
 export interface ApiClientWithResponse extends ApiClient {
-  requestWithResponse<T = unknown>(
+  requestWithResponse: <T = unknown>(
     path: ApiPath,
     options?: ApiRequestOptions,
-  ): Promise<ApiResponse<T>>
-  requestBlob(path: ApiPath, options?: ApiRequestOptions): Promise<Blob>
+  ) => Promise<ApiResponse<T>>
+  requestBlob: (path: ApiPath, options?: ApiRequestOptions) => Promise<Blob>
 }
 
 type Envelope = SuccessEnvelope<unknown> | ErrorEnvelope

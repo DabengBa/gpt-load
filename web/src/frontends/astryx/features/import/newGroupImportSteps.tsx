@@ -44,15 +44,25 @@ function StepSummary({
 }): React.JSX.Element | null {
   if (!text) return null
   return (
-    <Text as="span" type="inherit" xstyle={[styles.stepSummary, error ? styles.stepSummaryError : null]}>
+    <Text
+      as="span"
+      type="inherit"
+      xstyle={[styles.stepSummary, error ? styles.stepSummaryError : null]}
+    >
       {children}
-      <Text as="span" type="inherit">{text}</Text>
+      <Text as="span" type="inherit">
+        {text}
+      </Text>
     </Text>
   )
 }
 
 function StepBody({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <Text as="div" type="inherit" display="block" xstyle={styles.stepBody}>{children}</Text>
+  return (
+    <Text as="div" type="inherit" display="block" xstyle={styles.stepBody}>
+      {children}
+    </Text>
+  )
 }
 
 function StepSectionHeader({
@@ -76,8 +86,13 @@ function StepSectionHeader({
       title={
         <>
           {title}
-          <Text as="span" type="inherit"
-            xstyle={[styles.requirement, optional ? styles.requirementOptional : styles.requirementRequired]}
+          <Text
+            as="span"
+            type="inherit"
+            xstyle={[
+              styles.requirement,
+              optional ? styles.requirementOptional : styles.requirementRequired,
+            ]}
           >
             {t(optional ? 'import.optional' : 'import.required')}
           </Text>
@@ -189,15 +204,11 @@ export function ChannelStep(props: {
           title={t('import.steps.channel.title')}
           optional={false}
           actions={
-            <StepSummary
-              text={props.stepSummary}
-              error={Boolean(props.visibleParamError)}
-              children={
-                props.channel && !props.visibleParamError ? (
-                  <ChannelIcon icon={props.channel.icon} mark={props.channel.mark} />
-                ) : undefined
-              }
-            />
+            <StepSummary text={props.stepSummary} error={Boolean(props.visibleParamError)}>
+              {props.channel && !props.visibleParamError ? (
+                <ChannelIcon icon={props.channel.icon} mark={props.channel.mark} />
+              ) : undefined}
+            </StepSummary>
           }
         />
       </Text>
@@ -340,10 +351,18 @@ export function ModelsStep({
         />
       </Text>
 
-      <Text as="div" type="inherit" display="block" id="import-models-content" xstyle={[styles.stepBody, styles.modelsBody]}>
+      <Text
+        as="div"
+        type="inherit"
+        display="block"
+        id="import-models-content"
+        xstyle={[styles.stepBody, styles.modelsBody]}
+      >
         {models.length === 0 && (
           <HStack xstyle={styles.modelsEmpty}>
-            <Text as="span" type="inherit">{t('import.models.empty')}</Text>
+            <Text as="span" type="inherit">
+              {t('import.models.empty')}
+            </Text>
             <ModelDraftActions
               showDiscovery={showDiscovery}
               discoveryLoading={discoveryLoading}
@@ -472,7 +491,11 @@ export function CreateSaveBar(props: {
       statusContent={
         <HStack xstyle={styles.createStatus}>
           <strong>{props.title}</strong>
-          {props.description && <Text as="span" type="inherit">{props.description}</Text>}
+          {props.description && (
+            <Text as="span" type="inherit">
+              {props.description}
+            </Text>
+          )}
         </HStack>
       }
       actions={
@@ -503,10 +526,19 @@ export function SubmissionError({
   const t = useT()
   if (!message) return null
   return (
-    <Text as="div" type="inherit" display="block" ref={errorRef} xstyle={styles.error} tabIndex={-1}>
+    <Text
+      as="div"
+      type="inherit"
+      display="block"
+      ref={errorRef}
+      xstyle={styles.error}
+      tabIndex={-1}
+    >
       <InlineNotice tone="danger" appearance="ledger">
         <Text as="span" type="inherit" xstyle={styles.errorContent}>
-          <Text as="span" type="inherit">{message}</Text>
+          <Text as="span" type="inherit">
+            {message}
+          </Text>
           {canLocate && (
             <Button
               type="button"

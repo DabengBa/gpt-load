@@ -23,7 +23,7 @@ function resolution(overrides: Partial<SafeRedirectResolution> = {}): SafeRedire
   }
 }
 
-test('malformed percent-encoding is rejected before resolution and falls back home', () => {
+void test('malformed percent-encoding is rejected before resolution and falls back home', () => {
   const resolvedInputs: string[] = []
   const target = safeRedirectTarget(
     '/%E0%A4%A',
@@ -37,7 +37,7 @@ test('malformed percent-encoding is rejected before resolution and falls back ho
   assert.deepEqual(resolvedInputs, [])
 })
 
-test('a valid authenticated route resolves to its full path', () => {
+void test('a valid authenticated route resolves to its full path', () => {
   const target = safeRedirectTarget(
     '/logs',
     (raw) => resolution({ path: raw, fullPath: raw }),
@@ -46,13 +46,13 @@ test('a valid authenticated route resolves to its full path', () => {
   assert.equal(target, '/logs')
 })
 
-test('protocol-relative and encoded double-slash targets fall back home', () => {
+void test('protocol-relative and encoded double-slash targets fall back home', () => {
   const resolve = (raw: string): SafeRedirectResolution => resolution({ path: raw, fullPath: raw })
   assert.equal(safeRedirectTarget('//evil.example', resolve, blockedRouteNames), home)
   assert.equal(safeRedirectTarget('/%2F%2Fevil.example', resolve, blockedRouteNames), home)
 })
 
-test('blocked and unauthenticated routes fall back home', () => {
+void test('blocked and unauthenticated routes fall back home', () => {
   const resolve = (raw: string): SafeRedirectResolution => resolution({ path: raw, fullPath: raw })
   assert.equal(safeRedirectTarget('/login', resolve, blockedRouteNames), home)
   assert.equal(
@@ -73,7 +73,7 @@ test('blocked and unauthenticated routes fall back home', () => {
   )
 })
 
-test('non-string and backslash targets fall back home without resolution', () => {
+void test('non-string and backslash targets fall back home without resolution', () => {
   const resolvedInputs: string[] = []
   const resolve = (raw: string): SafeRedirectResolution => {
     resolvedInputs.push(raw)
@@ -84,7 +84,7 @@ test('non-string and backslash targets fall back home without resolution', () =>
   assert.deepEqual(resolvedInputs, [])
 })
 
-test('undecodable path segments become an explicit invalid-path marker', () => {
+void test('undecodable path segments become an explicit invalid-path marker', () => {
   assert.deepEqual(decodedPathSegments('/%E0%A4%A'), ['invalid-path'])
   assert.deepEqual(decodedPathSegments('/logs/42'), ['logs', '42'])
 })

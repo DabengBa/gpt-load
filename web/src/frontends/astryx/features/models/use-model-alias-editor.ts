@@ -20,8 +20,8 @@ interface ModelAliasEditorStateInput<T extends ModelDraftValue> {
   createRow?: () => T
   disabled: boolean
   search?: string
-  onChange(value: T[]): void
-  onSearchChange?(value: string): void
+  onChange: (value: T[]) => void
+  onSearchChange?: (value: string) => void
   modelTouch?: ModelTouch
   ref?: Ref<ModelAliasEditorHandle>
 }
@@ -29,7 +29,7 @@ interface ModelAliasEditorStateInput<T extends ModelDraftValue> {
 export interface ModelTouch {
   id: ReadonlySet<ModelDraftKey>
   alias: ReadonlySet<ModelDraftKey>
-  touch(field: 'id' | 'alias', key: ModelDraftKey): void
+  touch: (field: 'id' | 'alias', key: ModelDraftKey) => void
 }
 
 export function visibleModelErrors(

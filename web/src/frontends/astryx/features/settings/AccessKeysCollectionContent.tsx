@@ -6,7 +6,8 @@ import {
   Pagination,
   Selector,
   Skeleton,
-  TextInput, Icon,
+  TextInput,
+  Icon,
 } from '@astryxdesign/core'
 import { KeyRound, Plus, Search, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'

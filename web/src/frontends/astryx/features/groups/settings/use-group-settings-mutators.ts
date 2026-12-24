@@ -36,7 +36,7 @@ export function useGroupSettingsFieldsMutators(args: {
   saved: GroupSettingsDto | undefined
   draft: GroupSettingsDraft | undefined
   setDraft: SetGroupDraft
-  isMutationPending(): boolean
+  isMutationPending: () => boolean
   t: Translate
 }) {
   const { saved, draft, setDraft, isMutationPending, t } = args
@@ -116,7 +116,7 @@ export function useGroupSettingsOverrideMutators(args: {
     websocket: boolean
     reasoningStatusFilter: boolean
   }
-  onHeaderRulesReset(): void
+  onHeaderRulesReset: () => void
 }) {
   const { saved, setDraft, overridden, onHeaderRulesReset } = args
   const overriddenByKey: Record<BooleanOverride['key'], boolean> = {

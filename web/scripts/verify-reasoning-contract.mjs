@@ -18,6 +18,7 @@ const baseSettings = {
     first_byte_timeout: 120,
     request_timeout: 600,
     stream_idle_timeout: 300,
+    stream_total_timeout: 0,
     blacklist_threshold: 3,
     header_rules: { set: {}, remove: [] },
     affinity_enabled: true,
@@ -54,9 +55,14 @@ const baseSchedule = {
         {
           entry_id: 'entry-1',
           concurrency_limit: 0,
+          effective_concurrency_limit: 0,
           model_id: 'o3',
           alias: 'reasoning-model',
           weight: 100,
+          effective_weight: 100,
+          recovery_state: 0,
+          recovery_cycle: 0,
+          recovery_occupancy: 0,
           priority: 1,
           enabled: true,
           circuit_breaker: {

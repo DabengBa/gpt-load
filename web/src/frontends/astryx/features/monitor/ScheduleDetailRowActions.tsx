@@ -161,13 +161,13 @@ export function ScheduleActionsCell({
 
           isDisabled={toggleDisabled}
           onChange={(value) => {
-            void toggleEntryEnabled(group.group_id, entry, value)
+            toggleEntryEnabled(group.group_id, entry, value)
           }}
           onKeyDown={(event) => {
             if (event.key !== 'Enter') return
             event.preventDefault()
             if (!event.repeat) {
-              void toggleEntryEnabled(group.group_id, entry, !enabled)
+              toggleEntryEnabled(group.group_id, entry, !enabled)
             }
           }}
         />
@@ -181,7 +181,7 @@ export function ScheduleActionsCell({
           xstyle={styles.rowAction}
           isDisabled={pending || derived}
           onClick={() => {
-            void recover(group.group_id, entry)
+            recover(group.group_id, entry)
           }}
         />
       ) : (

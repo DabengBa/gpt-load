@@ -7,7 +7,7 @@ const detailPanelPath = fileURLToPath(
   new URL('../src/frontends/astryx/components/DetailPanel.tsx', import.meta.url),
 )
 
-test('DetailPanel exposes an optional, non-focusable context notice below the header', async () => {
+void test('DetailPanel exposes an optional, non-focusable context notice below the header', async () => {
   const source = await readFile(detailPanelPath, 'utf8')
 
   assert.match(source, /contextNotice\?: ReactNode/)
@@ -25,7 +25,7 @@ test('DetailPanel exposes an optional, non-focusable context notice below the he
   assert.ok(notice > content, 'notice must render inside the content slot')
 })
 
-test('DetailPanel context notice remains width-safe on narrow panels', async () => {
+void test('DetailPanel context notice remains width-safe on narrow panels', async () => {
   const source = await readFile(detailPanelPath, 'utf8')
 
   assert.match(source, /contextNotice:\s*\{[^}]*maxWidth:\s*'100%'/s)

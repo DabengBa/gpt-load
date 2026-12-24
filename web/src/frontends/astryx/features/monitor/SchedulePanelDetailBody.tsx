@@ -49,8 +49,8 @@ interface SchedulePanelDetailBodyProps {
   locale: string
   selectedRow: string | undefined
   sourceGroupId: number | undefined
-  onDraftChange(drafts: ScheduleDrafts): void
-  onRowChange(row: string | undefined): void
+  onDraftChange: (drafts: ScheduleDrafts) => void
+  onRowChange: (row: string | undefined) => void
 }
 
 export function SchedulePanelDetailBody({
@@ -103,7 +103,7 @@ export function SchedulePanelDetailBody({
             <Button
               label={labels.retry ?? ''}
               onClick={() => {
-                if (priceTarget) void openPrice(priceTarget.groupID, priceTarget.modelID)
+                if (priceTarget) openPrice(priceTarget.groupID, priceTarget.modelID)
               }}
             />
           }
@@ -123,14 +123,14 @@ export function SchedulePanelDetailBody({
             sourceGroupId={sourceGroupId}
             drafts={drafts}
             labels={labels.detail}
-            onRefresh={() => void refreshDetail()}
-            onSaved={(revision, clearDrafts) => void handleSaved(revision, clearDrafts)}
-            onRecovered={(groupId, entryId) => void handleRecovered(groupId, entryId)}
+            onRefresh={() => refreshDetail()}
+            onSaved={(revision, clearDrafts) => handleSaved(revision, clearDrafts)}
+            onRecovered={(groupId, entryId) => handleRecovered(groupId, entryId)}
             onProbe={probeRow}
             onProbeAll={probeRows}
             onDraftChange={onDraftChange}
             onRowChange={onRowChange}
-            onOpenPrice={(groupID, modelID) => void openPrice(groupID, modelID)}
+            onOpenPrice={(groupID, modelID) => openPrice(groupID, modelID)}
           />
         ))}
     </>

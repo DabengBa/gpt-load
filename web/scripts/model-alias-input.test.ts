@@ -8,7 +8,7 @@ import {
   sameModels,
 } from '../src/shared/domain/models/model-draft.ts'
 
-test('alias text alone determines routing, normalized writes and dirty state', () => {
+void test('alias text alone determines routing, normalized writes and dirty state', () => {
   const empty = { id: 'upstream', alias: '', alias_enabled: false }
   const typed = { ...empty, alias: ' public ', alias_enabled: false }
   const spaces = { ...empty, alias: '   ', alias_enabled: true }

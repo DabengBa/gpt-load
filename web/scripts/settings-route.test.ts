@@ -12,7 +12,7 @@ import {
 // embeds the access-key collection + drawer params that used to live on the
 // standalone /access-keys page.
 
-test('section parsing defaults to routing and validates names', () => {
+void test('section parsing defaults to routing and validates names', () => {
   assert.equal(parseSettingsRouteSection({}), 'routing')
   assert.equal(parseSettingsRouteSection({ section: 'credentials' }), 'credentials')
   assert.equal(parseSettingsRouteSection({ section: 'system' }), 'system')
@@ -20,13 +20,13 @@ test('section parsing defaults to routing and validates names', () => {
   assert.equal(parseSettingsRouteSection({ section: ['system', 'routing'] }), 'routing')
 })
 
-test('routing serializes to a bare URL, other sections carry section=', () => {
+void test('routing serializes to a bare URL, other sections carry section=', () => {
   assert.deepEqual(serializeSettingsRouteQuery('routing'), {})
   assert.deepEqual(serializeSettingsRouteQuery('system'), { section: 'system' })
   assert.deepEqual(serializeSettingsRouteQuery('credentials'), { section: 'credentials' })
 })
 
-test('credentials state round-trips collection filters and the drawer', () => {
+void test('credentials state round-trips collection filters and the drawer', () => {
   const parsed = parseSettingsCredentialsRoute({
     q: 'prod',
     status: 'disabled',
@@ -47,7 +47,7 @@ test('credentials state round-trips collection filters and the drawer', () => {
   })
 })
 
-test('create-mode drawer and defaults serialize sparsely', () => {
+void test('create-mode drawer and defaults serialize sparsely', () => {
   const state = parseSettingsCredentialsRoute({ action: 'create' })
   assert.deepEqual(state.drawer, { mode: 'create' })
   assert.deepEqual(serializeSettingsRouteQuery('credentials', state), {
@@ -56,7 +56,7 @@ test('create-mode drawer and defaults serialize sparsely', () => {
   })
 })
 
-test('credentials params are dropped for other sections', () => {
+void test('credentials params are dropped for other sections', () => {
   assert.deepEqual(serializeSettingsRouteQuery('system', parseSettingsCredentialsRoute({})), {
     section: 'system',
   })
@@ -69,7 +69,7 @@ test('credentials params are dropped for other sections', () => {
   )
 })
 
-test('canonicalization keeps credentials params only in that section', () => {
+void test('canonicalization keeps credentials params only in that section', () => {
   const credentials = parseSettingsCredentialsRoute({ action: 'create' })
   assert.equal(
     isCanonicalSettingsRouteQuery(

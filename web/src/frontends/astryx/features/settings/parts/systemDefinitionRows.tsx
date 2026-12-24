@@ -148,7 +148,7 @@ function VersionDetail({
             isLoading={updateCheckPending}
             label={t('settings.system.checkUpdate')}
             icon={<Icon icon={RefreshCw} size="sm" />}
-            onClick={() => void checkForUpdate()}
+            onClick={() => checkForUpdate()}
           />
           {updateCheck && (
             <span

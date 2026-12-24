@@ -75,12 +75,7 @@ const quotaFields = [
   'overflow_fault_total',
 ] as const
 
-const sqliteFields = [
-  'wait_count',
-  'wait_duration_ms',
-  'max_open_connections',
-  'in_use',
-] as const
+const sqliteFields = ['wait_count', 'wait_duration_ms', 'max_open_connections', 'in_use'] as const
 
 function projectGateway(value: unknown): SystemRuntimeGatewayDto {
   const record = projectRecord(value)

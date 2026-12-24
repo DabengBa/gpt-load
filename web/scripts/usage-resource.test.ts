@@ -65,7 +65,7 @@ function breakdown(row: ReturnType<typeof aggregate>) {
   }
 }
 
-test('projects row history and rejects invalid counts and fields', () => {
+void test('projects row history and rejects invalid counts and fields', () => {
   const fixture = breakdown(aggregate())
   const point = { bucket_start_ms: 0, bucket_end_ms: 3600000, request_count: 1, success_count: 1 }
   fixture.rows[0].history = [point] as never[]
@@ -79,14 +79,14 @@ test('projects row history and rejects invalid counts and fields', () => {
   }
 })
 
-test('projects legacy rows without history as history-unavailable', () => {
+void test('projects legacy rows without history as history-unavailable', () => {
   const fixture = breakdown(aggregate())
-  delete fixture.rows[0].history
-  const result = projectUsageBreakdown(fixture)
+  const { history: _history, ...rowWithoutHistory } = fixture.rows[0]
+  const result = projectUsageBreakdown({ ...fixture, rows: [rowWithoutHistory] })
   assert.equal('history' in result.rows[0]!, false)
 })
 
-test('projects success-only usage fields from breakdown rows and totals', () => {
+void test('projects success-only usage fields from breakdown rows and totals', () => {
   const result = projectUsageBreakdown(breakdown(aggregate()))
   assert.equal(result.rows[0]?.success_output_tokens, 42)
   assert.equal(result.rows[0]?.success_duration_ms_total, 900)
@@ -94,7 +94,7 @@ test('projects success-only usage fields from breakdown rows and totals', () => 
   assert.equal(result.total.success_output_tokens, 42)
 })
 
-test('rejects success efficiency sample counts above successful requests', () => {
+void test('rejects success efficiency sample counts above successful requests', () => {
   assert.throws(() =>
     projectUsageBreakdown(
       breakdown(
@@ -107,12 +107,12 @@ test('rejects success efficiency sample counts above successful requests', () =>
   )
 })
 
-test('accepts cache rate and token efficiency as breakdown sort keys', () => {
+void test('accepts cache rate and token efficiency as breakdown sort keys', () => {
   assert.equal(normalizeUsageBreakdownSort('cache_rate'), 'cache_rate')
   assert.equal(normalizeUsageBreakdownSort('token_efficiency'), 'token_efficiency')
 })
 
-test('keeps distinct request models sharing an upstream for both scopes', () => {
+void test('keeps distinct request models sharing an upstream for both scopes', () => {
   for (const scope of ['admin', 'access_key'] as const) {
     const fixture = breakdown(aggregate())
     const first = { ...fixture.rows[0], client_model: 'alias-a' }
@@ -121,9 +121,7 @@ test('keeps distinct request models sharing an upstream for both scopes', () => 
       scope === 'admin'
         ? [first, second]
         : [first, second].map((row) => {
-            const accessKeyRow = { ...row }
-            delete accessKeyRow.group_id
-            delete accessKeyRow.channel_id
+            const { group_id: _groupId, channel_id: _channelId, ...accessKeyRow } = row
             return accessKeyRow
           })
     const result = projectUsageBreakdown({
@@ -182,7 +180,7 @@ function usageReport(summary = aggregate()) {
   }
 }
 
-test('projects reports with optional thinking tokens in each aggregate', () => {
+void test('projects reports with optional thinking tokens in each aggregate', () => {
   for (const thinking of [undefined, 0, 3]) {
     const report = usageReport(
       aggregate({
@@ -204,7 +202,7 @@ test('projects reports with optional thinking tokens in each aggregate', () => {
   }
 })
 
-test('rejects thinking tokens above aggregate output tokens', () => {
+void test('rejects thinking tokens above aggregate output tokens', () => {
   const report = usageReport(aggregate({ output_tokens: 5, total_tokens: 5 }))
   assert.throws(() =>
     projectUsageReport({
@@ -214,7 +212,7 @@ test('rejects thinking tokens above aggregate output tokens', () => {
   )
 })
 
-test('report distributions retain strict identity, totals and field validation', () => {
+void test('report distributions retain strict identity, totals and field validation', () => {
   const report = usageReport()
   assert.equal(projectUsageReport(report).distributions.model.requests.items[0]?.model, 'model')
   const row = report.breakdown.rows[0]

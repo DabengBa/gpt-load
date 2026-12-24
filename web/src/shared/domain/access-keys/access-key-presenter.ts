@@ -27,13 +27,13 @@ interface AccessKeyPresenterLabels {
   allProtocols: string
   allModels: string
   unlimited: string
-  costRules(count: number): string
+  costRules: (count: number) => string
 }
 
 export interface AccessKeyPresenterOptions {
   locale: string
   labels: AccessKeyPresenterLabels
-  protocolLabel(protocol: AccessProtocol): string
+  protocolLabel: (protocol: AccessProtocol) => string
 }
 
 function presentAccessKeyWithGroupNames(

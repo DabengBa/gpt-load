@@ -34,7 +34,7 @@ function recorder(pages: Record<number, SchedulePricePage>) {
   return { fetchPage, requested }
 }
 
-test('crosses pages to exact-match the 11th client model', async () => {
+void test('crosses pages to exact-match the 11th client model', async () => {
   const noise = Array.from({ length: 10 }, (_, index) =>
     item(`gpt-5-mini-${index}`, [upstream(`gpt-5-mini-${index}`, 'ch-1', 100 + index)]),
   )
@@ -51,7 +51,7 @@ test('crosses pages to exact-match the 11th client model', async () => {
   assert.deepEqual(requested, [1, 2])
 })
 
-test('fuzzy same-name matches never override the exact client model', async () => {
+void test('fuzzy same-name matches never override the exact client model', async () => {
   const target: SchedulePriceTarget = {
     clientModel: 'gpt-5',
     channelID: 'ch-2',
@@ -69,7 +69,7 @@ test('fuzzy same-name matches never override the exact client model', async () =
   assert.equal(await resolveSchedulePriceID(target, fetchPage), 77)
 })
 
-test('resolves prices on disabled route groups without status filtering', async () => {
+void test('resolves prices on disabled route groups without status filtering', async () => {
   const { fetchPage, requested } = recorder({
     1: page(1, 1, [item('gpt-5', [upstream('gpt-5', 'ch-off', 909)])]),
   })
@@ -82,7 +82,7 @@ test('resolves prices on disabled route groups without status filtering', async 
   assert.deepEqual(requested, [1])
 })
 
-test('returns undefined instead of inventing an identity', async () => {
+void test('returns undefined instead of inventing an identity', async () => {
   const target: SchedulePriceTarget = {
     clientModel: 'gpt-5',
     channelID: 'ch-x',

@@ -48,42 +48,42 @@ export interface GroupSettingsAdvancedProps {
     value: string
     disabled: boolean
   }
-  onProxyModeChange(mode: ProxyConfiguredMode): void
-  onProxyEndpointChange(value: string): void
-  onToggleProxy(): void
+  onProxyModeChange: (mode: ProxyConfiguredMode) => void
+  onProxyEndpointChange: (value: string) => void
+  onToggleProxy: () => void
   websocket: {
     overridden: boolean
     pendingRestore: boolean
     label: string
   }
-  onToggleWebsocket(): void
-  onSetWebsocket(value: boolean): void
+  onToggleWebsocket: () => void
+  onSetWebsocket: (value: boolean) => void
   reasoningStatusFilter: {
     overridden: boolean
     label: string
   }
-  onToggleReasoningStatusFilter(): void
-  onSetReasoningStatusFilter(value: boolean): void
+  onToggleReasoningStatusFilter: () => void
+  onSetReasoningStatusFilter: (value: boolean) => void
   affinity: {
     overridden: boolean
     pendingRestore: boolean
     label: string
   }
-  onToggleAffinity(): void
-  onSetAffinity(value: boolean): void
-  isPendingRestore(key: GroupTimeoutKey | GroupPolicyCountKey): boolean
-  onSetTimeoutOverride(key: GroupTimeoutKey, enabled: boolean): void
-  onSetTimeoutValue(key: GroupTimeoutKey, value: string): void
-  onSetPolicyCountOverride(key: GroupPolicyCountKey, enabled: boolean): void
-  onSetPolicyCountValue(key: GroupPolicyCountKey, value: string): void
-  onPolicyCountError(key: GroupPolicyCountKey): string | undefined
+  onToggleAffinity: () => void
+  onSetAffinity: (value: boolean) => void
+  isPendingRestore: (key: GroupTimeoutKey | GroupPolicyCountKey) => boolean
+  onSetTimeoutOverride: (key: GroupTimeoutKey, enabled: boolean) => void
+  onSetTimeoutValue: (key: GroupTimeoutKey, value: string) => void
+  onSetPolicyCountOverride: (key: GroupPolicyCountKey, enabled: boolean) => void
+  onSetPolicyCountValue: (key: GroupPolicyCountKey, value: string) => void
+  onPolicyCountError: (key: GroupPolicyCountKey) => string | undefined
   parameterOverrides: {
     revision: number
     protocols: AccessProtocol[]
     models: GroupModelItemDto[]
-    onValidChange(value: boolean): void
-    onInvalidEditsChange(value: boolean): void
-    onChange(value: ParameterOverrideRuleDto[]): void
+    onValidChange: (value: boolean) => void
+    onInvalidEditsChange: (value: boolean) => void
+    onChange: (value: ParameterOverrideRuleDto[]) => void
   }
   headerRules: {
     overridden: boolean
@@ -91,10 +91,10 @@ export interface GroupSettingsAdvancedProps {
     revision: number
     value: HeaderRulesDto
     summary: string
-    onToggle(): void
-    onValidChange(value: boolean): void
-    onInvalidEditsChange(value: boolean): void
-    onChange(value: HeaderRulesDto): void
+    onToggle: () => void
+    onValidChange: (value: boolean) => void
+    onInvalidEditsChange: (value: boolean) => void
+    onChange: (value: HeaderRulesDto) => void
   }
 }
 
@@ -433,7 +433,9 @@ function RuntimeSettingsSection(props: RuntimeProps) {
   return (
     <section id="settings-runtime" {...stylex.props(styles.section)}>
       <VStack as="header">
-        <Heading level={3} xstyle={styles.sectionTitle}>{props.t('group.settings.sections.runtime')}</Heading>
+        <Heading level={3} xstyle={styles.sectionTitle}>
+          {props.t('group.settings.sections.runtime')}
+        </Heading>
       </VStack>
       <div {...stylex.props(styles.runtime)}>
         <WebsocketRow {...props} />
@@ -456,7 +458,9 @@ function ParameterSettingsSection({
   return (
     <section id="settings-parameters" {...stylex.props(styles.section)}>
       <VStack as="header">
-        <Heading level={3} xstyle={styles.sectionTitle}>{t('group.settings.sections.parameters')}</Heading>
+        <Heading level={3} xstyle={styles.sectionTitle}>
+          {t('group.settings.sections.parameters')}
+        </Heading>
         <Text as="p" display="block" xstyle={styles.sectionDescription}>
           {t('group.settings.parameterOverrides.description')}
         </Text>
@@ -501,7 +505,7 @@ function HeaderSettingsSection({
         overridden={headerRules.overridden}
         pendingRestore={headerRules.pendingRestore}
         disabled={pending}
-        onToggle={() => void headerRules.onToggle()}
+        onToggle={() => headerRules.onToggle()}
       >
         <HeaderRulesEditor
           key={headerRules.revision}
@@ -540,7 +544,9 @@ export function GroupSettingsAdvanced(props: GroupSettingsAdvancedProps) {
   return (
     <Collapsible
       defaultIsOpen={false}
-      trigger={<span {...stylex.props(styles.advancedSummary)}>{t('group.settings.advanced')}</span>}
+      trigger={
+        <span {...stylex.props(styles.advancedSummary)}>{t('group.settings.advanced')}</span>
+      }
       xstyle={[styles.advanced, standalone && styles.standalone]}
       data-testid="group-settings-advanced"
     >

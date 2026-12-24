@@ -18,8 +18,8 @@ export interface SectionNavProps {
   label: string
   caption?: string
   appearance?: 'default' | 'ledger'
-  onNavigate(id: string): void
-  onSelect(id: string): void
+  onNavigate: (id: string) => void
+  onSelect: (id: string) => void
 }
 
 const desktop = '@media (min-width: 768px)'
@@ -169,7 +169,10 @@ const styles = stylex.create({
     paddingBottom: { default: '6px', [ledgerNarrow]: '7px' },
     paddingInline: { default: '11px 8px', [ledgerNarrow]: '10px' },
     fontSize: 'var(--text-meta)',
-    backgroundColor: { default: null, '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
     borderBottomWidth: { default: null, [ledgerNarrow]: '2px' },
     borderBottomStyle: { default: null, [ledgerNarrow]: 'solid' },
     borderBottomColor: {
@@ -294,7 +297,7 @@ function SectionLink({
   item: SectionNavItem
   ledger: boolean
   isCurrent: boolean
-  onNavigate(id: string): void
+  onNavigate: (id: string) => void
 }) {
   const link = useLinkProps({
     to: '.',

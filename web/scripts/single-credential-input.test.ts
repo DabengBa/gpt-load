@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { readSingleCredential } from '../src/frontends/astryx/features/import/single-credential-input.ts'
 
-test('one key and one structured object are accepted', () => {
+void test('one key and one structured object are accepted', () => {
   assert.deepEqual(readSingleCredential('  sk-provider  '), {
     credential: 'sk-provider',
     error: null,
@@ -14,13 +14,13 @@ test('one key and one structured object are accepted', () => {
   })
 })
 
-test('multiple values including repeated keys are rejected without deduplication', () => {
+void test('multiple values including repeated keys are rejected without deduplication', () => {
   for (const input of ['first\nsecond', 'same\nsame', 'first\r\nsecond']) {
     assert.deepEqual(readSingleCredential(input), { credential: null, error: 'tooMany' })
   }
 })
 
-test('empty input is distinguished from malformed JSON and JSON arrays', () => {
+void test('empty input is distinguished from malformed JSON and JSON arrays', () => {
   for (const input of ['', ' \n ']) {
     assert.deepEqual(readSingleCredential(input), { credential: null, error: 'required' })
   }

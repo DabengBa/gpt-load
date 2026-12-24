@@ -1100,10 +1100,7 @@ test('new-group create posts one credential with an idempotency key and navigate
   await page.waitForURL(/\/groups\/42/, { timeout: 15_000 })
 })
 
-test('a 401 captures the draft to sessionStorage and re-login restores it', async ({
-  page,
-  context,
-}) => {
+test('a 401 captures the draft to sessionStorage and re-login restores it', async ({ page }) => {
   await mockImportApi(page, { createStatus: 401 })
   await page.route('**/api/channels', (route) =>
     route.fulfill({
@@ -1158,7 +1155,6 @@ test('a 401 captures the draft to sessionStorage and re-login restores it', asyn
   await expect
     .poll(() => page.evaluate(() => window.sessionStorage.getItem('gpt-load.import-reauth-draft')))
     .toBeNull()
-  void context
 })
 
 test('import discovery runs against the entered connection and appends candidates', async ({

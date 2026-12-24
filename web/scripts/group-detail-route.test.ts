@@ -6,7 +6,7 @@ import {
   serializeGroupModelsRouteQuery,
 } from '../src/shared/routing/group-detail-route.ts'
 
-test('credential routes canonicalize to a singular tab and discard collection state', () => {
+void test('credential routes canonicalize to a singular tab and discard collection state', () => {
   assert.deepEqual(
     normalizeGroupQuery({
       tab: 'credentials',
@@ -21,7 +21,7 @@ test('credential routes canonicalize to a singular tab and discard collection st
   )
 })
 
-test('models canonical route remains independent', () => {
+void test('models canonical route remains independent', () => {
   assert.deepEqual(
     parseGroupModelsRouteQuery({ tab: 'models', panel: 'discovery', discovery_q: 'gpt' }),
     {

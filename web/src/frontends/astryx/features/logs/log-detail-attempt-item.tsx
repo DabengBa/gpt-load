@@ -203,13 +203,21 @@ export function AttemptItem(props: AttemptItemProps) {
       </div>
       {reasonText !== '' && (
         <div {...stylex.props(styles.attemptReason)}>
-          <Text as="p" display="block" xstyle={styles.errorMessageLabel}>{props.reasonLabel(attempt)}</Text>
-          <Text as="p" display="block"
-            xstyle={[styles.errorMessageContent, !props.expanded &&
+          <Text as="p" display="block" xstyle={styles.errorMessageLabel}>
+            {props.reasonLabel(attempt)}
+          </Text>
+          <Text
+            as="p"
+            display="block"
+            xstyle={[
+              styles.errorMessageContent,
+              !props.expanded &&
                 errorMessageNeedsDisclosure(reasonText) &&
-                styles.errorMessageCollapsed, !props.expanded &&
+                styles.errorMessageCollapsed,
+              !props.expanded &&
                 errorMessageNeedsDisclosure(reasonText) &&
-                styles.errorMessageCollapsedAttempt]}
+                styles.errorMessageCollapsedAttempt,
+            ]}
           >
             {reasonText}
           </Text>

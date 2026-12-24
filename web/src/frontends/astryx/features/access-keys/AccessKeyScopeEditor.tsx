@@ -190,7 +190,9 @@ function ScopeMultiSelect({
             {loadingLabel}
           </Text>
         ) : filteredOptions.length === 0 ? (
-          <Text as="p" display="block" xstyle={selectStyles.feedback}>{emptyLabel}</Text>
+          <Text as="p" display="block" xstyle={selectStyles.feedback}>
+            {emptyLabel}
+          </Text>
         ) : (
           <div {...stylex.props(selectStyles.options)} role="group" aria-label={label}>
             {filteredOptions.map((option, index) => {

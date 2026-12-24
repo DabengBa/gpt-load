@@ -119,11 +119,11 @@ export interface SchedulePanelFilterBarProps {
   modelOptionsRef: RefObject<HTMLDivElement | null>
   selectorOpen: boolean
   search: string
-  setSelectorOpen(open: boolean): void
-  setSearch(value: string): void
-  setModel(value: string): void
-  refreshIndex(): void
-  moveModelFocus(event: KeyboardEvent<HTMLElement>, index?: number): void
+  setSelectorOpen: (open: boolean) => void
+  setSearch: (value: string) => void
+  setModel: (value: string) => void
+  refreshIndex: () => void
+  moveModelFocus: (event: KeyboardEvent<HTMLElement>, index?: number) => void
   compact?: boolean
 }
 
@@ -285,7 +285,7 @@ export function SchedulePanelFilterBar(props: SchedulePanelFilterBarProps) {
               variant="secondary"
               size="sm"
               label={labels.retry ?? ''}
-              onClick={() => void refreshIndex()}
+              onClick={() => refreshIndex()}
             />
           }
         />

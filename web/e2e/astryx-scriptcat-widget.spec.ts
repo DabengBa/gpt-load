@@ -148,7 +148,8 @@ test('automatically shows the import widget on To-Tokens keys and transfers only
     .poll(() =>
       page.evaluate(
         () =>
-          (window as Window & { __scriptcatTest: { openedURL: string } }).__scriptcatTest.openedURL,
+          (window as unknown as Window & { __scriptcatTest: { openedURL: string } }).__scriptcatTest
+            .openedURL,
       ),
     )
     .toBe('')
@@ -167,7 +168,9 @@ test('automatically shows the import widget on To-Tokens keys and transfers only
   await page.getByRole('button', { name: '打开导入页' }).click()
 
   const openedURL = await page.evaluate(
-    () => (window as Window & { __scriptcatTest: { openedURL: string } }).__scriptcatTest.openedURL,
+    () =>
+      (window as unknown as Window & { __scriptcatTest: { openedURL: string } }).__scriptcatTest
+        .openedURL,
   )
   const target = new URL(openedURL)
   expect(target.origin).toBe('https://gpt-load.example.test')
@@ -176,8 +179,9 @@ test('automatically shows the import widget on To-Tokens keys and transfers only
   expect(target.searchParams.get('scriptcat_handoff')).toBeTruthy()
   expect(openedURL).not.toContain('sk-widget-fixture-12345678')
   const transfer = await page.evaluate(() => {
-    const bridge = (window as Window & { __scriptcatTest: { values: Map<string, unknown> } })
-      .__scriptcatTest
+    const bridge = (
+      window as unknown as Window & { __scriptcatTest: { values: Map<string, unknown> } }
+    ).__scriptcatTest
     return [...bridge.values.entries()].find(([key]) => key.startsWith('pending-import:'))?.[1]
   })
   expect(transfer).toMatchObject({ baseURL: 'https://api.custom.example.test/v1' })
@@ -225,7 +229,7 @@ test('ScriptCat handoff fills group name, provider website, API key, and Base UR
 
   const handoff = await page.evaluate(() => {
     const bridge = (
-      window as Window & {
+      window as unknown as Window & {
         __scriptcatTest: { values: Map<string, unknown>; openedURL: string }
       }
     ).__scriptcatTest
@@ -302,9 +306,9 @@ test('a concurrent ScriptCat handoff delivers credentials to only one tab', asyn
     values.delete(key)
   })
   await context.addInitScript(() => {
-    const bridge = window as Window & {
-      readScriptcatTransfer(key: string): Promise<unknown>
-      deleteScriptcatTransfer(key: string): Promise<void>
+    const bridge = window as unknown as Window & {
+      readScriptcatTransfer: (key: string) => Promise<unknown>
+      deleteScriptcatTransfer: (key: string) => Promise<void>
     }
     Object.defineProperty(window, 'GM', {
       value: {

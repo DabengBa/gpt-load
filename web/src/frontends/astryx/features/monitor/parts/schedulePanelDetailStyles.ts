@@ -82,7 +82,10 @@ export const styles = stylex.create({
     whiteSpace: 'nowrap',
     cursor: 'pointer',
     verticalAlign: 'baseline',
-    textDecorationLine: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
+    textDecorationLine: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
   },
   empty: {
     borderWidth: 1,
@@ -142,7 +145,10 @@ export const styles = stylex.create({
   },
 
   rowHover: {
-    backgroundColor: { default: 'var(--color-surface)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
+    backgroundColor: {
+      default: 'var(--color-surface)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
   },
   rowSelected: { backgroundColor: 'var(--color-action-soft)' },
   rowChanged: {
@@ -262,7 +268,10 @@ export const styles = stylex.create({
     textAlign: 'start',
     overflowWrap: 'anywhere',
     cursor: 'pointer',
-    textDecorationLine: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
+    textDecorationLine: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
   },
   cellSmall: {
     display: 'block',
@@ -275,9 +284,15 @@ export const styles = stylex.create({
     display: 'block',
     overflowWrap: 'anywhere',
     marginTop: 2,
-    color: { default: 'var(--color-text-muted)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' } },
+    color: {
+      default: 'var(--color-text-muted)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
+    },
     fontSize: 'var(--text-meta)',
-    textDecoration: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
+    textDecoration: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
   },
   changed: { color: 'var(--color-action)', fontSize: 'var(--text-meta)' },
   metrics: {

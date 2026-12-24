@@ -19,12 +19,12 @@ interface DrawerOperationProps {
   rotateOperation: PendingAccessKeyRotateOperation | null
   rotateOpen: boolean
   deleteOpen: boolean
-  onRotateOpenChange(open: boolean): void
-  onDeleteOpenChange(open: boolean): void
-  onRotatePendingChange(pending: boolean): void
-  onRotateOperationChange(operation: PendingAccessKeyRotateOperation | null): void
-  onRotated(next: AccessKeyDto): void
-  onDeleted(name: string): void
+  onRotateOpenChange: (open: boolean) => void
+  onDeleteOpenChange: (open: boolean) => void
+  onRotatePendingChange: (pending: boolean) => void
+  onRotateOperationChange: (operation: PendingAccessKeyRotateOperation | null) => void
+  onRotated: (next: AccessKeyDto) => void
+  onDeleted: (name: string) => void
 }
 
 export function DrawerOperations({

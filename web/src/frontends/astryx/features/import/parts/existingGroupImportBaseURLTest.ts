@@ -7,11 +7,11 @@ import type {
 } from '@shared/control/resources/groups'
 
 export interface BaseURLTestControls {
-  isCurrent(identity: number, controller: AbortController): boolean
-  clearController(controller: AbortController): void
-  setSuggestion(suggestion: ModelDiscoveryBaseURLSuggestion | null): void
-  setStatus(status: 'success' | 'error' | null): void
-  setPending(pending: boolean): void
+  isCurrent: (identity: number, controller: AbortController) => boolean
+  clearController: (controller: AbortController) => void
+  setSuggestion: (suggestion: ModelDiscoveryBaseURLSuggestion | null) => void
+  setStatus: (status: 'success' | 'error' | null) => void
+  setPending: (pending: boolean) => void
 }
 
 export interface BaseURLTestState {

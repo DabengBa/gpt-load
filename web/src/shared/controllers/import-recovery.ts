@@ -13,18 +13,18 @@ export const importRecoveryTtlMs = 15 * 60 * 1_000
 
 export interface ImportRecoveryDependencies {
   storage?: Storage
-  now(): number
-  setTimer(callback: () => void, delayMs: number): ReturnType<typeof setTimeout>
-  clearTimer(timer: ReturnType<typeof setTimeout>): void
+  now: () => number
+  setTimer: (callback: () => void, delayMs: number) => ReturnType<typeof setTimeout>
+  clearTimer: (timer: ReturnType<typeof setTimeout>) => void
 }
 
 export interface ImportRecoveryService {
-  register(getDraft: () => ImportRecoveryDraft | null): () => void
-  captureForUnauthorized(): 'stored' | 'no-active-draft' | 'storage-unavailable'
-  consume(): ImportRecoveryDraft | null
-  clear(): void
-  sweep(): void
-  dispose(): void
+  register: (getDraft: () => ImportRecoveryDraft | null) => () => void
+  captureForUnauthorized: () => 'stored' | 'no-active-draft' | 'storage-unavailable'
+  consume: () => ImportRecoveryDraft | null
+  clear: () => void
+  sweep: () => void
+  dispose: () => void
 }
 
 interface ImportRecoveryRecord {

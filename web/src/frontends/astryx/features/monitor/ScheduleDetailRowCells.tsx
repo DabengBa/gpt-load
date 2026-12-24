@@ -57,9 +57,15 @@ export function ScheduleIdentityCell({
       {entry.alias !== '' &&
         entry.alias !== detail.external_model &&
         entry.alias !== entry.model_id && (
-          <Text as="span" type="inherit" xstyle={styles.cellSmall}>{entry.alias}</Text>
+          <Text as="span" type="inherit" xstyle={styles.cellSmall}>
+            {entry.alias}
+          </Text>
         )}
-      {derived && <Text as="span" type="inherit" xstyle={styles.cellSmall}>{text('derivedReadOnly')}</Text>}
+      {derived && (
+        <Text as="span" type="inherit" xstyle={styles.cellSmall}>
+          {text('derivedReadOnly')}
+        </Text>
+      )}
     </TableCell>
   )
 }
@@ -82,12 +88,17 @@ export function ScheduleStatusCell({
   return (
     <TableCell xstyle={[styles.cell, styles.statusCell]}>
       {eligibility !== null && (
-        <Text as="span" type="inherit"
-          xstyle={[styles.eligibility, reason === 'group_disabled' || (reason === 'entry_disabled' && !enabled)
+        <Text
+          as="span"
+          type="inherit"
+          xstyle={[
+            styles.eligibility,
+            reason === 'group_disabled' || (reason === 'entry_disabled' && !enabled)
               ? styles.statusDisabled
               : (reason === null || reason === 'tier_demoted') && entry.routable
                 ? styles.statusAvailable
-                : styles.statusWarningBadge]}
+                : styles.statusWarningBadge,
+          ]}
         >
           {eligibility}
         </Text>
@@ -141,11 +152,15 @@ export function ScheduleMetricsCell({
   return (
     <TableCell xstyle={[styles.cell, styles.metrics]}>
       <Text as="span" type="inherit" xstyle={styles.metricValue}>
-        <Text as="span" type="inherit" xstyle={styles.metricLabel}>{text('calls24h')}</Text>
+        <Text as="span" type="inherit" xstyle={styles.metricLabel}>
+          {text('calls24h')}
+        </Text>
         {formatCount(group.request_count)}
       </Text>
       <Text as="span" type="inherit" xstyle={[styles.metricValue, styles.metricRate]}>
-        <Text as="span" type="inherit" xstyle={styles.metricLabel}>{text('successRate24h')}</Text>
+        <Text as="span" type="inherit" xstyle={styles.metricLabel}>
+          {text('successRate24h')}
+        </Text>
         {group.request_count === 0 ? '—' : formatRate(group.success_rate)}
       </Text>
     </TableCell>
@@ -248,9 +263,18 @@ export function ScheduleShareCell({
         (!group.enabled || !enabled) && styles.disabledContent,
       ]}
     >
-      <Text as="span" type="inherit" xstyle={styles.shareLabel}>{text('share')} </Text>
+      <Text as="span" type="inherit" xstyle={styles.shareLabel}>
+        {text('share')}{' '}
+      </Text>
       {`${displayedShare}%`}
-      <Text as="div" type="inherit" display="block" data-share-track aria-hidden="true" xstyle={styles.shareTrack}>
+      <Text
+        as="div"
+        type="inherit"
+        display="block"
+        data-share-track
+        aria-hidden="true"
+        xstyle={styles.shareTrack}
+      >
         <Stack
           data-share-fill
           xstyle={styles.shareFill(`${Math.min(100, Math.max(0, Number(displayedShare)))}%`)}

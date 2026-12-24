@@ -10,7 +10,8 @@ import {
   proportional,
   useTablePagination,
   useTableStickyColumns,
-  type TableColumn, Icon,
+  type TableColumn,
+  Icon,
   Stack,
   Text,
 } from '@astryxdesign/core'
@@ -52,7 +53,10 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-surface)',
   },
   tableBodyRow: {
-    backgroundColor: { default: 'var(--color-surface)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
+    backgroundColor: {
+      default: 'var(--color-surface)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
   },
   tableHeaderRow: {
     backgroundColor: 'var(--color-surface-sunken)',
@@ -91,7 +95,10 @@ const styles = stylex.create({
   nameLink: {
     color: 'var(--color-action)',
     fontWeight: 600,
-    textDecoration: { default: 'none', '@media (hover: hover)': { default: null, ':hover': 'underline' } },
+    textDecoration: {
+      default: 'none',
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
     display: 'inline-block',
     maxWidth: '100%',
     overflow: { default: 'hidden', '@media (max-width: 680px)': 'visible' },
@@ -212,10 +219,10 @@ export interface GroupCollectionTableProps {
   optimisticEnabled: ReadonlyMap<number, boolean>
   togglingGroupIDs: ReadonlySet<number>
   copyingGroupIDs: ReadonlySet<number>
-  onPageChange(page: number): void
-  onPrefetchDetail(groupId: number): void
-  onToggleEnabled(group: GroupCollectionItemDto, next: boolean): void
-  onCopy(group: GroupCollectionItemDto): void
+  onPageChange: (page: number) => void
+  onPrefetchDetail: (groupId: number) => void
+  onToggleEnabled: (group: GroupCollectionItemDto, next: boolean) => void
+  onCopy: (group: GroupCollectionItemDto) => void
 }
 
 /**
@@ -324,7 +331,9 @@ export function GroupCollectionTable({
                   label={t('group.openProviderUrl', { url: group.provider_url })}
                 >
                   <Icon icon={ExternalLink} size="xsm" />
-                  <Text as="span" type="inherit">{t('group.settings.base.providerUrl')}</Text>
+                  <Text as="span" type="inherit">
+                    {t('group.settings.base.providerUrl')}
+                  </Text>
                 </Link>
               )}
             </Text>
@@ -380,7 +389,9 @@ export function GroupCollectionTable({
                 {site.group_ratio !== null ? `${formatGroupRatio(site.group_ratio)}x` : '—'}
               </Text>
               {site.effective_group && (
-                <Text as="span" type="inherit" xstyle={styles.siteMeta}>{site.effective_group}</Text>
+                <Text as="span" type="inherit" xstyle={styles.siteMeta}>
+                  {site.effective_group}
+                </Text>
               )}
               {site.status === 'error' && (
                 <Badge variant="warning" label={t('groups.collection.siteError')} />
@@ -393,7 +404,9 @@ export function GroupCollectionTable({
         key: 'models',
         header: (
           <Tooltip content={t('groups.collection.modelsHelp')}>
-            <Text as="span" type="inherit" tabIndex={0}>{t('groups.collection.columns.models')}</Text>
+            <Text as="span" type="inherit" tabIndex={0}>
+              {t('groups.collection.columns.models')}
+            </Text>
           </Tooltip>
         ),
         width: pixel(130),
@@ -406,7 +419,9 @@ export function GroupCollectionTable({
                 total: intl.formatNumber(group.model_count),
               })}
             >
-              <Text as="span" type="inherit" tabIndex={0}>{intl.formatNumber(group.client_model_count)}</Text>
+              <Text as="span" type="inherit" tabIndex={0}>
+                {intl.formatNumber(group.client_model_count)}
+              </Text>
             </Tooltip>
             <Text as="span" type="inherit" xstyle={styles.modelTotal}>
               {' / '}
@@ -421,8 +436,12 @@ export function GroupCollectionTable({
         width: proportional(narrowViewport ? 1.2 : 1),
         renderCell: (group): ReactNode => (
           <Text as="span" type="inherit" xstyle={styles.credentialCell}>
-            <Stack as="span"
-              xstyle={[styles.credentialDot, credentialDotStyle(group.credential_status, group.credential_configured)]}
+            <Stack
+              as="span"
+              xstyle={[
+                styles.credentialDot,
+                credentialDotStyle(group.credential_status, group.credential_configured),
+              ]}
               aria-hidden="true"
             />
             {group.credential_configured && group.credential_status !== null
@@ -489,7 +508,9 @@ export function GroupCollectionTable({
     <Text as="div" type="inherit" display="block" xstyle={styles.tableWrap}>
       <Text as="div" type="inherit" display="block" xstyle={styles.scrollHint}>
         <Icon icon={MoveHorizontal} size="sm" />
-        <Text as="span" type="inherit">{t('groups.collection.scrollHint')}</Text>
+        <Text as="span" type="inherit">
+          {t('groups.collection.scrollHint')}
+        </Text>
       </Text>
       <Table<GroupRow>
         data={items as GroupRow[]}

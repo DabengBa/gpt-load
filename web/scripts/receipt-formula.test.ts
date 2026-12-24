@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { formatReceiptFormulaLine } from '../src/shared/domain/monitor/receipt-formula.ts'
 
-test('frozen component formula preserves cache coefficient and does not recalculate amount', () => {
+void test('frozen component formula preserves cache coefficient and does not recalculate amount', () => {
   assert.equal(
     formatReceiptFormulaLine(
       {
@@ -18,7 +18,7 @@ test('frozen component formula preserves cache coefficient and does not recalcul
     '10 × $1.00/1M × 8/5',
   )
 })
-test('unpriced component is explicit', () => {
+void test('unpriced component is explicit', () => {
   assert.equal(
     formatReceiptFormulaLine(
       {

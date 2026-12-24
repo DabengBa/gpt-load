@@ -3,7 +3,7 @@ import test from 'node:test'
 import { projectRuntimeConfig } from '../src/shared/control/resources/groups/config-projection.ts'
 import { groupTimeoutKeys } from '../src/shared/domain/groups/settings/group-settings-patch.ts'
 
-test('stream total override preserves zero and rejects invalid values', () => {
+void test('stream total override preserves zero and rejects invalid values', () => {
   assert.ok(groupTimeoutKeys.includes('stream_total_timeout'))
   assert.deepEqual(projectRuntimeConfig({ stream_total_timeout: 0 }, false), {
     stream_total_timeout: 0,

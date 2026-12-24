@@ -23,14 +23,14 @@ function codes(errors: ReturnType<typeof validateHeaderRuleRows>): string[] {
   return errors.map((error) => error.code)
 }
 
-test('valid set/remove rows produce no errors', () => {
+void test('valid set/remove rows produce no errors', () => {
   assert.deepEqual(
     validateHeaderRuleRows([row(1, 'set', 'x-custom', 'value'), row(2, 'remove', 'x-legacy')]),
     [],
   )
 })
 
-test('missing and malformed names are reported per row', () => {
+void test('missing and malformed names are reported per row', () => {
   const errors = validateHeaderRuleRows([
     row(1, 'set', '', 'value'),
     row(2, 'set', 'bad name!', 'v'),
@@ -42,17 +42,20 @@ test('missing and malformed names are reported per row', () => {
   ])
 })
 
-test('duplicate names match case-insensitively and flag both rows', () => {
+void test('duplicate names match case-insensitively and flag both rows', () => {
   const errors = validateHeaderRuleRows([
     row(1, 'set', 'X-Thing', 'a'),
     row(2, 'remove', 'x-thing'),
     row(3, 'set', 'x-other', 'b'),
   ])
   assert.deepEqual(codes(errors), ['duplicate_name', 'duplicate_name'])
-  assert.deepEqual(errors.map((error) => error.rowKey).sort(), [1, 2])
+  assert.deepEqual(
+    errors.map((error) => error.rowKey).sort((a, b) => a - b),
+    [1, 2],
+  )
 })
 
-test('credential and hop-by-hop names are forbidden for request rules', () => {
+void test('credential and hop-by-hop names are forbidden for request rules', () => {
   for (const name of ['authorization', 'X-API-Key', 'Cookie', 'connection', 'transfer-encoding']) {
     assert.deepEqual(codes(validateHeaderRuleRows([row(1, 'set', name, 'v')])), [
       'forbidden_set_name',
@@ -63,7 +66,7 @@ test('credential and hop-by-hop names are forbidden for request rules', () => {
   ])
 })
 
-test('the response policy additionally forbids protocol-managed headers', () => {
+void test('the response policy additionally forbids protocol-managed headers', () => {
   const extra = ['content-type', 'set-cookie', 'access-control-allow-origin', 'vary']
   for (const name of extra) {
     assert.deepEqual(
@@ -80,7 +83,7 @@ test('the response policy additionally forbids protocol-managed headers', () => 
   )
 })
 
-test('remove rules skip value validation; set rules reject control bytes', () => {
+void test('remove rules skip value validation; set rules reject control bytes', () => {
   assert.deepEqual(validateHeaderRuleRows([row(1, 'remove', 'x-any', '\u0007')]), [])
   assert.deepEqual(codes(validateHeaderRuleRows([row(1, 'set', 'x-any', 'a\u0007b')])), [
     'invalid_value',
@@ -88,7 +91,7 @@ test('remove rules skip value validation; set rules reject control bytes', () =>
   assert.deepEqual(validateHeaderRuleRows([row(1, 'set', 'x-any', 'a\tb')]), [])
 })
 
-test('request-only default rows validate values and share the duplicate namespace', () => {
+void test('request-only default rows validate values and share the duplicate namespace', () => {
   assert.deepEqual(validateHeaderRuleRows([row(1, 'default', 'x-default', 'value')]), [])
   assert.deepEqual(codes(validateHeaderRuleRows([row(1, 'default', 'x-default', 'a\u0007b')])), [
     'invalid_value',

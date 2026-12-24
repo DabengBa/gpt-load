@@ -1,7 +1,4 @@
-import type {
-  HealthProblemCredentialDto,
-  RuntimeHealthDto,
-} from '@shared/control/resources/health'
+import type { HealthProblemCredentialDto, RuntimeHealthDto } from '@shared/control/resources/health'
 
 type AttentionKind = 'billing' | 'blacklisted'
 

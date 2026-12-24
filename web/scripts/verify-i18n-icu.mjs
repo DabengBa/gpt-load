@@ -124,7 +124,7 @@ try {
         if (missing.length || extra.length) {
           failures.push(
             `placeholder-mismatch ${locale}/${namespace}:${path} ` +
-              `missing=[${missing}] extra=[${extra}]`,
+              `missing=[${missing.join(',')}] extra=[${extra.join(',')}]`,
           )
         }
       }

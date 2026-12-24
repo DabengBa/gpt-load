@@ -10,10 +10,10 @@ export async function copyText(
   isCurrent: () => boolean = () => true,
 ): Promise<boolean> {
   if (!isCurrent()) return false
-  const writeText = globalThis.navigator?.clipboard?.writeText
-  if (canWriteToClipboardNatively() && typeof writeText === 'function') {
+  const clipboard = globalThis.navigator?.clipboard
+  if (canWriteToClipboardNatively() && clipboard) {
     try {
-      await writeText.call(globalThis.navigator.clipboard, value)
+      await clipboard.writeText(value)
       return true
     } catch {
       // 原生复制失败时继续使用兼容方式。

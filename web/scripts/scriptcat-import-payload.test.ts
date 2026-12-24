@@ -21,7 +21,7 @@ function memoryStorage(): Storage {
   }
 }
 
-test('stores and consumes group details and credentials once', () => {
+void test('stores and consumes group details and credentials once', () => {
   const storage = memoryStorage()
   storage.setItem(
     scriptcatImportPayloadStorageKey,
@@ -44,7 +44,7 @@ test('stores and consumes group details and credentials once', () => {
   assert.equal(consumeScriptcatImportPayload(storage), null)
 })
 
-test('rejects malformed, expired, and oversized payloads and removes them', () => {
+void test('rejects malformed, expired, and oversized payloads and removes them', () => {
   const storage = memoryStorage()
   const validPayload = (overrides: Record<string, unknown> = {}) => ({
     version: 2,

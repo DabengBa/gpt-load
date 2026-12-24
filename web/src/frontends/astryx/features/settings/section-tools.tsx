@@ -43,8 +43,12 @@ export function SettingsSectionFrame({
   return (
     <section id={id} tabIndex={-1} {...stylex.props(sectionStyles.section)}>
       <VStack as="header">
-        <Heading level={2} xstyle={sectionStyles.title}>{title}</Heading>
-        <Text as="p" display="block" xstyle={sectionStyles.description}>{description}</Text>
+        <Heading level={2} xstyle={sectionStyles.title}>
+          {title}
+        </Heading>
+        <Text as="p" display="block" xstyle={sectionStyles.description}>
+          {description}
+        </Text>
       </VStack>
       <div {...stylex.props(sectionStyles.rows)}>{children}</div>
     </section>

@@ -50,7 +50,7 @@ export async function findAccessKeyForReconciliation(
   }
 
   capturePage(firstPage)
-  for await (const page of remainingPages()) capturePage(page)
+  for (const pagePromise of remainingPages()) capturePage(await pagePromise)
   if (seen.size !== expectedPagination.total_items) {
     throw new Error('ACCESS_KEY_COLLECTION_CHANGED_DURING_RECONCILIATION')
   }

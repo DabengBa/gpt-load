@@ -24,7 +24,7 @@ export function ClientPicker({
   value: GatewayClientID
   protocols: readonly AccessProtocol[]
   disabled?: boolean
-  onChange(id: GatewayClientID): void
+  onChange: (id: GatewayClientID) => void
 }) {
   const t = useT()
   const selectLabel = t('home.ledger.connection.selectClient')

@@ -6,7 +6,8 @@ import {
   LayoutContent,
   LayoutFooter,
   SegmentedControl,
-  SegmentedControlItem, VStack,
+  SegmentedControlItem,
+  VStack,
 } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
@@ -45,9 +46,9 @@ export function GroupModelSyncDialog({
   conflicts: readonly ModelNameConflict[]
   pending: boolean
   error: string
-  onOpenChange(open: boolean): void
-  onModeChange(mode: ModelSyncMode): void
-  onConfirm(): void
+  onOpenChange: (open: boolean) => void
+  onModeChange: (mode: ModelSyncMode) => void
+  onConfirm: () => void
 }) {
   const t = useT()
 

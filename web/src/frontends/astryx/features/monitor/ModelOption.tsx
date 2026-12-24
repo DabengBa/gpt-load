@@ -62,7 +62,7 @@ export function ModelOption({
 }: {
   item: ModelRouteScheduleIndexItemDto
   selected: boolean
-  onSelect(): void
+  onSelect: () => void
   onKeyDown?: (event: KeyboardEvent<HTMLButtonElement>) => void
 }): JSX.Element {
   const nameRef = useRef<HTMLSpanElement>(null)

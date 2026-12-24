@@ -32,7 +32,7 @@ function liveTimers(timers: Map<number, TimerRecord>): TimerRecord[] {
   return [...timers.values()].filter((timer) => !timer.cleared)
 }
 
-test('show replaces the single toast and notifies subscribers', () => {
+void test('show replaces the single toast and notifies subscribers', () => {
   const harness = createTimerHarness()
   const controller = createToastController(harness.deps)
   const seen: string[] = []
@@ -62,7 +62,7 @@ test('show replaces the single toast and notifies subscribers', () => {
   assert.deepEqual(seen, ['first', 'second'])
 })
 
-test('a late stale timer neither closes the replacement nor forgets the active timer', () => {
+void test('a late stale timer neither closes the replacement nor forgets the active timer', () => {
   const harness = createTimerHarness()
   const controller = createToastController(harness.deps)
 
@@ -81,7 +81,7 @@ test('a late stale timer neither closes the replacement nor forgets the active t
   assert.equal(activeTimer.cleared, true)
 })
 
-test('auto expiry closes only the toast whose timer fired', () => {
+void test('auto expiry closes only the toast whose timer fired', () => {
   const harness = createTimerHarness()
   const controller = createToastController(harness.deps)
   const seen: string[] = []
@@ -98,7 +98,7 @@ test('auto expiry closes only the toast whose timer fired', () => {
   assert.deepEqual(seen, ['expiring', 'none'])
 })
 
-test('manual dismiss and dispose clear the active timer and listeners', () => {
+void test('manual dismiss and dispose clear the active timer and listeners', () => {
   const harness = createTimerHarness()
   const controller = createToastController(harness.deps)
   let notifications = 0

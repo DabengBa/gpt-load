@@ -30,26 +30,26 @@ export interface GatewayConnectionViewProps {
   quickImportReady: boolean
   maskedSnippet: string
   clientFieldList: ClientField[]
-  clientLabel(id: GatewayClientID): string
-  selectedClientKind(id: GatewayClientID): string
+  clientLabel: (id: GatewayClientID) => string
+  selectedClientKind: (id: GatewayClientID) => string
   quickImportClientLabel: string
   configurationLanguage: string
   copyConfigurationLabel: string
   visibleFeedback: unknown
   feedbackMessage: string | null
-  copySucceeded(target: GatewayActionTarget): boolean
+  copySucceeded: (target: GatewayActionTarget) => boolean
   actionBusy: boolean
   confirmOpen: boolean
   copyFallbackDialog: React.ReactNode
-  onSelectKey(value: string): void
-  onClientChange(id: GatewayClientID): void
-  onCopyKey(): void
-  onSelectCCSwitchTarget(id: CCSwitchTargetID): void
-  onCcSwitchModelChange(value: string): void
-  onCopyConfiguration(): void
-  onCopyField(field: ClientField): void
-  onConfirmOpenChange(open: boolean): void
-  onQuickImport(): void
+  onSelectKey: (value: string) => void
+  onClientChange: (id: GatewayClientID) => void
+  onCopyKey: () => void
+  onSelectCCSwitchTarget: (id: CCSwitchTargetID) => void
+  onCcSwitchModelChange: (value: string) => void
+  onCopyConfiguration: () => void
+  onCopyField: (field: ClientField) => void
+  onConfirmOpenChange: (open: boolean) => void
+  onQuickImport: () => void
   selfScoped: boolean
 }
 
@@ -71,7 +71,9 @@ export function GatewayConnectionView(props: GatewayConnectionViewProps) {
       <HomeSectionHeading id="gateway-connection-title" title={t('home.ledger.connection.title')} />
       {selectedKey === null ? (
         <div {...stylex.props(styles.empty)}>
-          <Text as="p" display="block" xstyle={styles.emptyText}>{t('home.ledger.connection.noAccessKey')}</Text>
+          <Text as="p" display="block" xstyle={styles.emptyText}>
+            {t('home.ledger.connection.noAccessKey')}
+          </Text>
           {!props.selfScoped && (
             <RouteLink
               to={`${pagePath('settings')}?section=credentials`}

@@ -133,12 +133,12 @@ const cases: Array<{ label: string; channelId: string; baseURL: string; expected
   ]
 
 for (const { label, channelId, baseURL, expected } of cases) {
-  test(`preview: ${label}`, () => {
+  void test(`preview: ${label}`, () => {
     assert.equal(previewModelListRequestURL({ channelId, baseURL }), expected)
   })
 }
 
-test('preview falls back to the channel default base URL', () => {
+void test('preview falls back to the channel default base URL', () => {
   assert.equal(
     previewModelListRequestURL({
       channelId: 'anthropic',
@@ -149,7 +149,7 @@ test('preview falls back to the channel default base URL', () => {
   )
 })
 
-test('preview prefers the typed base URL over the channel default', () => {
+void test('preview prefers the typed base URL over the channel default', () => {
   assert.equal(
     previewModelListRequestURL({
       channelId: 'openai_compatible',
@@ -160,7 +160,7 @@ test('preview prefers the typed base URL over the channel default', () => {
   )
 })
 
-test('preview normalizes trailing slashes and surrounding whitespace', () => {
+void test('preview normalizes trailing slashes and surrounding whitespace', () => {
   assert.equal(
     previewModelListRequestURL({
       channelId: 'openai_compatible',
@@ -170,12 +170,12 @@ test('preview normalizes trailing slashes and surrounding whitespace', () => {
   )
 })
 
-test('preview returns null without any base URL', () => {
+void test('preview returns null without any base URL', () => {
   assert.equal(previewModelListRequestURL({ channelId: 'gpt_load', baseURL: '' }), null)
   assert.equal(previewModelListRequestURL({ channelId: 'gpt_load' }), null)
 })
 
-test('preview returns null for an invalid base URL', () => {
+void test('preview returns null for an invalid base URL', () => {
   assert.equal(
     previewModelListRequestURL({ channelId: 'openai_compatible', baseURL: 'ftp://example.com' }),
     null,

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 
-test('Node loads TypeScript tests that use transform-only syntax', () => {
+void test('Node loads TypeScript tests that use transform-only syntax', () => {
   const result = spawnSync(
     process.execPath,
     [
       '--import',
-      new URL('./register-typescript.mjs', import.meta.url).pathname,
+      fileURLToPath(new URL('./register-typescript.mjs', import.meta.url)),
       '--input-type=module',
       '--eval',
       `
@@ -23,12 +24,12 @@ test('Node loads TypeScript tests that use transform-only syntax', () => {
   assert.equal(result.status, 0, result.stderr)
 })
 
-test('shared alias loader registers without Node deprecation warnings', () => {
+void test('shared alias loader registers without Node deprecation warnings', () => {
   const result = spawnSync(
     process.execPath,
     [
       '--import',
-      new URL('./register-shared-alias.mjs', import.meta.url).pathname,
+      fileURLToPath(new URL('./register-shared-alias.mjs', import.meta.url)),
       '--input-type=module',
       '--eval',
       "import('@shared/controllers/import-recovery').then(() => console.log('loaded'))",

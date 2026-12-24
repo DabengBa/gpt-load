@@ -43,10 +43,10 @@ function captureSession(overrides: Record<string, unknown> = {}) {
 }
 
 function projectedSession(overrides: Record<string, unknown> = {}) {
-  return projectDebugCaptureList(
-    captureList({ items: [captureSession(overrides)] }),
-    { requestID, validAttemptSequences: [2] },
-  ).items[0]
+  return projectDebugCaptureList(captureList({ items: [captureSession(overrides)] }), {
+    requestID,
+    validAttemptSequences: [2],
+  }).items[0]
 }
 
 function captureList(overrides: Record<string, unknown> = {}) {
@@ -59,7 +59,7 @@ function captureList(overrides: Record<string, unknown> = {}) {
   }
 }
 
-test('projects capture metadata without exposing raw content or inferring logical attempts', () => {
+void test('projects capture metadata without exposing raw content or inferring logical attempts', () => {
   const list = projectDebugCaptureList(
     captureList({
       items: [
@@ -88,19 +88,17 @@ test('projects capture metadata without exposing raw content or inferring logica
   assert.equal(second.logical_attempt_ref, null)
   assert.equal(second.logical_attempt_sequence, null)
   assert.equal(list.items[0].created_at_ms, Date.parse(instant))
-  assert.throws(() =>
-    projectDebugCaptureList(captureList({ secret: 'plaintext-secret' })),
-  )
+  assert.throws(() => projectDebugCaptureList(captureList({ secret: 'plaintext-secret' })))
 })
 
-test('builds a bounded request-id capture query', () => {
+void test('builds a bounded request-id capture query', () => {
   assert.equal(
     debugCapturesQueryPath(requestID),
     `/api/debug-captures?request_id=${requestID}&limit=50`,
   )
 })
 
-test('only enables the capture query for an open log detail with a request id', () => {
+void test('only enables the capture query for an open log detail with a request id', () => {
   const client = createApiClient({
     fetch: async () => new Response('unexpected'),
     getAuthKey: () => 'test-key',
@@ -113,31 +111,14 @@ test('only enables the capture query for an open log detail with a request id', 
 
   const open = debugCapturesQueryOptions(client, requestID, {})
   assert.equal(open.enabled, true)
-  assert.deepEqual(open.queryKey, [
-    'control',
-    'debug-captures',
-    'request',
-    requestID,
-  ])
+  assert.deepEqual(open.queryKey, ['control', 'debug-captures', 'request', requestID])
 })
 
-test('derives capture status without treating an empty result as eviction', () => {
-  assert.equal(
-    deriveDebugCaptureStatus({ sessions: [], unavailable: true }),
-    'unavailable',
-  )
-  assert.equal(
-    deriveDebugCaptureStatus({ sessions: [], captureEnabled: false }),
-    'disabled',
-  )
-  assert.equal(
-    deriveDebugCaptureStatus({ sessions: [], captureEnabled: true }),
-    'not_available',
-  )
-  assert.equal(
-    deriveDebugCaptureStatus({ sessions: [projectedSession()] }),
-    'downloadable',
-  )
+void test('derives capture status without treating an empty result as eviction', () => {
+  assert.equal(deriveDebugCaptureStatus({ sessions: [], unavailable: true }), 'unavailable')
+  assert.equal(deriveDebugCaptureStatus({ sessions: [], captureEnabled: false }), 'disabled')
+  assert.equal(deriveDebugCaptureStatus({ sessions: [], captureEnabled: true }), 'not_available')
+  assert.equal(deriveDebugCaptureStatus({ sessions: [projectedSession()] }), 'downloadable')
   assert.equal(
     deriveDebugCaptureStatus({
       sessions: [projectedSession({ state: 'active' })],
@@ -152,18 +133,15 @@ test('derives capture status without treating an empty result as eviction', () =
   )
 })
 
-test('downloads the ZIP through the API client and surfaces expiry as an API error', async () => {
+void test('downloads the ZIP through the API client and surfaces expiry as an API error', async () => {
   const paths: string[] = []
   const client = createApiClient({
     fetch: async (input, init) => {
-      paths.push(String(input))
-      assert.equal(
-        new Headers(init?.headers).get('Authorization'),
-        'Bearer test-key',
+      paths.push(
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url,
       )
+      assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer test-key')
       return new Response(new Blob(['zip-bytes']), { status: 200 })
-
-
     },
     getAuthKey: () => 'test-key',
     getLocale: () => 'en-US',
@@ -175,10 +153,10 @@ test('downloads the ZIP through the API client and surfaces expiry as an API err
 
   const expired = createApiClient({
     fetch: async () =>
-      new Response(
-        JSON.stringify({ code: 'RESOURCE_NOT_FOUND', message: 'expired', data: null }),
-        { status: 404, headers: { 'Content-Type': 'application/json' } },
-      ),
+      new Response(JSON.stringify({ code: 'RESOURCE_NOT_FOUND', message: 'expired', data: null }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      }),
     getAuthKey: () => 'test-key',
     getLocale: () => 'en-US',
     onUnauthorized: () => {},
@@ -189,7 +167,7 @@ test('downloads the ZIP through the API client and surfaces expiry as an API err
   )
 })
 
-test('handles the backend empty completed_at timestamp and retains session evidence without a logical link', () => {
+void test('handles the backend empty completed_at timestamp and retains session evidence without a logical link', () => {
   const list = projectDebugCaptureList(
     captureList({
       items: [
@@ -208,26 +186,28 @@ test('handles the backend empty completed_at timestamp and retains session evide
   assert.equal(list.items[0].attempts[0].completed_at_ms, null)
   assert.equal(list.items[0].attempts[0].link_state, 'unlinked')
   assert.equal(list.items[0].attempts[0].logical_attempt_sequence, null)
-  assert.equal(
-    deriveDebugCaptureStatus({ sessions: list.items }),
-    'downloadable',
-  )
+  assert.equal(deriveDebugCaptureStatus({ sessions: list.items }), 'downloadable')
 })
 
-
-test('reprojects cached capture when log attempts arrive without another request', async () => {
+void test('reprojects cached capture when log attempts arrive without another request', async () => {
   let requests = 0
   const client = createApiClient({
     fetch: async () => {
       requests++
       return new Response(JSON.stringify({ code: 0, message: '', data: captureList() }), {
-        status: 200, headers: { 'Content-Type': 'application/json' },
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
       })
     },
-    getAuthKey: () => 'test-key', getLocale: () => 'en-US', onUnauthorized: () => {},
+    getAuthKey: () => 'test-key',
+    getLocale: () => 'en-US',
+    onUnauthorized: () => {},
   })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const observer = new QueryObserver(queryClient, debugCapturesQueryOptions(client, requestID, { validAttemptSequences: [] }))
+  const observer = new QueryObserver(
+    queryClient,
+    debugCapturesQueryOptions(client, requestID, { validAttemptSequences: [] }),
+  )
   const ready = new Promise<void>((resolve, reject) => {
     observer.subscribe((result) => {
       if (result.isError) reject(result.error)

@@ -88,7 +88,9 @@ export function GatewayConnectionPanel(props: GatewayConnectionViewProps) {
         <VStack as="header" xstyle={styles.panelHeader}>
           <Text as="span" type="inherit" xstyle={styles.panelTitle}>
             <strong {...stylex.props(styles.panelTitleStrong)}>{clientLabel(clientID)}</strong>
-            <Text as="span" type="inherit" xstyle={styles.panelTitleKind}>{selectedClientKind(clientID)}</Text>
+            <Text as="span" type="inherit" xstyle={styles.panelTitleKind}>
+              {selectedClientKind(clientID)}
+            </Text>
           </Text>
           {quickImportAvailable && (
             <Button
@@ -167,7 +169,9 @@ function GatewayGuide(props: GatewayConnectionViewProps) {
       {currentClient.configKind === 'snippet' ? (
         <VStack xstyle={styles.guideColumn}>
           <Text as="p" display="block" xstyle={styles.guideCaption}>
-            <Text as="span" type="inherit">{configurationLanguage}</Text>
+            <Text as="span" type="inherit">
+              {configurationLanguage}
+            </Text>
             <Button
               variant="ghost"
               size="sm"
@@ -202,7 +206,9 @@ function GatewayGuide(props: GatewayConnectionViewProps) {
         </VStack>
       ) : (
         <section {...stylex.props(styles.guideColumn)}>
-          <Text as="p" display="block" xstyle={styles.guideCaption}>{t('home.ledger.connection.fieldsTitle')}</Text>
+          <Text as="p" display="block" xstyle={styles.guideCaption}>
+            {t('home.ledger.connection.fieldsTitle')}
+          </Text>
           <dl {...stylex.props(styles.fields)}>
             {clientFieldList.map((field) => (
               <Stack key={field.id} xstyle={styles.fieldRow}>
@@ -251,7 +257,9 @@ function GatewaySteps({
 }) {
   return (
     <section {...stylex.props(styles.guideColumn)}>
-      <Text as="p" display="block" xstyle={styles.guideCaption}>{t('home.ledger.connection.stepsTitle')}</Text>
+      <Text as="p" display="block" xstyle={styles.guideCaption}>
+        {t('home.ledger.connection.stepsTitle')}
+      </Text>
       <VStack as="ol" xstyle={styles.steps}>
         {Array.from({ length: steps }, (_, index) => index + 1).map((step) => (
           <VStack as="li" key={step} xstyle={styles.step}>

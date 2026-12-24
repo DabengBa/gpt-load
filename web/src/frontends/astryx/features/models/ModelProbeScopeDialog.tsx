@@ -23,9 +23,9 @@ export function ModelProbeScopeDialog({
   open: boolean
   total: number
   disabledCount: number
-  onOpenChange(open: boolean): void
-  onProbeAll(): void
-  onProbeEnabled(): void
+  onOpenChange: (open: boolean) => void
+  onProbeAll: () => void
+  onProbeEnabled: () => void
 }) {
   const t = useT()
   const enabledCount = total - disabledCount

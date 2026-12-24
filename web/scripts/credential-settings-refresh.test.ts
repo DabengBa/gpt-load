@@ -14,7 +14,7 @@ async function flush(): Promise<void> {
   for (let index = 0; index < 4; index++) await new Promise((resolve) => setImmediate(resolve))
 }
 
-test('credential invalidation refetches the group settings read and keeps it readable meanwhile', async () => {
+void test('credential invalidation refetches the group settings read and keeps it readable meanwhile', async () => {
   const client = new QueryClient()
   const key = k.groups.settings(7)
   const saved = { site_access: { snapshot: { status: 'ok', group_ratio: 0.5 } } }
@@ -57,7 +57,7 @@ test('credential invalidation refetches the group settings read and keeps it rea
   }
 })
 
-test('updating a credential invalidates that group settings read', async () => {
+void test('updating a credential invalidates that group settings read', async () => {
   const editor = await source('features/groups/credentials/GroupApiKeyEditor.tsx')
 
   assert.match(editor, /controlQueryKeys/)
@@ -82,7 +82,7 @@ test('updating a credential invalidates that group settings read', async () => {
   )
 })
 
-test('an unsaved settings draft survives the background refetch', async () => {
+void test('an unsaved settings draft survives the background refetch', async () => {
   const tab = await source('features/groups/settings/GroupSettingsTab.tsx')
 
   // Hydration is skipped while the form is dirty or a mutation is in flight, so an

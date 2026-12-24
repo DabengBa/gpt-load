@@ -32,7 +32,7 @@ import { UsageFilterBar } from './UsageFilterBar'
 import { useUsageFilterDraftState } from './useUsageFilterDraftState'
 
 export interface UsageTabHandle {
-  refresh(): Promise<void>
+  refresh: () => Promise<void>
 }
 
 export function UsageTab({
@@ -42,7 +42,7 @@ export function UsageTab({
 }: {
   handleRef?: Ref<UsageTabHandle>
   refreshPending: boolean
-  onRefresh(): void
+  onRefresh: () => void
 }) {
   const t = useT()
   const navigate = useNavigate()

@@ -274,8 +274,7 @@ export default {
           'Request log writes or retention sweeps failed {count, plural, one {{count} time} other {{count} times}} since start',
         debugCaptureError:
           'Debug capture reported an error or sweep failure ({count, plural, one {{count} failure} other {{count} failures}} since start)',
-        debugCaptureErrorNoCount:
-          'Debug capture reported an error; inspect system runtime details',
+        debugCaptureErrorNoCount: 'Debug capture reported an error; inspect system runtime details',
         blockedAccessKeys:
           '{count, plural, one {{count} access key is} other {{count} access keys are}} blocked by cost limits',
         inspect: 'Inspect',

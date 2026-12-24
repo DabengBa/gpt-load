@@ -41,7 +41,7 @@ function ids(items: readonly { id: GatewayClientID }[]): GatewayClientID[] {
   return items.map((item) => item.id)
 }
 
-test('client-picker model filters visible labels and canonical aliases', () => {
+void test('client-picker model filters visible labels and canonical aliases', () => {
   const model = createClientPickerModel({ protocols, labels })
   assert.deepEqual(
     model.sections.map((section) => section.key),
@@ -63,7 +63,7 @@ test('client-picker model filters visible labels and canonical aliases', () => {
   assert.match(newAPI.searchLabel, /oneapi/i)
 })
 
-test('client-picker model groups available clients and flags protocol blockers', () => {
+void test('client-picker model groups available clients and flags protocol blockers', () => {
   const model = createClientPickerModel({
     protocols: ['openai-completions'],
     labels,

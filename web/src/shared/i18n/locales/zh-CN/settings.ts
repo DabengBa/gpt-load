@@ -270,7 +270,8 @@ export default {
         enabled: '已开启',
         disabled: '已关闭',
         gateway: '网关流量',
-        gatewaySummary: '在途 {inFlight} · SSE {sse} · WebSocket {ws} · 上游调用 {calls}（重试 {retries}）',
+        gatewaySummary:
+          '在途 {inFlight} · SSE {sse} · WebSocket {ws} · 上游调用 {calls}（重试 {retries}）',
         accessQuota: '配额预占',
         accessQuotaSummary:
           '并发占用 {inFlight} · 预占请求 {requests}（{reserved}）· 并发拒绝 {concurrencyRejected} · 预算拒绝 {budgetRejected} · 溢出异常 {overflow}',

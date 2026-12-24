@@ -94,14 +94,14 @@ function legacyDetail(extra: Record<string, unknown> = {}) {
   }
 }
 
-test('accepts historical request logs without affinity outcome fields', () => {
+void test('accepts historical request logs without affinity outcome fields', () => {
   const projected = projectRequestLogDetail(legacyDetail())
   assert.equal(projected.affinity_outcome, 'none')
   assert.equal(projected.affinity_fallback_reason, 'none')
   assert.equal(projected.retry_stop_reason, 'none')
 })
 
-test('accepts historical request logs with blank affinity outcome fields', () => {
+void test('accepts historical request logs with blank affinity outcome fields', () => {
   const projected = projectRequestLogDetail(
     legacyDetail({
       affinity_outcome: '',
@@ -114,7 +114,7 @@ test('accepts historical request logs with blank affinity outcome fields', () =>
   assert.equal(projected.retry_stop_reason, 'none')
 })
 
-test('accepts modern fallback reason vocabulary', () => {
+void test('accepts modern fallback reason vocabulary', () => {
   const projected = projectRequestLogDetail(
     legacyDetail({
       affinity_outcome: 'fallback',
@@ -127,7 +127,7 @@ test('accepts modern fallback reason vocabulary', () => {
   assert.equal(projected.retry_stop_reason, 'retry_budget_exhausted')
 })
 
-test('rejects unknown, non-blank historical values', () => {
+void test('rejects unknown, non-blank historical values', () => {
   assert.throws(() =>
     projectRequestLogDetail(legacyDetail({ affinity_fallback_reason: 'legacy_unknown' })),
   )

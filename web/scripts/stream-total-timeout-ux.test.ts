@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 const source = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
 
-test('system stream total timeout uses its own non-negative range message', () => {
+void test('system stream total timeout uses its own non-negative range message', () => {
   const connection = source('frontends/astryx/features/settings/ConnectionSection.tsx')
   assert.match(
     connection,
@@ -16,7 +16,7 @@ test('system stream total timeout uses its own non-negative range message', () =
   }
 })
 
-test('group stream total timeout shows its range beside an invalid input', () => {
+void test('group stream total timeout shows its range beside an invalid input', () => {
   const advanced = source('frontends/astryx/features/groups/settings/GroupSettingsAdvanced.tsx')
   assert.match(advanced, /group\.settings\.runtime\.streamTotalTimeoutError/)
   assert.match(advanced, /status=\{[\s\S]*?streamTotalTimeoutError/)

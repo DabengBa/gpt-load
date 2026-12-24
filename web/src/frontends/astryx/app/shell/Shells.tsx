@@ -127,16 +127,28 @@ const styles = stylex.create({
     gap: '12px',
     minHeight: '42px',
     borderRadius: 'var(--radius-control)',
-    color: { default: 'var(--color-text-muted)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' } },
-    backgroundColor: { default: 'transparent', '@media (hover: hover)': { default: null, ':hover': 'var(--color-interactive-hover)' } },
+    color: {
+      default: 'var(--color-text-muted)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
+    },
+    backgroundColor: {
+      default: 'transparent',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-interactive-hover)' },
+    },
     padding: '8px 12px',
     fontSize: 'var(--text-body)',
     fontWeight: 400,
     textDecoration: 'none',
   },
   navLinkActive: {
-    color: { default: 'var(--color-action-ink)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-ink)' } },
-    backgroundColor: { default: 'var(--color-action)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-hover)' } },
+    color: {
+      default: 'var(--color-action-ink)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-ink)' },
+    },
+    backgroundColor: {
+      default: 'var(--color-action)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action-hover)' },
+    },
     fontWeight: 560,
   },
   badge: {
@@ -215,8 +227,14 @@ const styles = stylex.create({
     borderStyle: 'solid',
     borderColor: 'transparent',
     borderRadius: 'var(--radius-control, 7px)',
-    color: { default: 'var(--color-text-muted)', '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' } },
-    backgroundColor: { default: null, '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
+    color: {
+      default: 'var(--color-text-muted)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
+    },
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
+    },
     padding: '0 10px',
     fontSize: 'var(--text-sm)',
     textDecoration: 'none',
@@ -274,12 +292,14 @@ function MobileNavItems({
 }: {
   items: readonly NavItem[]
   activeKey?: string
-  onNavigate?(): void
+  onNavigate?: () => void
 }) {
   const t = useT()
   return (
     <VStack as="nav" xstyle={styles.mobileNav} aria-label={t('shell.primaryNavigation')}>
-      <Text as="p" display="block" xstyle={styles.mobileNavLabel}>{t('shell.primaryNavigation')}</Text>
+      <Text as="p" display="block" xstyle={styles.mobileNavLabel}>
+        {t('shell.primaryNavigation')}
+      </Text>
       {items.map((item) => {
         const active = item.key === activeKey
         return (
@@ -351,7 +371,12 @@ export function AuthedShell({
           <span>{t('common.appName')}</span>
         </RouteLink>
 
-        <VStack as="nav" data-testid="desktop-nav" aria-label={t('shell.primaryNavigation')} xstyle={styles.desktopNav}>
+        <VStack
+          as="nav"
+          data-testid="desktop-nav"
+          aria-label={t('shell.primaryNavigation')}
+          xstyle={styles.desktopNav}
+        >
           {items.map((item) => {
             const active = meta?.primaryNav === item.key
             return (
@@ -409,7 +434,12 @@ export function AuthedShell({
             </div>
           </div>
         </VStack>
-        <VStack as="main" id="main-content" tabIndex={-1} xstyle={[styles.content, styles.workspaceContent]}>
+        <VStack
+          as="main"
+          id="main-content"
+          tabIndex={-1}
+          xstyle={[styles.content, styles.workspaceContent]}
+        >
           {children}
         </VStack>
       </div>

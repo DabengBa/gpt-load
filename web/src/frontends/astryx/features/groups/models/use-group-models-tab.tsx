@@ -31,7 +31,7 @@ export function useGroupModelsTab({
   enabled?: boolean
   unified?: boolean
   blocked?: boolean
-  onStateChange(state: GroupEditorState): void
+  onStateChange: (state: GroupEditorState) => void
   ref?: Ref<GroupModelsEditorHandle>
 }) {
   const data = useGroupModelsTabData({ groupId, channelId, enabled })

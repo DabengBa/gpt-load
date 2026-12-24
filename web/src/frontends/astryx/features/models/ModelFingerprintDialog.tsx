@@ -1,4 +1,16 @@
-import { Banner, Button, Collapsible, Dialog, VStack, Icon, Heading, Text, HStack, Stack, Tooltip } from '@astryxdesign/core'
+import {
+  Banner,
+  Button,
+  Collapsible,
+  Dialog,
+  VStack,
+  Icon,
+  Heading,
+  Text,
+  HStack,
+  Stack,
+  Tooltip,
+} from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { FingerprintPattern, Info, LoaderCircle, X } from 'lucide-react'
 import { useId } from 'react'
@@ -65,10 +77,10 @@ interface FingerprintView {
   close: string
   log: string
   unknown: string
-  format(value: number | null): string
-  percent(value: number): string
-  score(value: number): string
-  setOpen(next: boolean): void
+  format: (value: number | null) => string
+  percent: (value: number) => string
+  score: (value: number) => string
+  setOpen: (next: boolean) => void
   analysis: FingerprintAnalysis | null
   ranked: boolean
   calibrated: boolean
@@ -85,11 +97,11 @@ interface FingerprintView {
   contextTone: ContextTone
   expected: number | null
   reported: number | null
-  tokenWidth(value: number): string
+  tokenWidth: (value: number) => string
   deltaLabel: string
-  onRetry(): void
-  onRetryChallenge(challengeId: string): void
-  onViewLog(logId: string): void
+  onRetry: () => void
+  onRetryChallenge: (challengeId: string) => void
+  onViewLog: (logId: string) => void
 }
 
 function createFingerprintView(input: {
@@ -97,10 +109,10 @@ function createFingerprintView(input: {
   intl: ReturnType<typeof useIntl>
   id: string
   result: ModelFingerprintResultDto | null
-  setOpen(next: boolean): void
-  onRetry(): void
-  onRetryChallenge(challengeId: string): void
-  onViewLog(logId: string): void
+  setOpen: (next: boolean) => void
+  onRetry: () => void
+  onRetryChallenge: (challengeId: string) => void
+  onViewLog: (logId: string) => void
 }): FingerprintView {
   const { t, intl, id, result, setOpen, onRetry, onRetryChallenge, onViewLog } = input
   const title = t('monitor.modelFingerprint.title')
@@ -202,19 +214,27 @@ function FingerprintHeader({
   return (
     <VStack as="header" xstyle={styles.header}>
       <HStack xstyle={styles.headerLeft}>
-        <Heading level={2} id={id + '-title'} xstyle={styles.title} tabIndex={-1} data-autofocus="dialog-title">
+        <Heading
+          level={2}
+          id={id + '-title'}
+          xstyle={styles.title}
+          tabIndex={-1}
+          data-autofocus="dialog-title"
+        >
           {title}
         </Heading>
         {result && (
           <Tooltip content={`${result.group_name || `#${result.group_id}`} / ${result.model}`}>
-            <Text as="span" type="inherit"
-              xstyle={styles.route}
-            >
+            <Text as="span" type="inherit" xstyle={styles.route}>
               <Text as="span" type="inherit" xstyle={styles.routeGroup}>
                 {result.group_name || `#${result.group_id}`}
               </Text>
-              <Text as="span" type="inherit" aria-hidden="true">/</Text>
-              <Text as="span" type="inherit" xstyle={styles.routeModel}>{result.model}</Text>
+              <Text as="span" type="inherit" aria-hidden="true">
+                /
+              </Text>
+              <Text as="span" type="inherit" xstyle={styles.routeModel}>
+                {result.model}
+              </Text>
             </Text>
           </Tooltip>
         )}
@@ -294,16 +314,28 @@ function FingerprintVerdictFlags({ view }: { view: FingerprintView }) {
   const decisionTone: Tone = analysis.decision === 'scored' ? 'ok' : 'warn'
   return (
     <HStack xstyle={styles.flags}>
-      <Text as="span" type="inherit" xstyle={[styles.pill, pillToneStyle(decisionTone)]} data-tone={decisionTone}>
+      <Text
+        as="span"
+        type="inherit"
+        xstyle={[styles.pill, pillToneStyle(decisionTone)]}
+        data-tone={decisionTone}
+      >
         {t(`monitor.modelFingerprint.decision.${analysis.decision}`)}
       </Text>
       {calibrated && analysis.probability !== null ? (
         <Text as="span" type="inherit" xstyle={[styles.pill, styles.pillOk]} data-tone="ok">
           {t('monitor.modelFingerprint.fields.probability')}{' '}
-          <Text as="span" type="inherit">{percent(analysis.probability)}</Text>
+          <Text as="span" type="inherit">
+            {percent(analysis.probability)}
+          </Text>
         </Text>
       ) : analysis.decision !== 'partial' ? (
-        <Text as="span" type="inherit" xstyle={[styles.pill, styles.pillNeutral]} data-tone="neutral">
+        <Text
+          as="span"
+          type="inherit"
+          xstyle={[styles.pill, styles.pillNeutral]}
+          data-tone="neutral"
+        >
           {t('monitor.modelFingerprint.probabilityUnavailable')}
         </Text>
       ) : null}
@@ -321,7 +353,8 @@ function FingerprintVerdictSignals({ view }: { view: FingerprintView }) {
           {challenges.map((challenge) => {
             const tone = challenge.outcome === 'succeeded' ? 'ok' : 'error'
             return (
-              <Stack as="span"
+              <Stack
+                as="span"
                 key={challenge.id}
                 aria-hidden="true"
                 xstyle={[styles.segment, segmentToneStyle(tone)]}
@@ -335,7 +368,9 @@ function FingerprintVerdictSignals({ view }: { view: FingerprintView }) {
         </Text>
       )}
       {expected !== null && reported !== null && (
-        <Text as="span" type="inherit"
+        <Text
+          as="span"
+          type="inherit"
           xstyle={[styles.pill, pillToneStyle(contextTone)]}
           data-tone={contextTone}
           aria-hidden="true"
@@ -356,18 +391,28 @@ function FingerprintVerdictMain({ view }: { view: FingerprintView }) {
       </Stack>
       <VStack xstyle={styles.identity}>
         <HStack xstyle={styles.modelLine}>
-          <Text as="span" type="inherit"
-            xstyle={styles.model}
-          >
+          <Text as="span" type="inherit" xstyle={styles.model}>
             {prediction ||
               (analysis ? t(`monitor.modelFingerprint.decision.${analysis.decision}`) : title)}
           </Text>
-          {predictionFamily && <Text as="span" type="inherit" xstyle={styles.vendor}>{predictionFamily}</Text>}
+          {predictionFamily && (
+            <Text as="span" type="inherit" xstyle={styles.vendor}>
+              {predictionFamily}
+            </Text>
+          )}
           {ranked && analysis !== null && analysis.ranking_score !== null && (
-            <Tooltip content={t('monitor.modelFingerprint.rankingScore', { score: score(analysis.ranking_score) })}>
-              <Text as="span" type="inherit"
+            <Tooltip
+              content={t('monitor.modelFingerprint.rankingScore', {
+                score: score(analysis.ranking_score),
+              })}
+            >
+              <Text
+                as="span"
+                type="inherit"
                 xstyle={styles.metrics}
-                aria-label={t('monitor.modelFingerprint.rankingScore', { score: score(analysis.ranking_score) })}
+                aria-label={t('monitor.modelFingerprint.rankingScore', {
+                  score: score(analysis.ranking_score),
+                })}
               >
                 {score(analysis.ranking_score)}
               </Text>
@@ -424,7 +469,9 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
               </Text>
             }
           >
-            <Text as="p" display="block" type="inherit" xstyle={styles.noticeText}>{t('monitor.modelFingerprint.notice')}</Text>
+            <Text as="p" display="block" type="inherit" xstyle={styles.noticeText}>
+              {t('monitor.modelFingerprint.notice')}
+            </Text>
           </Collapsible>
         </HStack>
         <Text as="span" type="inherit" xstyle={styles.meta}>
@@ -435,7 +482,11 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
           )}
         </Text>
       </HStack>
-      <VStack as="ol" xstyle={styles.candidateList} tabIndex={candidates.length > 5 ? 0 : undefined}>
+      <VStack
+        as="ol"
+        xstyle={styles.candidateList}
+        tabIndex={candidates.length > 5 ? 0 : undefined}
+      >
         {candidates.map((candidate, index) => {
           const name = candidate.display_name || candidate.model
           const candidateScore = score(candidate.score)
@@ -452,31 +503,51 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
                   isTop && styles.candidateFillRectTop,
                 ]}
               />
-              <Text as="span" type="inherit"
+              <Text
+                as="span"
+                type="inherit"
                 xstyle={[styles.rank, styles.candidateForeground, isTop && styles.topAccent]}
               >
                 #{index + 1}
               </Text>
-              <Text as="span" type="inherit" xstyle={[styles.candidateIdentity, styles.candidateForeground]}>
+              <Text
+                as="span"
+                type="inherit"
+                xstyle={[styles.candidateIdentity, styles.candidateForeground]}
+              >
                 <Text as="span" type="inherit" maxLines={1} xstyle={styles.candidateName}>
                   {name}
                 </Text>
                 {candidate.family && (
-                  <Text as="span" type="inherit" xstyle={styles.candidateVendor}>{candidate.family}</Text>
+                  <Text as="span" type="inherit" xstyle={styles.candidateVendor}>
+                    {candidate.family}
+                  </Text>
                 )}
               </Text>
-              <Text as="span" type="inherit"
-                xstyle={[styles.candidateMetric, styles.candidateForeground, isTop && styles.topAccent]}
+              <Text
+                as="span"
+                type="inherit"
+                xstyle={[
+                  styles.candidateMetric,
+                  styles.candidateForeground,
+                  isTop && styles.topAccent,
+                ]}
               >
                 {hasProbability && candidate.probability !== null && (
                   <Text as="span" type="inherit" xstyle={styles.candidateProbability}>
                     {percent(candidate.probability)}
                   </Text>
                 )}
-                <Tooltip content={t('monitor.modelFingerprint.rankingScore', { score: candidateScore })}>
-                  <Text as="span" type="inherit"
+                <Tooltip
+                  content={t('monitor.modelFingerprint.rankingScore', { score: candidateScore })}
+                >
+                  <Text
+                    as="span"
+                    type="inherit"
                     xstyle={[styles.candidateScore, hasProbability && styles.candidateScoreOffset]}
-                    aria-label={t('monitor.modelFingerprint.rankingScore', { score: candidateScore })}
+                    aria-label={t('monitor.modelFingerprint.rankingScore', {
+                      score: candidateScore,
+                    })}
                   >
                     {candidateScore}
                   </Text>
@@ -513,7 +584,12 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
           <Heading level={3} xstyle={styles.cardTitle} id={id + '-context'}>
             {t('monitor.modelFingerprint.contextCheck.title')}
           </Heading>
-          <Text as="span" type="inherit" xstyle={[styles.pill, pillToneStyle(contextTone)]} data-tone={contextTone}>
+          <Text
+            as="span"
+            type="inherit"
+            xstyle={[styles.pill, pillToneStyle(contextTone)]}
+            data-tone={contextTone}
+          >
             {t(`monitor.modelFingerprint.contextCheck.status.${context.status}`)}
           </Text>
         </HStack>
@@ -525,7 +601,9 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
         <VStack xstyle={styles.tokenBars}>
           <VStack xstyle={styles.tokenRow}>
             <HStack xstyle={styles.tokenLabel}>
-              <Text as="span" type="inherit">{t('monitor.modelFingerprint.contextCheck.fields.expectedInputTokens')}</Text>
+              <Text as="span" type="inherit">
+                {t('monitor.modelFingerprint.contextCheck.fields.expectedInputTokens')}
+              </Text>
               <strong {...stylex.props(styles.tokenLabelStrong)}>{format(expected)}</strong>
             </HStack>
             <Text as="div" type="inherit" display="block" xstyle={styles.track} aria-hidden="true">
@@ -536,10 +614,19 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
           </VStack>
           <VStack xstyle={styles.tokenRow}>
             <HStack xstyle={styles.tokenLabel}>
-              <Text as="span" type="inherit">{t('monitor.modelFingerprint.contextCheck.fields.reportedInputTokens')}</Text>
+              <Text as="span" type="inherit">
+                {t('monitor.modelFingerprint.contextCheck.fields.reportedInputTokens')}
+              </Text>
               <strong {...stylex.props(styles.tokenLabelStrong)}>{format(reported)}</strong>
             </HStack>
-            <Text as="div" type="inherit" display="block" xstyle={styles.track} aria-hidden="true" data-tone={contextTone}>
+            <Text
+              as="div"
+              type="inherit"
+              display="block"
+              xstyle={styles.track}
+              aria-hidden="true"
+              data-tone={contextTone}
+            >
               {reported !== null && (
                 <>
                   <VStack
@@ -561,7 +648,9 @@ function FingerprintContextCard({ view }: { view: FingerprintView }) {
           </VStack>
         </VStack>
         <HStack xstyle={styles.delta}>
-          <Text as="span" type="inherit">{t('monitor.modelFingerprint.contextCheck.fields.delta')}</Text>
+          <Text as="span" type="inherit">
+            {t('monitor.modelFingerprint.contextCheck.fields.delta')}
+          </Text>
           <strong {...stylex.props(styles.deltaValue)}>{deltaLabel}</strong>
         </HStack>
       </VStack>
@@ -629,19 +718,36 @@ function FingerprintChallenges({
           const tag = parsedChallenge?.[1] ?? challenge.id
           const uuid = parsedChallenge?.[2]
           return (
-            <VStack as="li" key={challenge.id} xstyle={[styles.probeRow, !ok && styles.probeRowError]} data-error={!ok}>
+            <VStack
+              as="li"
+              key={challenge.id}
+              xstyle={[styles.probeRow, !ok && styles.probeRowError]}
+              data-error={!ok}
+            >
               <Tooltip content={challenge.id}>
                 <HStack xstyle={styles.probeIdentity}>
-                  <Stack as="span"
+                  <Stack
+                    as="span"
                     xstyle={[styles.dot, dotToneStyle(tone)]}
                     data-tone={tone}
                     aria-hidden="true"
                   />
-                  <Text as="span" type="inherit" xstyle={styles.probeTag}>{tag}</Text>
-                  {uuid !== undefined && <Text as="span" type="inherit" xstyle={styles.probeID}>{uuid}</Text>}
+                  <Text as="span" type="inherit" xstyle={styles.probeTag}>
+                    {tag}
+                  </Text>
+                  {uuid !== undefined && (
+                    <Text as="span" type="inherit" xstyle={styles.probeID}>
+                      {uuid}
+                    </Text>
+                  )}
                 </HStack>
               </Tooltip>
-              <Text as="span" type="inherit" xstyle={[styles.pill, pillToneStyle(tone)]} data-tone={tone}>
+              <Text
+                as="span"
+                type="inherit"
+                xstyle={[styles.pill, pillToneStyle(tone)]}
+                data-tone={tone}
+              >
                 <Text as="span" type="inherit" xstyle={styles.srOnly}>
                   {t(`monitor.modelFingerprint.challenge.${challenge.outcome}`)}{' '}
                 </Text>
@@ -706,7 +812,9 @@ function FingerprintBody({
       <FingerprintBento view={view} />
       <FingerprintChallenges view={view} pending={pending} result={result} />
       {result !== null && candidates.length === 0 && (
-        <Text as="p" display="block" xstyle={styles.meta}>{t('monitor.modelFingerprint.notice')}</Text>
+        <Text as="p" display="block" xstyle={styles.meta}>
+          {t('monitor.modelFingerprint.notice')}
+        </Text>
       )}
     </VStack>
   )

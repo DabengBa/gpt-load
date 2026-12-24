@@ -9,15 +9,15 @@ export interface RotateOperationDeps {
   keyRecord: AccessKeyDto
   operationID: string
   signal: AbortSignal
-  isStale(): boolean
-  setResult(result: AccessKeyRotateResultDto | null): void
-  setCurrent(current: AccessKeyDto | null): void
-  setOperationState(state: RotateState): void
-  setFailed(failed: boolean): void
-  onRotated(key: AccessKeyDto): void
-  onOperationChange(operation: PendingAccessKeyRotateOperation | null): void
-  refreshCurrent(): Promise<AccessKeyDto | null>
-  resetRejected(): void
+  isStale: () => boolean
+  setResult: (result: AccessKeyRotateResultDto | null) => void
+  setCurrent: (current: AccessKeyDto | null) => void
+  setOperationState: (state: RotateState) => void
+  setFailed: (failed: boolean) => void
+  onRotated: (key: AccessKeyDto) => void
+  onOperationChange: (operation: PendingAccessKeyRotateOperation | null) => void
+  refreshCurrent: () => Promise<AccessKeyDto | null>
+  resetRejected: () => void
 }
 
 export async function applyRotationSuccess(

@@ -244,7 +244,7 @@ export function projectChannelList(value: unknown): ChannelListDto {
 }
 
 function normalizeChannelSearch(value: string): string {
-  return [...value.trim()].slice(0, 200).join('')
+  return Array.from(value.trim()).slice(0, 200).join('')
 }
 
 export async function listChannels(

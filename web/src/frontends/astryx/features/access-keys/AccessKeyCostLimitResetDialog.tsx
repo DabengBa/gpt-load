@@ -110,8 +110,8 @@ export function AccessKeyCostLimitResetDialog({
 }: {
   keyRecord: AccessKeyDto
   open: boolean
-  onOpenChange(open: boolean): void
-  onReset(name: string): void
+  onOpenChange: (open: boolean) => void
+  onReset: (name: string) => void
 }) {
   const t = useT()
   const intl = useIntl()

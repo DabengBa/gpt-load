@@ -45,7 +45,7 @@ const pagePaths = (
 let server: ChildProcess | undefined
 let dataDir: string | undefined
 
-test.beforeAll(async ({}, testInfo) => {
+test.beforeAll(async ({ browserName: _browserName }, testInfo) => {
   test.skip(
     binary === undefined && externalOrigin === undefined,
     'no gpt-load binary: run `make build`, set GPT_LOAD_BINARY, ' +

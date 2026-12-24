@@ -79,13 +79,13 @@ export interface ScheduleWriteController {
   setPreserveDraftSnapshots: Dispatch<SetStateAction<ReadonlyMap<number, ScheduleDrafts>>>
   setSaveStatus: Dispatch<SetStateAction<'idle' | 'saved' | 'error'>>
   setSaveError: Dispatch<SetStateAction<string>>
-  coordinatedWrite(
+  coordinatedWrite: (
     body: ModelRouteSchedulePatchRequest,
     current: ModelRouteScheduleDetailDto,
     committed: (revision: number) => void,
     toggle?: { groupID: number; entryID: string; enabled: boolean },
-  ): Promise<boolean>
-  toggleEntryEnabled(
+  ) => Promise<boolean>
+  toggleEntryEnabled: (
     groupID: number,
     entry: ModelRouteScheduleEntryDto,
     next: boolean,
@@ -93,8 +93,8 @@ export interface ScheduleWriteController {
     text: (key: 'conflict') => string,
     onSaved: (revision: number, clearDrafts: boolean) => void,
     onRefresh: () => void,
-  ): Promise<void>
-  save(
+  ) => Promise<void>
+  save: (
     detail: ModelRouteScheduleDetailDto | undefined,
     draftMap: Record<string, Draft>,
     invalid: boolean,
@@ -104,13 +104,13 @@ export interface ScheduleWriteController {
     onSaved: (revision: number, clearDrafts: boolean) => void,
     onRefresh: () => void,
     text: (key: 'conflict') => string,
-  ): Promise<boolean>
-  recover(
+  ) => Promise<boolean>
+  recover: (
     groupID: number,
     entry: ModelRouteScheduleEntryDto,
     text: (key: 'recoverFailed') => string,
     onRecovered: (groupID: number, entryID: string) => void,
-  ): Promise<void>
+  ) => Promise<void>
 }
 
 export function useScheduleWriteController({

@@ -27,7 +27,7 @@ export function GroupModelsTab({
   enabled?: boolean
   unified?: boolean
   blocked?: boolean
-  onStateChange(state: GroupEditorState): void
+  onStateChange: (state: GroupEditorState) => void
   ref?: Ref<GroupModelsEditorHandle>
 }) {
   const t = useT()

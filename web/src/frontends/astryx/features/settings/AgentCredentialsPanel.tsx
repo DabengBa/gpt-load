@@ -20,7 +20,9 @@ import {
   proportional,
   pixel,
   type ISODateTimeString,
-  type TableColumn, Icon, Heading,
+  type TableColumn,
+  Icon,
+  Heading,
   Text,
 } from '@astryxdesign/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -152,7 +154,9 @@ export function AgentCredentialsPanel() {
     <div {...stylex.props(styles.panel)}>
       <div {...stylex.props(styles.headerRow)}>
         <div>
-          <Heading level={3} xstyle={styles.heading}>{t('settings.credentials.agent.title')}</Heading>
+          <Heading level={3} xstyle={styles.heading}>
+            {t('settings.credentials.agent.title')}
+          </Heading>
           <Text as="p" display="block" xstyle={styles.headingDescription}>
             {t('settings.credentials.agent.description')}
           </Text>
@@ -250,8 +254,8 @@ function AgentCredentialCreateDialog({
   onCreated,
 }: {
   open: boolean
-  onOpenChange(open: boolean): void
-  onCreated(name: string, hasSecret: boolean): void
+  onOpenChange: (open: boolean) => void
+  onCreated: (name: string, hasSecret: boolean) => void
 }) {
   const t = useT()
   const { apiClient, queryClient } = useAppServices()

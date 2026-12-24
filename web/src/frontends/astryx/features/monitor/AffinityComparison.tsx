@@ -32,12 +32,22 @@ export function AffinityComparison({
   groupId: number | undefined
   groups: GroupOptionDto[]
   direction: UsageBreakdownSortDirection | undefined
-  onDirection(direction: UsageBreakdownSortDirection): void
+  onDirection: (direction: UsageBreakdownSortDirection) => void
 }) {
   const t = useT()
   const intl = useIntl()
-  if (!report.affinity_detail_retained) return <Text as="p" display="block">{t('monitor.usage.affinity.notRetained')}</Text>
-  if (!report.affinity_comparison.length) return <Text as="p" display="block">{t('monitor.usage.affinity.empty')}</Text>
+  if (!report.affinity_detail_retained)
+    return (
+      <Text as="p" display="block">
+        {t('monitor.usage.affinity.notRetained')}
+      </Text>
+    )
+  if (!report.affinity_comparison.length)
+    return (
+      <Text as="p" display="block">
+        {t('monitor.usage.affinity.empty')}
+      </Text>
+    )
   const admin = report.breakdown.scope === 'admin'
   const scope =
     groupId === undefined

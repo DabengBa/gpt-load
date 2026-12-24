@@ -70,7 +70,7 @@ export function ScheduleFeedback({
   state: 'loading' | 'error' | 'stale'
   message: string
   retryLabel?: string
-  onRetry?(): void
+  onRetry?: () => void
 }): JSX.Element {
   return (
     <div
