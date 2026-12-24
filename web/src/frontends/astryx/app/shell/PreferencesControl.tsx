@@ -1,4 +1,4 @@
-import { Button, IconButton, Icon } from '@astryxdesign/core'
+import { Button, IconButton, Icon, Stack, Text } from '@astryxdesign/core'
 import { Popover } from '@astryxdesign/core/Popover'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
 import * as stylex from '@stylexjs/stylex'
@@ -74,8 +74,8 @@ function Segments<T extends string>({
 }) {
   const t = useT()
   return (
-    <div {...stylex.props(styles.group)}>
-      <span {...stylex.props(styles.label)}>{label}</span>
+    <Text as="div" type="inherit" display="block" xstyle={styles.group}>
+      <Text as="span" type="inherit" xstyle={styles.label}>{label}</Text>
       <SegmentedControl
         data-name={name}
         xstyle={styles.segments}
@@ -96,7 +96,7 @@ function Segments<T extends string>({
           />
         ))}
       </SegmentedControl>
-    </div>
+    </Text>
   )
 }
 
@@ -126,13 +126,13 @@ function PreferencesPanel({
   const locale = useSyncExternalStore(services.i18n.subscribe, services.i18n.getSnapshot).locale
 
   return (
-    <div {...stylex.props(styles.panel)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
       {mobileNav !== undefined && (
         <>
-          <div {...stylex.props(styles.mobileNav)}>{mobileNav}</div>
-          <div {...stylex.props(styles.mobileNav)} role="separator">
-            <div {...stylex.props(styles.divider)} />
-          </div>
+          <Text as="div" type="inherit" display="block" xstyle={styles.mobileNav}>{mobileNav}</Text>
+          <Text as="div" type="inherit" display="block" xstyle={styles.mobileNav} role="separator">
+            <Stack xstyle={styles.divider} />
+          </Text>
         </>
       )}
       <Segments
@@ -151,7 +151,7 @@ function PreferencesPanel({
           if (supportedLocales.includes(next)) void services.i18n.setLocale(next)
         }}
       />
-      {showSignOut && <div {...stylex.props(styles.divider)} />}
+      {showSignOut && <Stack xstyle={styles.divider} />}
       {showSignOut && (
         <Button
           {...stylex.props(styles.action)}
@@ -163,7 +163,7 @@ function PreferencesPanel({
           onClick={onSignOut}
         />
       )}
-    </div>
+    </Text>
   )
 }
 

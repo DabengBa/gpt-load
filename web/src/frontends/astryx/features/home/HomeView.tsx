@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { Button, EmptyState, Skeleton, Icon, Heading } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Heading, Text } from '@astryxdesign/core'
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
@@ -237,7 +237,7 @@ export function HomeView() {
         <Heading level={1} id="home-title" data-shell-page-title xstyle={styles.title}>
           {t('home.ledger.title')}
         </Heading>
-        <div role="alert">
+        <Text as="div" type="inherit" display="block" role="alert">
           <EmptyState
             title={t('home.ledger.baseError')}
             icon={<Icon icon={TriangleAlert} size="md" />}
@@ -245,7 +245,7 @@ export function HomeView() {
               <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retryBase} />
             }
           />
-        </div>
+        </Text>
       </section>
     )
   } else if (welcomeMode && base) {
@@ -254,11 +254,11 @@ export function HomeView() {
     content = (
       <>
         {baseQuery.isError && (
-          <div {...stylex.props(styles.banner, styles.bannerWarning)} role="status">
+          <Text as="div" type="inherit" display="block" xstyle={[styles.banner, styles.bannerWarning]} role="status">
             <Icon icon={TriangleAlert} size="xsm" />
-            <span>{t('home.ledger.baseError')}</span>
+            <Text as="span" type="inherit">{t('home.ledger.baseError')}</Text>
             <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retryBase} />
-          </div>
+          </Text>
         )}
         <HomeSummary
           base={base}
@@ -288,22 +288,22 @@ export function HomeView() {
 
   return (
     <section {...stylex.props(styles.page)} aria-labelledby="home-title">
-      <div {...stylex.props(styles.pageInner)}>
-        <div {...stylex.props(styles.sheet)} aria-busy={baseRefreshing || undefined}>
-          <span aria-live="polite" {...stylex.props(styles.refreshing)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.pageInner}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.sheet} aria-busy={baseRefreshing || undefined}>
+          <Text as="span" type="inherit" aria-live="polite" xstyle={styles.refreshing}>
             {homeRefreshing ? t('home.ledger.loading') : ''}
-          </span>
+          </Text>
           {content}
-        </div>
-      </div>
+        </Text>
+      </Text>
     </section>
   )
 }
 
 function HomeLoading({ t }: { t: ReturnType<typeof useT> }) {
   return (
-    <div
-      {...stylex.props(styles.skeletonBlock)}
+    <Text as="div" type="inherit" display="block"
+      xstyle={styles.skeletonBlock}
       role="status"
       aria-label={t('home.ledger.loading')}
     >
@@ -311,7 +311,7 @@ function HomeLoading({ t }: { t: ReturnType<typeof useT> }) {
       <Skeleton height={16} radius={2} />
       <Skeleton height={120} radius={2} />
       <Skeleton height={200} radius={2} />
-    </div>
+    </Text>
   )
 }
 
@@ -328,8 +328,8 @@ function HomeWorkspace({
 }: ComponentProps<typeof GatewayConnection> &
   Pick<ComponentProps<typeof HomeSpend>, 'snapshot' | 'loading'>) {
   return (
-    <div {...stylex.props(styles.workspace)}>
-      <div {...stylex.props(styles.workspaceColumn)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.workspace}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.workspaceColumn}>
         <ContentPanel>
           <GatewayConnection
             accessKeys={accessKeys}
@@ -341,13 +341,13 @@ function HomeWorkspace({
             onClientChange={onClientChange}
           />
         </ContentPanel>
-      </div>
-      <div {...stylex.props(styles.workspaceColumn)}>
+      </Text>
+      <Text as="div" type="inherit" display="block" xstyle={styles.workspaceColumn}>
         <ContentPanel>
           <HomeSpend snapshot={snapshot} loading={loading} selfScoped={selfScoped} />
         </ContentPanel>
-      </div>
-    </div>
+      </Text>
+    </Text>
   )
 }
 

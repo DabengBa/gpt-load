@@ -27,8 +27,8 @@ export function CorsPolicyFields({
     placeholder?: string,
     wide = false,
   ) => (
-    <div key={id} {...stylex.props(styles.field, wide && styles.wide)}>
-      <span {...stylex.props(styles.fieldLabel)}>{label}</span>
+    <Text as="div" type="inherit" display="block" key={id} xstyle={[styles.field, wide && styles.wide]}>
+      <Text as="span" type="inherit" xstyle={styles.fieldLabel}>{label}</Text>
       <TextInput
         id={id}
         controlStyle={monoInputStyle}
@@ -46,20 +46,20 @@ export function CorsPolicyFields({
           })
         }
       />
-    </div>
+    </Text>
   )
 
   return (
-    <div {...stylex.props(styles.corsForm)}>
-      <div {...stylex.props(styles.switchField, styles.wide)}>
-        <div {...stylex.props(styles.switchText)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.corsForm}>
+      <Text as="div" type="inherit" display="block" xstyle={[styles.switchField, styles.wide]}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.switchText}>
           <strong {...stylex.props(styles.switchTitle)}>
             {t('settings.browserAccess.cors.enabled')}
           </strong>
           <small {...stylex.props(styles.switchHint)}>
             {t('settings.browserAccess.cors.enabledHelp')}
           </small>
-        </div>
+        </Text>
         <Switch
           value={cors.enabled}
           isDisabled={disabled}
@@ -72,7 +72,7 @@ export function CorsPolicyFields({
             })
           }
         />
-      </div>
+      </Text>
 
       {corsTextField(
         'settings-value-cors-origins',
@@ -101,8 +101,8 @@ export function CorsPolicyFields({
         exposedHeadersError,
       )}
 
-      <div {...stylex.props(styles.field)}>
-        <span {...stylex.props(styles.fieldLabel)}>{t('settings.browserAccess.cors.maxAge')}</span>
+      <Text as="div" type="inherit" display="block" xstyle={styles.field}>
+        <Text as="span" type="inherit" xstyle={styles.fieldLabel}>{t('settings.browserAccess.cors.maxAge')}</Text>
         <TextInput
           id="settings-value-cors-max-age"
           type="text"
@@ -124,17 +124,17 @@ export function CorsPolicyFields({
             })
           }
         />
-      </div>
+      </Text>
 
-      <div {...stylex.props(styles.switchField)}>
-        <div {...stylex.props(styles.switchText)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.switchField}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.switchText}>
           <strong {...stylex.props(styles.switchTitle)}>
             {t('settings.browserAccess.cors.allowCredentials')}
           </strong>
           <small {...stylex.props(styles.switchHint)}>
             {t('settings.browserAccess.cors.allowCredentialsHelp')}
           </small>
-        </div>
+        </Text>
         <Switch
           value={cors.allow_credentials}
           isDisabled={disabled}
@@ -147,11 +147,11 @@ export function CorsPolicyFields({
             })
           }
         />
-      </div>
+      </Text>
 
       <Text as="p" display="block" xstyle={styles.notice} role="note">
         {t('settings.browserAccess.cors.securityNotice')}
       </Text>
-    </div>
+    </Text>
   )
 }

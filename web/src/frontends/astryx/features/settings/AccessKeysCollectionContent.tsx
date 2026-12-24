@@ -1,14 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import {
-  Banner,
-  Button,
-  EmptyState,
-  Pagination,
-  Selector,
-  Skeleton,
-  TextInput,
-  Icon,
-} from '@astryxdesign/core'
+import { Banner, Button, EmptyState, Pagination, Selector, Skeleton, TextInput, Icon, Text } from '@astryxdesign/core'
 import { KeyRound, Plus, Search, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -34,7 +24,7 @@ function CollectionBanners({ state }: AccessKeysCollectionContentProps) {
   return (
     <>
       {accessKeysQuery.isError && (
-        <div role="status">
+        <Text as="div" type="inherit" display="block" role="status">
           <Banner
             status="warning"
             title={t('accessKeys.stale')}
@@ -47,10 +37,10 @@ function CollectionBanners({ state }: AccessKeysCollectionContentProps) {
               />
             }
           />
-        </div>
+        </Text>
       )}
       {(groupsQuery.isError || channelsQuery.isError) && (
-        <div role="status">
+        <Text as="div" type="inherit" display="block" role="status">
           <Banner
             status="warning"
             title={t('accessKeys.groupsStale')}
@@ -63,7 +53,7 @@ function CollectionBanners({ state }: AccessKeysCollectionContentProps) {
               />
             }
           />
-        </div>
+        </Text>
       )}
     </>
   )
@@ -99,9 +89,9 @@ function CollectionToolbar({ state }: AccessKeysCollectionContentProps) {
         ] as const)
   if (!data || data.summary.total === 0) return null
   return (
-    <div {...stylex.props(styles.collectionToolbar)}>
-      <div
-        {...stylex.props(styles.summaryStrip)}
+    <Text as="div" type="inherit" display="block" xstyle={styles.collectionToolbar}>
+      <Text as="div" type="inherit" display="block"
+        xstyle={styles.summaryStrip}
         role="group"
         aria-label={t('accessKeys.collection.summary.region')}
       >
@@ -120,13 +110,13 @@ function CollectionToolbar({ state }: AccessKeysCollectionContentProps) {
             setStatusFilter(value === 'all' ? undefined : (value as AccessKeyCollectionStatus))
           }
         />
-      </div>
-      <div
-        {...stylex.props(styles.filterBar)}
+      </Text>
+      <Text as="div" type="inherit" display="block"
+        xstyle={styles.filterBar}
         role="group"
         aria-label={t('accessKeys.collection.filters.region')}
       >
-        <div {...stylex.props(styles.filterField)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.filterField}>
           <TextInput
             size="sm"
             label={t('accessKeys.collection.filters.searchLabel')}
@@ -137,25 +127,25 @@ function CollectionToolbar({ state }: AccessKeysCollectionContentProps) {
             hasClear
             onChange={onSearchChange}
           />
-        </div>
+        </Text>
         {hasFilterCriteria && (
-          <span {...stylex.props(styles.filterResult)}>
-            <span aria-live="polite">
+          <Text as="span" type="inherit" xstyle={styles.filterResult}>
+            <Text as="span" type="inherit" aria-live="polite">
               {t('accessKeys.collection.result', {
                 shown: intl.formatNumber(data.items.length),
                 total: intl.formatNumber(data.pagination.total_items),
               })}
-            </span>
+            </Text>
             <Button
               variant="ghost"
               size="sm"
               label={t('accessKeys.collection.filters.reset')}
               onClick={resetConditions}
             />
-          </span>
+          </Text>
         )}
-      </div>
-    </div>
+      </Text>
+    </Text>
   )
 }
 
@@ -181,15 +171,15 @@ function CollectionResults({ state }: AccessKeysCollectionContentProps) {
   } = state
   if (collectionTransition) {
     return (
-      <div
-        {...stylex.props(styles.skeletonGrid)}
+      <Text as="div" type="inherit" display="block"
+        xstyle={styles.skeletonGrid}
         role="status"
         aria-label={t('accessKeys.collection.loading')}
       >
         {Array.from({ length: skeletonRows }, (_, index) => (
           <Skeleton key={index} height={96} radius={2} />
         ))}
-      </div>
+      </Text>
     )
   }
   if (!data) return null
@@ -265,21 +255,21 @@ export function AccessKeysCollectionContent({ state }: AccessKeysCollectionConte
 
   if (accessKeysQuery.isPending || initialLoading) {
     return (
-      <div
-        {...stylex.props(styles.skeletonGrid)}
+      <Text as="div" type="inherit" display="block"
+        xstyle={styles.skeletonGrid}
         role="status"
         aria-label={t('accessKeys.collection.loading')}
       >
         {Array.from({ length: filters.page_size }, (_, index) => (
           <Skeleton key={index} height={96} radius={2} />
         ))}
-      </div>
+      </Text>
     )
   }
 
   if (accessKeysQuery.isError && !data) {
     return (
-      <div role="alert">
+      <Text as="div" type="inherit" display="block" role="alert">
         <EmptyState
           title={t('accessKeys.collection.errorTitle')}
           description={t('accessKeys.collection.errorDescription')}
@@ -293,7 +283,7 @@ export function AccessKeysCollectionContent({ state }: AccessKeysCollectionConte
             />
           }
         />
-      </div>
+      </Text>
     )
   }
 

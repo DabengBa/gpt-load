@@ -39,44 +39,44 @@ export function SystemInfoSection() {
       title={t('settings.system.title')}
       description={t('settings.system.description')}
     >
-      <span aria-live="polite" {...stylex.props(styles.liveRegion)}>
+      <Text as="span" type="inherit" aria-live="polite" xstyle={styles.liveRegion}>
         {infoRefreshing ? t('settings.system.loading') : ''}
-      </span>
+      </Text>
 
       {(infoQuery.isPending && info === undefined) || initialLoading ? (
-        <div
+        <Text as="div" type="inherit" display="block"
           role="status"
           aria-label={t('settings.system.loading')}
-          {...stylex.props(styles.skeleton)}
+          xstyle={styles.skeleton}
         >
           <Skeleton height={320} radius={2} />
-        </div>
+        </Text>
       ) : infoQuery.isError && info === undefined ? (
-        <div {...stylex.props(styles.errorBox)} role="alert">
+        <Text as="div" type="inherit" display="block" xstyle={styles.errorBox} role="alert">
           <Icon icon={TriangleAlert} size="sm" />
-          <span>{t('settings.system.loadFailed')}</span>
+          <Text as="span" type="inherit">{t('settings.system.loadFailed')}</Text>
           <Button
             variant="secondary"
             size="sm"
             label={t('common.retry')}
             onClick={() => void infoQuery.refetch()}
           />
-        </div>
+        </Text>
       ) : info !== undefined ? (
         <>
           {infoQuery.isError && (
-            <div {...stylex.props(styles.staleBanner)} role="status">
+            <Text as="div" type="inherit" display="block" xstyle={styles.staleBanner} role="status">
               <Icon icon={TriangleAlert} size="xsm" />
-              <span>{t('settings.system.stale')}</span>
+              <Text as="span" type="inherit">{t('settings.system.stale')}</Text>
               <Button
                 variant="secondary"
                 size="sm"
                 label={t('common.retry')}
                 onClick={() => void infoQuery.refetch()}
               />
-            </div>
+            </Text>
           )}
-          <div {...stylex.props(styles.panel)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
             <dl {...stylex.props(styles.definition)}>
               <SystemDefinitionRows
                 info={info}
@@ -89,7 +89,7 @@ export function SystemInfoSection() {
                 databaseLabel={databaseLabel}
               />
             </dl>
-          </div>
+          </Text>
           <Text as="p" display="block" xstyle={styles.securityNote}>
             {t('settings.system.securityNote')}
           </Text>

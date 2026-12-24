@@ -1,14 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import {
-  Badge,
-  Button,
-  IconButton,
-  Table,
-  pixel,
-  proportional,
-  type TableColumn,
-  Icon,
-} from '@astryxdesign/core'
+import { Badge, Button, IconButton, Table, pixel, proportional, type TableColumn, Icon, Text } from '@astryxdesign/core'
 import { ArrowRight, RotateCcw, Trash2 } from 'lucide-react'
 import {
   useCallback,
@@ -208,7 +199,7 @@ export function AccessKeyCollection({
       header: t('accessKeys.columns.name'),
       width: proportional(1.05),
       renderCell: (record): ReactNode => (
-        <span {...stylex.props(styles.nameCell)}>{record.name}</span>
+        <Text as="span" type="inherit" xstyle={styles.nameCell}>{record.name}</Text>
       ),
     },
     {
@@ -239,7 +230,7 @@ export function AccessKeyCollection({
       header: t('accessKeys.columns.status'),
       width: pixel(120),
       renderCell: (record): ReactNode => (
-        <span {...stylex.props(styles.statusCell)}>
+        <Text as="span" type="inherit" xstyle={styles.statusCell}>
           <Badge
             variant={record.status === 'active' ? 'success' : 'neutral'}
             label={t(`accessKeys.status.${record.status}` as MessageId)}
@@ -251,7 +242,7 @@ export function AccessKeyCollection({
           {record.quotaExhausted && (
             <Badge variant="error" label={t('accessKeys.costLimits.exhausted')} />
           )}
-        </span>
+        </Text>
       ),
     },
     {
@@ -261,12 +252,12 @@ export function AccessKeyCollection({
       renderCell: (record): ReactNode => (
         <dl {...stylex.props(styles.scopeCell)}>
           {record.scopeRows.map((scope) => (
-            <div key={scope.label} {...stylex.props(styles.scopeRow)}>
+            <Text as="div" type="inherit" display="block" key={scope.label} xstyle={styles.scopeRow}>
               <dt {...stylex.props(styles.scopeTerm)}>{scope.label}</dt>
               <dd {...stylex.props(styles.scopeValue)} title={scope.value}>
                 {scope.value}
               </dd>
-            </div>
+            </Text>
           ))}
         </dl>
       ),
@@ -276,11 +267,11 @@ export function AccessKeyCollection({
       header: t('accessKeys.columns.limits'),
       width: pixel(110),
       renderCell: (record): ReactNode => (
-        <span {...stylex.props(styles.limitsCell)}>
+        <Text as="span" type="inherit" xstyle={styles.limitsCell}>
           {record.limits.map((limit) => (
-            <span key={limit}>{limit}</span>
+            <Text as="span" type="inherit" key={limit}>{limit}</Text>
           ))}
-        </span>
+        </Text>
       ),
     },
     {
@@ -288,12 +279,12 @@ export function AccessKeyCollection({
       header: t('accessKeys.columns.lastRequest'),
       width: pixel(120),
       renderCell: (record): ReactNode => (
-        <span {...stylex.props(styles.timeCell)}>
+        <Text as="span" type="inherit" xstyle={styles.timeCell}>
           <RelativeInstant
             instant={record.lastRequestAt}
             emptyLabel={t('accessKeys.collection.neverRequested')}
           />
-        </span>
+        </Text>
       ),
     },
     {
@@ -379,7 +370,7 @@ function AccessKeyRowActions({
   const [deleteOpen, setDeleteOpen] = useState(false)
 
   return (
-    <span {...stylex.props(styles.actionsCell)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.actionsCell}>
       <Button
         variant="secondary"
         size="sm"
@@ -431,6 +422,6 @@ function AccessKeyRowActions({
         isDisabled={busy || locked}
         onClick={(event) => onOpen(item, event.currentTarget)}
       />
-    </span>
+    </Text>
   )
 }

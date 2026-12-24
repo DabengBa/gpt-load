@@ -1,8 +1,7 @@
-import * as stylex from '@stylexjs/stylex'
 import type { JSX } from 'react'
 import { styles } from './parts/schedulePanelDetailStyles'
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
-import { Button, Popover, Switch, Icon } from '@astryxdesign/core'
+import { Button, Popover, Switch, Icon, Text, Tooltip } from '@astryxdesign/core'
 import { TableCell } from '@astryxdesign/core/Table'
 import { Ellipsis } from 'lucide-react'
 import { ScheduleNumberInput } from './ScheduleNumberInput'
@@ -66,8 +65,8 @@ function ScheduleRowMenu({
       })}
       closeButtonLabel={t('common.close')}
       content={
-        <div {...stylex.props(styles.menu)} onClick={(event) => event.stopPropagation()}>
-          <div {...stylex.props(styles.menuActions)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.menu} onClick={(event) => event.stopPropagation()}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.menuActions}>
             <Button
               label={t('modelPrices.matrix.heading')}
               variant="secondary"
@@ -90,9 +89,9 @@ function ScheduleRowMenu({
                 }}
               />
             )}
-          </div>
-          <div {...stylex.props(styles.menuField)}>
-            <span>{t('monitor.schedule.detail.concurrencyLimit')}</span>
+          </Text>
+          <Text as="div" type="inherit" display="block" xstyle={styles.menuField}>
+            <Text as="span" type="inherit">{t('monitor.schedule.detail.concurrencyLimit')}</Text>
             <ScheduleNumberInput
               id={`concurrency-${index}`}
               label={`${t('monitor.schedule.detail.concurrencyLimit')} ${rowLabel}`}
@@ -108,15 +107,15 @@ function ScheduleRowMenu({
               disabled={pending || derived}
               onChange={(value) => setInput(group.group_id, entry, 'concurrency_limit', value)}
             />
-            <span {...stylex.props(styles.menuHelp)}>
+            <Text as="span" type="inherit" xstyle={styles.menuHelp}>
               {t('monitor.schedule.detail.concurrencyHelp')}
-            </span>
-          </div>
-          <div {...stylex.props(styles.breaker)}>
+            </Text>
+          </Text>
+          <Text as="div" type="inherit" display="block" xstyle={styles.breaker}>
             <strong>{text('breakerRecovery')}</strong>
-            <span {...stylex.props(styles.cellSmall)}>{breakerRecoveryLabel(entry)}</span>
-          </div>
-        </div>
+            <Text as="span" type="inherit" xstyle={styles.cellSmall}>{breakerRecoveryLabel(entry)}</Text>
+          </Text>
+        </Text>
       }
     >
       <Button
@@ -152,7 +151,8 @@ export function ScheduleActionsCell({
   const { t, text, group, entry, rowKeyValue, pending, derived, needsRecovery, requestProbe } = menu
   return (
     <TableCell xstyle={[styles.cell, styles.actions]} onClick={(event) => event.stopPropagation()}>
-      <div title={toggleLabel} {...stylex.props(styles.entrySwitch)} data-schedule-entry-switch>
+      <Tooltip content={toggleLabel}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.entrySwitch} data-schedule-entry-switch>
         <Switch
           value={enabled}
           label={toggleLabel}
@@ -171,7 +171,8 @@ export function ScheduleActionsCell({
             }
           }}
         />
-      </div>
+      </Text>
+      </Tooltip>
       {needsRecovery ? (
         <Button
           label={text('recover')}

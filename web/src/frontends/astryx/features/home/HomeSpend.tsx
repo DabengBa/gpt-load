@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Skeleton, Table, type TableColumn, Text } from '@astryxdesign/core'
+import { Skeleton, Table, type TableColumn, Text, Tooltip } from '@astryxdesign/core'
 import type { TablePlugin } from '@astryxdesign/core/Table'
 import { useMemo, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
@@ -162,7 +162,7 @@ export function HomeSpend({
           row.__skeletonIndex !== undefined ? (
             <Skeleton height={12} width={skeletonWidths[0]} />
           ) : (
-            <span {...stylex.props(styles.model)}>
+            <Text as="span" type="inherit" xstyle={styles.model}>
               <RouteLink
                 to={modelUsageHref(row.model)}
                 aria-label={t('home.ledger.spend.viewModel', { model: modelName(row.model) })}
@@ -170,7 +170,7 @@ export function HomeSpend({
               >
                 {modelName(row.model)}
               </RouteLink>
-            </span>
+            </Text>
           ),
       },
       {
@@ -181,9 +181,9 @@ export function HomeSpend({
           row.__skeletonIndex !== undefined ? (
             <Skeleton height={12} width={skeletonWidths[1]} />
           ) : (
-            <span {...stylex.props(styles.number)}>
+            <Text as="span" type="inherit" xstyle={styles.number}>
               {formatInteger(row.request_count, intl.locale)}
-            </span>
+            </Text>
           ),
       },
     ]
@@ -200,9 +200,11 @@ export function HomeSpend({
             count: formatInteger(row.total_tokens, intl.locale),
           })
           return (
-            <span {...stylex.props(styles.number)} title={exactTokens} aria-label={exactTokens}>
-              {formatTokens(row.total_tokens, intl.locale)}
-            </span>
+            <Tooltip content={exactTokens}>
+              <Text as="span" type="inherit" xstyle={styles.number} aria-label={exactTokens}>
+                {formatTokens(row.total_tokens, intl.locale)}
+              </Text>
+            </Tooltip>
           )
         },
       })
@@ -215,9 +217,9 @@ export function HomeSpend({
         row.__skeletonIndex !== undefined ? (
           <Skeleton height={12} width={skeletonWidths[3]} />
         ) : (
-          <span {...stylex.props(styles.number)}>
+          <Text as="span" type="inherit" xstyle={styles.number}>
             {formatEstimatedCost(String(row.estimated_cost_nano_usd), intl.locale)}
-          </span>
+          </Text>
         ),
     })
     return cols
@@ -236,27 +238,27 @@ export function HomeSpend({
       />
 
       {loading ? (
-        <div {...stylex.props(styles.valueSkeleton)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.valueSkeleton}>
           <Skeleton width={140} height={36} />
-        </div>
+        </Text>
       ) : (
         <>
           <Text as="p" display="block" xstyle={styles.value}>
             {totalCost}
           </Text>
           {snapshot !== null && (
-            <div {...stylex.props(styles.noticeWrap)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.noticeWrap}>
               <CostIntegrityNotice
                 counts={snapshot.summary}
                 baseFilters={{ from_ms: snapshot.from_ms, to_ms: snapshot.to_ms }}
                 selfScoped={selfScoped}
               />
-            </div>
+            </Text>
           )}
         </>
       )}
 
-      <div {...stylex.props(styles.tableWrap)} aria-busy={loading ? 'true' : undefined}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.tableWrap} aria-busy={loading ? 'true' : undefined}>
         {!loading && rows.length === 0 ? (
           <Text as="p" display="block" xstyle={styles.empty}>
             {t('home.ledger.spend.empty')}
@@ -271,7 +273,7 @@ export function HomeSpend({
             plugins={{ appearance: spendAppearance }}
           />
         )}
-      </div>
+      </Text>
     </section>
   )
 }

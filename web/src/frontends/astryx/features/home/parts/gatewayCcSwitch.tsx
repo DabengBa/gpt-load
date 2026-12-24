@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, TextInput } from '@astryxdesign/core'
+import { Button, TextInput, Text } from '@astryxdesign/core'
 import { ccSwitchTargets, type CCSwitchTargetID } from '@shared/domain/home/gateway-clients'
 import type { MessageId } from '@shared/i18n/message-ids'
 import { ChannelIcon } from '../../../components/ChannelIcon'
@@ -28,11 +27,11 @@ export function GatewayCcSwitch({
   onModelChange: (value: string) => void
 }) {
   return (
-    <div {...stylex.props(styles.ccSwitchOptions)}>
-      <div {...stylex.props(styles.ccSwitchTarget)}>
-        <span {...stylex.props(styles.label)}>{t('home.ledger.connection.targetApplication')}</span>
-        <div
-          {...stylex.props(styles.targets)}
+    <Text as="div" type="inherit" display="block" xstyle={styles.ccSwitchOptions}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.ccSwitchTarget}>
+        <Text as="span" type="inherit" xstyle={styles.label}>{t('home.ledger.connection.targetApplication')}</Text>
+        <Text as="div" type="inherit" display="block"
+          xstyle={styles.targets}
           role="group"
           aria-label={t('home.ledger.connection.targetApplication')}
         >
@@ -44,9 +43,9 @@ export function GatewayCcSwitch({
               type="button"
               label={t(`home.ledger.connection.ccSwitchTargets.${target.id}` as MessageId)}
               icon={
-                <span {...stylex.props(styles.targetIcon)}>
+                <Text as="span" type="inherit" xstyle={styles.targetIcon}>
                   <ChannelIcon icon={target.icon} mark={target.mark} />
-                </span>
+                </Text>
               }
               xstyle={[styles.target, target.id === ccSwitchTargetID && styles.targetSelected]}
               isDisabled={actionBusy || !selectedProtocolSet.has(target.requiredProtocol)}
@@ -54,14 +53,14 @@ export function GatewayCcSwitch({
               onClick={() => onSelectTarget(target.id)}
             />
           ))}
-        </div>
-      </div>
+        </Text>
+      </Text>
 
-      <div {...stylex.props(styles.ccSwitchModel)}>
-        <span {...stylex.props(styles.label)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.ccSwitchModel}>
+        <Text as="span" type="inherit" xstyle={styles.label}>
           {t('home.ledger.connection.primaryModel')}
           {quickImportRequiresModel && ` · ${t('home.ledger.connection.required')}`}
-        </span>
+        </Text>
         <TextInput
           id="cc-switch-primary-model"
           label={t('home.ledger.connection.primaryModel')}
@@ -74,7 +73,7 @@ export function GatewayCcSwitch({
           size="sm"
           controlXstyle={[styles.modelInput, tightViewport && styles.modelInputTight]}
         />
-      </div>
-    </div>
+      </Text>
+    </Text>
   )
 }

@@ -387,7 +387,7 @@ function LoginBody({
   const feedbackTone = login.feedback === 'locked' ? 'warning' : 'error'
   return (
     <VStack as="main" xstyle={styles.frame} aria-labelledby="login-intro-title">
-      <div {...stylex.props(styles.sheet)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.sheet}>
         <section {...stylex.props(styles.intro)} aria-labelledby="login-intro-title">
           <Heading level={1} id="login-intro-title" xstyle={styles.headline}>
             {t('auth.headline')}
@@ -399,24 +399,24 @@ function LoginBody({
           <VStack as="ol" xstyle={styles.capabilities}>
             {([1, 2, 3] as const).map((number) => (
               <VStack as="li" key={number} xstyle={styles.capability}>
-                <span aria-hidden {...stylex.props(styles.capabilityIndex)}>
+                <Text as="span" type="inherit" aria-hidden xstyle={styles.capabilityIndex}>
                   {String(number).padStart(2, '0')}
-                </span>
-                <div>
+                </Text>
+                <Text as="div" type="inherit" display="block">
                   <strong {...stylex.props(styles.capabilityTitle)}>
                     {t(`auth.capabilities.${number}.title`)}
                   </strong>
                   <Text as="p" display="block" xstyle={styles.capabilityDescription}>
                     {t(`auth.capabilities.${number}.description`)}
                   </Text>
-                </div>
+                </Text>
               </VStack>
             ))}
           </VStack>
         </section>
 
         <section {...stylex.props(styles.auth)} aria-labelledby="login-title">
-          <div {...stylex.props(styles.authInner)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.authInner}>
             <Heading level={2} id="login-title" xstyle={styles.authTitle}>
               {t('auth.loginTitle')}
             </Heading>
@@ -459,9 +459,9 @@ function LoginBody({
               </InputGroup>
 
               {feedbackMessage !== '' && (
-                <div id="auth-feedback">
+                <Text as="div" type="inherit" display="block" id="auth-feedback">
                   <Banner status={feedbackTone} title={feedbackMessage} />
-                </div>
+                </Text>
               )}
 
               <Button
@@ -479,30 +479,30 @@ function LoginBody({
               </Text>
             </form>
 
-            <div {...stylex.props(styles.help)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.help}>
               <Collapsible
                 trigger={t('auth.help.title')}
                 isOpen={login.helpOpen}
                 onOpenChange={login.setHelpOpen}
               >
-                <div {...stylex.props(styles.helpSources)}>
-                  <div>
+                <Text as="div" type="inherit" display="block" xstyle={styles.helpSources}>
+                  <Text as="div" type="inherit" display="block">
                     <strong {...stylex.props(styles.helpSourceTitle)}>
                       {t('auth.help.accessKeyTitle')}
                     </strong>
                     <Text as="p" display="block" xstyle={styles.helpSourceBody}>
                       {t('auth.help.accessKeyDescription')}
                     </Text>
-                  </div>
-                  <div>
+                  </Text>
+                  <Text as="div" type="inherit" display="block">
                     <strong {...stylex.props(styles.helpSourceTitle)}>
                       {t('auth.help.environmentTitle')}
                     </strong>
                     <Text as="p" display="block" xstyle={styles.helpSourceBody}>
                       {t('auth.help.environmentDescription', { key: 'AUTH_KEY' })}
                     </Text>
-                  </div>
-                  <div>
+                  </Text>
+                  <Text as="div" type="inherit" display="block">
                     <strong {...stylex.props(styles.helpSourceTitle)}>
                       {t('auth.help.fileTitle')}
                     </strong>
@@ -512,8 +512,8 @@ function LoginBody({
                         containerPath: '/app/data/auth.key',
                       })}
                     </Text>
-                  </div>
-                  <div>
+                  </Text>
+                  <Text as="div" type="inherit" display="block">
                     <strong {...stylex.props(styles.helpSourceTitle)}>
                       {t('auth.help.dockerTitle')}
                     </strong>
@@ -522,10 +522,10 @@ function LoginBody({
                         command: 'docker exec -it gpt-load sh',
                       })}
                     </Text>
-                  </div>
-                </div>
+                  </Text>
+                </Text>
               </Collapsible>
-            </div>
+            </Text>
 
             <Text as="p" display="block" xstyle={styles.recovery}>
               {t('auth.recoveryPrefix')}{' '}
@@ -544,9 +544,9 @@ function LoginBody({
             <Text as="p" display="block" xstyle={styles.instance}>
               {t('auth.instance', { origin: window.location.origin })}
             </Text>
-          </div>
+          </Text>
         </section>
-      </div>
+      </Text>
     </VStack>
   )
 }

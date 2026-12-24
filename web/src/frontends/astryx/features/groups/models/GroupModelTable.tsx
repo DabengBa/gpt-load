@@ -1,4 +1,4 @@
-import { Button, Selector, Switch, Tooltip, Icon } from '@astryxdesign/core'
+import { Button, Selector, Switch, Tooltip, Icon, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Trash2 } from 'lucide-react'
 import type { ComponentProps, Ref } from 'react'
@@ -64,7 +64,7 @@ export function GroupModelTable({
 }) {
   const t = useT()
   return (
-    <div>
+    <Text as="div" type="inherit" display="block">
       <ModelAliasEditor<ModelDraftItem>
         ref={modelEditorRef}
         value={draft}
@@ -83,20 +83,20 @@ export function GroupModelTable({
         extraColumn={{
           label: t('group.modelEditor.testAlias'),
           render: (item) => (
-            <div {...stylex.props(styles.testAlias)} data-testid="group-models__test-alias">
+            <Text as="div" type="inherit" display="block" xstyle={styles.testAlias} data-testid="group-models__test-alias">
               {item.test_alias ? (
                 <code {...stylex.props(styles.testAliasCode)}>{item.test_alias}</code>
               ) : (
-                <span {...stylex.props(styles.testAliasPending)}>
+                <Text as="span" type="inherit" xstyle={styles.testAliasPending}>
                   {t('group.modelEditor.testAliasPending')}
-                </span>
+                </Text>
               )}
-            </div>
+            </Text>
           ),
         }}
         splitRoutingColumns
         renderReasoningColumn={(item) => (
-          <div {...stylex.props(styles.reasoningCell)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.reasoningCell}>
             <Selector
               size="sm"
               variant="input"
@@ -132,7 +132,7 @@ export function GroupModelTable({
                 )
               }
             />
-            <div {...stylex.props(styles.scheduleControl)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.scheduleControl}>
               <Switch
                 id={`group-model-enabled-${groupId}-${item.key}`}
                 size="sm"
@@ -148,11 +148,11 @@ export function GroupModelTable({
                   )
                 }
               />
-            </div>
-          </div>
+            </Text>
+          </Text>
         )}
         renderThirdColumn={(item) => (
-          <div {...stylex.props(styles.pricingCell)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.pricingCell}>
             {item.pricing_status === 'pending' &&
             item.price_id !== undefined &&
             savedModelIDByKey.get(item.key) === item.id.trim() ? (
@@ -160,31 +160,29 @@ export function GroupModelTable({
                 to={`${pagePath('schedule')}${stringifySharedRouteSearch({ selected_price_id: item.price_id })}`}
                 {...stylex.props(styles.pricingLink)}
               >
-                <span {...stylex.props(styles.priceStatus, styles.priceStatusPending)}>
+                <Text as="span" type="inherit" xstyle={[styles.priceStatus, styles.priceStatusPending]}>
                   {t('group.modelEditor.pricingStatus.pending')}
-                </span>
+                </Text>
               </RouteLink>
             ) : (
-              <span
-                {...stylex.props(
-                  styles.priceStatus,
+              <Text as="span" type="inherit"
+                xstyle={[styles.priceStatus,
                   item.pricing_status === 'configured'
                     ? styles.priceStatusConfigured
-                    : styles.priceStatusPending,
-                )}
+                    : styles.priceStatusPending]}
               >
                 {t(`group.modelEditor.pricingStatus.${item.pricing_status}`)}
-              </span>
+              </Text>
             )}
             {item.circuit_breaker && (
-              <span {...stylex.props(styles.breakerSummary)}>
+              <Text as="span" type="inherit" xstyle={styles.breakerSummary}>
                 {t('group.modelEditor.breaker')}: {item.circuit_breaker.blacklist_threshold ?? '—'}
-              </span>
+              </Text>
             )}
-          </div>
+          </Text>
         )}
         renderRowActions={(item) => (
-          <div {...stylex.props(styles.pricingCell)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.pricingCell}>
             <RouteLink
               to={scheduleHrefFor(item)}
               {...stylex.props(styles.scheduleLink)}
@@ -231,9 +229,9 @@ export function GroupModelTable({
                 />
               </Tooltip>
             )}
-          </div>
+          </Text>
         )}
       />
-    </div>
+    </Text>
   )
 }

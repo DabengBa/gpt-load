@@ -272,7 +272,7 @@ function TimeoutRows({
           disabled={pending}
           onToggle={() => onSetTimeoutOverride(key, draft.overrides[key] === undefined)}
           control={
-            <div {...stylex.props(styles.runtimeInput)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.runtimeInput}>
               <TextInput
                 type="text"
                 size="sm"
@@ -297,10 +297,10 @@ function TimeoutRows({
                 }
                 onChange={(value) => onSetTimeoutValue(key, value)}
               />
-              <span aria-hidden="true" {...stylex.props(styles.runtimeUnit)}>
+              <Text as="span" type="inherit" aria-hidden="true" xstyle={styles.runtimeUnit}>
                 {t('group.settings.runtime.seconds')}
-              </span>
-            </div>
+              </Text>
+            </Text>
           }
         />
       ))}
@@ -351,7 +351,7 @@ function PolicyRows({
             onSetPolicyCountOverride(policy.key, draft.overrides[policy.key] === undefined)
           }
           control={
-            <div {...stylex.props(styles.runtimeInput)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.runtimeInput}>
               <TextInput
                 id={`group-settings-${policy.key}`}
                 type="text"
@@ -374,10 +374,10 @@ function PolicyRows({
                 statusVariant="tooltip"
                 onChange={(value) => onSetPolicyCountValue(policy.key, value)}
               />
-              <span aria-hidden="true" {...stylex.props(styles.runtimeUnit)}>
+              <Text as="span" type="inherit" aria-hidden="true" xstyle={styles.runtimeUnit}>
                 {t('group.settings.runtime.countUnit')}
-              </span>
-            </div>
+              </Text>
+            </Text>
           }
         />
       ))}
@@ -437,14 +437,14 @@ function RuntimeSettingsSection(props: RuntimeProps) {
           {props.t('group.settings.sections.runtime')}
         </Heading>
       </VStack>
-      <div {...stylex.props(styles.runtime)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.runtime}>
         <WebsocketRow {...props} />
         <ReasoningRow {...props} />
         <ProxyRow {...props} />
         <TimeoutRows {...props} />
         <PolicyRows {...props} />
         <AffinityRow {...props} />
-      </div>
+      </Text>
     </section>
   )
 }
@@ -525,7 +525,7 @@ function HeaderSettingsSection({
 
 function AdvancedSections(props: AdvancedProps & { t: AdvancedTranslate }) {
   return (
-    <div {...stylex.props(styles.advancedSections)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.advancedSections}>
       <RuntimeSettingsSection {...props} />
       <ParameterSettingsSection
         t={props.t}
@@ -534,7 +534,7 @@ function AdvancedSections(props: AdvancedProps & { t: AdvancedTranslate }) {
         parameterOverrides={props.parameterOverrides}
       />
       <HeaderSettingsSection t={props.t} pending={props.pending} headerRules={props.headerRules} />
-    </div>
+    </Text>
   )
 }
 
@@ -545,15 +545,15 @@ export function GroupSettingsAdvanced(props: GroupSettingsAdvancedProps) {
     <Collapsible
       defaultIsOpen={false}
       trigger={
-        <span {...stylex.props(styles.advancedSummary)}>{t('group.settings.advanced')}</span>
+        <Text as="span" type="inherit" xstyle={styles.advancedSummary}>{t('group.settings.advanced')}</Text>
       }
       xstyle={[styles.advanced, standalone && styles.standalone]}
       data-testid="group-settings-advanced"
     >
-      <div {...stylex.props(styles.advancedContent)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.advancedContent}>
         <AdvancedSections {...props} t={t} />
         {footer && <footer {...stylex.props(styles.dangerActions)}>{footer}</footer>}
-      </div>
+      </Text>
     </Collapsible>
   )
 }

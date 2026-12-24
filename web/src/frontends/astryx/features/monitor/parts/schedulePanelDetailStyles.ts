@@ -387,8 +387,8 @@ export const styles = stylex.create({
     display: 'grid',
     placeItems: 'center',
     flexShrink: 0,
-    minWidth: { [narrow]: 'var(--touch-target)', [touch]: 'var(--touch-target)' },
-    minHeight: { [narrow]: 'var(--touch-target)', [touch]: 'var(--touch-target)' },
+    minWidth: { default: null, [narrow]: 'var(--touch-target)', [touch]: 'var(--touch-target)' },
+    minHeight: { default: null, [narrow]: 'var(--touch-target)', [touch]: 'var(--touch-target)' },
   },
   rowAction: {
     minWidth: 0,

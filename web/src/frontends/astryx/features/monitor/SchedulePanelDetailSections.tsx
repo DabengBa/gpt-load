@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { AlertDialog, Button, Icon, Heading, VStack } from '@astryxdesign/core'
+import { AlertDialog, Button, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import { TriangleAlert } from 'lucide-react'
 import type { JSX } from 'react'
 import { StickySaveBar } from '../../components/StickySaveBar'
@@ -159,22 +159,22 @@ function ScheduleDetailFeedback({
         />
       )}
       {(saveError !== '' || writeBlocks.get(contextKey(detail))?.kind === 'unknown') && (
-        <div
-          {...stylex.props(styles.inlineDanger)}
+        <Text as="div" type="inherit" display="block"
+          xstyle={styles.inlineDanger}
           role="alert"
           aria-live="assertive"
           aria-atomic="true"
         >
-          <span {...stylex.props(styles.inlineGlyph)} aria-hidden="true">
+          <Text as="span" type="inherit" xstyle={styles.inlineGlyph} aria-hidden="true">
             <Icon icon={TriangleAlert} size="sm" />
-          </span>
-          <span {...stylex.props(styles.inlineMessage)}>
+          </Text>
+          <Text as="span" type="inherit" xstyle={styles.inlineMessage}>
             {writeBlocks.get(contextKey(detail))?.kind === 'unknown'
               ? t('monitor.schedule.detail.writeResultUnknown')
               : saveError}
-          </span>
+          </Text>
           {writeBlocks.get(contextKey(detail))?.kind !== 'unknown' && (
-            <span {...stylex.props(styles.inlineAction)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.inlineAction}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -182,9 +182,9 @@ function ScheduleDetailFeedback({
                 label={text('refreshToResolve')}
                 onClick={onRefresh}
               />
-            </span>
+            </Text>
           )}
-        </div>
+        </Text>
       )}
     </>
   )
@@ -236,9 +236,9 @@ function ScheduleDetailSaveBar({
       onErrorAction={onRefresh}
       statusContent={
         saveStatus === 'saved' ? (
-          <span>{text('saved')}</span>
+          <Text as="span" type="inherit">{text('saved')}</Text>
         ) : dirty ? (
-          <span>
+          <Text as="span" type="inherit">
             {Object.keys(draftMap).length > 0 &&
               t('monitor.schedule.detail.dirtySummary', {
                 entries: Object.keys(draftMap).length,
@@ -249,7 +249,7 @@ function ScheduleDetailSaveBar({
               })}
             {invalid &&
               `${Object.keys(draftMap).length > 0 ? ' · ' : ''}${t('monitor.schedule.detail.invalidInputs', { count: Math.max(1, Object.values(invalidInputs).filter(Boolean).length) })}`}
-          </span>
+          </Text>
         ) : null
       }
       actions={
@@ -303,8 +303,8 @@ function ScheduleDetailHeader({
   return (
     <VStack as="header" xstyle={styles.header}>
       {contextControl}
-      <div {...stylex.props(styles.headerActions)}>
-        {observedLabel !== '' && <span {...stylex.props(styles.observed)}>{observedLabel}</span>}
+      <Text as="div" type="inherit" display="block" xstyle={styles.headerActions}>
+        {observedLabel !== '' && <Text as="span" type="inherit" xstyle={styles.observed}>{observedLabel}</Text>}
         {error === '' && (
           <Button
             label={text('refresh')}
@@ -326,7 +326,7 @@ function ScheduleDetailHeader({
             onClick={probeVisibleRows}
           />
         )}
-      </div>
+      </Text>
     </VStack>
   )
 }

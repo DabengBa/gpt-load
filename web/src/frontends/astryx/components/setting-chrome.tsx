@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
-import { Badge, IconButton, Tooltip, Icon, VStack } from '@astryxdesign/core'
+import { Badge, IconButton, Tooltip, Icon, VStack, Text } from '@astryxdesign/core'
 import { CircleAlert, CircleHelp, CircleOff, PencilLine, RotateCcw } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
@@ -75,7 +75,7 @@ const styles = stylex.create({
     },
     alignItems: 'center',
     columnGap: 'var(--space-4)',
-    rowGap: { [narrowRow]: 'var(--space-2)' },
+    rowGap: { default: null, [narrowRow]: 'var(--space-2)' },
     borderLeftWidth: '2px',
     borderLeftStyle: 'solid',
     borderLeftColor: 'transparent',
@@ -160,7 +160,7 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     gap: 'var(--space-2)',
-    justifyContent: { [narrowBlock]: 'flex-start' },
+    justifyContent: { default: null, [narrowBlock]: 'flex-start' },
   },
   blockCount: {
     color: 'var(--color-text-faint)',
@@ -257,8 +257,8 @@ export function SettingRow({
 }: SettingRowProps) {
   const [rowActive, setRowActive] = useState(false)
   return (
-    <div
-      {...stylex.props(styles.row, divided && styles.rowDivided, overridden && styles.rowEditing)}
+    <Text as="div" type="inherit" display="block"
+      xstyle={[styles.row, divided && styles.rowDivided, overridden && styles.rowEditing]}
       onMouseEnter={() => setRowActive(true)}
       onMouseLeave={() => setRowActive(false)}
       onFocus={() => setRowActive(true)}
@@ -268,11 +268,11 @@ export function SettingRow({
         }
       }}
     >
-      <div {...stylex.props(styles.rowIdentity, overridden && styles.rowIdentityEditing)}>
-        <span>{label}</span>
+      <Text as="div" type="inherit" display="block" xstyle={[styles.rowIdentity, overridden && styles.rowIdentityEditing]}>
+        <Text as="span" type="inherit">{label}</Text>
         {help !== undefined && <HintButton label={label} help={help} />}
-      </div>
-      <div {...stylex.props(styles.rowCluster)}>
+      </Text>
+      <Text as="div" type="inherit" display="block" xstyle={styles.rowCluster}>
         {(pendingRestore || locked) && (
           <Badge
             variant={locked ? 'neutral' : 'warning'}
@@ -282,9 +282,9 @@ export function SettingRow({
             }
           />
         )}
-        <div {...stylex.props(styles.rowValue)}>
-          {overridden ? control : <span {...stylex.props(styles.rowPlain)}>{value}</span>}
-        </div>
+        <Text as="div" type="inherit" display="block" xstyle={styles.rowValue}>
+          {overridden ? control : <Text as="span" type="inherit" xstyle={styles.rowPlain}>{value}</Text>}
+        </Text>
         {!locked && (
           <ActionButton
             actionLabel={actionLabel}
@@ -295,8 +295,8 @@ export function SettingRow({
             onToggle={onToggle}
           />
         )}
-      </div>
-    </div>
+      </Text>
+    </Text>
   )
 }
 
@@ -328,14 +328,14 @@ export function SettingBlock({
   return (
     <article {...stylex.props(styles.block, overridden && styles.blockEditing)}>
       <VStack as="header" xstyle={styles.blockHeading}>
-        <div {...stylex.props(styles.blockIdentity)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.blockIdentity}>
           <strong {...stylex.props(styles.blockTitle, overridden && styles.blockTitleEditing)}>
             {title}
           </strong>
           {help !== undefined && <HintButton label={title} help={help} />}
-        </div>
-        <div {...stylex.props(styles.blockMeta)}>
-          {meta !== undefined && <span {...stylex.props(styles.blockCount)}>{meta}</span>}
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.blockMeta}>
+          {meta !== undefined && <Text as="span" type="inherit" xstyle={styles.blockCount}>{meta}</Text>}
           {pendingRestore && (
             <Badge
               variant="warning"
@@ -351,7 +351,7 @@ export function SettingBlock({
             reveal={false}
             onToggle={onToggle}
           />
-        </div>
+        </Text>
       </VStack>
       {children}
     </article>
