@@ -1,5 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
-import { Skeleton } from '@astryxdesign/core'
+import { Skeleton, Table, type TableColumn } from '@astryxdesign/core'
+import type { TablePlugin } from '@astryxdesign/core/Table'
+import { useMemo, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
 
 import type { HomeStatisticsDto } from '@shared/control/resources/home'
@@ -8,10 +10,19 @@ import { formatEstimatedCost, formatInteger, formatTokens } from '@shared/lib/fo
 
 import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
+import { useMediaQuery } from '../../app/use-media-query'
 import { CostIntegrityNotice } from '../../components/CostIntegrityNotice'
 import { HomeSectionHeading } from './home-chrome'
 
 const NARROW = '@media (max-width: 560px)'
+
+type SpendRow = {
+  model: string
+  request_count: number
+  total_tokens: number
+  estimated_cost_nano_usd: number | string
+  __skeletonIndex?: number
+} & Record<string, unknown>
 
 const styles = stylex.create({
   section: {
@@ -43,39 +54,20 @@ const styles = stylex.create({
   tableWrap: {
     overflowX: 'auto',
   },
-  table: {
+  tableSurface: {
     width: '100%',
-    borderCollapse: 'collapse',
     fontSize: 'var(--text-sm)',
-  },
-  caption: {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
-    whiteSpace: 'nowrap',
   },
   headCell: {
     paddingTop: 7,
     paddingBottom: 7,
     paddingInline: 0,
-    borderBottomWidth: 1,
-    borderBottomStyle: 'solid',
-
-    textAlign: 'left',
     whiteSpace: 'nowrap',
-  },
-  headCellNumber: {
-    textAlign: 'right',
   },
   cell: {
     paddingTop: 7,
     paddingBottom: 7,
     paddingInline: 0,
-    borderBottomWidth: 1,
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
     color: 'var(--color-text)',
     verticalAlign: 'middle',
   },
@@ -106,12 +98,6 @@ const styles = stylex.create({
     fontSize: 'var(--text-sm)',
     paddingBlock: 'var(--space-3)',
   },
-  lowPriority: {
-    display: {
-      default: 'table-cell',
-      [NARROW]: 'none',
-    },
-  },
 })
 
 function modelUsageHref(model: string): string {
@@ -120,7 +106,20 @@ function modelUsageHref(model: string): string {
 }
 
 const skeletonWidths = ['72%', '58%', '44%', '36%'] as const
-const skeletonRows = [1, 2, 3, 4, 5] as const
+const skeletonRows: SpendRow[] = [0, 1, 2, 3, 4].map((index) => ({
+  model: `__skeleton-${index}`,
+  request_count: 0,
+  total_tokens: 0,
+  estimated_cost_nano_usd: '0',
+  __skeletonIndex: index,
+}))
+
+const spendAppearance: TablePlugin<SpendRow> = {
+  rowModel: 'flat',
+  transformTable: (props) => ({ ...props, xstyle: [...props.xstyle, styles.tableSurface] }),
+  transformHeaderCell: (props) => ({ ...props, xstyle: [...props.xstyle, styles.headCell] }),
+  transformBodyCell: (props) => ({ ...props, xstyle: [...props.xstyle, styles.cell] }),
+}
 
 export function HomeSpend({
   snapshot,
@@ -133,14 +132,87 @@ export function HomeSpend({
 }) {
   const intl = useIntl()
   const t = useT()
+  const narrow = useMediaQuery('(max-width: 560px)')
 
-  const rows = snapshot?.rankings.models.slice(0, 5) ?? []
+  const rows: SpendRow[] = useMemo(
+    () => (loading ? skeletonRows : ((snapshot?.rankings.models.slice(0, 5) ?? []) as SpendRow[])),
+    [loading, snapshot],
+  )
   const totalCost =
     snapshot === null
       ? '—'
       : formatEstimatedCost(snapshot.summary.estimated_cost_nano_usd, intl.locale)
 
-  const modelName = (model: string): string => model || t('home.ledger.spend.unknownModel')
+  const columns: TableColumn<SpendRow>[] = useMemo(() => {
+    const modelName = (model: string): string => model || t('home.ledger.spend.unknownModel')
+    const cols: TableColumn<SpendRow>[] = [
+      {
+        key: 'model',
+        header: t('home.ledger.spend.columns.model'),
+        renderCell: (row): ReactNode =>
+          row.__skeletonIndex !== undefined ? (
+            <Skeleton height={12} width={skeletonWidths[0]} />
+          ) : (
+            <span {...stylex.props(styles.model)}>
+              <RouteLink
+                to={modelUsageHref(row.model)}
+                aria-label={t('home.ledger.spend.viewModel', { model: modelName(row.model) })}
+                {...stylex.props(styles.modelLink)}
+              >
+                {modelName(row.model)}
+              </RouteLink>
+            </span>
+          ),
+      },
+      {
+        key: 'requests',
+        header: t('home.ledger.spend.columns.requests'),
+        align: 'end',
+        renderCell: (row): ReactNode =>
+          row.__skeletonIndex !== undefined ? (
+            <Skeleton height={12} width={skeletonWidths[1]} />
+          ) : (
+            <span {...stylex.props(styles.number)}>
+              {formatInteger(row.request_count, intl.locale)}
+            </span>
+          ),
+      },
+    ]
+    if (!narrow) {
+      cols.push({
+        key: 'tokens',
+        header: t('home.ledger.spend.columns.tokens'),
+        align: 'end',
+        renderCell: (row): ReactNode => {
+          if (row.__skeletonIndex !== undefined) {
+            return <Skeleton height={12} width={skeletonWidths[2]} />
+          }
+          const exactTokens = t('home.ledger.tokens', {
+            count: formatInteger(row.total_tokens, intl.locale),
+          })
+          return (
+            <span {...stylex.props(styles.number)} title={exactTokens} aria-label={exactTokens}>
+              {formatTokens(row.total_tokens, intl.locale)}
+            </span>
+          )
+        },
+      })
+    }
+    cols.push({
+      key: 'cost',
+      header: t('home.ledger.spend.columns.cost'),
+      align: 'end',
+      renderCell: (row): ReactNode =>
+        row.__skeletonIndex !== undefined ? (
+          <Skeleton height={12} width={skeletonWidths[3]} />
+        ) : (
+          <span {...stylex.props(styles.number)}>
+            {formatEstimatedCost(String(row.estimated_cost_nano_usd), intl.locale)}
+          </span>
+        ),
+    })
+    return cols
+  }, [intl, narrow, t])
 
   return (
     <section {...stylex.props(styles.section)} aria-labelledby="home-spend-title">
@@ -173,86 +245,19 @@ export function HomeSpend({
         </>
       )}
 
-      <div {...stylex.props(styles.tableWrap)}>
-        <table
-          data-app-table
-          {...stylex.props(styles.table)}
-          aria-busy={loading ? 'true' : undefined}
-        >
-          <caption {...stylex.props(styles.caption)}>{t('home.ledger.spend.caption')}</caption>
-          <thead>
-            <tr>
-              <th scope="col" {...stylex.props(styles.headCell)}>
-                {t('home.ledger.spend.columns.model')}
-              </th>
-              <th scope="col" {...stylex.props(styles.headCell, styles.headCellNumber)}>
-                {t('home.ledger.spend.columns.requests')}
-              </th>
-              <th
-                scope="col"
-                {...stylex.props(styles.headCell, styles.headCellNumber, styles.lowPriority)}
-              >
-                {t('home.ledger.spend.columns.tokens')}
-              </th>
-              <th scope="col" {...stylex.props(styles.headCell, styles.headCellNumber)}>
-                {t('home.ledger.spend.columns.cost')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              skeletonRows.map((row) => (
-                <tr key={row}>
-                  {skeletonWidths.map((width, column) => (
-                    <td key={column} {...stylex.props(styles.cell)}>
-                      <Skeleton height={12} width={width} />
-                    </td>
-                  ))}
-                </tr>
-              ))
-            ) : rows.length === 0 ? (
-              <tr>
-                <td colSpan={4} {...stylex.props(styles.cell, styles.empty)}>
-                  {t('home.ledger.spend.empty')}
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => {
-                const exactTokens = t('home.ledger.tokens', {
-                  count: formatInteger(row.total_tokens, intl.locale),
-                })
-                return (
-                  <tr key={row.model}>
-                    <td {...stylex.props(styles.cell, styles.model)}>
-                      <RouteLink
-                        to={modelUsageHref(row.model)}
-                        aria-label={t('home.ledger.spend.viewModel', {
-                          model: modelName(row.model),
-                        })}
-                        {...stylex.props(styles.modelLink)}
-                      >
-                        {modelName(row.model)}
-                      </RouteLink>
-                    </td>
-                    <td {...stylex.props(styles.cell, styles.number)}>
-                      {formatInteger(row.request_count, intl.locale)}
-                    </td>
-                    <td
-                      {...stylex.props(styles.cell, styles.number, styles.lowPriority)}
-                      title={exactTokens}
-                      aria-label={exactTokens}
-                    >
-                      {formatTokens(row.total_tokens, intl.locale)}
-                    </td>
-                    <td {...stylex.props(styles.cell, styles.number)}>
-                      {formatEstimatedCost(row.estimated_cost_nano_usd, intl.locale)}
-                    </td>
-                  </tr>
-                )
-              })
-            )}
-          </tbody>
-        </table>
+      <div {...stylex.props(styles.tableWrap)} aria-busy={loading ? 'true' : undefined}>
+        {!loading && rows.length === 0 ? (
+          <p {...stylex.props(styles.empty)}>{t('home.ledger.spend.empty')}</p>
+        ) : (
+          <Table<SpendRow>
+            data={rows}
+            columns={columns}
+            density="compact"
+            dividers="rows"
+            aria-label={t('home.ledger.spend.caption')}
+            plugins={{ appearance: spendAppearance }}
+          />
+        )}
       </div>
     </section>
   )

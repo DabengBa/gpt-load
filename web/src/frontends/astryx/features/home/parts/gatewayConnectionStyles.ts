@@ -165,11 +165,10 @@ export const styles = stylex.create({
     fontSize: 'var(--text-button)',
     fontWeight: 560,
     whiteSpace: 'nowrap',
-    cursor: { default: 'pointer', ':disabled': 'not-allowed' },
+    cursor: 'pointer',
     transitionProperty: 'border-color, background-color, color',
     transitionDuration: durationVars['--duration-fast'],
     transitionTimingFunction: easeVars['--ease-standard'],
-    opacity: { ':disabled': 0.45 },
   },
   targetSelected: {
     borderColor: 'var(--color-action)',

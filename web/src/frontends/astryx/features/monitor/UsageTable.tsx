@@ -1,3 +1,4 @@
+import { Button } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type {
@@ -231,16 +232,19 @@ export function UsageTable<Row>({
                   )}
                 >
                   {sortKey !== undefined ? (
-                    <button
+                    <Button
                       type="button"
-                      {...stylex.props(styles.sort)}
+                      variant="ghost"
+                      size="sm"
+                      label={t(column.labelId)}
+                      endContent={
+                        sort === sortKey ? (
+                          <span aria-hidden="true">{sortDirection === 'desc' ? ' ↓' : ' ↑'}</span>
+                        ) : undefined
+                      }
+                      xstyle={styles.sort}
                       onClick={() => setSort(sortKey)}
-                    >
-                      {t(column.labelId)}
-                      {sort === sortKey && (
-                        <span aria-hidden="true">{sortDirection === 'desc' ? ' ↓' : ' ↑'}</span>
-                      )}
-                    </button>
+                    />
                   ) : (
                     t(column.labelId)
                   )}
