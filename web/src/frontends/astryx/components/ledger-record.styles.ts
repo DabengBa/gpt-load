@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
+import { ledgerListVars } from './ledger-record.stylex'
 const narrow = '@media (max-width: 860px)'
 const smallest = '@media (max-width: 560px)'
 
@@ -9,13 +10,14 @@ export const ledgerRecordStyles = stylex.create({
     gridColumn: { default: '1 / -1', [narrow]: '1' },
     gridTemplateColumns: {
       default: 'subgrid',
-      [narrow]: 'var(--ledger-record-list-card-grid, minmax(0, 0.48fr) minmax(0, 1.52fr))',
+      [narrow]: ledgerListVars.cardGrid,
     },
     alignItems: { default: 'center', [narrow]: 'start' },
-    gap: { [narrow]: '14px 16px' },
+    rowGap: { default: null, [narrow]: '14px' },
+    columnGap: { default: null, [narrow]: '16px' },
     position: 'relative',
     minHeight: {
-      default: 'var(--ledger-record-list-record-min-height, 96px)',
+      default: ledgerListVars.recordMinHeight,
       [narrow]: '0',
     },
     borderTopWidth: '1px',
@@ -28,13 +30,13 @@ export const ledgerRecordStyles = stylex.create({
       ':first-of-type': 'var(--color-border-control)',
       [narrow]: 'var(--color-border-subtle)',
     },
-    borderWidth: { [narrow]: '1px' },
-    borderStyle: { [narrow]: 'solid' },
-    borderColor: { [narrow]: 'var(--color-border-subtle)' },
-    borderRadius: { [narrow]: 'var(--radius-control)' },
+    borderWidth: { default: null, [narrow]: '1px' },
+    borderStyle: { default: null, [narrow]: 'solid' },
+    borderColor: { default: null, [narrow]: 'var(--color-border-subtle)' },
+    borderRadius: { default: null, [narrow]: 'var(--radius-control)' },
 
     padding: {
-      default: 'var(--ledger-record-list-record-padding, 14px 0)',
+      default: ledgerListVars.recordPadding,
       [narrow]: '16px',
       [smallest]: '14px 13px',
     },
@@ -44,7 +46,9 @@ export const ledgerRecordStyles = stylex.create({
   },
   cell: {
     minWidth: 0,
+    paddingBlock: 0,
     paddingInline: 0,
+    borderBottomWidth: 0,
     justifySelf: 'stretch',
     textAlign: 'start',
   },
