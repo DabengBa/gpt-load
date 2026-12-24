@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, TextInput, Icon, Text } from '@astryxdesign/core'
+import { Button, Card, Icon, Stack, StackItem, TextInput } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type RefObject } from 'react'
@@ -77,7 +76,7 @@ function ApiKeyEditorView({
   actionRef,
 }: ApiKeyEditorViewProps) {
   return (
-    <section aria-labelledby="group-credentials-heading" {...stylex.props(styles.root)}>
+    <Stack as="section" gap={2} aria-labelledby="group-credentials-heading">
       <GroupCredentialRecord
         item={credential}
         busy={disabled || pending}
@@ -99,50 +98,58 @@ function ApiKeyEditorView({
         }
       />
       {editing && (
-        <form
-          id="group-api-key-form"
-          {...stylex.props(styles.form)}
-          onSubmit={(event) => {
-            event.preventDefault()
-            onSubmit()
-          }}
-        >
-          <TextInput
-            containerXstyle={styles.field}
-            size="sm"
-            label={t('group.credentials.update.inputLabel')}
-            isLabelHidden
-            hasAutoFocus
-            type="password"
-            value={nextCredential}
-            placeholder={t('group.credentials.update.placeholder')}
-            isDisabled={pending}
-            autoComplete="new-password"
-            hasSpellCheck={false}
-            onChange={onCredentialChange}
-          />
-          <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              isDisabled={pending}
-              label={t('common.cancel')}
-              onClick={onCancelEditing}
-            />
-            <Button
-              type="submit"
-              size="sm"
-              isLoading={pending}
-              isDisabled={disabled || !nextCredential.trim()}
-              label={
-                pending
-                  ? t('group.credentials.update.saving')
-                  : t('group.credentials.update.submit')
-              }
-            />
-          </Text>
-        </form>
+        <Card variant="muted" padding={2}>
+          <Stack
+            as="form"
+            id="group-api-key-form"
+            direction="horizontal"
+            wrap="wrap"
+            align="center"
+            justify="end"
+            gap={2}
+            onSubmit={(event) => {
+              event.preventDefault()
+              onSubmit()
+            }}
+          >
+            <StackItem size="fill">
+              <TextInput
+                size="sm"
+                label={t('group.credentials.update.inputLabel')}
+                isLabelHidden
+                hasAutoFocus
+                type="password"
+                value={nextCredential}
+                placeholder={t('group.credentials.update.placeholder')}
+                isDisabled={pending}
+                autoComplete="new-password"
+                hasSpellCheck={false}
+                onChange={onCredentialChange}
+              />
+            </StackItem>
+            <Stack direction="horizontal" gap={2}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                isDisabled={pending}
+                label={t('common.cancel')}
+                onClick={onCancelEditing}
+              />
+              <Button
+                type="submit"
+                size="sm"
+                isLoading={pending}
+                isDisabled={disabled || !nextCredential.trim()}
+                label={
+                  pending
+                    ? t('group.credentials.update.saving')
+                    : t('group.credentials.update.submit')
+                }
+              />
+            </Stack>
+          </Stack>
+        </Card>
       )}
       {error ? (
         <InlineNotice tone="danger" appearance="ledger">
@@ -153,7 +160,7 @@ function ApiKeyEditorView({
           {t('group.credentials.update.succeeded')}
         </InlineNotice>
       ) : null}
-    </section>
+    </Stack>
   )
 }
 
@@ -239,30 +246,6 @@ async function runCredentialSubmission(ctx: CredentialSubmitContext): Promise<vo
     }
   }
 }
-
-const styles = stylex.create({
-  root: {
-    display: 'grid',
-    minWidth: 0,
-    gap: 'var(--space-2)',
-  },
-  form: {
-    display: 'flex',
-    minWidth: 0,
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: '8px',
-    padding: 'var(--space-2)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-  },
-  field: {
-    minWidth: 0,
-    flex: '1 1 220px',
-  },
-  actions: { display: 'flex', gap: '8px' },
-})
 
 export function GroupApiKeyEditor({
   groupId,

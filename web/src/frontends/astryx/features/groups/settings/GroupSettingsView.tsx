@@ -1,6 +1,5 @@
-import { Button, EmptyState, Skeleton, Icon, Text } from '@astryxdesign/core'
+import { Button, EmptyState, Icon, Skeleton, Stack, Text } from '@astryxdesign/core'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
-import * as stylex from '@stylexjs/stylex'
 import { RefreshCw, Settings, TriangleAlert } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { useT } from '../../../app/i18n'
@@ -33,8 +32,9 @@ export function GroupSettingsView({
 }) {
   const t = useT()
   return (
-    <section
-      {...stylex.props(styles.root)}
+    <Stack
+      as="section"
+      gap={0}
       aria-labelledby={unified ? undefined : 'group-settings-heading'}
       aria-label={unified ? t('group.settings.title') : undefined}
     >
@@ -51,26 +51,26 @@ export function GroupSettingsView({
       {recovery === 'review' && <Text as="div" type="inherit" display="block" role="alert">{t('group.settings.recoveryReview')}</Text>}
 
       {refreshing && (
-        <Text as="div" type="inherit" display="block"
+        <Stack
+          direction="horizontal"
+          justify="end"
+          paddingBlockEnd={2}
           role="status"
           aria-label={t('group.settings.loading')}
-          xstyle={styles.refreshing}
         >
-          <Icon icon={RefreshCw} size="xsm" />
-        </Text>
+          <Text as="span" type="supporting" color="secondary">
+            <Icon icon={RefreshCw} size="xsm" />
+          </Text>
+        </Stack>
       )}
 
       {loading ? (
-        <Text as="div" type="inherit" display="block"
-          role="status"
-          aria-label={t('group.settings.loading')}
-          xstyle={styles.skeleton}
-        >
+        <Stack gap={3} role="status" aria-label={t('group.settings.loading')}>
           <Skeleton height={42} radius={2} />
           <Skeleton height={42} radius={2} />
           <Skeleton height={42} radius={2} />
           <Skeleton height={120} radius={2} />
-        </Text>
+        </Stack>
       ) : failed ? (
         <Text as="div" type="inherit" display="block" role="alert">
           <EmptyState
@@ -85,7 +85,7 @@ export function GroupSettingsView({
         <GroupSettingsEditor {...editor} />
       ) : null}
       {unsavedChangesDialog}
-    </section>
+    </Stack>
   )
 }
 
@@ -147,52 +147,50 @@ function GroupSettingsEditor({
           {t('group.settings.base.channelCatalogUnavailable')}
         </InlineNotice>
       )}
-      <Text as="div" type="inherit" display="block" xstyle={styles.layout}>
-        <Text as="div" type="inherit" display="block" xstyle={styles.content}>
-          {unified ? (
-            <GroupSettingsSiteAccessSection
-              {...siteAccess}
-              providerPlaceholder={
-                form.channelId === 'siliconflow'
-                  ? 'https://cloud.siliconflow.cn'
-                  : 'https://example.com'
-              }
-              renderCard={(header, provider, details) => (
-                <GroupSettingsBaseForm
-                  section="general"
-                  unified
-                  hideConnectionFields
-                  {...form}
-                  groupConnectionSettings={
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      icon={<Icon icon={Settings} size="sm" />}
-                      label={t('group.settings.baseURLHint.connectionSettings')}
-                      isDisabled={form.pending}
-                      onClick={() => onConnectionPanelChange(true)}
-                    />
-                  }
-                  enabledPending={enabledPending}
-                  headerActionsTarget={headerActionsTarget}
-                  siteAccessHeader={header}
-                  providerField={provider}
-                  siteAccessFields={details}
-                />
-              )}
-            />
-          ) : (
-            <GroupSettingsBaseForm
-              section="general"
-              {...form}
-              enabledPending={enabledPending}
-              siteAccessFields={<GroupSettingsSiteAccessSection {...siteAccess} />}
-            />
-          )}
+      <Stack gap={4}>
+        {unified ? (
+          <GroupSettingsSiteAccessSection
+            {...siteAccess}
+            providerPlaceholder={
+              form.channelId === 'siliconflow'
+                ? 'https://cloud.siliconflow.cn'
+                : 'https://example.com'
+            }
+            renderCard={(header, provider, details) => (
+              <GroupSettingsBaseForm
+                section="general"
+                unified
+                hideConnectionFields
+                {...form}
+                groupConnectionSettings={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Icon icon={Settings} size="sm" />}
+                    label={t('group.settings.baseURLHint.connectionSettings')}
+                    isDisabled={form.pending}
+                    onClick={() => onConnectionPanelChange(true)}
+                  />
+                }
+                enabledPending={enabledPending}
+                headerActionsTarget={headerActionsTarget}
+                siteAccessHeader={header}
+                providerField={provider}
+                siteAccessFields={details}
+              />
+            )}
+          />
+        ) : (
+          <GroupSettingsBaseForm
+            section="general"
+            {...form}
+            enabledPending={enabledPending}
+            siteAccessFields={<GroupSettingsSiteAccessSection {...siteAccess} />}
+          />
+        )}
 
-          {advanced}
-        </Text>
-      </Text>
+        {advanced}
+      </Stack>
       {unified && connectionPanelOpen && (
         <Dialog
           isOpen={connectionPanelOpen}
@@ -208,7 +206,7 @@ function GroupSettingsEditor({
               if (!open) onConnectionPanelChange(false)
             }}
           />
-          <Text as="div" type="inherit" display="block" xstyle={styles.connectionPanel}>
+          <Stack gap={4} padding={4}>
             {siteAccessInvalid && connectionSiteAccessMissing && (
               <InlineNotice tone="danger">{connectionSiteAccessMissing}</InlineNotice>
             )}
@@ -227,46 +225,10 @@ function GroupSettingsEditor({
                 />
               }
             />
-          </Text>
+          </Stack>
         </Dialog>
       )}
       {!unified && <GroupSettingsSaveBar {...saveBar} />}
     </>
   )
 }
-
-const styles = stylex.create({
-  root: {
-    display: 'grid',
-    gap: 0,
-    minWidth: 0,
-    paddingTop: 0,
-  },
-  refreshing: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    color: 'var(--color-text-faint)',
-    paddingBottom: 'var(--space-2)',
-  },
-  skeleton: {
-    display: 'grid',
-    gap: 'var(--space-3)',
-  },
-  layout: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr)',
-    alignItems: 'start',
-    marginTop: 0,
-  },
-  content: {
-    display: 'grid',
-    minWidth: 0,
-    gap: 'var(--space-4)',
-  },
-  connectionPanel: {
-    display: 'grid',
-    minWidth: 0,
-    gap: 'var(--space-4)',
-    padding: 'var(--space-4)',
-  },
-})
