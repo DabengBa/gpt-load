@@ -13,8 +13,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
-import { memo, useMemo, type ReactNode } from 'react'
-import { useIntl } from 'react-intl'
+import type { ReactNode } from 'react'
 
 import type { RequestLogItemDto } from '@shared/control/resources/request-logs'
 import {
@@ -24,10 +23,10 @@ import {
 } from '@shared/domain/monitor/log-format'
 import { formatISOInstant, formatLocalInstantWithSeconds } from '@shared/lib/format'
 import { currentTimeZone } from '@shared/lib/time'
-import type { MessageId } from '@shared/i18n/message-ids'
 
 import { useT } from '../../app/i18n'
-import { deriveLogRow, type LogRowContext, type LogRowDerived } from './logs-table-row-model'
+import type { LogRowContext, LogRowDerived } from './logs-table-row-model'
+import { styles as tableStyles } from './logs-table.styles'
 import { styles as rowStyles } from './logs-table-row.styles'
 import { LogProtocolConversion } from './LogProtocolConversion'
 import { LogRouteIdentity } from './LogRouteIdentity'
@@ -45,7 +44,7 @@ function formatLogTime(value: number): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
-function createCacheRateFormatter(locale: string): Intl.NumberFormat {
+export function createCacheRateFormatter(locale: string): Intl.NumberFormat {
   return new Intl.NumberFormat(locale, {
     style: 'percent',
     minimumFractionDigits: 1,
@@ -57,8 +56,6 @@ function CellLabel({ children }: { children: ReactNode }) {
   return <span {...stylex.props(rowStyles.cellLabel)}>{children}</span>
 }
 
-// Classic StatusBadge tones map onto DS Badge variants; classic compact badges
-// always carry the tone icon.
 const badgeVariants = {
   success: 'success',
   error: 'error',
@@ -76,17 +73,18 @@ type StatusTone = keyof typeof badgeVariants
 function StatusBadge({ tone, label }: { tone: StatusTone; label: string }) {
   const ToneIcon: LucideIcon = badgeIcons[tone]
   return (
-    <Badge variant={badgeVariants[tone]} icon={<ToneIcon size={12} aria-hidden />} label={label} />
+    <Badge
+      variant={badgeVariants[tone]}
+      icon={<Icon icon={ToneIcon} size="xsm" />}
+      label={label}
+    />
   )
 }
 
-function TimeCell({ log, newDay }: { log: RequestLogItemDto; newDay: boolean }) {
+export function TimeCell({ log, newDay }: { log: RequestLogItemDto; newDay: boolean }) {
   const t = useT()
   return (
-    <td
-      {...stylex.props(rowStyles.cell, rowStyles.time, rowStyles.mobileTime)}
-      data-testid="logs-list__time"
-    >
+    <div {...stylex.props(tableStyles.cellInnerTime, rowStyles.time)}>
       <CellLabel>{t('monitor.logs.columns.time')}</CellLabel>
       <span {...stylex.props(rowStyles.cellValue)}>
         <small {...stylex.props(rowStyles.dayLabel, !newDay && rowStyles.repeatedDay)}>
@@ -101,17 +99,14 @@ function TimeCell({ log, newDay }: { log: RequestLogItemDto; newDay: boolean }) 
           {formatLogTime(log.completed_at_ms)}
         </time>
       </span>
-    </td>
+    </div>
   )
 }
 
-function AffinityKeyCell({ log, ctx }: { log: RequestLogItemDto; ctx: LogRowContext }) {
+export function AffinityKeyCell({ log, ctx }: { log: RequestLogItemDto; ctx: LogRowContext }) {
   const t = useT()
   return (
-    <td
-      {...stylex.props(rowStyles.cell, rowStyles.affinityKeyCell)}
-      data-testid="logs-list__affinity-key-cell"
-    >
+    <div {...stylex.props(tableStyles.cellInner, rowStyles.affinityKeyCell)}>
       <CellLabel>{t('monitor.logs.columns.affinityKey')}</CellLabel>
       <span {...stylex.props(rowStyles.cellValue)}>
         {log.affinity_key !== null ? (
@@ -132,11 +127,11 @@ function AffinityKeyCell({ log, ctx }: { log: RequestLogItemDto; ctx: LogRowCont
           <code {...stylex.props(rowStyles.affinityKey)}>—</code>
         )}
       </span>
-    </td>
+    </div>
   )
 }
 
-function RouteCell({
+export function RouteCell({
   log,
   ctx,
   groupName,
@@ -150,7 +145,7 @@ function RouteCell({
   const t = useT()
   const channel = log.channel_id === null ? null : (ctx.channelsByID[log.channel_id] ?? null)
   return (
-    <td {...stylex.props(rowStyles.cell)}>
+    <div {...stylex.props(tableStyles.cellInner)}>
       <CellLabel>{t('monitor.logs.columns.route')}</CellLabel>
       <span {...stylex.props(rowStyles.cellValue)}>
         <LogRouteIdentity
@@ -169,11 +164,11 @@ function RouteCell({
           onFilterCredential={ctx.onFilterCredential}
         />
       </span>
-    </td>
+    </div>
   )
 }
 
-function ModelProtocolCell({
+export function ModelProtocolCell({
   log,
   ctx,
   derived,
@@ -185,7 +180,7 @@ function ModelProtocolCell({
   const t = useT()
   const { modelConsistencyTooltip, modelConsistencyLabel, reasoningLabel } = derived
   return (
-    <td {...stylex.props(rowStyles.cell)}>
+    <div {...stylex.props(tableStyles.cellInner)}>
       <CellLabel>{t('monitor.logs.columns.modelProtocol')}</CellLabel>
       <span {...stylex.props(rowStyles.cellValue, rowStyles.inline)}>
         {log.client_model ? (
@@ -255,11 +250,11 @@ function ModelProtocolCell({
           upstreamProtocol={log.upstream_protocol}
         />
       </span>
-    </td>
+    </div>
   )
 }
 
-function ResponseCell({ log, derived }: { log: RequestLogItemDto; derived: LogRowDerived }) {
+export function ResponseCell({ log, derived }: { log: RequestLogItemDto; derived: LogRowDerived }) {
   const t = useT()
   const {
     responseTipVisible,
@@ -271,7 +266,7 @@ function ResponseCell({ log, derived }: { log: RequestLogItemDto; derived: LogRo
     responseMeta,
   } = derived
   return (
-    <td {...stylex.props(rowStyles.cell)}>
+    <div {...stylex.props(tableStyles.cellInner)}>
       <CellLabel>{t('monitor.logs.columns.response')}</CellLabel>
       <span {...stylex.props(rowStyles.cellValue)}>
         <span {...stylex.props(rowStyles.responsePrimary)}>
@@ -310,15 +305,15 @@ function ResponseCell({ log, derived }: { log: RequestLogItemDto; derived: LogRo
           </Tooltip>
         )}
       </span>
-    </td>
+    </div>
   )
 }
 
-function CostCell({ log, derived }: { log: RequestLogItemDto; derived: LogRowDerived }) {
+export function CostCell({ log, derived }: { log: RequestLogItemDto; derived: LogRowDerived }) {
   const t = useT()
   const { costLabel, costState } = derived
   return (
-    <td {...stylex.props(rowStyles.cell)}>
+    <div {...stylex.props(tableStyles.cellInner)}>
       <CellLabel>{t('monitor.logs.columns.cost')}</CellLabel>
       <span {...stylex.props(rowStyles.cellValue, rowStyles.costLine)}>
         <Tooltip content={costLabel}>
@@ -338,11 +333,11 @@ function CostCell({ log, derived }: { log: RequestLogItemDto; derived: LogRowDer
           xstyle={[rowStyles.hint, rowStyles.hintCompact]}
         />
       </span>
-    </td>
+    </div>
   )
 }
 
-function TokensCell({
+export function TokensCell({
   log,
   locale,
   derived,
@@ -363,7 +358,7 @@ function TokensCell({
   } = derived
   const cacheValue = cacheAvailable ? cacheRateLabel : '—'
   return (
-    <td {...stylex.props(rowStyles.cell)}>
+    <div {...stylex.props(tableStyles.cellInner)}>
       <CellLabel>{t('monitor.logs.columns.tokens')}</CellLabel>
       <span {...stylex.props(rowStyles.cellValue)}>
         {usageState === 'reported' ? (
@@ -442,15 +437,15 @@ function TokensCell({
           </>
         )}
       </span>
-    </td>
+    </div>
   )
 }
 
-function TimingCell({ log, derived }: { log: RequestLogItemDto; derived: LogRowDerived }) {
+export function TimingCell({ log, derived }: { log: RequestLogItemDto; derived: LogRowDerived }) {
   const t = useT()
   const { timingPrimary, outputRate } = derived
   return (
-    <td {...stylex.props(rowStyles.cell)}>
+    <div {...stylex.props(tableStyles.cellInner)}>
       <CellLabel>{t('monitor.logs.columns.timing')}</CellLabel>
       <span {...stylex.props(rowStyles.cellValue)}>
         <Tooltip content={timingPrimary}>
@@ -479,14 +474,14 @@ function TimingCell({ log, derived }: { log: RequestLogItemDto; derived: LogRowD
           </Tooltip>
         )}
       </span>
-    </td>
+    </div>
   )
 }
 
-function ActionCell({ log, ctx }: { log: RequestLogItemDto; ctx: LogRowContext }) {
+export function ActionCell({ log, ctx }: { log: RequestLogItemDto; ctx: LogRowContext }) {
   const t = useT()
   return (
-    <td {...stylex.props(rowStyles.cell, rowStyles.action)}>
+    <div {...stylex.props(rowStyles.action)}>
       <span {...stylex.props(rowStyles.actionLabel)}>{t('monitor.logs.columns.actions')}</span>
       <span {...stylex.props(rowStyles.cellValue, rowStyles.actionValue)}>
         <IconButton
@@ -498,52 +493,6 @@ function ActionCell({ log, ctx }: { log: RequestLogItemDto; ctx: LogRowContext }
           onClick={() => ctx.onOpenDetail(log.request_id)}
         />
       </span>
-    </td>
+    </div>
   )
 }
-
-export const LogRow = memo(function LogRow({
-  log,
-  rowIndex,
-  newDay,
-  isAccessKey,
-  ctx,
-}: {
-  log: RequestLogItemDto
-  rowIndex: number
-  newDay: boolean
-  isAccessKey: boolean
-  ctx: LogRowContext
-}) {
-  const intl = useIntl()
-  const locale = intl.locale
-  const cacheRateFormatter = useMemo(() => createCacheRateFormatter(locale), [locale])
-
-  const groupName = log.group_id === null ? null : (ctx.groupNames[log.group_id] ?? null)
-  const groupDeleted = log.group_id !== null && ctx.groupsLoaded && groupName === null
-
-  const t = useT()
-  const translate = (key: string, named?: Record<string, string | number>) =>
-    t(key as MessageId, named)
-  const derived = deriveLogRow(log, locale, cacheRateFormatter, translate)
-
-  return (
-    <tr
-      {...stylex.props(rowStyles.record, rowIndex === 2 && rowStyles.recordFirst)}
-      data-testid="logs-list__record"
-      aria-rowindex={rowIndex}
-    >
-      <TimeCell log={log} newDay={newDay} />
-      {!isAccessKey && <AffinityKeyCell log={log} ctx={ctx} />}
-      {!isAccessKey && (
-        <RouteCell log={log} ctx={ctx} groupName={groupName} groupDeleted={groupDeleted} />
-      )}
-      <ModelProtocolCell log={log} ctx={ctx} derived={derived} />
-      <ResponseCell log={log} derived={derived} />
-      <CostCell log={log} derived={derived} />
-      <TokensCell log={log} locale={locale} derived={derived} />
-      <TimingCell log={log} derived={derived} />
-      <ActionCell log={log} ctx={ctx} />
-    </tr>
-  )
-})
