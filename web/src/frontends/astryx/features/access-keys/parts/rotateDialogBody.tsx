@@ -1,9 +1,7 @@
-import * as stylex from '@stylexjs/stylex'
-import { Banner, LayoutContent, Text } from '@astryxdesign/core'
+import { Banner, Card, LayoutContent, Stack, Text } from '@astryxdesign/core'
 import type { MessageId } from '@shared/i18n/message-ids'
 import { CopyChip } from '@app/components/CopyChip'
 import type { useT } from '../../../app/i18n'
-import { styles } from './rotateDialogStyles'
 
 export interface RotateDialogBodyProps {
   t: ReturnType<typeof useT>
@@ -34,34 +32,36 @@ export function RotateDialogBody({
 }: RotateDialogBodyProps) {
   return (
     <LayoutContent isScrollable>
-      <Text as="div" type="inherit" display="block" xstyle={styles.body}>
+      <Stack gap={3}>
         <Banner status="warning" title={t('accessKeys.rotate.impact')} />
         {feedbackKey !== '' && <Banner status="warning" title={t(feedbackKey)} />}
         {failed && <Banner status="error" title={t('accessKeys.rotate.failed')} />}
         {refreshFailed && <Banner status="warning" title={t('accessKeys.rotate.refreshFailed')} />}
         {hasResult && (
-          <Text as="div" type="inherit" display="block" xstyle={styles.result} aria-live="polite">
-            <strong {...stylex.props(styles.resultLabel)}>
-              {t(hasRevealedKey ? 'accessKeys.rotate.newKey' : 'accessKeys.rotate.currentKey')}
-            </strong>
-            {open && (
-              <CopyChip
-                key={`${keyID}:${updatedAtMS}`}
-                value={displayKey}
-                label={t('accessKeys.copy')}
-                successLabel={t('common.copied')}
-                failureLabel={t('common.copyFailed')}
-                resolveValue={hasRevealedKey ? undefined : onResolveKey}
-              />
-            )}
-            <small {...stylex.props(styles.resultHint)}>
-              {t(
-                hasRevealedKey ? 'accessKeys.rotate.newKeyHint' : 'accessKeys.rotate.replayedHint',
+          <Card variant="muted" padding={3} aria-live="polite">
+            <Stack gap={2}>
+              <Text as="span" type="label" weight="semibold">
+                {t(hasRevealedKey ? 'accessKeys.rotate.newKey' : 'accessKeys.rotate.currentKey')}
+              </Text>
+              {open && (
+                <CopyChip
+                  key={`${keyID}:${updatedAtMS}`}
+                  value={displayKey}
+                  label={t('accessKeys.copy')}
+                  successLabel={t('common.copied')}
+                  failureLabel={t('common.copyFailed')}
+                  resolveValue={hasRevealedKey ? undefined : onResolveKey}
+                />
               )}
-            </small>
-          </Text>
+              <Text as="span" type="supporting" color="secondary">
+                {t(
+                  hasRevealedKey ? 'accessKeys.rotate.newKeyHint' : 'accessKeys.rotate.replayedHint',
+                )}
+              </Text>
+            </Stack>
+          </Card>
         )}
-      </Text>
+      </Stack>
     </LayoutContent>
   )
 }

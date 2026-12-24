@@ -1,40 +1,15 @@
-import { Text } from '@astryxdesign/core'
+import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Heading } from '@astryxdesign/core/Heading'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
-import * as stylex from '@stylexjs/stylex'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 
 import { useT } from '../i18n'
 import { useAppServices } from '../services'
 import { useCountdown } from './use-countdown'
-
-const styles = stylex.create({
-  gate: {
-    display: 'grid',
-    minHeight: '60vh',
-    placeItems: 'center',
-    padding: '24px',
-  },
-  card: {
-    display: 'grid',
-    gap: '14px',
-    width: 'min(420px, 100%)',
-    padding: '24px',
-  },
-  title: {
-    margin: 0,
-    fontSize: 'var(--text-heading-3-size)',
-    fontWeight: 600,
-  },
-  actions: {
-    display: 'flex',
-    gap: '8px',
-  },
-})
 
 // Session-phase gate mirroring classic AuthGate: renders children only for a
 // validated session (access_key principals never see adminOnly routes), and
@@ -93,52 +68,54 @@ export function AuthGate({
   }
 
   return (
-    <VStack as="main" ref={gateRef} xstyle={styles.gate}>
-      <Card {...stylex.props(styles.card)} aria-labelledby="auth-gate-title">
-        <Heading level={1} id="auth-gate-title" xstyle={styles.title}>
-          {t('common.appName')}
-        </Heading>
+    <VStack as="main" ref={gateRef} minHeight="60vh" align="center" justify="center" padding={6}>
+      <Card width="100%" maxWidth={420} padding={6} aria-labelledby="auth-gate-title">
+        <VStack gap={3}>
+          <Heading level={1} weight="semibold" id="auth-gate-title">
+            {t('common.appName')}
+          </Heading>
 
-        {state.phase === 'validating' && <Banner status="info" title={t('auth.checking')} />}
+          {state.phase === 'validating' && <Banner status="info" title={t('auth.checking')} />}
 
-        {state.phase === 'locked' && (
-          <>
-            <Banner status="warning" title={t('auth.locked', { seconds: countdown.seconds })} />
-            <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
-              <Button
-                variant="secondary"
-                label={t('common.retry')}
-                isDisabled={countdown.active}
-                onClick={retryValidation}
-              />
-              <Button variant="ghost" label={t('common.changeKey')} onClick={changeAuthKey} />
-            </Text>
-          </>
-        )}
+          {state.phase === 'locked' && (
+            <>
+              <Banner status="warning" title={t('auth.locked', { seconds: countdown.seconds })} />
+              <HStack gap={2}>
+                <Button
+                  variant="secondary"
+                  label={t('common.retry')}
+                  isDisabled={countdown.active}
+                  onClick={retryValidation}
+                />
+                <Button variant="ghost" label={t('common.changeKey')} onClick={changeAuthKey} />
+              </HStack>
+            </>
+          )}
 
-        {state.phase === 'network-error' && (
-          <>
-            <Banner status="error" title={t('auth.network')} />
-            <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
-              <Button variant="secondary" label={t('common.retry')} onClick={retryValidation} />
-            </Text>
-          </>
-        )}
+          {state.phase === 'network-error' && (
+            <>
+              <Banner status="error" title={t('auth.network')} />
+              <HStack gap={2}>
+                <Button variant="secondary" label={t('common.retry')} onClick={retryValidation} />
+              </HStack>
+            </>
+          )}
 
-        {state.phase === 'invalid-response' && (
-          <>
-            <Banner status="error" title={t('auth.invalidResponse')} />
-            <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
-              <Button
-                data-testid="auth-gate-invalid-response-retry"
-                variant="secondary"
-                label={t('common.retry')}
-                onClick={retryValidation}
-              />
-              <Button variant="ghost" label={t('common.changeKey')} onClick={changeAuthKey} />
-            </Text>
-          </>
-        )}
+          {state.phase === 'invalid-response' && (
+            <>
+              <Banner status="error" title={t('auth.invalidResponse')} />
+              <HStack gap={2}>
+                <Button
+                  data-testid="auth-gate-invalid-response-retry"
+                  variant="secondary"
+                  label={t('common.retry')}
+                  onClick={retryValidation}
+                />
+                <Button variant="ghost" label={t('common.changeKey')} onClick={changeAuthKey} />
+              </HStack>
+            </>
+          )}
+        </VStack>
       </Card>
     </VStack>
   )

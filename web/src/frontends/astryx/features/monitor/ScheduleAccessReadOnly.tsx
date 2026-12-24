@@ -1,26 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import * as stylex from '@stylexjs/stylex'
-import { TextInput, Pagination, EmptyState, Skeleton, Button, Banner, Text } from '@astryxdesign/core'
+import { Banner, Button, Divider, EmptyState, Pagination, Skeleton, Stack, Text, TextInput } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import { modelCollectionQueryOptions } from '@shared/control/resources/models'
 import { useAppServices } from '../../app/services'
 import { useT } from '../../app/i18n'
 import { useDebouncedAction } from '../../app/use-debounced-action'
 import { ContentPanel } from '../../components/ContentPanel'
-
-const styles = stylex.create({
-  panel: { minWidth: 0, paddingTop: '16px' },
-  content: { display: 'grid', gap: '16px', minWidth: 0 },
-  row: {
-    display: 'grid',
-    gap: '8px',
-    paddingBlock: '12px',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border)',
-  },
-  prices: { display: 'flex', flexWrap: 'wrap', gap: '12px' },
-})
 
 export function ScheduleAccessReadOnly({ externalModel }: { externalModel?: string }) {
   const { apiClient } = useAppServices()
@@ -57,9 +42,9 @@ export function ScheduleAccessReadOnly({ externalModel }: { externalModel?: stri
     ),
   )
   return (
-    <section {...stylex.props(styles.panel)} data-testid="schedule-read-only">
+    <Stack as="section" paddingBlockStart={4} data-testid="schedule-read-only">
       <ContentPanel>
-        <Text as="div" type="inherit" display="block" xstyle={styles.content}>
+        <Stack gap={4}>
           <TextInput
             label={t('monitor.schedule.panel.model')}
             value={q}
@@ -90,26 +75,29 @@ export function ScheduleAccessReadOnly({ externalModel }: { externalModel?: stri
             <EmptyState title={t('monitor.schedule.detail.noEntries')} />
           )}
           {query.data?.items.map((item) => (
-            <Text as="div" type="inherit" display="block" key={item.client_model} xstyle={styles.row}>
-              <strong>{item.client_model}</strong>
-              <Text as="span" type="inherit">{item.protocols.join(', ')}</Text>
-              {item.upstream_models.map(({ price }) => (
-                <Text as="div" type="inherit" display="block" key={price.id} xstyle={styles.prices}>
-                  <Text as="span" type="inherit">
-                    {price.model_id} / {price.channel_name}
-                  </Text>
-                  <Text as="span" type="inherit">
-                    {t('modelPrices.fields.input')}:{' '}
-                    {price.prices.input ?? t('models.filters.pricingStatus.pending')}
-                  </Text>
-                  <Text as="span" type="inherit">
-                    {t('modelPrices.fields.output')}:{' '}
-                    {price.prices.output ?? t('models.filters.pricingStatus.pending')}
-                  </Text>
-                  <Text as="span" type="inherit">{t('models.status.unit')}</Text>
-                </Text>
-              ))}
-            </Text>
+            <Stack key={item.client_model}>
+              <Stack gap={2} paddingBlock={3}>
+                <strong>{item.client_model}</strong>
+                <Text as="span" type="inherit">{item.protocols.join(', ')}</Text>
+                {item.upstream_models.map(({ price }) => (
+                  <Stack key={price.id} direction="horizontal" wrap="wrap" gap={3}>
+                    <Text as="span" type="inherit">
+                      {price.model_id} / {price.channel_name}
+                    </Text>
+                    <Text as="span" type="inherit">
+                      {t('modelPrices.fields.input')}:{' '}
+                      {price.prices.input ?? t('models.filters.pricingStatus.pending')}
+                    </Text>
+                    <Text as="span" type="inherit">
+                      {t('modelPrices.fields.output')}:{' '}
+                      {price.prices.output ?? t('models.filters.pricingStatus.pending')}
+                    </Text>
+                    <Text as="span" type="inherit">{t('models.status.unit')}</Text>
+                  </Stack>
+                ))}
+              </Stack>
+              <Divider />
+            </Stack>
           ))}
           {query.data && (
             <Pagination
@@ -127,8 +115,8 @@ export function ScheduleAccessReadOnly({ externalModel }: { externalModel?: stri
               size="sm"
             />
           )}
-        </Text>
+        </Stack>
       </ContentPanel>
-    </section>
+    </Stack>
   )
 }
