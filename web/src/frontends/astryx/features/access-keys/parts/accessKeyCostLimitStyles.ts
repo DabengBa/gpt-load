@@ -185,4 +185,8 @@ export const styles = stylex.create({
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
+  quotaProgressRoot: {
+    minWidth: 0,
+    flexGrow: 1,
+  },
 })

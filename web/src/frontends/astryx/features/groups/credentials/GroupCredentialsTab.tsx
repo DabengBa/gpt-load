@@ -1,8 +1,7 @@
-import { EmptyState, Skeleton, Button, Heading } from '@astryxdesign/core'
+import { EmptyState, Skeleton, Button, Text } from '@astryxdesign/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
-import * as stylex from '@stylexjs/stylex'
 import * as actions from '@shared/control/resources/credentials'
 
 import { applyInvalidationPlan, mutationInvalidationPlans } from '@shared/control/invalidation'
@@ -57,14 +56,6 @@ async function runCredentialOperation(
   }
 }
 
-const styles = stylex.create({
-  heading: {
-    margin: 0,
-    fontSize: 'var(--text-body)',
-    fontWeight: 650,
-  },
-})
-
 export function GroupCredentialsTab({ groupId }: { groupId: number }) {
   return <CredentialDetail key={groupId} groupId={groupId} />
 }
@@ -107,9 +98,9 @@ function CredentialDetail({ groupId }: { groupId: number }) {
   if (query.isPending || query.isError) {
     return (
       <section aria-labelledby="group-credentials-heading">
-        <Heading level={2} id="group-credentials-heading" xstyle={styles.heading}>
+        <Text as="h2" type="body" weight="semibold" display="block" id="group-credentials-heading">
           {t('group.credentials.apiKeysTitle')}
-        </Heading>
+        </Text>
 
         {query.isPending ? (
           <Skeleton />

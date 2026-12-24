@@ -37,13 +37,6 @@ const quotaProgressVariants = {
   danger: 'error',
 } as const
 
-const quotaProgressStyles = stylex.create({
-  root: {
-    minWidth: 0,
-    flexGrow: 1,
-  },
-})
-
 /** Bordered multi-control box that owns the focus ring for its cells. */
 function InputGroup({
   label,
@@ -175,7 +168,7 @@ function RuleRuntime({
           label={label}
           formatValueLabel={() => valueText}
           isLabelHidden
-          xstyle={quotaProgressStyles.root}
+          xstyle={styles.quotaProgressRoot}
         />
         <strong {...stylex.props(styles.runtimeValue, tail === undefined && styles.runtimeTail)}>
           {valueText}

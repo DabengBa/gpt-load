@@ -1,17 +1,9 @@
-import * as stylex from '@stylexjs/stylex'
-import { Switch, TextInput, Text } from '@astryxdesign/core'
+import { Stack, Switch, TextInput } from '@astryxdesign/core'
 import { useImperativeHandle, useRef, type Ref } from 'react'
 
 import type { AccessKeyDto } from '@shared/control/types'
 
 import { useT } from '../../app/i18n'
-
-const styles = stylex.create({
-  stack: {
-    display: 'grid',
-    gap: 12,
-  },
-})
 
 export interface AccessKeyFormFieldsHandle {
   focusName: () => void
@@ -53,7 +45,7 @@ export function AccessKeyFormFields({
   useImperativeHandle(ref, () => ({ focusName: () => nameInputRef.current?.focus() }), [])
 
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.stack}>
+    <Stack gap={3}>
       <TextInput
         ref={nameInputRef}
         htmlName="access-key-name-input"
@@ -105,6 +97,6 @@ export function AccessKeyFormFields({
         inputMode="numeric"
         autoComplete="off"
       />
-    </Text>
+    </Stack>
   )
 }

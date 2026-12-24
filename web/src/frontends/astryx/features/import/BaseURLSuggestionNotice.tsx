@@ -1,20 +1,10 @@
-import { Button, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { Button, Stack, Text } from '@astryxdesign/core'
 
 import type { ModelDiscoveryBaseURLSuggestion } from '@shared/control/resources/groups'
 import { classifyBaseURLSuggestion } from '@shared/lib/upstream-base-url'
 
 import { useT } from '../../app/i18n'
 import { InlineNotice } from '../../components/InlineNotice'
-
-const styles = stylex.create({
-  disabledReason: {
-    margin: 0,
-    marginTop: '4px',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-meta)',
-  },
-})
 
 export interface BaseURLSuggestionNoticeProps {
   suggestion: ModelDiscoveryBaseURLSuggestion
@@ -42,7 +32,7 @@ export function BaseURLSuggestionNotice({
   const status = String(suggestion.status_code)
   const verified = classifyBaseURLSuggestion(suggestion.status_code) === 'verified'
   return (
-    <>
+    <Stack gap={1}>
       <InlineNotice
         tone={verified ? 'success' : 'warning'}
         action={
@@ -76,10 +66,10 @@ export function BaseURLSuggestionNotice({
             })}
       </InlineNotice>
       {disabled && (
-        <Text as="p" display="block" xstyle={styles.disabledReason}>
+        <Text as="p" type="supporting" color="secondary" display="block">
           {t('import.connection.baseURLSuggestionApplyDisabled')}
         </Text>
       )}
-    </>
+    </Stack>
   )
 }

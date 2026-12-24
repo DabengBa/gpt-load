@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, EmptyState, Skeleton, Icon, Text } from '@astryxdesign/core'
+import { Banner, Button, EmptyState, Icon, Skeleton, Stack } from '@astryxdesign/core'
 import { KeyRound, Layers3, Search, TriangleAlert } from 'lucide-react'
 
 import { pagePath } from '@shared/routing/page-routes'
@@ -10,22 +9,23 @@ import { useT } from '../../app/i18n'
 export function GroupCollectionSkeleton({ rows, height }: { rows: number; height: number }) {
   const t = useT()
   return (
-    <Text as="div" type="inherit" display="block"
-      xstyle={styles.skeletonGrid}
+    <Stack
+      gap={2}
+      paddingBlockStart={2}
       role="status"
       aria-label={t('groups.collection.loading')}
     >
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} height={height} radius={2} />
       ))}
-    </Text>
+    </Stack>
   )
 }
 
 export function GroupCollectionError({ onRetry }: { onRetry: () => void }) {
   const t = useT()
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.errorBox} role="alert">
+    <Stack paddingBlockStart={3} role="alert">
       <EmptyState
         title={t('groups.collection.errorTitle')}
         description={t('groups.collection.errorDescription')}
@@ -39,7 +39,7 @@ export function GroupCollectionError({ onRetry }: { onRetry: () => void }) {
           />
         }
       />
-    </Text>
+    </Stack>
   )
 }
 
@@ -50,16 +50,21 @@ export function GroupCollectionError({ onRetry }: { onRetry: () => void }) {
 export function GroupCollectionStaleBanner({ onRetry }: { onRetry: () => void }) {
   const t = useT()
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.staleBanner} role="status">
-      <Icon icon={TriangleAlert} size="xsm" />
-      <Text as="span" type="inherit">{t('groups.collection.stale')}</Text>
-      <Button
-        variant="secondary"
-        size="sm"
-        label={t('groups.collection.retry')}
-        onClick={onRetry}
+    <Stack paddingBlockStart={2}>
+      <Banner
+        status="warning"
+        role="status"
+        title={t('groups.collection.stale')}
+        endContent={
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t('groups.collection.retry')}
+            onClick={onRetry}
+          />
+        }
       />
-    </Text>
+    </Stack>
   )
 }
 
@@ -109,29 +114,3 @@ export function GroupCollectionEmpty({
     />
   )
 }
-
-const styles = stylex.create({
-  skeletonGrid: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-    paddingTop: 'var(--space-2)',
-  },
-  errorBox: {
-    paddingTop: 14,
-  },
-  staleBanner: {
-    marginTop: 'var(--space-2)',
-    borderRadius: 'var(--radius-control, 6px)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-warning)',
-    backgroundColor:
-      'var(--color-warning-bg, color-mix(in srgb, var(--color-warning) 12%, transparent))',
-    color: 'var(--color-text)',
-    padding: '9px 12px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    fontSize: 'var(--text-meta)',
-  },
-})

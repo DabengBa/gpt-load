@@ -1,15 +1,5 @@
-import { TextInput, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { Stack, Text, TextInput } from '@astryxdesign/core'
 import { monoInputStyle } from '../../components/mono-input-style'
-
-const numberInputStyles = stylex.create({
-  numberInput: {
-    display: 'inline-grid',
-    gridTemplateColumns: 'minmax(0, 112px) auto',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-  },
-})
 
 /**
  * Numeric draft editor — `TextInput` (text, not number) so `NaN` intermediate
@@ -41,10 +31,11 @@ export function SettingNumberInput({
 }) {
   const bounds = { min, max, step: '1' }
   return (
-    <Text as="div" type="inherit" display="block" xstyle={numberInputStyles.numberInput}>
+    <Stack direction="horizontal" align="center" gap={2}>
       <TextInput
         id={id}
         type="text"
+        width={112}
         {...bounds}
         controlStyle={monoInputStyle}
         inputMode="numeric"
@@ -60,6 +51,6 @@ export function SettingNumberInput({
         onChange={onChange}
       />
       <Text as="span" type="inherit" aria-hidden="true">{unit}</Text>
-    </Text>
+    </Stack>
   )
 }
