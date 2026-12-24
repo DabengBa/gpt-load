@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
-import { Button, Popover, TextInput, Icon, Heading, Text } from '@astryxdesign/core'
+import { Button, Popover, TextInput, Icon, Heading, Text, HStack, Stack } from '@astryxdesign/core'
 import { ChevronDown, Search } from 'lucide-react'
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 
@@ -412,20 +412,20 @@ function PickerStatus({
   return (
     <>
       {!hideHeader && (
-        <div {...stylex.props(styles.header)}>
+        <HStack xstyle={styles.header}>
           <Heading level={2} id="channel-picker-heading" xstyle={styles.heading}>
             {titleLabel}
           </Heading>
           {selectedChannel && (
-            <span {...stylex.props(styles.current)}>
-              <span>{currentLabel}</span>
+            <Text as="span" type="inherit" xstyle={styles.current}>
+              <Text as="span" type="inherit">{currentLabel}</Text>
               <ChannelIcon icon={selectedChannel.icon} mark={selectedChannel.mark} />
-              <span {...stylex.props(styles.currentName)}>{channelName(selectedChannel)}</span>
-            </span>
+              <Text as="span" type="inherit" xstyle={styles.currentName}>{channelName(selectedChannel)}</Text>
+            </Text>
           )}
-        </div>
+        </HStack>
       )}
-      {refreshing && <span role="status" aria-label={loadingLabel} />}
+      {refreshing && <Stack as="span" role="status" aria-label={loadingLabel} />}
       {initialLoading ? (
         <InlineNotice tone="neutral">{loadingLabel}</InlineNotice>
       ) : loadFailed ? (
@@ -459,8 +459,8 @@ function PickerSelector({
 }) {
   const selected = (channel: ChannelDto) => value === channel.channel_id
   return (
-    <div {...stylex.props(styles.selector)}>
-      <div {...stylex.props(styles.chips)}>
+    <HStack xstyle={styles.selector}>
+      <HStack xstyle={styles.chips}>
         {featuredChannels.map((channel) => (
           <Button
             key={channel.channel_id}
@@ -473,13 +473,13 @@ function PickerSelector({
             onClick={() => choose(channel)}
           >
             <ChannelIcon icon={channel.icon} mark={channel.mark} />
-            <span>{channelName(channel)}</span>
+            <Text as="span" type="inherit">{channelName(channel)}</Text>
           </Button>
         ))}
-        <span {...stylex.props(styles.divider)} aria-hidden="true" />
+        <Stack as="span" xstyle={styles.divider} aria-hidden="true" />
         {search}
-      </div>
-    </div>
+      </HStack>
+    </HStack>
   )
 }
 
@@ -524,7 +524,7 @@ function PickerSearch({
       hasAutoFocus
       label={moreLabel}
       content={
-        <div {...stylex.props(styles.panel)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
           <TextInput
             label={searchLabel}
             isLabelHidden
@@ -552,9 +552,12 @@ function PickerSearch({
             </Text>
           )}
           {matches.length > 0 && (
-            <div
+            <Text
+              as="div"
+              type="inherit"
+              display="block"
               id={listId}
-              {...stylex.props(styles.options)}
+              xstyle={styles.options}
               role="listbox"
               aria-label={moreLabel}
             >
@@ -574,23 +577,23 @@ function PickerSearch({
                   onMouseEnter={() => onActiveIndexChange(index)}
                 >
                   <ChannelIcon icon={match.channel.icon} mark={match.channel.mark} />
-                  <span {...stylex.props(styles.optionName)}>
+                  <Text as="span" type="inherit" xstyle={styles.optionName}>
                     {compatibleAlternative ? (
                       useCompatibleLabel
                     ) : (
                       <HighlightedText text={channelName(match.channel)} query={query} />
                     )}
-                  </span>
+                  </Text>
                   {match.reason && (
-                    <span {...stylex.props(styles.optionReason)}>
+                    <Text as="span" type="inherit" xstyle={styles.optionReason}>
                       <HighlightedText text={match.reason} query={query} />
-                    </span>
+                    </Text>
                   )}
                 </Button>
               ))}
-            </div>
+            </Text>
           )}
-        </div>
+        </Text>
       }
     >
       {(triggerProps) => (
@@ -604,7 +607,7 @@ function PickerSearch({
           aria-pressed={extraChannel !== null}
         >
           {extraChannel && <ChannelIcon icon={extraChannel.icon} mark={extraChannel.mark} />}
-          <span>{extraChannel ? channelName(extraChannel) : moreLabel}</span>
+          <Text as="span" type="inherit">{extraChannel ? channelName(extraChannel) : moreLabel}</Text>
           <Icon icon={ChevronDown} size="xsm" xstyle={[styles.caret, open && styles.caretOpen]} />
         </Button>
       )}
@@ -721,7 +724,7 @@ export function ChannelPresetPicker({
         onRetry={onRetry}
       />
       {!initialLoading && !loadFailed && (
-        <div {...stylex.props(styles.row)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.row}>
           <PickerSelector
             featuredChannels={featuredChannels}
             extraChannel={extraChannel}
@@ -756,7 +759,7 @@ export function ChannelPresetPicker({
               />
             }
           />
-        </div>
+        </Text>
       )}
     </section>
   )

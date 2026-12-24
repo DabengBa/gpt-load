@@ -1,4 +1,4 @@
-import { Button, IconButton, Icon } from '@astryxdesign/core'
+import { Button, IconButton, Icon, Stack, Text } from '@astryxdesign/core'
 import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
 import * as stylex from '@stylexjs/stylex'
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Trash2 } from 'lucide-react'
@@ -70,7 +70,7 @@ export function ParameterOverrideRuleCard({
       key={row.key}
       {...stylex.props(styles.rule, ruleInvalid(errors) && styles.ruleInvalid)}
     >
-      <div {...stylex.props(styles.ruleHead)}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.ruleHead}>
         <Button
           type="button"
           variant="ghost"
@@ -85,40 +85,42 @@ export function ParameterOverrideRuleCard({
             size="sm"
             xstyle={[styles.chevron, row.open && styles.chevronOpen]}
           />
-          <span {...stylex.props(styles.index)}>{index + 1}</span>
-          <span {...stylex.props(styles.match)}>
-            <span {...stylex.props(styles.tag, !row.protocol && styles.tagAny)}>
+          <Text as="span" type="inherit" xstyle={styles.index}>{index + 1}</Text>
+          <Text as="span" type="inherit" xstyle={styles.match}>
+            <Text as="span" type="inherit" xstyle={[styles.tag, !row.protocol && styles.tagAny]}>
               {protocolLabel(row.protocol)}
-            </span>
-            <span {...stylex.props(styles.tag, !row.model.trim() && styles.tagAny)}>
+            </Text>
+            <Text as="span" type="inherit" xstyle={[styles.tag, !row.model.trim() && styles.tagAny]}>
               {modelLabel(row)}
-            </span>
-          </span>
-          <span {...stylex.props(styles.summaryTail)}>
-            <span {...stylex.props(styles.chips)}>
+            </Text>
+          </Text>
+          <Text as="span" type="inherit" xstyle={styles.summaryTail}>
+            <Text as="span" type="inherit" xstyle={styles.chips}>
               {summary?.chips.map((chip) => (
-                <span
+                <Text
+                  as="span"
+                  type="inherit"
                   key={chip.key}
-                  {...stylex.props(styles.chip, chip.op === 'remove' && styles.chipDrop)}
+                  xstyle={[styles.chip, chip.op === 'remove' && styles.chipDrop]}
                 >
                   {chip.op === 'remove' && (
-                    <span {...stylex.props(styles.chipMark)} aria-hidden="true">
+                    <Text as="span" type="inherit" xstyle={styles.chipMark} aria-hidden="true">
                       −
-                    </span>
+                    </Text>
                   )}
                   <b>{chip.path}</b>
                   {chip.op === 'set' && (
-                    <span {...stylex.props(styles.chipValue)}>{chip.value}</span>
+                    <Text as="span" type="inherit" xstyle={styles.chipValue}>{chip.value}</Text>
                   )}
-                </span>
+                </Text>
               ))}
-            </span>
+            </Text>
             {summary !== undefined && summary.overflow > 0 && (
-              <span {...stylex.props(styles.chipMore)}>+{summary.overflow}</span>
+              <Text as="span" type="inherit" xstyle={styles.chipMore}>+{summary.overflow}</Text>
             )}
-          </span>
+          </Text>
         </Button>
-        <div {...stylex.props(styles.tools)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.tools}>
           <IconButton
             variant="ghost"
             size="sm"
@@ -135,7 +137,7 @@ export function ParameterOverrideRuleCard({
             onClick={() => onMove(index, 1)}
             icon={<Icon icon={ArrowDown} size="sm" />}
           />
-          <span {...stylex.props(styles.toolsGap)} aria-hidden="true" />
+          <Stack as="span" xstyle={styles.toolsGap} aria-hidden="true" />
           <IconButton
             variant="ghost"
             size="sm"
@@ -153,8 +155,8 @@ export function ParameterOverrideRuleCard({
             icon={<Icon icon={Trash2} size="sm" />}
             xstyle={styles.dangerIcon}
           />
-        </div>
-      </div>
+        </Text>
+      </Text>
 
       {row.open && (
         <ParameterOverrideRuleParams

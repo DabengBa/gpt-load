@@ -1,4 +1,4 @@
-import { Badge, Button, Skeleton, Icon, Heading } from '@astryxdesign/core'
+import { Badge, Button, Skeleton, Icon, Heading, Text } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import * as stylex from '@stylexjs/stylex'
 import { motionStyles } from '../../theme/motion.styles'
@@ -135,7 +135,7 @@ export function SystemRuntimePanel() {
           {
             term: t('settings.system.runtime.blockedKeys'),
             detail: (
-              <span {...stylex.props(styles.inline)}>
+              <Text as="span" type="inherit" xstyle={styles.inline}>
                 <Badge
                   variant={runtime.blocked_access_keys_count > 0 ? 'warning' : 'neutral'}
                   label={
@@ -154,7 +154,7 @@ export function SystemRuntimePanel() {
                     {t('settings.system.runtime.manageKeys')}
                   </RouteLink>
                 )}
-              </span>
+              </Text>
             ),
           },
           {
@@ -175,7 +175,7 @@ export function SystemRuntimePanel() {
           {
             term: t('settings.system.runtime.checkpoint'),
             detail: (
-              <span {...stylex.props(styles.inline)}>
+              <Text as="span" type="inherit" xstyle={styles.inline}>
                 <Badge
                   variant={
                     runtime.request_log.access_quota_checkpoint_degraded ? 'error' : 'success'
@@ -186,15 +186,15 @@ export function SystemRuntimePanel() {
                       : t('settings.system.runtime.healthy')
                   }
                 />
-                <span>
+                <Text as="span" type="inherit">
                   {t('settings.system.runtime.checkpointDetail', {
                     failures: formatInteger(
                       runtime.request_log.access_quota_checkpoint_write_failure_total,
                       intl.locale,
                     ),
                   })}
-                </span>
-              </span>
+                </Text>
+              </Text>
             ),
           },
           {
@@ -209,7 +209,7 @@ export function SystemRuntimePanel() {
           {
             term: t('settings.system.runtime.debugCapture'),
             detail: (
-              <span {...stylex.props(styles.inline)}>
+              <Text as="span" type="inherit" xstyle={styles.inline}>
                 <Badge
                   variant={
                     !captureHealthy
@@ -224,7 +224,7 @@ export function SystemRuntimePanel() {
                       : t('settings.system.runtime.disabled')
                   }
                 />
-                <span>
+                <Text as="span" type="inherit">
                   {t('settings.system.runtime.debugCaptureSummary', {
                     active: formatInteger(runtime.debug_capture.active, intl.locale),
                     completed: formatInteger(runtime.debug_capture.completed, intl.locale),
@@ -243,15 +243,15 @@ export function SystemRuntimePanel() {
                       intl.locale,
                     ),
                   })}
-                </span>
-              </span>
+                </Text>
+              </Text>
             ),
           },
         ]
 
   return (
     <section {...stylex.props(panelStyles.section)} aria-labelledby="settings-system-runtime">
-      <div {...stylex.props(panelStyles.header)}>
+      <Text as="div" type="inherit" display="block" xstyle={panelStyles.header}>
         <Heading level={3} id="settings-system-runtime" xstyle={panelStyles.title}>
           {t('settings.system.runtime.title')}
         </Heading>
@@ -269,51 +269,54 @@ export function SystemRuntimePanel() {
             />
           }
         />
-      </div>
+      </Text>
 
-      <span aria-live="polite" {...stylex.props(styles.liveRegion)}>
+      <Text as="span" type="inherit" aria-live="polite" xstyle={styles.liveRegion}>
         {runtime !== undefined && runtimeQuery.isFetching
           ? t('settings.system.runtime.loading')
           : ''}
-      </span>
+      </Text>
 
       {(runtimeQuery.isPending && runtime === undefined) || initialLoading ? (
-        <div
+        <Text
+          as="div"
+          type="inherit"
+          display="block"
           role="status"
           aria-label={t('settings.system.runtime.loading')}
-          {...stylex.props(panelStyles.skeleton)}
+          xstyle={panelStyles.skeleton}
         >
           <Skeleton height={220} radius={2} />
-        </div>
+        </Text>
       ) : runtimeQuery.isError && runtime === undefined ? (
-        <div {...stylex.props(styles.errorBox)} role="alert">
+        <Text as="div" type="inherit" display="block" xstyle={styles.errorBox} role="alert">
           <Icon icon={TriangleAlert} size="sm" />
-          <span>{t('settings.system.runtime.loadFailed')}</span>
+          <Text as="span" type="inherit">{t('settings.system.runtime.loadFailed')}</Text>
           <Button
             variant="secondary"
             size="sm"
             label={t('common.retry')}
             onClick={() => void runtimeQuery.refetch()}
           />
-        </div>
+        </Text>
       ) : runtime !== undefined ? (
         <>
           {runtimeQuery.isError && (
-            <div {...stylex.props(styles.staleBanner)} role="status">
+            <Text as="div" type="inherit" display="block" xstyle={styles.staleBanner} role="status">
               <Icon icon={TriangleAlert} size="xsm" />
-              <span>{t('settings.system.runtime.stale')}</span>
+              <Text as="span" type="inherit">{t('settings.system.runtime.stale')}</Text>
               <Button
                 variant="secondary"
                 size="sm"
                 label={t('common.retry')}
                 onClick={() => void runtimeQuery.refetch()}
               />
-            </div>
+            </Text>
           )}
-          <div {...stylex.props(styles.panel)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
             <dl {...stylex.props(styles.definition)}>
               {rows.map((row, index, list) => (
-                <div key={row.term} {...stylex.props(styles.row)}>
+                <Text as="div" type="inherit" display="block" key={row.term} xstyle={styles.row}>
                   <dt {...stylex.props(styles.term, index === list.length - 1 && styles.termLast)}>
                     {row.term}
                   </dt>
@@ -326,10 +329,10 @@ export function SystemRuntimePanel() {
                   >
                     {row.detail}
                   </dd>
-                </div>
+                </Text>
               ))}
             </dl>
-          </div>
+          </Text>
         </>
       ) : null}
     </section>

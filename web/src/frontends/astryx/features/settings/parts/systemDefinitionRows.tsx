@@ -1,4 +1,4 @@
-import { Badge, Button, Icon, Link } from '@astryxdesign/core'
+import { Badge, Button, Icon, Link, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { RefreshCw } from 'lucide-react'
 import { useT } from '../../../app/i18n'
@@ -57,67 +57,67 @@ export function SystemDefinitionRows({
       {
         term: t('settings.system.deployment'),
         detail: (
-          <span {...stylex.props(styles.inline)}>
+          <Text as="span" type="inherit" xstyle={styles.inline}>
             <Badge label={t('settings.system.single')} />
             <Badge label={databaseLabel(info.deployment.database)} />
             <Badge label={t('settings.system.singleBinary')} />
-          </span>
+          </Text>
         ),
       },
       { term: t('settings.system.dataDir'), detail: info.data_dir, mono: true },
       {
         term: t('settings.system.authKey'),
         detail: (
-          <span {...stylex.props(styles.inline)}>
+          <Text as="span" type="inherit" xstyle={styles.inline}>
             <Badge label={sourceLabel(info.auth_key.source)} />
             {info.auth_key.path && (
-              <span {...stylex.props(styles.path, styles.mono)}>
-                <span {...stylex.props(styles.pathText)}>{info.auth_key.path}</span>
+              <Text as="span" type="inherit" xstyle={[styles.path, styles.mono]}>
+                <Text as="span" type="inherit" xstyle={styles.pathText}>{info.auth_key.path}</Text>
                 <CopyButton
                   value={info.auth_key.path}
                   label={t('settings.system.copyPath')}
                   successLabel={t('common.copied')}
                   failureLabel={t('common.copyFailed')}
                 />
-              </span>
+              </Text>
             )}
-          </span>
+          </Text>
         ),
       },
       {
         term: t('settings.system.encryption'),
         detail: (
-          <span {...stylex.props(styles.inline)}>
+          <Text as="span" type="inherit" xstyle={styles.inline}>
             <Badge variant="success" label={t('settings.system.enabled')} />
             <Badge label={sourceLabel(info.encryption.source)} />
             {info.encryption.path && (
-              <span {...stylex.props(styles.path, styles.mono)}>
-                <span {...stylex.props(styles.pathText)}>{info.encryption.path}</span>
+              <Text as="span" type="inherit" xstyle={[styles.path, styles.mono]}>
+                <Text as="span" type="inherit" xstyle={styles.pathText}>{info.encryption.path}</Text>
                 <CopyButton
                   value={info.encryption.path}
                   label={t('settings.system.copyPath')}
                   successLabel={t('common.copied')}
                   failureLabel={t('common.copyFailed')}
                 />
-              </span>
+              </Text>
             )}
-          </span>
+          </Text>
         ),
       },
     ] as const
   ).map((row, index, list) => (
-    <div key={row.term} {...stylex.props(styles.row)}>
+    <Text as="div" type="inherit" display="block" key={row.term} xstyle={styles.row}>
       <dt {...stylex.props(styles.term, index === list.length - 1 && styles.termLast)}>
         {row.term}
       </dt>
       <dd {...stylex.props(styles.detail, index === list.length - 1 && styles.detailLast)}>
         {'mono' in row && row.mono ? (
-          <span {...stylex.props(styles.mono)}>{row.detail as string}</span>
+          <Text as="span" type="inherit" xstyle={styles.mono}>{row.detail as string}</Text>
         ) : (
           row.detail
         )}
       </dd>
-    </div>
+    </Text>
   ))
 }
 
@@ -138,10 +138,10 @@ function VersionDetail({
 }) {
   const t = useT()
   return (
-    <span {...stylex.props(styles.version)}>
-      <span {...stylex.props(styles.mono)}>{info.version}</span>
+    <Text as="div" type="inherit" display="block" xstyle={styles.version}>
+      <Text as="span" type="inherit" xstyle={styles.mono}>{info.version}</Text>
       {!isDevelopmentBuild && (
-        <span {...stylex.props(styles.updateControls)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.updateControls}>
           <Button
             variant="secondary"
             size="sm"
@@ -151,14 +151,16 @@ function VersionDetail({
             onClick={() => checkForUpdate()}
           />
           {updateCheck && (
-            <span
-              {...stylex.props(
+            <Text
+              as="span"
+              type="inherit"
+              xstyle={[
                 styles.updateResult,
                 updateCheckTone === 'success' && styles.updateSuccess,
                 updateCheckTone === 'warning' && styles.updateWarning,
                 updateCheckTone === 'danger' && styles.updateDanger,
                 updateCheckTone === 'info' && styles.updateInfo,
-              )}
+              ]}
               role={updateCheck.kind === 'failed' ? 'alert' : 'status'}
               aria-live={updateCheck.kind === 'failed' ? 'assertive' : 'polite'}
               aria-atomic="true"
@@ -181,10 +183,10 @@ function VersionDetail({
                 </>
               )}
               {updateCheck.kind === 'failed' && t('settings.system.checkUpdateFailed')}
-            </span>
+            </Text>
           )}
-        </span>
+        </Text>
       )}
-    </span>
+    </Text>
   )
 }

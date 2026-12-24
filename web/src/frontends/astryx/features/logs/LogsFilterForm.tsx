@@ -1,13 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import {
-  Button,
-  DateTimeInput,
-  Selector,
-  TextInput,
-  type ISODateTimeString,
-  Icon,
-  Text,
-} from '@astryxdesign/core'
+import { Button, DateTimeInput, Selector, TextInput, type ISODateTimeString, Icon, Text } from '@astryxdesign/core'
 import { ListFilter, X } from 'lucide-react'
 import { useMemo, type FormEvent, type JSX } from 'react'
 
@@ -353,8 +345,8 @@ export function LogsFilterForm({
         onSubmit={submit}
       >
         {appliedChips.length > 0 && (
-          <div {...stylex.props(styles.chips)}>
-            <span {...stylex.props(styles.chipsLabel)}>{t('monitor.logs.filters.applied')}</span>
+          <Text as="div" type="inherit" display="block" xstyle={styles.chips}>
+            <Text as="span" type="inherit" xstyle={styles.chipsLabel}>{t('monitor.logs.filters.applied')}</Text>
             {appliedChips.map((chip) => (
               <Button
                 key={chip.key}
@@ -367,12 +359,12 @@ export function LogsFilterForm({
                 endContent={<Icon icon={X} size="xsm" />}
               />
             ))}
-          </div>
+          </Text>
         )}
 
-        <div {...stylex.props(styles.row)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.row}>
           {selfScoped !== true && (
-            <span {...stylex.props(styles.fixedField, styles.fieldGroup)}>
+            <Text as="div" type="inherit" display="block" xstyle={[styles.fixedField, styles.fieldGroup]}>
               <Selector
                 label={t('monitor.logs.filters.group')}
                 isLabelHidden
@@ -387,9 +379,9 @@ export function LogsFilterForm({
                 onChange={(value) => onApplyFacet('group_id', value)}
                 isDisabled={facetsFailed}
               />
-            </span>
+            </Text>
           )}
-          <span {...stylex.props(styles.fieldModel)}>
+          <Text as="div" type="inherit" display="block" xstyle={styles.fieldModel}>
             {selfScoped === true ? (
               <TextInput
                 label={t('monitor.logs.filters.clientModel')}
@@ -435,8 +427,8 @@ export function LogsFilterForm({
                 }
               />
             )}
-          </span>
-          <span {...stylex.props(styles.fixedField, styles.fieldStatus)}>
+          </Text>
+          <Text as="div" type="inherit" display="block" xstyle={[styles.fixedField, styles.fieldStatus]}>
             <Selector
               label={t('monitor.logs.filters.status')}
               isLabelHidden
@@ -446,8 +438,8 @@ export function LogsFilterForm({
               value={draft.status}
               onChange={(value) => onUpdateField('status', value)}
             />
-          </span>
-          <div {...stylex.props(styles.actions)}>
+          </Text>
+          <Text as="div" type="inherit" display="block" xstyle={styles.actions}>
             <Button
               variant="secondary"
               size="sm"
@@ -456,7 +448,7 @@ export function LogsFilterForm({
               onClick={() => onAdvancedOpenChange(true)}
               endContent={
                 advancedCount > 0 ? (
-                  <span {...stylex.props(styles.count)}>{advancedCount}</span>
+                  <Text as="span" type="inherit" xstyle={styles.count}>{advancedCount}</Text>
                 ) : undefined
               }
             />
@@ -472,12 +464,12 @@ export function LogsFilterForm({
               label={t('monitor.logs.filters.reset')}
               onClick={onReset}
             />
-          </div>
-        </div>
+          </Text>
+        </Text>
 
-        <div {...stylex.props(styles.timeRow)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.timeRow}>
           {(['from', 'to'] as const).map((field) => (
-            <div key={field} {...stylex.props(styles.timeField)}>
+            <Text as="div" type="inherit" display="block" key={field} xstyle={styles.timeField}>
               <DateTimeInput
                 label={t(`monitor.logs.filters.${field}`)}
                 size="sm"
@@ -488,10 +480,13 @@ export function LogsFilterForm({
                 onChange={(value) => onUpdateField(field, value ?? '')}
                 status={errors[field] ? { type: 'error' } : undefined}
               />
-            </div>
+            </Text>
           ))}
-          <div
-            {...stylex.props(styles.presets)}
+          <Text
+            as="div"
+            type="inherit"
+            display="block"
+            xstyle={styles.presets}
             role="group"
             aria-label={t('monitor.logs.filters.quickRanges')}
           >
@@ -506,15 +501,15 @@ export function LogsFilterForm({
                 onClick={() => selectPreset(preset, onUpdateField)}
               />
             ))}
-            <span {...stylex.props(styles.timezone)}>
+            <Text as="span" type="inherit" xstyle={styles.timezone}>
               {t('monitor.logs.filters.timezone')} · {timezone}
-            </span>
-          </div>
-        </div>
+            </Text>
+          </Text>
+        </Text>
         {dirty && (
-          <div role="status" aria-live="polite" {...stylex.props(styles.timeSummary)}>
+          <Text as="div" type="inherit" display="block" role="status" aria-live="polite" xstyle={styles.timeSummary}>
             {t('monitor.logs.filters.dirty')}
-          </div>
+          </Text>
         )}
 
         {firstErrorKey !== undefined && firstErrorKey !== '' && (

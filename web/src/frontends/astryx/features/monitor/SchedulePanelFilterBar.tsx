@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Banner, Button, EmptyState, Skeleton, TextInput, Popover, Icon } from '@astryxdesign/core'
+import { Banner, Button, EmptyState, Skeleton, TextInput, Popover, Icon, Text } from '@astryxdesign/core'
 import { ChevronDown, Search } from 'lucide-react'
 import { type JSX, type KeyboardEvent, type RefObject } from 'react'
 import type { ModelRouteScheduleIndexItemDto } from '@shared/control/resources/model-route-schedule'
@@ -145,8 +145,8 @@ function ModelList({
   const listID = compact ? modelListID : undefined
   const navigate = useNavigate()
   return (
-    <div {...stylex.props(styles.picker)}>
-      <div>
+    <Text as="div" type="inherit" display="block" xstyle={styles.picker}>
+      <Text as="div" type="inherit" display="block">
         <TextInput
           label={labels.model ?? ''}
           isLabelHidden
@@ -170,11 +170,14 @@ function ModelList({
           hasClear
           startIcon={<Icon icon={Search} size="sm" />}
         />
-      </div>
-      <div
+      </Text>
+      <Text
+        as="div"
+        type="inherit"
+        display="block"
         id={listID}
         ref={listID ? modelOptionsRef : undefined}
-        {...stylex.props(styles.list, compact && styles.listPopover)}
+        xstyle={[styles.list, compact && styles.listPopover]}
         data-testid="schedule-model-list"
         role="group"
         aria-label={labels.selectModel ?? labels.model ?? ''}
@@ -189,9 +192,9 @@ function ModelList({
           />
         ))}
         {!indexPending && !indexError && filteredModels.length === 0 && (
-          <div {...stylex.props(styles.empty)} role="status">
+          <Text as="div" type="inherit" display="block" xstyle={styles.empty} role="status">
             {indexItems.length === 0 ? (labels.noModels ?? '') : (labels.noMatchingModels ?? '')}
-          </div>
+          </Text>
         )}
         {indexItems.length === 0 && (
           <Button
@@ -199,16 +202,16 @@ function ModelList({
             onClick={() => void navigate({ to: pagePath('import') })}
           />
         )}
-      </div>
-    </div>
+      </Text>
+    </Text>
   )
 }
 
 export function CompactModelSelector(props: SchedulePanelFilterBarProps) {
   const { labels, selectorOpen, setSelectorOpen, setSearch, selectedModel } = props
   return (
-    <div {...stylex.props(styles.context)}>
-      <div {...stylex.props(styles.compact)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.context}>
+      <Text as="div" type="inherit" display="block" xstyle={styles.compact}>
         <Popover
           isOpen={selectorOpen}
           onOpenChange={(open) => {
@@ -222,9 +225,9 @@ export function CompactModelSelector(props: SchedulePanelFilterBarProps) {
           label={labels.selectModel ?? labels.model ?? ''}
           content={
             selectorOpen ? (
-              <div {...stylex.props(styles.popover)}>
+              <Text as="div" type="inherit" display="block" xstyle={styles.popover}>
                 <ModelList {...props} compact />
-              </div>
+              </Text>
             ) : null
           }
         >
@@ -237,45 +240,48 @@ export function CompactModelSelector(props: SchedulePanelFilterBarProps) {
               xstyle={styles.selector}
               data-testid="schedule-model-selector"
             >
-              <span {...stylex.props(styles.name)} data-testid="schedule-model-name">
+              <Text as="span" type="inherit" xstyle={styles.name} data-testid="schedule-model-name">
                 {selectedModel || labels.selectModel}
-              </span>
+              </Text>
               <Icon icon={ChevronDown} size="sm" />
             </Button>
           )}
         </Popover>
-      </div>
-    </div>
+      </Text>
+    </Text>
   )
 }
 export function SchedulePanelFilterBar(props: SchedulePanelFilterBarProps) {
   const { labels, selectedIndexItem, indexPending, indexError, indexItems, refreshIndex } = props
   const navigate = useNavigate()
   return (
-    <div
-      {...stylex.props(
+    <Text
+      as="div"
+      type="inherit"
+      display="block"
+      xstyle={[
         styles.filters,
         selectedIndexItem && !indexPending && !indexError && styles.sidebarOnly,
-      )}
+      ]}
       aria-label={labels.context ?? ''}
     >
-      <div {...stylex.props(styles.sidebar)} data-testid="schedule-model-sidebar">
+      <Text as="div" type="inherit" display="block" xstyle={styles.sidebar} data-testid="schedule-model-sidebar">
         <ModelList {...props} />
-      </div>
+      </Text>
       {!selectedIndexItem && <CompactModelSelector {...props} />}
       {!indexPending && !indexError && indexItems.length === 0 && (
-        <div {...stylex.props(styles.compact)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.compact}>
           <EmptyState title={labels.noModels ?? ''} />
           <Button
             label={labels.importModels ?? ''}
             onClick={() => void navigate({ to: pagePath('import') })}
           />
-        </div>
+        </Text>
       )}
       {indexPending ? (
-        <div role="status" aria-label={labels.loadingOptions ?? ''}>
+        <Text as="div" type="inherit" display="block" role="status" aria-label={labels.loadingOptions ?? ''}>
           <Skeleton height={44} radius={2} />
-        </div>
+        </Text>
       ) : indexError ? (
         <Banner
           status="error"
@@ -290,6 +296,6 @@ export function SchedulePanelFilterBar(props: SchedulePanelFilterBarProps) {
           }
         />
       ) : null}
-    </div>
+    </Text>
   )
 }

@@ -1,14 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import {
-  Button,
-  CheckboxInput,
-  Icon,
-  IconButton,
-  SegmentedControl,
-  SegmentedControlItem,
-  TextInput,
-  Text,
-} from '@astryxdesign/core'
+import { Button, CheckboxInput, Icon, IconButton, SegmentedControl, SegmentedControlItem, TextInput, Text, HStack } from '@astryxdesign/core'
 import { Plus, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -124,18 +115,18 @@ function ScopeMultiSelect({
 
   return (
     <section {...stylex.props(selectStyles.root)} aria-labelledby={`${id}-label`}>
-      <span id={`${id}-label`} {...stylex.props(styles.srOnly)}>
+      <Text as="span" type="inherit" id={`${id}-label`} xstyle={styles.srOnly}>
         {label}
-      </span>
-      <div {...stylex.props(selectStyles.chips)} aria-label={selectedCountText}>
+      </Text>
+      <HStack xstyle={selectStyles.chips} aria-label={selectedCountText}>
         {selectedOptions.map((option) => (
-          <span key={String(option.value)} {...stylex.props(selectStyles.chip)}>
-            <span {...stylex.props(selectStyles.chipContent)}>
-              <span>{option.label}</span>
+          <Text as="div" type="inherit" display="block" key={String(option.value)} xstyle={selectStyles.chip}>
+            <Text as="span" type="inherit" xstyle={selectStyles.chipContent}>
+              <Text as="span" type="inherit">{option.label}</Text>
               {option.description ? (
                 <small {...stylex.props(selectStyles.chipDescription)}>{option.description}</small>
               ) : null}
-            </span>
+            </Text>
             <IconButton
               icon={<Icon icon={X} size="sm" />}
               size="sm"
@@ -145,15 +136,15 @@ function ScopeMultiSelect({
               isDisabled={inert}
               onClick={() => remove(option.value)}
             />
-          </span>
+          </Text>
         ))}
-      </div>
+      </HStack>
 
-      <div id={`${id}-picker`} {...stylex.props(selectStyles.picker)}>
-        <div {...stylex.props(selectStyles.head)}>
-          <span {...stylex.props(selectStyles.count)} aria-live="polite">
+      <Text as="div" type="inherit" display="block" id={`${id}-picker`} xstyle={selectStyles.picker}>
+        <HStack xstyle={selectStyles.head}>
+          <Text as="span" type="inherit" xstyle={selectStyles.count} aria-live="polite">
             {selectedCountText}
-          </span>
+          </Text>
           {value.length > 0 && (
             <Button
               type="button"
@@ -165,7 +156,7 @@ function ScopeMultiSelect({
               onClick={clear}
             />
           )}
-        </div>
+        </HStack>
 
         {searchable && (
           <TextInput
@@ -194,11 +185,14 @@ function ScopeMultiSelect({
             {emptyLabel}
           </Text>
         ) : (
-          <div {...stylex.props(selectStyles.options)} role="group" aria-label={label}>
+          <Text as="div" type="inherit" display="block" xstyle={selectStyles.options} role="group" aria-label={label}>
             {filteredOptions.map((option, index) => {
               const optionDisabled = inert || Boolean(option.disabled)
               return (
-                <div
+                <Text
+                  as="div"
+                  type="inherit"
+                  display="block"
                   key={String(option.value)}
                   role="presentation"
                   onClick={(event) => {
@@ -206,11 +200,11 @@ function ScopeMultiSelect({
                       return
                     toggle(option.value, !selected.has(option.value))
                   }}
-                  {...stylex.props(
+                  xstyle={[
                     selectStyles.option,
                     index > 0 && selectStyles.optionDivider,
                     optionDisabled && selectStyles.optionDisabled,
-                  )}
+                  ]}
                 >
                   <CheckboxInput
                     id={`${id}-option-${String(option.value)}`}
@@ -222,12 +216,12 @@ function ScopeMultiSelect({
                     size="sm"
                     onChange={(checked) => toggle(option.value, checked)}
                   />
-                </div>
+                </Text>
               )
             })}
-          </div>
+          </Text>
         )}
-      </div>
+      </Text>
     </section>
   )
 }
@@ -235,10 +229,10 @@ function ScopeMultiSelect({
 /** "All <dimension> allowed" note that replaces the picker in `all` mode. */
 function PermissionNote({ label }: { label: string }) {
   return (
-    <div {...stylex.props(styles.permissionNote)}>
+    <Text as="div" type="inherit" display="block" xstyle={styles.permissionNote}>
       <i aria-hidden="true" {...stylex.props(styles.permissionNoteDot)} />
       {label}
-    </div>
+    </Text>
   )
 }
 
@@ -264,14 +258,14 @@ function ScopeFieldset({
   return (
     <fieldset {...stylex.props(styles.scopeEditor, sibling && styles.scopeEditorSibling)}>
       <legend {...stylex.props(styles.srOnly)}>{title}</legend>
-      <div {...stylex.props(styles.scopeHead)}>
-        <div>
+      <Text as="div" type="inherit" display="block" xstyle={styles.scopeHead}>
+        <Text as="div" type="inherit" display="block">
           <strong {...stylex.props(styles.scopeHeadTitle)}>{title}</strong>
           <small {...stylex.props(styles.scopeHeadDescription)}>{description}</small>
-        </div>
+        </Text>
         {modeControl}
-      </div>
-      <div {...stylex.props(styles.scopeBody)}>{children}</div>
+      </Text>
+      <Text as="div" type="inherit" display="block" xstyle={styles.scopeBody}>{children}</Text>
     </fieldset>
   )
 }
@@ -446,7 +440,7 @@ export function AccessKeyScopeEditor({
               autoFocusSearch
               onChange={updateModels}
             />
-            <div {...stylex.props(styles.modelEntry)}>
+            <Text as="div" type="inherit" display="block" xstyle={styles.modelEntry}>
               <TextInput
                 containerXstyle={styles.modelEntryInput}
                 label={t('accessKeys.drawer.modelInputLabel')}
@@ -473,7 +467,7 @@ export function AccessKeyScopeEditor({
                 label={t('accessKeys.drawer.addModel')}
                 onClick={onAddModel}
               />
-            </div>
+            </Text>
             {modelMismatch && (
               <Text as="p" display="block" xstyle={styles.modelRisk} role="status">
                 {t('accessKeys.drawer.modelRouteRisk')}

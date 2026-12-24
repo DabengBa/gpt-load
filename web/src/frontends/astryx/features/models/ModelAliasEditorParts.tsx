@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import * as stylex from '@stylexjs/stylex'
 
-import { Button, IconButton, TextInput, Icon } from '@astryxdesign/core'
+import { Button, IconButton, TextInput, Icon, Text } from '@astryxdesign/core'
 import { TableCell, TableHeaderCell, TableRow } from '@astryxdesign/core/Table'
 import { ChevronDown, ChevronRight, X } from 'lucide-react'
 
@@ -110,7 +110,7 @@ function renderPriority<T extends ModelDraftValue>(
   const error = props.visiblePriorityError(index)
   const id = `${props.instanceId}-model-priority-${index}`
   return (
-    <span {...stylex.props(styles.routeField, props.splitRoutingColumns && styles.routeFieldSplit)}>
+    <Text as="div" type="inherit" display="block" xstyle={[styles.routeField, props.splitRoutingColumns && styles.routeFieldSplit]}>
       <TextInput
         label={props.labels.priority}
         id={id}
@@ -128,7 +128,7 @@ function renderPriority<T extends ModelDraftValue>(
         onBlur={() => props.releaseRouteText(item, 'priority')}
       />
       {error !== '' && <FieldError id={id} error={error} />}
-    </span>
+    </Text>
   )
 }
 
@@ -164,7 +164,7 @@ export function AliasEditorGroupRow<T extends ModelDraftValue>({
               size="sm"
             />
           }
-          endContent={<span {...stylex.props(styles.groupCount)}>{render.group.rows.length}</span>}
+          endContent={<Text as="span" type="inherit" xstyle={styles.groupCount}>{render.group.rows.length}</Text>}
           onClick={() => toggleGroup(render.group.clientModel)}
         />
       </TableCell>
@@ -184,8 +184,8 @@ function AliasEditorIdCell<T extends ModelDraftValue>(props: AliasEditorRowProps
         (render.item.weight ?? 1) === 0 && styles.disabledCell,
       ]}
     >
-      <span {...stylex.props(styles.mobileLabel)}>{labels.id}</span>
-      <span {...stylex.props(styles.fieldWrap)}>
+      <Text as="span" type="inherit" xstyle={styles.mobileLabel}>{labels.id}</Text>
+      <Text as="div" type="inherit" display="block" xstyle={styles.fieldWrap}>
         {render.item.editable_id ? (
           <TextInput
             label={labels.id}
@@ -219,7 +219,7 @@ function AliasEditorIdCell<T extends ModelDraftValue>(props: AliasEditorRowProps
           </code>
         )}
         {error !== '' && <FieldError id={fieldId} error={error} />}
-      </span>
+      </Text>
     </TableCell>
   )
 }
@@ -236,9 +236,9 @@ function AliasEditorAliasCell<T extends ModelDraftValue>(props: AliasEditorRowPr
         (render.item.weight ?? 1) === 0 && styles.disabledCell,
       ]}
     >
-      <span {...stylex.props(styles.mobileLabel)}>{labels.alias}</span>
-      <div {...stylex.props(styles.aliasControl)}>
-        <span {...stylex.props(styles.fieldWrap, styles.aliasField)}>
+      <Text as="span" type="inherit" xstyle={styles.mobileLabel}>{labels.alias}</Text>
+      <Text as="div" type="inherit" display="block" xstyle={styles.aliasControl}>
+        <Text as="div" type="inherit" display="block" xstyle={[styles.fieldWrap, styles.aliasField]}>
           <TextInput
             label={labels.aliasFor(render.item.id)}
             id={fieldId}
@@ -257,8 +257,8 @@ function AliasEditorAliasCell<T extends ModelDraftValue>(props: AliasEditorRowPr
             onBlur={() => props.touchAlias(render.item.key)}
           />
           {error !== '' && <FieldError id={fieldId} error={error} />}
-        </span>
-      </div>
+        </Text>
+      </Text>
     </TableCell>
   )
 }
@@ -269,11 +269,11 @@ function AliasEditorWeightCell<T extends ModelDraftValue>(props: AliasEditorRowP
   const fieldId = `${instanceId}-model-weight-${render.index}`
   return (
     <TableCell xstyle={[ledgerRecordStyles.cell, styles.routeCell]}>
-      <span {...stylex.props(styles.mobileLabel)}>
+      <Text as="span" type="inherit" xstyle={styles.mobileLabel}>
         {splitRoutingColumns ? labels.weight : `${labels.weight} / ${labels.priority}`}
-      </span>
-      <div {...stylex.props(styles.routeInputs, splitRoutingColumns && styles.splitRouteInput)}>
-        <span {...stylex.props(styles.routeField, splitRoutingColumns && styles.routeFieldSplit)}>
+      </Text>
+      <Text as="div" type="inherit" display="block" xstyle={[styles.routeInputs, splitRoutingColumns && styles.splitRouteInput]}>
+        <Text as="div" type="inherit" display="block" xstyle={[styles.routeField, splitRoutingColumns && styles.routeFieldSplit]}>
           <TextInput
             label={labels.weight}
             id={fieldId}
@@ -291,9 +291,9 @@ function AliasEditorWeightCell<T extends ModelDraftValue>(props: AliasEditorRowP
             onBlur={() => props.releaseRouteText(render.item, 'weight')}
           />
           {error !== '' && <FieldError id={fieldId} error={error} />}
-        </span>
+        </Text>
         {!splitRoutingColumns && renderPriority(props, render.item, render.index)}
-      </div>
+      </Text>
     </TableCell>
   )
 }
@@ -336,29 +336,29 @@ export function AliasEditorRecordRow<T extends ModelDraftValue>(props: AliasEdit
       <AliasEditorAliasCell {...props} />
       {extraColumn && (
         <TableCell xstyle={[ledgerRecordStyles.cell, styles.extraColumn]}>
-          <span {...stylex.props(styles.mobileLabel)}>{extraColumn.label}</span>
+          <Text as="span" type="inherit" xstyle={styles.mobileLabel}>{extraColumn.label}</Text>
           {extraColumn.render(render.item, render.index)}
         </TableCell>
       )}
       {splitRoutingColumns && (
         <TableCell xstyle={[ledgerRecordStyles.cell, styles.thirdColumn]}>
-          <span {...stylex.props(styles.mobileLabel)}>
+          <Text as="span" type="inherit" xstyle={styles.mobileLabel}>
             {labels.reasoning ?? 'Reasoning policy'}
-          </span>
+          </Text>
           {props.renderReasoningColumn?.(render.item, render.index)}
         </TableCell>
       )}
       <AliasEditorWeightCell {...props} />
       {splitRoutingColumns && (
         <TableCell xstyle={[ledgerRecordStyles.cell, styles.routeCell]}>
-          <span {...stylex.props(styles.mobileLabel)}>{labels.priority}</span>
-          <div {...stylex.props(styles.routeInputs, styles.splitRouteInput)}>
+          <Text as="span" type="inherit" xstyle={styles.mobileLabel}>{labels.priority}</Text>
+          <Text as="div" type="inherit" display="block" xstyle={[styles.routeInputs, styles.splitRouteInput]}>
             {renderPriority(props, render.item, render.index)}
-          </div>
+          </Text>
         </TableCell>
       )}
       <TableCell xstyle={[ledgerRecordStyles.cell, styles.thirdColumn]}>
-        <span {...stylex.props(styles.mobileLabel)}>{labels.thirdColumn}</span>
+        <Text as="span" type="inherit" xstyle={styles.mobileLabel}>{labels.thirdColumn}</Text>
         {props.renderThirdColumn?.(render.item, render.index)}
       </TableCell>
       <AliasEditorActionsCell {...props} />

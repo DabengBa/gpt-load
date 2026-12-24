@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Heading } from '@astryxdesign/core/Heading'
 import * as stylex from '@stylexjs/stylex'
@@ -112,63 +113,63 @@ export function HomeSummary({
 
   return (
     <VStack as="header" xstyle={styles.header}>
-      <div>
+      <Text as="div" type="inherit" display="block">
         <Heading level={1} id="home-title" xstyle={styles.facts}>
-          <span>
+          <Text as="span" type="inherit">
             <strong {...stylex.props(styles.factStrong)}>
               {formatInteger(base.inventory.group_count, intl.locale)}
             </strong>{' '}
-            <span {...stylex.props(styles.factLabel)}>{t('home.ledger.factGroups')}</span>
-          </span>
-          <span {...stylex.props(styles.separator)} aria-hidden="true">
+            <Text as="span" type="inherit" xstyle={styles.factLabel}>{t('home.ledger.factGroups')}</Text>
+          </Text>
+          <Text as="span" type="inherit" xstyle={styles.separator} aria-hidden="true">
             {' '}
             ·{' '}
-          </span>
-          <span>
+          </Text>
+          <Text as="span" type="inherit">
             <strong {...stylex.props(styles.factStrong)}>
               {formatInteger(base.inventory.available_credential_count, intl.locale)}/
               {formatInteger(base.inventory.credential_count, intl.locale)}
             </strong>{' '}
-            <span {...stylex.props(styles.factLabel)}>
+            <Text as="span" type="inherit" xstyle={styles.factLabel}>
               {t('home.ledger.factAvailableCredentials')}
-            </span>
-          </span>
-          <span {...stylex.props(styles.separator)} aria-hidden="true">
+            </Text>
+          </Text>
+          <Text as="span" type="inherit" xstyle={styles.separator} aria-hidden="true">
             {' '}
             ·{' '}
-          </span>
-          <span>
+          </Text>
+          <Text as="span" type="inherit">
             <strong {...stylex.props(styles.factStrong)}>
               {formatInteger(base.inventory.model_count, intl.locale)}
             </strong>{' '}
-            <span {...stylex.props(styles.factLabel)}>{t('home.ledger.factModels')}</span>
-          </span>
+            <Text as="span" type="inherit" xstyle={styles.factLabel}>{t('home.ledger.factModels')}</Text>
+          </Text>
         </Heading>
-      </div>
+      </Text>
       <dl {...stylex.props(styles.stamp)}>
-        <div {...stylex.props(styles.stampRow)}>
+        <Text as="div" type="inherit" display="block" xstyle={styles.stampRow}>
           <dt {...stylex.props(styles.stampTerm)}>{t('home.ledger.updated')}</dt>
           <dd {...stylex.props(styles.stampValue)} title={updatedTitle}>
             {updated}
           </dd>
-        </div>
-        <div {...stylex.props(styles.stampRow)}>
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.stampRow}>
           <dt {...stylex.props(styles.stampTerm)}>{t('home.ledger.version')}</dt>
           <dd {...stylex.props(styles.stampValue)}>
-            <span {...stylex.props(styles.version)}>
-              <span>{base.version}</span>
+            <Text as="span" type="inherit" xstyle={styles.version}>
+              <Text as="span" type="inherit">{base.version}</Text>
               {update !== null && (
                 <HomeReleaseUpdateLink currentVersion={base.version} update={update} />
               )}
-            </span>
+            </Text>
           </dd>
-        </div>
-        <div {...stylex.props(styles.stampRow)}>
+        </Text>
+        <Text as="div" type="inherit" display="block" xstyle={styles.stampRow}>
           <dt {...stylex.props(styles.stampTerm)}>{t('home.ledger.uptime')}</dt>
           <dd {...stylex.props(styles.stampValue)}>
             {formatDuration(base.started_at_ms, uptimeNowMs, intl.locale)}
           </dd>
-        </div>
+        </Text>
       </dl>
     </VStack>
   )
