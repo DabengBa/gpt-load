@@ -1,5 +1,4 @@
-import { Button, Icon, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { Button, Card, Icon, Stack, Text, VisuallyHidden } from '@astryxdesign/core'
 import { ArrowDown, Plus } from 'lucide-react'
 import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 
@@ -343,12 +342,14 @@ export function ParameterOverrideRulesEditor({
   )
 
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
-      <Text as="div" type="inherit" display="block" xstyle={styles.bar}>
-        <Text as="span" type="inherit" xstyle={styles.order}>
+    <Stack gap={2}>
+      <Stack direction="horizontal" align="center" justify="between" gap={4} wrap="wrap">
+        <Stack direction="horizontal" align="center" gap={1}>
           <Icon icon={ArrowDown} size="xsm" />
-          {t('group.settings.parameterOverrides.order')}
-        </Text>
+          <Text as="span" type="supporting" color="secondary">
+            {t('group.settings.parameterOverrides.order')}
+          </Text>
+        </Stack>
         <Button
           size="sm"
           isDisabled={disabled}
@@ -356,11 +357,13 @@ export function ParameterOverrideRulesEditor({
           icon={<Icon icon={Plus} size="sm" />}
           label={t('group.settings.parameterOverrides.addRule')}
         />
-      </Text>
+      </Stack>
 
-      <Text as="p" display="block" xstyle={styles.srOnly} aria-live="polite">
-        {moveAnnouncement}
-      </Text>
+      <VisuallyHidden>
+        <Text as="p" aria-live="polite">
+          {moveAnnouncement}
+        </Text>
+      </VisuallyHidden>
 
       <RulesList
         rows={rows}
@@ -391,7 +394,7 @@ export function ParameterOverrideRulesEditor({
           <option key={model} value={model} />
         ))}
       </datalist>
-    </Text>
+    </Stack>
   )
 }
 
@@ -446,94 +449,46 @@ function RulesList({
   return (
     <>
       {rows.length === 0 ? (
-        <Text as="p" display="block" xstyle={styles.empty}>
-          {translate('group.settings.parameterOverrides.empty')}
-        </Text>
+        <Card variant="muted" padding={3}>
+          <Text as="p" type="supporting" color="secondary">
+            {translate('group.settings.parameterOverrides.empty')}
+          </Text>
+        </Card>
       ) : (
-        <Text as="div" type="inherit" display="block" ref={listRef} xstyle={styles.list}>
-          {rows.map((row, index) => (
-            <ParameterOverrideRuleCard
-              key={row.key}
-              row={row}
-              index={index}
-              count={rows.length}
-              instanceId={instanceId}
-              disabled={disabled}
-              errors={errorsByRule.get(row.key)}
-              summary={summaryByRule.get(row.key)}
-              matches={modelMatchCounts.get(row.key)}
-              switchBlocked={switchBlocked.get(row.key) === true}
-              options={options}
-              tr={translate}
-              onToggleOpen={(target) => updateRule(target.key, { open: !target.open })}
-              onUpdateRule={updateRule}
-              onUpdateParam={updateParam}
-              onSetParamOp={setParamOp}
-              onSetParamKind={setParamKind}
-              onSetParamValue={setParamValue}
-              onRemoveParam={removeParam}
-              onAddParam={addParam}
-              onToggleJSON={toggleJSON}
-              onFormatSetText={formatSetText}
-              onMove={moveRule}
-              onCopy={copyRule}
-              onRemove={removeRule}
-            />
-          ))}
-        </Text>
+        <Card padding={0}>
+          <Stack ref={listRef} gap={0}>
+            {rows.map((row, index) => (
+              <ParameterOverrideRuleCard
+                key={row.key}
+                row={row}
+                index={index}
+                count={rows.length}
+                instanceId={instanceId}
+                disabled={disabled}
+                errors={errorsByRule.get(row.key)}
+                summary={summaryByRule.get(row.key)}
+                matches={modelMatchCounts.get(row.key)}
+                switchBlocked={switchBlocked.get(row.key) === true}
+                options={options}
+                tr={translate}
+                onToggleOpen={(target) => updateRule(target.key, { open: !target.open })}
+                onUpdateRule={updateRule}
+                onUpdateParam={updateParam}
+                onSetParamOp={setParamOp}
+                onSetParamKind={setParamKind}
+                onSetParamValue={setParamValue}
+                onRemoveParam={removeParam}
+                onAddParam={addParam}
+                onToggleJSON={toggleJSON}
+                onFormatSetText={formatSetText}
+                onMove={moveRule}
+                onCopy={copyRule}
+                onRemove={removeRule}
+              />
+            ))}
+          </Stack>
+        </Card>
       )}
     </>
   )
 }
-
-const styles = stylex.create({
-  bar: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-4)',
-  },
-  empty: {
-    margin: 0,
-    borderWidth: '1px',
-    borderStyle: 'dashed',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-    paddingTop: '12px',
-    paddingBottom: '12px',
-    paddingLeft: '14px',
-    paddingRight: '14px',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-meta)',
-  },
-  list: {
-    display: 'grid',
-    overflow: 'hidden',
-    isolation: 'isolate',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface)',
-  },
-  order: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '5px',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  root: {
-    display: 'grid',
-    gap: '9px',
-  },
-  srOnly: {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
-    whiteSpace: 'nowrap',
-  },
-})

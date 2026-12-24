@@ -1,10 +1,17 @@
-import { Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, VStack, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import {
+  Button,
+  Dialog,
+  DialogHeader,
+  Layout,
+  LayoutContent,
+  LayoutFooter,
+  Stack,
+  Text,
+} from '@astryxdesign/core'
 import type { Dispatch, SetStateAction } from 'react'
 
 import { useT } from '../../app/i18n'
 import { StickySaveBar } from '../../components/StickySaveBar'
-import { styles } from './parts/settingsViewStyles'
 
 interface SettingsSaveControlsProps {
   discardDialogOpen: boolean
@@ -56,13 +63,13 @@ export function SettingsSaveControls({
           }
           content={
             <LayoutContent isScrollable>
-              <VStack as="ul" xstyle={styles.discardList}>
+              <Stack gap={1}>
                 {changedLabels.map((label) => (
-                  <VStack as="li" key={label}>
-                    {label}
-                  </VStack>
+                  <Text key={label} as="p" type="body">
+                    · {label}
+                  </Text>
                 ))}
-              </VStack>
+              </Stack>
             </LayoutContent>
           }
           footer={
@@ -92,7 +99,6 @@ export function SettingsSaveControls({
           pending={pending}
           status={failed ? 'error' : saved ? 'saved' : 'idle'}
           error={saveBarError}
-          xstyle={styles.saveBar}
           statusContent={
             <SaveStatusContent {...{ pending, dirty, saved, changedLabels, savedAtLabel }} />
           }
@@ -133,8 +139,8 @@ function SaveStatusContent({
 >) {
   const t = useT()
   return (
-    <Text as="span" type="inherit" xstyle={styles.statusStack}>
-      <strong {...stylex.props(styles.statusStrong)}>
+    <Stack gap={0.5}>
+      <Text as="span" type="body" weight="semibold">
         {pending
           ? t('settings.saveState.saving')
           : dirty
@@ -142,8 +148,8 @@ function SaveStatusContent({
             : saved
               ? t('settings.saved')
               : t('settings.saveState.baseline')}
-      </strong>
-      <Text as="span" type="inherit" xstyle={styles.statusDetail}>
+      </Text>
+      <Text as="span" type="supporting" color="secondary">
         {pending
           ? t('settings.saveState.savingNote')
           : dirty
@@ -152,6 +158,6 @@ function SaveStatusContent({
               ? t('settings.savedAt', { time: savedAtLabel })
               : t('settings.saveState.baselineNote')}
       </Text>
-    </Text>
+    </Stack>
   )
 }

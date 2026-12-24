@@ -1,34 +1,7 @@
-import { Text } from '@astryxdesign/core'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Heading } from '@astryxdesign/core/Heading'
-import * as stylex from '@stylexjs/stylex'
+import { Heading, Stack, Text } from '@astryxdesign/core'
+import type { ReactNode } from 'react'
 
-const sectionStyles = stylex.create({
-  section: {
-    display: 'grid',
-    gap: 'var(--space-4)',
-    scrollMarginTop: '76px',
-    minWidth: 0,
-  },
-  title: {
-    margin: 0,
-    fontSize: 'var(--title-section)',
-    fontWeight: 650,
-  },
-  description: {
-    margin: 0,
-    marginTop: 'var(--space-1)',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-  },
-  rows: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr)',
-    gap: 'var(--space-1)',
-  },
-})
-
-/** Section chrome matching the classic `.settings-section` heading+rows shape. */
+/** Section chrome matching the `.settings-section` heading+rows shape. */
 export function SettingsSectionFrame({
   id,
   title,
@@ -38,19 +11,17 @@ export function SettingsSectionFrame({
   id: string
   title: string
   description: string
-  children: React.ReactNode
+  children: ReactNode
 }) {
   return (
-    <section id={id} tabIndex={-1} {...stylex.props(sectionStyles.section)}>
-      <VStack as="header">
-        <Heading level={2} xstyle={sectionStyles.title}>
-          {title}
-        </Heading>
-        <Text as="p" display="block" xstyle={sectionStyles.description}>
+    <Stack as="section" id={id} tabIndex={-1} gap={4}>
+      <Stack as="header" gap={1}>
+        <Heading level={2}>{title}</Heading>
+        <Text as="p" type="supporting" color="secondary">
           {description}
         </Text>
-      </VStack>
-      <Text as="div" type="inherit" display="block" xstyle={sectionStyles.rows}>{children}</Text>
-    </section>
+      </Stack>
+      <Stack gap={1}>{children}</Stack>
+    </Stack>
   )
 }

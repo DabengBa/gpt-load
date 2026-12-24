@@ -1,51 +1,19 @@
-import * as stylex from '@stylexjs/stylex'
-import { DateTimeInput, Selector, TextArea, type ISODateTimeString, Text } from '@astryxdesign/core'
+import {
+  DateTimeInput,
+  FormLayout,
+  Selector,
+  Stack,
+  TextArea,
+  type ISODateTimeString,
+} from '@astryxdesign/core'
 
 import { useState } from 'react'
 
 import { currentTimeZone } from '@shared/lib/time'
 
 import { useT } from '../../app/i18n'
-
-const TIGHT = '@media (max-width: 560px)'
-
-const styles = stylex.create({
-  fields: {
-    display: 'grid',
-    gap: 12,
-  },
-  row: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'minmax(0, 1fr) auto',
-      [TIGHT]: 'minmax(0, 1fr)',
-    },
-    alignItems: 'center',
-    gap: 'var(--space-3)',
-  },
-  rowLabelTitle: {
-    display: 'block',
-    fontSize: 'var(--text-meta)',
-  },
-  rowLabelText: {
-    marginTop: 3,
-    marginBottom: 0,
-    marginInline: 0,
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  // Classic styles the CIDR textarea in monospace; xstyle lands on the field
-  // wrapper and cascades into the control.
-  cidrField: {
-    fontFamily: 'var(--font-mono)',
-  },
-  cidrWarning: {
-    margin: 0,
-    color: 'var(--color-warning)',
-    fontSize: 'var(--text-label-xs)',
-    lineHeight: 1.55,
-  },
-})
+import { InlineNotice } from '../../components/InlineNotice'
+import { monoInputStyle } from '../../components/mono-input-style'
 
 function pad(value: number): string {
   return String(value).padStart(2, '0')
@@ -152,26 +120,16 @@ export function AccessKeyPolicyFields({
   }
 
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.fields}>
-      <Text as="div" type="inherit" display="block" xstyle={styles.row}>
-        <Text as="div" type="inherit" display="block">
-          <strong {...stylex.props(styles.rowLabelTitle)}>
-            {t('accessKeys.drawer.expiration')}
-          </strong>
-          <Text as="p" display="block" xstyle={styles.rowLabelText}>
-            {t('accessKeys.drawer.expirationDescription')}
-          </Text>
-        </Text>
-        <Selector
-          label={t('accessKeys.drawer.expiration')}
-          isLabelHidden
-          options={expirationOptions}
-          value={expirationMode}
-          size="sm"
-          isDisabled={disabled}
-          onChange={setExpirationMode}
-        />
-      </Text>
+    <FormLayout>
+      <Selector
+        label={t('accessKeys.drawer.expiration')}
+        description={t('accessKeys.drawer.expirationDescription')}
+        options={expirationOptions}
+        value={expirationMode}
+        size="sm"
+        isDisabled={disabled}
+        onChange={setExpirationMode}
+      />
 
       {expirationMode === 'specified' && (
         <DateTimeInput
@@ -191,26 +149,18 @@ export function AccessKeyPolicyFields({
         />
       )}
 
-      <Text as="div" type="inherit" display="block" xstyle={styles.row}>
-        <Text as="div" type="inherit" display="block">
-          <strong {...stylex.props(styles.rowLabelTitle)}>{t('accessKeys.drawer.sourceIP')}</strong>
-          <Text as="p" display="block" xstyle={styles.rowLabelText}>
-            {t('accessKeys.drawer.sourceIPDescription')}
-          </Text>
-        </Text>
-        <Selector
-          label={t('accessKeys.drawer.sourceIP')}
-          isLabelHidden
-          options={sourceOptions}
-          value={sourceMode}
-          size="sm"
-          isDisabled={disabled}
-          onChange={setSourceMode}
-        />
-      </Text>
+      <Selector
+        label={t('accessKeys.drawer.sourceIP')}
+        description={t('accessKeys.drawer.sourceIPDescription')}
+        options={sourceOptions}
+        value={sourceMode}
+        size="sm"
+        isDisabled={disabled}
+        onChange={setSourceMode}
+      />
 
       {sourceMode === 'restricted' && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.fields}>
+        <Stack gap={2}>
           <TextArea
             label={t('accessKeys.drawer.allowedCIDRs')}
             description={t('accessKeys.drawer.allowedCIDRsDescription')}
@@ -221,14 +171,14 @@ export function AccessKeyPolicyFields({
             isDisabled={disabled}
             hasSpellCheck={false}
             size="sm"
-            controlXstyle={styles.cidrField}
+            controlStyle={monoInputStyle}
             onChange={setCIDRs}
           />
-          <Text as="p" display="block" xstyle={styles.cidrWarning}>
+          <InlineNotice tone="warning" appearance="hint">
             {t('accessKeys.drawer.proxyIPWarning')}
-          </Text>
-        </Text>
+          </InlineNotice>
+        </Stack>
       )}
-    </Text>
+    </FormLayout>
   )
 }

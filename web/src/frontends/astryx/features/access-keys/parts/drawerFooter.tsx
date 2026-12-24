@@ -1,11 +1,10 @@
-import { Button, Icon, Text } from '@astryxdesign/core'
+import { Button, Icon, Stack, StackItem, Text, Toolbar } from '@astryxdesign/core'
 import { Save } from 'lucide-react'
 
 import type { MessageId } from '@shared/i18n/message-ids'
 
 import type { useT } from '../../../app/i18n'
 import { DrawerOperations } from './drawerOperations'
-import { styles } from './accessKeyDrawerStyles'
 
 export interface DrawerFooterProps {
   t: ReturnType<typeof useT>
@@ -67,67 +66,77 @@ export function DrawerFooter({
   onSave,
 }: DrawerFooterProps) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.footer}>
-      {editing && base && (
-        <DrawerOperations
-          t={t}
-          base={base}
-          total={total}
-          formLocked={formLocked}
-          rotateActionDisabled={rotateActionDisabled}
-          rotateOperation={rotateOperation}
-          rotateOpen={rotateOpen}
-          deleteOpen={deleteOpen}
-          onRotateOpenChange={onRotateOpenChange}
-          onDeleteOpenChange={onDeleteOpenChange}
-          onRotatePendingChange={onRotatePendingChange}
-          onRotateOperationChange={onRotateOperationChange}
-          onRotated={onRotated}
-          onDeleted={onDeleted}
-        />
-      )}
-      <Text
-        as="div"
-        type="inherit"
-        display="block"
-        id="access-key-save-blocker"
-        xstyle={styles.saveBlocker}
-        role="status"
-        aria-live="polite"
-      >
-        {saveBlockerKey && blockerAnchor ? (
-          <>
-            {t(saveBlockerKey)}{' '}
-            <Button
-              label={t('accessKeys.drawer.fixThisField')}
-              variant="ghost"
-              size="sm"
-              xstyle={styles.blockerAction}
-              onClick={onFocusBlocker}
-            />
-          </>
-        ) : saveBlockerKey ? (
-          t(saveBlockerKey)
-        ) : (
-          ''
-        )}
-      </Text>
-      <Button
-        variant="secondary"
-        size="sm"
-        label={t('common.cancel')}
-        isDisabled={closeBlocked}
-        onClick={onCancel}
-      />
-      <Button
-        size="sm"
-        icon={<Icon icon={Save} size="sm" />}
-        label={saveLabel}
-        aria-describedby="access-key-save-blocker"
-        isLoading={pending}
-        isDisabled={!editReconciliation && !createOperationActive && (!valid || !dirty)}
-        onClick={onSave}
-      />
-    </Text>
+    <Toolbar
+      label={saveLabel}
+      startContent={
+        editing && base ? (
+          <DrawerOperations
+            t={t}
+            base={base}
+            total={total}
+            formLocked={formLocked}
+            rotateActionDisabled={rotateActionDisabled}
+            rotateOperation={rotateOperation}
+            rotateOpen={rotateOpen}
+            deleteOpen={deleteOpen}
+            onRotateOpenChange={onRotateOpenChange}
+            onDeleteOpenChange={onDeleteOpenChange}
+            onRotatePendingChange={onRotatePendingChange}
+            onRotateOperationChange={onRotateOperationChange}
+            onRotated={onRotated}
+            onDeleted={onDeleted}
+          />
+        ) : undefined
+      }
+      centerContent={
+        <StackItem size="fill">
+          <Stack
+            id="access-key-save-blocker"
+            direction="horizontal"
+            align="center"
+            wrap="wrap"
+            gap={1}
+            role="status"
+            aria-live="polite"
+          >
+            {saveBlockerKey ? (
+              <>
+                <Text as="span" type="supporting" color="secondary">
+                  {t(saveBlockerKey)}
+                </Text>
+                {blockerAnchor && (
+                  <Button
+                    label={t('accessKeys.drawer.fixThisField')}
+                    variant="ghost"
+                    size="sm"
+                    onClick={onFocusBlocker}
+                  />
+                )}
+              </>
+            ) : null}
+          </Stack>
+        </StackItem>
+      }
+      endContent={
+        <Stack direction="horizontal" align="center" gap={2}>
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t('common.cancel')}
+            isDisabled={closeBlocked}
+            onClick={onCancel}
+          />
+          <Button
+            size="sm"
+            icon={<Icon icon={Save} size="sm" />}
+            label={saveLabel}
+            aria-describedby="access-key-save-blocker"
+            isLoading={pending}
+            isDisabled={!editReconciliation && !createOperationActive && (!valid || !dirty)}
+            onClick={onSave}
+          />
+        </Stack>
+      }
+    />
   )
 }

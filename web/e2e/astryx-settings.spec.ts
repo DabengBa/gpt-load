@@ -584,7 +584,7 @@ test('system section renders deployment facts and the latest-version state', asy
   await page.goto('/settings?section=system', { waitUntil: 'load' })
 
   await expect(page.getByText('9.9.9-e2e')).toBeVisible()
-  await expect(page.getByText('SQLite')).toBeVisible()
+  await expect(page.getByText('SQLite', { exact: true })).toBeVisible()
   await expect(page.getByText('/srv/gpt-load', { exact: true })).toBeVisible()
   // Update checks are manual — the button drives a force=true fetch.
   await page.getByRole('button', { name: 'Check for updates' }).click()

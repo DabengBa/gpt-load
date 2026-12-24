@@ -15,7 +15,7 @@ export function RouteLink({
 }: { to: string; children?: ReactNode } & Omit<ComponentProps<'a'>, 'href'>) {
   if (externalHrefPattern.test(to)) {
     return (
-      <AstryxLink href={to} {...(rest as Record<string, unknown>)}>
+      <AstryxLink as="a" href={to} {...(rest as Record<string, unknown>)}>
         {children}
       </AstryxLink>
     )

@@ -1,4 +1,13 @@
-import { Banner, Button, Icon, Heading, Text } from '@astryxdesign/core'
+import {
+  Banner,
+  Button,
+  Heading,
+  Icon,
+  Stack,
+  Text,
+  Toolbar,
+  VisuallyHidden,
+} from '@astryxdesign/core'
 import { KeyRound, Plus } from 'lucide-react'
 
 import { useT } from '../../app/i18n'
@@ -6,7 +15,6 @@ import { AccessKeyDrawer } from '../access-keys/AccessKeyDrawer'
 import { AccessKeyOperationNotices } from './AccessKeyOperationNotices'
 import { AccessKeysCollectionContent } from './AccessKeysCollectionContent'
 import type { useAccessKeyPanel } from './use-access-key-panel'
-import { styles } from './parts/accessKeysPanelStyles'
 
 type AccessKeysPanelModel = ReturnType<typeof useAccessKeyPanel>
 
@@ -41,36 +49,40 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
   } = state
 
   return (
-    <Text as="div" type="inherit" display="block" ref={viewRootRef} xstyle={styles.panel} aria-busy={collectionBusy || undefined}>
-      <Text as="div" type="inherit" display="block" xstyle={styles.headerRow}>
-        <Text as="div" type="inherit" display="block">
-          <Heading level={3} xstyle={styles.heading}>
-            {t('settings.credentials.accessTitle')}
-          </Heading>
-          <Text as="p" display="block" xstyle={styles.headingDescription}>
-            {t('settings.credentials.accessDescription')}
-          </Text>
-        </Text>
-        <Button
-          data-access-key-create=""
-          size="sm"
-          icon={<Icon icon={Plus} size="sm" />}
-          label={t('accessKeys.create')}
-          onClick={state.createKey}
-        />
-      </Text>
-      <Text as="span" type="inherit" aria-live="polite" xstyle={styles.refreshing}>
-        {pageRefreshing ? t('accessKeys.collection.loading') : ''}
-      </Text>
+    <Stack ref={viewRootRef} gap={3} aria-busy={collectionBusy || undefined}>
+      <Toolbar
+        label={t('settings.credentials.accessTitle')}
+        startContent={
+          <Stack gap={1}>
+            <Heading level={3}>{t('settings.credentials.accessTitle')}</Heading>
+            <Text as="p" type="supporting" color="secondary">
+              {t('settings.credentials.accessDescription')}
+            </Text>
+          </Stack>
+        }
+        endContent={
+          <Button
+            data-access-key-create=""
+            size="sm"
+            icon={<Icon icon={Plus} size="sm" />}
+            label={t('accessKeys.create')}
+            onClick={state.createKey}
+          />
+        }
+      />
 
-      <Text as="div" type="inherit" display="block" xstyle={styles.loginNotice}>
-        <Banner
-          status="info"
-          icon={<Icon icon={KeyRound} size="xsm" />}
-          title={t('accessKeys.loginNotice.title')}
-          description={t('accessKeys.loginNotice.description')}
-        />
-      </Text>
+      {pageRefreshing && (
+        <Text as="span" type="supporting" color="secondary" aria-live="polite">
+          {t('accessKeys.collection.loading')}
+        </Text>
+      )}
+
+      <Banner
+        status="info"
+        icon={<Icon icon={KeyRound} size="xsm" />}
+        title={t('accessKeys.loginNotice.title')}
+        description={t('accessKeys.loginNotice.description')}
+      />
 
       {drawerOpen && (drawerRoute?.mode === 'create' || selected !== null) && (
         <AccessKeyDrawer
@@ -107,11 +119,11 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
         checkRotateOperation={checkRotateOperation}
       />
 
-      <Text as="p" display="block" xstyle={styles.srOnly} aria-live="polite" aria-atomic="true">
+      <VisuallyHidden aria-live="polite" aria-atomic="true">
         {deletionAnnouncement}
-      </Text>
+      </VisuallyHidden>
 
       <AccessKeysCollectionContent state={state} />
-    </Text>
+    </Stack>
   )
 }

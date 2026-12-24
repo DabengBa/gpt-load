@@ -1,5 +1,14 @@
-import { Collapsible, Switch, TextInput, Heading, VStack, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import {
+  Code,
+  Collapsible,
+  Divider,
+  Heading,
+  Stack,
+  StackItem,
+  Switch,
+  Text,
+  TextInput,
+} from '@astryxdesign/core'
 import type { ReactNode } from 'react'
 
 import type {
@@ -272,35 +281,37 @@ function TimeoutRows({
           disabled={pending}
           onToggle={() => onSetTimeoutOverride(key, draft.overrides[key] === undefined)}
           control={
-            <Text as="div" type="inherit" display="block" xstyle={styles.runtimeInput}>
-              <TextInput
-                type="text"
-                size="sm"
-                controlStyle={monoInputStyle}
-                value={String(draft.overrides[key])}
-                label={t('group.settings.runtime.valueFor', {
-                  field: t(`group.settings.runtime.${key}` as MessageId),
-                })}
-                isLabelHidden
-                isDisabled={pending}
-                status={
-                  key === 'stream_total_timeout' &&
-                  draft.overrides[key] !== undefined &&
-                  (!Number.isSafeInteger(draft.overrides[key]) ||
-                    draft.overrides[key] < 0 ||
-                    draft.overrides[key] > 9_223_372_036)
-                    ? {
-                        type: 'error',
-                        message: t('group.settings.runtime.streamTotalTimeoutError'),
-                      }
-                    : undefined
-                }
-                onChange={(value) => onSetTimeoutValue(key, value)}
-              />
-              <Text as="span" type="inherit" aria-hidden="true" xstyle={styles.runtimeUnit}>
+            <Stack direction="horizontal" align="center" gap={2}>
+              <StackItem size="fill">
+                <TextInput
+                  type="text"
+                  size="sm"
+                  controlStyle={monoInputStyle}
+                  value={String(draft.overrides[key])}
+                  label={t('group.settings.runtime.valueFor', {
+                    field: t(`group.settings.runtime.${key}` as MessageId),
+                  })}
+                  isLabelHidden
+                  isDisabled={pending}
+                  status={
+                    key === 'stream_total_timeout' &&
+                    draft.overrides[key] !== undefined &&
+                    (!Number.isSafeInteger(draft.overrides[key]) ||
+                      draft.overrides[key] < 0 ||
+                      draft.overrides[key] > 9_223_372_036)
+                      ? {
+                          type: 'error',
+                          message: t('group.settings.runtime.streamTotalTimeoutError'),
+                        }
+                      : undefined
+                  }
+                  onChange={(value) => onSetTimeoutValue(key, value)}
+                />
+              </StackItem>
+              <Code color="secondary" aria-hidden="true">
                 {t('group.settings.runtime.seconds')}
-              </Text>
-            </Text>
+              </Code>
+            </Stack>
           }
         />
       ))}
@@ -351,33 +362,35 @@ function PolicyRows({
             onSetPolicyCountOverride(policy.key, draft.overrides[policy.key] === undefined)
           }
           control={
-            <Text as="div" type="inherit" display="block" xstyle={styles.runtimeInput}>
-              <TextInput
-                id={`group-settings-${policy.key}`}
-                type="text"
-                size="sm"
-                controlStyle={monoInputStyle}
-                value={String(draft.overrides[policy.key])}
-                label={t('group.settings.runtime.valueFor', {
-                  field: t(`group.settings.runtime.${policy.key}` as MessageId),
-                })}
-                isLabelHidden
-                isDisabled={pending}
-                status={
-                  onPolicyCountError(policy.key) === undefined
-                    ? undefined
-                    : {
-                        type: 'error',
-                        message: onPolicyCountError(policy.key) ?? '',
-                      }
-                }
-                statusVariant="tooltip"
-                onChange={(value) => onSetPolicyCountValue(policy.key, value)}
-              />
-              <Text as="span" type="inherit" aria-hidden="true" xstyle={styles.runtimeUnit}>
+            <Stack direction="horizontal" align="center" gap={2}>
+              <StackItem size="fill">
+                <TextInput
+                  id={`group-settings-${policy.key}`}
+                  type="text"
+                  size="sm"
+                  controlStyle={monoInputStyle}
+                  value={String(draft.overrides[policy.key])}
+                  label={t('group.settings.runtime.valueFor', {
+                    field: t(`group.settings.runtime.${policy.key}` as MessageId),
+                  })}
+                  isLabelHidden
+                  isDisabled={pending}
+                  status={
+                    onPolicyCountError(policy.key) === undefined
+                      ? undefined
+                      : {
+                          type: 'error',
+                          message: onPolicyCountError(policy.key) ?? '',
+                        }
+                  }
+                  statusVariant="tooltip"
+                  onChange={(value) => onSetPolicyCountValue(policy.key, value)}
+                />
+              </StackItem>
+              <Code color="secondary" aria-hidden="true">
                 {t('group.settings.runtime.countUnit')}
-              </Text>
-            </Text>
+              </Code>
+            </Stack>
           }
         />
       ))}
@@ -431,21 +444,18 @@ function AffinityRow({
 
 function RuntimeSettingsSection(props: RuntimeProps) {
   return (
-    <section id="settings-runtime" {...stylex.props(styles.section)}>
-      <VStack as="header">
-        <Heading level={3} xstyle={styles.sectionTitle}>
-          {props.t('group.settings.sections.runtime')}
-        </Heading>
-      </VStack>
-      <Text as="div" type="inherit" display="block" xstyle={styles.runtime}>
+    <Stack as="section" id="settings-runtime" gap={3}>
+      <Divider />
+      <Heading level={3}>{props.t('group.settings.sections.runtime')}</Heading>
+      <Stack gap={1}>
         <WebsocketRow {...props} />
         <ReasoningRow {...props} />
         <ProxyRow {...props} />
         <TimeoutRows {...props} />
         <PolicyRows {...props} />
         <AffinityRow {...props} />
-      </Text>
-    </section>
+      </Stack>
+    </Stack>
   )
 }
 
@@ -456,15 +466,14 @@ function ParameterSettingsSection({
   parameterOverrides,
 }: Pick<AdvancedProps, 'pending' | 'draft' | 'parameterOverrides'> & { t: AdvancedTranslate }) {
   return (
-    <section id="settings-parameters" {...stylex.props(styles.section)}>
-      <VStack as="header">
-        <Heading level={3} xstyle={styles.sectionTitle}>
-          {t('group.settings.sections.parameters')}
-        </Heading>
-        <Text as="p" display="block" xstyle={styles.sectionDescription}>
+    <Stack as="section" id="settings-parameters" gap={3}>
+      <Divider />
+      <Stack as="header" gap={1}>
+        <Heading level={3}>{t('group.settings.sections.parameters')}</Heading>
+        <Text as="p" type="supporting" color="secondary">
           {t('group.settings.parameterOverrides.description')}
         </Text>
-      </VStack>
+      </Stack>
       <ParameterOverrideRulesEditor
         key={parameterOverrides.revision}
         value={draft.overrides.parameter_overrides ?? []}
@@ -475,7 +484,7 @@ function ParameterSettingsSection({
         onInvalidEditsChange={parameterOverrides.onInvalidEditsChange}
         onChange={parameterOverrides.onChange}
       />
-    </section>
+    </Stack>
   )
 }
 
@@ -485,7 +494,8 @@ function HeaderSettingsSection({
   headerRules,
 }: Pick<AdvancedProps, 'pending' | 'headerRules'> & { t: AdvancedTranslate }) {
   return (
-    <section id="settings-headers" {...stylex.props(styles.section)}>
+    <Stack as="section" id="settings-headers" gap={3}>
+      <Divider />
       <SettingBlock
         title={t('group.settings.sections.headers')}
         help={t('group.settings.headers.description')}
@@ -519,13 +529,13 @@ function HeaderSettingsSection({
           onChange={headerRules.onChange}
         />
       </SettingBlock>
-    </section>
+    </Stack>
   )
 }
 
 function AdvancedSections(props: AdvancedProps & { t: AdvancedTranslate }) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.advancedSections}>
+    <Stack gap={4}>
       <RuntimeSettingsSection {...props} />
       <ParameterSettingsSection
         t={props.t}
@@ -534,7 +544,7 @@ function AdvancedSections(props: AdvancedProps & { t: AdvancedTranslate }) {
         parameterOverrides={props.parameterOverrides}
       />
       <HeaderSettingsSection t={props.t} pending={props.pending} headerRules={props.headerRules} />
-    </Text>
+    </Stack>
   )
 }
 
@@ -542,104 +552,27 @@ export function GroupSettingsAdvanced(props: GroupSettingsAdvancedProps) {
   const t = useT()
   const { standalone = false, footer } = props
   return (
-    <Collapsible
-      defaultIsOpen={false}
-      trigger={
-        <Text as="span" type="inherit" xstyle={styles.advancedSummary}>{t('group.settings.advanced')}</Text>
-      }
-      xstyle={[styles.advanced, standalone && styles.standalone]}
-      data-testid="group-settings-advanced"
-    >
-      <Text as="div" type="inherit" display="block" xstyle={styles.advancedContent}>
-        <AdvancedSections {...props} t={t} />
-        {footer && <footer {...stylex.props(styles.dangerActions)}>{footer}</footer>}
-      </Text>
-    </Collapsible>
+    <Stack gap={3}>
+      {!standalone && <Divider />}
+      <Collapsible
+        defaultIsOpen={false}
+        trigger={
+          <Text as="span" type="body" weight="semibold" color="secondary">
+            {t('group.settings.advanced')}
+          </Text>
+        }
+        data-testid="group-settings-advanced"
+      >
+        <Stack gap={3} paddingBlock={3}>
+          <AdvancedSections {...props} t={t} />
+          {footer && (
+            <Stack as="footer" gap={3}>
+              <Divider />
+              {footer}
+            </Stack>
+          )}
+        </Stack>
+      </Collapsible>
+    </Stack>
   )
 }
-
-const styles = stylex.create({
-  advanced: {
-    borderTopWidth: '1px',
-    borderTopStyle: 'solid',
-    borderTopColor: 'var(--color-border-subtle)',
-    paddingTop: 'var(--space-3)',
-  },
-  standalone: {
-    borderTopWidth: 0,
-    paddingTop: 0,
-  },
-  advancedSummary: {
-    color: 'var(--color-text-muted)',
-    cursor: 'pointer',
-    fontSize: 'var(--text-sm)',
-    fontWeight: 600,
-  },
-  advancedContent: {
-    display: 'grid',
-    gridTemplateColumns: '1fr',
-    alignItems: 'start',
-    gap: {
-      default: 'var(--space-3)',
-      '@media (max-width: 860px)': 'var(--space-2)',
-    },
-    marginTop: 'var(--space-3)',
-  },
-  advancedSections: {
-    display: 'grid',
-    minWidth: 0,
-    gap: {
-      default: 'var(--space-4)',
-      '@media (max-width: 860px)': 'var(--space-3)',
-    },
-  },
-  dangerActions: {
-    borderTopWidth: '1px',
-    borderTopStyle: 'solid',
-    borderTopColor: 'var(--color-border-subtle)',
-    paddingTop: 'var(--space-3)',
-  },
-  section: {
-    display: 'grid',
-    gap: '15px',
-    scrollMarginTop: '76px',
-    borderTopWidth: '1px',
-    borderTopStyle: 'solid',
-    borderTopColor: 'var(--color-border-subtle)',
-    paddingTop: '17px',
-  },
-  sectionTitle: {
-    margin: 0,
-    fontSize: 'var(--text-body)',
-    fontWeight: 650,
-  },
-  sectionDescription: {
-    maxWidth: '580px',
-    marginTop: '3px',
-    marginBottom: 0,
-    marginLeft: 0,
-    marginRight: 0,
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-  },
-  runtime: {
-    display: 'grid',
-    gap: 'var(--space-1)',
-  },
-  runtimeInput: {
-    display: 'flex',
-    width: {
-      default: 'min(100%, 190px)',
-      '@media (max-width: 800px)': 'min(100%, 220px)',
-    },
-    minWidth: 0,
-    alignItems: 'center',
-    gap: '7px',
-  },
-  runtimeUnit: {
-    color: 'var(--color-text-faint)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-sm)',
-    whiteSpace: 'nowrap',
-  },
-})

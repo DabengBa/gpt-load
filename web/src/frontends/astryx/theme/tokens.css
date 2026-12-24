@@ -56,6 +56,7 @@
   --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: var(--font-sans);
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --text-input-mono-size: var(--text-meta);
   --text-label-xs: 10.5px;
   --text-sm: 11.5px;
   --text-meta: 12px;
@@ -248,5 +249,11 @@
     --shadow-overlay: 0 2px 8px rgba(0, 0, 0, 0.5), 0 14px 30px rgba(0, 0, 0, 0.4);
     --shadow-chart-tooltip: 0 2px 6px rgba(0, 0, 0, 0.45), 0 10px 24px rgba(0, 0, 0, 0.35);
     --shadow-feedback: 0 4px 12px rgba(0, 0, 0, 0.34);
+  }
+}
+
+@media (max-width: 800px) {
+  :root {
+    --text-input-mono-size: 16px;
   }
 }

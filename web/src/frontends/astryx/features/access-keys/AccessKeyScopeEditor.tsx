@@ -1,5 +1,20 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, CheckboxInput, Icon, IconButton, SegmentedControl, SegmentedControlItem, TextInput, Text, HStack } from '@astryxdesign/core'
+import {
+  Banner,
+  Button,
+  Card,
+  CheckboxInput,
+  Divider,
+  Icon,
+  ScrollableArea,
+  SegmentedControl,
+  SegmentedControlItem,
+  Stack,
+  StackItem,
+  Text,
+  TextInput,
+  Toolbar,
+  VisuallyHidden,
+} from '@astryxdesign/core'
 import { Plus, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -12,12 +27,10 @@ import type {
 } from '@shared/domain/access-keys/access-key-scope'
 
 import { useT } from '../../app/i18n'
-
-import { styles, selectStyles } from './parts/accessKeyScopeStyles'
+import { InlineNotice } from '../../components/InlineNotice'
 
 export type AccessKeyScopeValue = string | number
 
-/** Same shape as classic `SearchableMultiSelectOption`. */
 export interface AccessKeyScopeOption {
   value: AccessKeyScopeValue
   label: string
@@ -25,12 +38,6 @@ export interface AccessKeyScopeOption {
   disabled?: boolean
 }
 
-/**
- * Always-open searchable checkbox list — the React port of classic
- * `SearchableMultiSelect` restricted to the `always-open` mode this editor is
- * the only consumer of. Selected values render as removable chips; the picker
- * (count, clear, optional search, option rows) stays permanently expanded.
- */
 function ScopeMultiSelect({
   id,
   label,
@@ -87,8 +94,6 @@ function ScopeMultiSelect({
   const inert = disabled || loading
   const unavailableMessage = t('accessKeys.drawer.staleGroupScopeInvalid')
 
-  // Classic `auto-focus-search`: focus the search input once the picker is
-  // visible and interactive (mount for this always-open variant).
   useEffect(() => {
     if (autofocusedRef.current) return
     if (!autoFocusSearch || !searchable || inert) return
@@ -114,49 +119,49 @@ function ScopeMultiSelect({
   }
 
   return (
-    <section {...stylex.props(selectStyles.root)} aria-labelledby={`${id}-label`}>
-      <Text as="span" type="inherit" id={`${id}-label`} xstyle={styles.srOnly}>
-        {label}
-      </Text>
-      <HStack xstyle={selectStyles.chips} aria-label={selectedCountText}>
-        {selectedOptions.map((option) => (
-          <Text as="div" type="inherit" display="block" key={String(option.value)} xstyle={selectStyles.chip}>
-            <Text as="span" type="inherit" xstyle={selectStyles.chipContent}>
-              <Text as="span" type="inherit">{option.label}</Text>
-              {option.description ? (
-                <small {...stylex.props(selectStyles.chipDescription)}>{option.description}</small>
-              ) : null}
-            </Text>
-            <IconButton
-              icon={<Icon icon={X} size="sm" />}
+    <Stack as="section" gap={2} aria-labelledby={`${id}-label`}>
+      <VisuallyHidden id={`${id}-label`}>{label}</VisuallyHidden>
+      {selectedOptions.length > 0 && (
+        <Stack direction="horizontal" align="center" wrap="wrap" gap={1.5} aria-label={selectedCountText}>
+          {selectedOptions.map((option) => (
+            <Button
+              key={String(option.value)}
+              type="button"
+              variant="secondary"
               size="sm"
-              variant="ghost"
-              xstyle={selectStyles.chipRemove}
-              label={t('accessKeys.drawer.removeSelection', { label: option.label })}
+              label={option.description ? `${option.label} · ${option.description}` : option.label}
+              aria-label={t('accessKeys.drawer.removeSelection', { label: option.label })}
+              endContent={<Icon icon={X} size="xsm" />}
               isDisabled={inert}
               onClick={() => remove(option.value)}
             />
-          </Text>
-        ))}
-      </HStack>
+          ))}
+        </Stack>
+      )}
 
-      <Text as="div" type="inherit" display="block" id={`${id}-picker`} xstyle={selectStyles.picker}>
-        <HStack xstyle={selectStyles.head}>
-          <Text as="span" type="inherit" xstyle={selectStyles.count} aria-live="polite">
-            {selectedCountText}
-          </Text>
-          {value.length > 0 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              xstyle={selectStyles.clear}
-              label={t('accessKeys.drawer.clearSelected')}
-              isDisabled={inert}
-              onClick={clear}
-            />
-          )}
-        </HStack>
+      <Divider />
+
+      <Stack id={`${id}-picker`} gap={2}>
+        <Toolbar
+          label={label}
+          startContent={
+            <Text as="span" type="supporting" color="secondary" aria-live="polite">
+              {selectedCountText}
+            </Text>
+          }
+          endContent={
+            value.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                label={t('accessKeys.drawer.clearSelected')}
+                isDisabled={inert}
+                onClick={clear}
+              />
+            ) : undefined
+          }
+        />
 
         {searchable && (
           <TextInput
@@ -177,110 +182,101 @@ function ScopeMultiSelect({
         )}
 
         {loading ? (
-          <Text as="p" display="block" xstyle={selectStyles.feedback} role="status">
+          <Text as="p" type="supporting" color="secondary" role="status">
             {loadingLabel}
           </Text>
         ) : filteredOptions.length === 0 ? (
-          <Text as="p" display="block" xstyle={selectStyles.feedback}>
+          <Text as="p" type="supporting" color="secondary">
             {emptyLabel}
           </Text>
         ) : (
-          <Text as="div" type="inherit" display="block" xstyle={selectStyles.options} role="group" aria-label={label}>
-            {filteredOptions.map((option, index) => {
-              const optionDisabled = inert || Boolean(option.disabled)
-              return (
-                <Text
-                  as="div"
-                  type="inherit"
-                  display="block"
-                  key={String(option.value)}
-                  role="presentation"
-                  onClick={(event) => {
-                    if (optionDisabled || (event.target as HTMLElement).closest('input, label'))
-                      return
-                    toggle(option.value, !selected.has(option.value))
-                  }}
-                  xstyle={[
-                    selectStyles.option,
-                    index > 0 && selectStyles.optionDivider,
-                    optionDisabled && selectStyles.optionDisabled,
-                  ]}
-                >
-                  <CheckboxInput
-                    id={`${id}-option-${String(option.value)}`}
-                    label={option.label}
-                    value={selected.has(option.value)}
-                    description={option.description}
-                    isDisabled={optionDisabled}
-                    disabledMessage={option.disabled ? unavailableMessage : undefined}
-                    size="sm"
-                    onChange={(checked) => toggle(option.value, checked)}
-                  />
-                </Text>
-              )
-            })}
-          </Text>
+          <Card padding={0}>
+            <ScrollableArea label={label} height={252}>
+              <Stack gap={0} role="group" aria-label={label}>
+                {filteredOptions.map((option, index) => {
+                  const optionDisabled = inert || Boolean(option.disabled)
+                  return (
+                    <Stack key={String(option.value)} gap={0}>
+                      {index > 0 && <Divider />}
+                      <Stack
+                        padding={2}
+                        role="presentation"
+                        onClick={(event) => {
+                          if (optionDisabled || (event.target as HTMLElement).closest('input, label'))
+                            return
+                          toggle(option.value, !selected.has(option.value))
+                        }}
+                      >
+                        <CheckboxInput
+                          id={`${id}-option-${String(option.value)}`}
+                          label={option.label}
+                          value={selected.has(option.value)}
+                          description={option.description}
+                          isDisabled={optionDisabled}
+                          disabledMessage={option.disabled ? unavailableMessage : undefined}
+                          size="sm"
+                          onChange={(checked) => toggle(option.value, checked)}
+                        />
+                      </Stack>
+                    </Stack>
+                  )
+                })}
+              </Stack>
+            </ScrollableArea>
+          </Card>
         )}
-      </Text>
-    </section>
+      </Stack>
+    </Stack>
   )
 }
 
-/** "All <dimension> allowed" note that replaces the picker in `all` mode. */
 function PermissionNote({ label }: { label: string }) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.permissionNote}>
-      <i aria-hidden="true" {...stylex.props(styles.permissionNoteDot)} />
+    <InlineNotice tone="info" appearance="hint">
       {label}
-    </Text>
+    </InlineNotice>
   )
 }
 
-/**
- * One scope dimension: fieldset shell, screen-reader legend, the visible
- * title/description head, and the All/Specified `SegmentedControl`. Groups,
- * Protocols and Models differ only in copy, mode control and body, so the
- * three fieldsets share this shell instead of repeating it.
- */
 function ScopeFieldset({
   title,
   description,
-  sibling,
   modeControl,
   children,
 }: {
   title: string
   description: string
-  sibling: boolean
   modeControl: ReactNode
   children: ReactNode
 }) {
   return (
-    <fieldset {...stylex.props(styles.scopeEditor, sibling && styles.scopeEditorSibling)}>
-      <legend {...stylex.props(styles.srOnly)}>{title}</legend>
-      <Text as="div" type="inherit" display="block" xstyle={styles.scopeHead}>
-        <Text as="div" type="inherit" display="block">
-          <strong {...stylex.props(styles.scopeHeadTitle)}>{title}</strong>
-          <small {...stylex.props(styles.scopeHeadDescription)}>{description}</small>
-        </Text>
-        {modeControl}
-      </Text>
-      <Text as="div" type="inherit" display="block" xstyle={styles.scopeBody}>{children}</Text>
-    </fieldset>
+    <Card padding={0}>
+      <Stack as="section" gap={0} aria-label={title}>
+        <Stack padding={3}>
+          <Toolbar
+            label={title}
+            startContent={
+              <Stack gap={0.5}>
+                <Text as="span" type="body" weight="semibold">
+                  {title}
+                </Text>
+                <Text as="span" type="supporting" color="secondary">
+                  {description}
+                </Text>
+              </Stack>
+            }
+            endContent={modeControl}
+          />
+        </Stack>
+        <Divider />
+        <Stack padding={3} gap={2}>
+          {children}
+        </Stack>
+      </Stack>
+    </Card>
   )
 }
 
-/**
- * Port of classic `AccessKeyScopeEditor.vue` — three fieldsets (Groups,
- * Protocols, Models) each with an All/Specified `SegmentedControl`; a
- * restricted dimension expands to an always-open multi-select, and models
- * additionally allow free-form entry.
- *
- * Emit mapping: `setScopeMode` → `onSetScopeMode`, `update:groups` →
- * `onGroupsChange`, `update:protocols` → `onProtocolsChange`,
- * `update:models` → `onModelsChange`, `update:modelInput` →
- * `onModelInputChange`, `addModel` → `onAddModel`.
- */
 export function AccessKeyScopeEditor({
   modes,
   filters,
@@ -365,11 +361,10 @@ export function AccessKeyScopeEditor({
   }
 
   return (
-    <>
+    <Stack gap={3}>
       <ScopeFieldset
         title={t('accessKeys.drawer.groups')}
         description={t('accessKeys.drawer.groupsDescription')}
-        sibling={false}
         modeControl={scopeModeControl('groups', t('accessKeys.drawer.groups'))}
       >
         {modes.groups === 'all' ? (
@@ -395,7 +390,6 @@ export function AccessKeyScopeEditor({
       <ScopeFieldset
         title={t('accessKeys.drawer.protocols')}
         description={t('accessKeys.drawer.protocolsDescription')}
-        sibling
         modeControl={scopeModeControl('protocols', t('accessKeys.drawer.protocols'))}
       >
         {modes.protocols === 'all' ? (
@@ -419,13 +413,12 @@ export function AccessKeyScopeEditor({
       <ScopeFieldset
         title={t('accessKeys.drawer.models')}
         description={t('accessKeys.drawer.modelsScopeDescription')}
-        sibling
         modeControl={scopeModeControl('models', t('accessKeys.drawer.models'))}
       >
         {modes.models === 'all' ? (
           <PermissionNote label={t('accessKeys.drawer.allModelsAllowed')} />
         ) : (
-          <>
+          <Stack gap={2}>
             <ScopeMultiSelect
               id="access-key-models"
               label={t('accessKeys.drawer.modelSelectorLabel')}
@@ -440,25 +433,27 @@ export function AccessKeyScopeEditor({
               autoFocusSearch
               onChange={updateModels}
             />
-            <Text as="div" type="inherit" display="block" xstyle={styles.modelEntry}>
-              <TextInput
-                containerXstyle={styles.modelEntryInput}
-                label={t('accessKeys.drawer.modelInputLabel')}
-                isLabelHidden
-                size="sm"
-                value={modelInput}
-                type="text"
-                autoComplete="off"
-                placeholder={t('accessKeys.drawer.modelPlaceholder')}
-                isDisabled={optionDisabled('models')}
-                onChange={onModelInputChange}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    onAddModel()
-                  }
-                }}
-              />
+            <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
+              <StackItem size="fill">
+                <TextInput
+                  label={t('accessKeys.drawer.modelInputLabel')}
+                  isLabelHidden
+                  size="sm"
+                  width="100%"
+                  value={modelInput}
+                  type="text"
+                  autoComplete="off"
+                  placeholder={t('accessKeys.drawer.modelPlaceholder')}
+                  isDisabled={optionDisabled('models')}
+                  onChange={onModelInputChange}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      onAddModel()
+                    }
+                  }}
+                />
+              </StackItem>
               <Button
                 variant="secondary"
                 size="sm"
@@ -467,15 +462,13 @@ export function AccessKeyScopeEditor({
                 label={t('accessKeys.drawer.addModel')}
                 onClick={onAddModel}
               />
-            </Text>
+            </Stack>
             {modelMismatch && (
-              <Text as="p" display="block" xstyle={styles.modelRisk} role="status">
-                {t('accessKeys.drawer.modelRouteRisk')}
-              </Text>
+              <Banner status="warning" role="status" title={t('accessKeys.drawer.modelRouteRisk')} />
             )}
-          </>
+          </Stack>
         )}
       </ScopeFieldset>
-    </>
+    </Stack>
   )
 }

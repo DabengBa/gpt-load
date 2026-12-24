@@ -1,4 +1,4 @@
-import { Text } from '@astryxdesign/core'
+import { Grid, Stack } from '@astryxdesign/core'
 import type { ComponentProps } from 'react'
 import { ContentPanel } from '../../components/ContentPanel'
 import { BrowserAccessSection } from './BrowserAccessSection'
@@ -6,7 +6,6 @@ import { ConnectionSection } from './ConnectionSection'
 import { DataMaintenanceSection } from './DataMaintenanceSection'
 import { ReliabilitySection } from './ReliabilitySection'
 import { RoutingSection } from './RoutingSection'
-import { styles } from './parts/settingsViewStyles'
 
 type RoutingProps = ComponentProps<typeof RoutingSection>
 type ConnectionProps = ComponentProps<typeof ConnectionSection>
@@ -45,13 +44,11 @@ export function SettingsEditors({
   setResponseRulesInvalidEdits,
 }: SettingsEditorsProps) {
   return (
-    <>
-      <Text as="div" type="inherit" display="block" xstyle={styles.fullWidth}>
-        <ContentPanel>
-          <RoutingSection {...{ base, draft, disabled }} publish={publish} />
-        </ContentPanel>
-      </Text>
-      <Text as="div" type="inherit" display="block" xstyle={styles.contentSection}>
+    <Stack gap={4}>
+      <ContentPanel>
+        <RoutingSection {...{ base, draft, disabled }} publish={publish} />
+      </ContentPanel>
+      <Grid columns={{ minWidth: 360, max: 2 }} gap={4}>
         <ContentPanel>
           <ConnectionSection
             {...{ base, draft, disabled }}
@@ -63,31 +60,24 @@ export function SettingsEditors({
             onProxyEndpointChange={setProxyEndpoint}
           />
         </ContentPanel>
-      </Text>
-      <Text as="div" type="inherit" display="block" xstyle={styles.contentSection}>
         <ContentPanel>
           <ReliabilitySection {...{ base, draft, disabled }} publish={publish} />
         </ContentPanel>
-      </Text>
-      <Text as="div" type="inherit" display="block" xstyle={[styles.contentSection, styles.fullWidth]}>
-        <ContentPanel>
-          <BrowserAccessSection
-            {...{ base, draft, disabled }}
-            publish={publish}
-            resetKey={browserAccessEditorRevision}
-
-            onHeaderRulesRawValidChange={setHeaderRulesRawValid}
-            onResponseRulesValidChange={setResponseRulesValid}
-            onHeaderRulesInvalidEditsChange={setHeaderRulesInvalidEdits}
-            onResponseRulesInvalidEditsChange={setResponseRulesInvalidEdits}
-          />
-        </ContentPanel>
-      </Text>
-      <Text as="div" type="inherit" display="block" xstyle={[styles.contentSection, styles.fullWidth]}>
-        <ContentPanel>
-          <DataMaintenanceSection {...{ base, draft, disabled }} publish={publish} />
-        </ContentPanel>
-      </Text>
-    </>
+      </Grid>
+      <ContentPanel>
+        <BrowserAccessSection
+          {...{ base, draft, disabled }}
+          publish={publish}
+          resetKey={browserAccessEditorRevision}
+          onHeaderRulesRawValidChange={setHeaderRulesRawValid}
+          onResponseRulesValidChange={setResponseRulesValid}
+          onHeaderRulesInvalidEditsChange={setHeaderRulesInvalidEdits}
+          onResponseRulesInvalidEditsChange={setResponseRulesInvalidEdits}
+        />
+      </ContentPanel>
+      <ContentPanel>
+        <DataMaintenanceSection {...{ base, draft, disabled }} publish={publish} />
+      </ContentPanel>
+    </Stack>
   )
 }

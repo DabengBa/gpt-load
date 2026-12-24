@@ -5,6 +5,7 @@ type InlineNoticeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 type InlineNoticeAppearance = 'default' | 'hint' | 'ledger' | 'ledger-hint' | 'auth'
 
 export interface InlineNoticeProps {
+  id?: string
   tone?: InlineNoticeTone
   appearance?: InlineNoticeAppearance
   glyph?: string
@@ -27,6 +28,7 @@ const defaultGlyph: Record<InlineNoticeTone, string> = {
  * politely via `role="status"`, while `warning`/`danger` use `role="alert"`.
  */
 export function InlineNotice({
+  id,
   tone = 'info',
   appearance = 'default',
   glyph,
@@ -39,6 +41,7 @@ export function InlineNotice({
     const color = appearance === 'hint' && tone === 'info' ? 'accent' : 'secondary'
     return (
       <Stack
+        id={id}
         direction="horizontal"
         align="start"
         gap={2}

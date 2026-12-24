@@ -1,6 +1,4 @@
-import { Text } from '@astryxdesign/core'
-import { Heading } from '@astryxdesign/core/Heading'
-import * as stylex from '@stylexjs/stylex'
+import { Badge, Banner, Card, Code, Divider, Heading, Stack, Text } from '@astryxdesign/core'
 import type { RefObject } from 'react'
 
 import type { AccessKeyDto, AccessProtocol } from '@shared/control/types'
@@ -14,7 +12,6 @@ import { AccessKeyOperationFeedback } from '../AccessKeyOperationFeedback'
 import { AccessKeyPolicyFields } from '../AccessKeyPolicyFields'
 import { AccessKeyScopeEditor } from '../AccessKeyScopeEditor'
 import type { useAccessKeyDrawerController } from '../use-access-key-drawer'
-import { styles } from './accessKeyDrawerStyles'
 import type { drawerDerived } from './drawerDerived'
 import type { AccessKeyScopeOption } from '../AccessKeyScopeEditor'
 import type {
@@ -93,102 +90,113 @@ export function DrawerContent({
   return (
     <form
       id="access-key-drawer-form"
-      {...stylex.props(styles.form)}
       onSubmit={(event) => {
         event.preventDefault()
         onSubmit()
       }}
     >
-      <section aria-labelledby="access-key-impact-summary">
-        <Heading level={3} id="access-key-impact-summary" xstyle={styles.sectionTitle}>
-          {t('accessKeys.drawer.impactSummary')}
-        </Heading>
-        <Text as="p" display="block" xstyle={styles.sectionDescription}>
-          {t(
-            editing
-              ? 'accessKeys.drawer.editImpactSummary'
-              : 'accessKeys.drawer.createImpactSummary',
-          )}
-        </Text>
-      </section>
-      <AccessKeyOperationFeedback
-        failed={snapshot.failed}
-        editNotApplied={snapshot.editNotApplied}
-        mutationFeedbackKey={mutationFeedbackKey}
-      />
-
-      <section>
-        <Heading level={3} id="access-key-basic-information" xstyle={styles.sectionTitle}>
-          {t('accessKeys.drawer.basicInformation')}
-        </Heading>
-        <Text as="p" display="block" xstyle={styles.sectionDescription}>
-          {t('accessKeys.drawer.basicInformationDescription')}
-        </Text>
-        <AccessKeyFormFields
-          ref={formFieldsRef}
-          name={draft.name}
-          status={draft.status}
-          rpmLimit={draft.rpm_limit}
-          concurrencyLimit={draft.concurrency_limit}
-          disabled={formLocked}
-          onNameChange={onNameChange}
-          onStatusChange={onStatusChange}
-          onRpmLimitChange={onRpmLimitChange}
-          onConcurrencyLimitChange={onConcurrencyLimitChange}
-        />
-      </section>
-
-      <section id="access-key-cost-limits" {...stylex.props(styles.section)}>
-        <AccessKeyCostLimitEditor
-          value={draft.costLimitRules}
-          runtimeStatus={base?.cost_limit_status ?? null}
-          disabled={formLocked}
-          onChange={onCostLimitChange}
-        />
-      </section>
-
-      <section {...stylex.props(styles.section)}>
-        <Heading level={3} xstyle={styles.sectionTitle}>
-          {t('accessKeys.drawer.accessPolicy')}
-        </Heading>
-        <Text as="p" display="block" xstyle={styles.sectionDescription}>
-          {t('accessKeys.drawer.accessPolicyDescription')}
-        </Text>
-        <AccessKeyPolicyFields
-          expirationMode={draft.expirationMode}
-          expiresAt={draft.expires_at_ms}
-          baseExpiresAt={base?.expires_at_ms}
-          sourceMode={draft.sourceMode}
-          allowedCidrs={draft.filters.allowed_cidrs}
-          disabled={formLocked}
-          onExpirationModeChange={onExpirationModeChange}
-          onExpiresAtChange={onExpiresAtChange}
-          onSourceModeChange={onSourceModeChange}
-          onAllowedCidrsChange={onAllowedCidrsChange}
-        />
-      </section>
-
-      <section id="access-key-scope" {...stylex.props(styles.section)}>
-        <Heading level={3} xstyle={styles.sectionTitle}>
-          {t('accessKeys.drawer.permissionScope')}
-        </Heading>
-        <Text as="p" display="block" xstyle={styles.sectionDescription}>
-          {t('accessKeys.drawer.permissionScopeDescription')}
-        </Text>
-        <Text as="div" type="inherit" display="block" xstyle={styles.scopeLogic} aria-label={t('accessKeys.drawer.scopeLogic')}>
-          <Text as="span" type="inherit" xstyle={styles.scopeLogicTerm}>
-            {t('accessKeys.drawer.scopeLogicGroups')}
+      <Stack gap={5}>
+        <Stack as="section" gap={1} aria-labelledby="access-key-impact-summary">
+          <Heading level={3} id="access-key-impact-summary">
+            {t('accessKeys.drawer.impactSummary')}
+          </Heading>
+          <Text as="p" type="supporting" color="secondary">
+            {t(
+              editing
+                ? 'accessKeys.drawer.editImpactSummary'
+                : 'accessKeys.drawer.createImpactSummary',
+            )}
           </Text>
-          <b {...stylex.props(styles.scopeLogicJoin)}>AND</b>
-          <Text as="span" type="inherit" xstyle={styles.scopeLogicTerm}>
-            {t('accessKeys.drawer.scopeLogicProtocols')}
-          </Text>
-          <b {...stylex.props(styles.scopeLogicJoin)}>AND</b>
-          <Text as="span" type="inherit" xstyle={styles.scopeLogicTerm}>
-            {t('accessKeys.drawer.scopeLogicModels')}
-          </Text>
-        </Text>
-        <Text as="div" type="inherit" display="block" xstyle={styles.scopeEditors}>
+        </Stack>
+
+        <AccessKeyOperationFeedback
+          failed={snapshot.failed}
+          editNotApplied={snapshot.editNotApplied}
+          mutationFeedbackKey={mutationFeedbackKey}
+        />
+
+        <Stack as="section" gap={3}>
+          <Stack gap={1}>
+            <Heading level={3} id="access-key-basic-information">
+              {t('accessKeys.drawer.basicInformation')}
+            </Heading>
+            <Text as="p" type="supporting" color="secondary">
+              {t('accessKeys.drawer.basicInformationDescription')}
+            </Text>
+          </Stack>
+          <AccessKeyFormFields
+            ref={formFieldsRef}
+            name={draft.name}
+            status={draft.status}
+            rpmLimit={draft.rpm_limit}
+            concurrencyLimit={draft.concurrency_limit}
+            disabled={formLocked}
+            onNameChange={onNameChange}
+            onStatusChange={onStatusChange}
+            onRpmLimitChange={onRpmLimitChange}
+            onConcurrencyLimitChange={onConcurrencyLimitChange}
+          />
+        </Stack>
+
+        <Divider />
+
+        <Stack as="section" id="access-key-cost-limits" gap={3}>
+          <AccessKeyCostLimitEditor
+            value={draft.costLimitRules}
+            runtimeStatus={base?.cost_limit_status ?? null}
+            disabled={formLocked}
+            onChange={onCostLimitChange}
+          />
+        </Stack>
+
+        <Divider />
+
+        <Stack as="section" gap={3}>
+          <Stack gap={1}>
+            <Heading level={3}>{t('accessKeys.drawer.accessPolicy')}</Heading>
+            <Text as="p" type="supporting" color="secondary">
+              {t('accessKeys.drawer.accessPolicyDescription')}
+            </Text>
+          </Stack>
+          <AccessKeyPolicyFields
+            expirationMode={draft.expirationMode}
+            expiresAt={draft.expires_at_ms}
+            baseExpiresAt={base?.expires_at_ms}
+            sourceMode={draft.sourceMode}
+            allowedCidrs={draft.filters.allowed_cidrs}
+            disabled={formLocked}
+            onExpirationModeChange={onExpirationModeChange}
+            onExpiresAtChange={onExpiresAtChange}
+            onSourceModeChange={onSourceModeChange}
+            onAllowedCidrsChange={onAllowedCidrsChange}
+          />
+        </Stack>
+
+        <Divider />
+
+        <Stack as="section" id="access-key-scope" gap={3}>
+          <Stack gap={1}>
+            <Heading level={3}>{t('accessKeys.drawer.permissionScope')}</Heading>
+            <Text as="p" type="supporting" color="secondary">
+              {t('accessKeys.drawer.permissionScopeDescription')}
+            </Text>
+          </Stack>
+          <Card variant="muted" padding={2}>
+            <Stack
+              direction="horizontal"
+              align="center"
+              justify="center"
+              wrap="wrap"
+              gap={2}
+              aria-label={t('accessKeys.drawer.scopeLogic')}
+            >
+              <Badge label={t('accessKeys.drawer.scopeLogicGroups')} />
+              <Code color="secondary">AND</Code>
+              <Badge label={t('accessKeys.drawer.scopeLogicProtocols')} />
+              <Code color="secondary">AND</Code>
+              <Badge label={t('accessKeys.drawer.scopeLogicModels')} />
+            </Stack>
+          </Card>
           <AccessKeyScopeEditor
             modelInput={modelInput}
             modes={draft.scopeModes}
@@ -206,16 +214,9 @@ export function DrawerContent({
             onModelInputChange={onModelInputChange}
             onAddModel={addModel}
           />
-        </Text>
-        <Text as="div" type="inherit" display="block" xstyle={styles.scopeWarning}>
-          <Text as="span" type="inherit" xstyle={styles.scopeWarningGlyph} aria-hidden="true">
-            !
-          </Text>
-          <Text as="p" display="block" type="inherit" xstyle={styles.scopeWarningText}>
-            {t('accessKeys.drawer.scopeExpansionWarning')}
-          </Text>
-        </Text>
-      </section>
+          <Banner status="warning" title={t('accessKeys.drawer.scopeExpansionWarning')} />
+        </Stack>
+      </Stack>
     </form>
   )
 }

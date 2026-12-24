@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, Text } from '@astryxdesign/core'
+import { Button, Stack, Text } from '@astryxdesign/core'
 import type { RefObject } from 'react'
 
 import { useT } from '../../app/i18n'
@@ -53,7 +52,6 @@ function UnifiedSaveView({
   return (
     <StickySaveBar
       appearance="ledger"
-      xstyle={styles.saveBar}
       compactOnMobile
       dirty={dirty}
       pending={pending}
@@ -62,8 +60,8 @@ function UnifiedSaveView({
       errorActionLabel={errorActionLabel}
       onErrorAction={onErrorAction}
       statusContent={
-        <Text as="div" type="inherit" display="block" xstyle={styles.statusText}>
-          <strong>
+        <Stack gap={0.5}>
+          <Text as="span" type="body" weight="semibold">
             {pending
               ? t('group.settings.saving')
               : saved
@@ -71,13 +69,11 @@ function UnifiedSaveView({
                 : dirty
                   ? t('group.settings.unsaved')
                   : t('group.settings.saved')}
-          </strong>
-          {error ? (
-            <Text as="span" type="inherit">{error}</Text>
-          ) : (
-            <Text as="span" type="inherit" xstyle={styles.statusNote}>{t('group.settings.saveNote')}</Text>
-          )}
-        </Text>
+          </Text>
+          <Text as="span" type="supporting" color="secondary">
+            {error || t('group.settings.saveNote')}
+          </Text>
+        </Stack>
       }
       actions={
         <>
@@ -227,25 +223,6 @@ export interface GroupUnifiedSaveBarProps {
   combinedPending: boolean
   onCombinedPendingChange: (pending: boolean) => void
 }
-
-const styles = stylex.create({
-  saveBar: {
-    flexDirection: { default: null, '@media (max-width: 480px)': 'column' },
-    alignItems: { default: null, '@media (max-width: 480px)': 'stretch' },
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-raised)',
-    backdropFilter: 'none',
-    boxShadow: 'var(--shadow-overlay)',
-  },
-  statusText: {
-    display: 'grid',
-    minWidth: 0,
-    fontSize: { default: null, '@media (max-width: 680px)': 'var(--text-sm)' },
-  },
-  statusNote: {
-    display: { default: 'inline', '@media (max-width: 680px)': 'none' },
-  },
-})
 
 /**
  * Unified-mode save bar: the single place that aggregates the settings and

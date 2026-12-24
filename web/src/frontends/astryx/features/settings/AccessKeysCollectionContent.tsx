@@ -1,4 +1,17 @@
-import { Banner, Button, EmptyState, Pagination, Selector, Skeleton, TextInput, Icon, Text } from '@astryxdesign/core'
+import {
+  Banner,
+  Button,
+  EmptyState,
+  Grid,
+  Icon,
+  Pagination,
+  Selector,
+  Skeleton,
+  Stack,
+  StackItem,
+  Text,
+  TextInput,
+} from '@astryxdesign/core'
 import { KeyRound, Plus, Search, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -9,7 +22,6 @@ import { useT } from '../../app/i18n'
 import { AccessKeyCollection } from '../access-keys/AccessKeyCollection'
 import type { useAccessKeyPanel } from './use-access-key-panel'
 import { statusFilterIds } from './status-filter-ids'
-import { styles } from './parts/accessKeysPanelStyles'
 
 type AccessKeysPanelModel = ReturnType<typeof useAccessKeyPanel>
 
@@ -22,40 +34,38 @@ function CollectionBanners({ state }: AccessKeysCollectionContentProps) {
   const { accessKeysQuery, groupsQuery, channelsQuery, retryGroupCatalog } = state
   if (!accessKeysQuery.isError && !groupsQuery.isError && !channelsQuery.isError) return null
   return (
-    <>
+    <Stack gap={2}>
       {accessKeysQuery.isError && (
-        <Text as="div" type="inherit" display="block" role="status">
-          <Banner
-            status="warning"
-            title={t('accessKeys.stale')}
-            endContent={
-              <Button
-                variant="secondary"
-                size="sm"
-                label={t('common.retry')}
-                onClick={() => void accessKeysQuery.refetch()}
-              />
-            }
-          />
-        </Text>
+        <Banner
+          status="warning"
+          role="status"
+          title={t('accessKeys.stale')}
+          endContent={
+            <Button
+              variant="secondary"
+              size="sm"
+              label={t('common.retry')}
+              onClick={() => void accessKeysQuery.refetch()}
+            />
+          }
+        />
       )}
       {(groupsQuery.isError || channelsQuery.isError) && (
-        <Text as="div" type="inherit" display="block" role="status">
-          <Banner
-            status="warning"
-            title={t('accessKeys.groupsStale')}
-            endContent={
-              <Button
-                variant="secondary"
-                size="sm"
-                label={t('common.retry')}
-                onClick={retryGroupCatalog}
-              />
-            }
-          />
-        </Text>
+        <Banner
+          status="warning"
+          role="status"
+          title={t('accessKeys.groupsStale')}
+          endContent={
+            <Button
+              variant="secondary"
+              size="sm"
+              label={t('common.retry')}
+              onClick={retryGroupCatalog}
+            />
+          }
+        />
       )}
-    </>
+    </Stack>
   )
 }
 
@@ -89,63 +99,58 @@ function CollectionToolbar({ state }: AccessKeysCollectionContentProps) {
         ] as const)
   if (!data || data.summary.total === 0) return null
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.collectionToolbar}>
-      <Text as="div" type="inherit" display="block"
-        xstyle={styles.summaryStrip}
-        role="group"
-        aria-label={t('accessKeys.collection.summary.region')}
-      >
-        <Selector
-          size="sm"
-          variant="input"
-          label={t('accessKeys.collection.summary.region')}
-          isLabelHidden
-          width="100%"
-          options={statusSummaryItems.map((item) => ({
-            value: item.value ?? 'all',
-            label: `${t(item.id)} (${intl.formatNumber(item.count)})`,
-          }))}
-          value={filters.status ?? 'all'}
-          onChange={(value) =>
-            setStatusFilter(value === 'all' ? undefined : (value as AccessKeyCollectionStatus))
-          }
-        />
-      </Text>
-      <Text as="div" type="inherit" display="block"
-        xstyle={styles.filterBar}
-        role="group"
-        aria-label={t('accessKeys.collection.filters.region')}
-      >
-        <Text as="div" type="inherit" display="block" xstyle={styles.filterField}>
-          <TextInput
-            size="sm"
-            label={t('accessKeys.collection.filters.searchLabel')}
-            isLabelHidden
-            placeholder={t('accessKeys.collection.filters.searchPlaceholder')}
-            startIcon={<Icon icon={Search} size="sm" />}
-            value={searchDraft}
-            hasClear
-            onChange={onSearchChange}
-          />
-        </Text>
-        {hasFilterCriteria && (
-          <Text as="span" type="inherit" xstyle={styles.filterResult}>
-            <Text as="span" type="inherit" aria-live="polite">
-              {t('accessKeys.collection.result', {
-                shown: intl.formatNumber(data.items.length),
-                total: intl.formatNumber(data.pagination.total_items),
-              })}
-            </Text>
-            <Button
-              variant="ghost"
+    <Stack direction="horizontal" align="center" justify="between" wrap="wrap" gap={3}>
+      <StackItem size="fill">
+        <Grid columns={{ minWidth: 220, max: 2 }} gap={3}>
+          <Stack role="group" aria-label={t('accessKeys.collection.summary.region')}>
+            <Selector
               size="sm"
-              label={t('accessKeys.collection.filters.reset')}
-              onClick={resetConditions}
+              variant="input"
+              label={t('accessKeys.collection.summary.region')}
+              isLabelHidden
+              width="100%"
+              options={statusSummaryItems.map((item) => ({
+                value: item.value ?? 'all',
+                label: `${t(item.id)} (${intl.formatNumber(item.count)})`,
+              }))}
+              value={filters.status ?? 'all'}
+              onChange={(value) =>
+                setStatusFilter(value === 'all' ? undefined : (value as AccessKeyCollectionStatus))
+              }
             />
+          </Stack>
+          <Stack role="group" aria-label={t('accessKeys.collection.filters.region')}>
+            <TextInput
+              size="sm"
+              width="100%"
+              label={t('accessKeys.collection.filters.searchLabel')}
+              isLabelHidden
+              placeholder={t('accessKeys.collection.filters.searchPlaceholder')}
+              startIcon={<Icon icon={Search} size="sm" />}
+              value={searchDraft}
+              hasClear
+              onChange={onSearchChange}
+            />
+          </Stack>
+        </Grid>
+      </StackItem>
+      {hasFilterCriteria && (
+        <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
+          <Text as="span" type="supporting" color="secondary" aria-live="polite">
+            {t('accessKeys.collection.result', {
+              shown: intl.formatNumber(data.items.length),
+              total: intl.formatNumber(data.pagination.total_items),
+            })}
           </Text>
-        )}
-      </Text>
-    </Text>
+          <Button
+            variant="ghost"
+            size="sm"
+            label={t('accessKeys.collection.filters.reset')}
+            onClick={resetConditions}
+          />
+        </Stack>
+      )}
+    </Stack>
   )
 }
 
@@ -171,15 +176,11 @@ function CollectionResults({ state }: AccessKeysCollectionContentProps) {
   } = state
   if (collectionTransition) {
     return (
-      <Text as="div" type="inherit" display="block"
-        xstyle={styles.skeletonGrid}
-        role="status"
-        aria-label={t('accessKeys.collection.loading')}
-      >
+      <Stack gap={2} role="status" aria-label={t('accessKeys.collection.loading')}>
         {Array.from({ length: skeletonRows }, (_, index) => (
           <Skeleton key={index} height={96} radius={2} />
         ))}
-      </Text>
+      </Stack>
     )
   }
   if (!data) return null
@@ -255,21 +256,17 @@ export function AccessKeysCollectionContent({ state }: AccessKeysCollectionConte
 
   if (accessKeysQuery.isPending || initialLoading) {
     return (
-      <Text as="div" type="inherit" display="block"
-        xstyle={styles.skeletonGrid}
-        role="status"
-        aria-label={t('accessKeys.collection.loading')}
-      >
+      <Stack gap={2} role="status" aria-label={t('accessKeys.collection.loading')}>
         {Array.from({ length: filters.page_size }, (_, index) => (
           <Skeleton key={index} height={96} radius={2} />
         ))}
-      </Text>
+      </Stack>
     )
   }
 
   if (accessKeysQuery.isError && !data) {
     return (
-      <Text as="div" type="inherit" display="block" role="alert">
+      <Stack role="alert">
         <EmptyState
           title={t('accessKeys.collection.errorTitle')}
           description={t('accessKeys.collection.errorDescription')}
@@ -283,7 +280,7 @@ export function AccessKeysCollectionContent({ state }: AccessKeysCollectionConte
             />
           }
         />
-      </Text>
+      </Stack>
     )
   }
 
