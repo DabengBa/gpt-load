@@ -229,19 +229,20 @@ export function CompactModelSelector(props: SchedulePanelFilterBarProps) {
           }
         >
           {(triggerProps) => (
-            <button
+            <Button
               {...triggerProps}
               type="button"
-              {...stylex.props(styles.selector)}
+              variant="ghost"
+              label={labels.selectModel ?? labels.model ?? ''}
+              xstyle={styles.selector}
               data-testid="schedule-model-selector"
-              aria-label={labels.selectModel ?? labels.model ?? ''}
               aria-controls={modelListID}
             >
               <span {...stylex.props(styles.name)} data-testid="schedule-model-name">
                 {selectedModel || labels.selectModel}
               </span>
               <Icon icon={ChevronDown} size="sm" />
-            </button>
+            </Button>
           )}
         </Popover>
       </div>

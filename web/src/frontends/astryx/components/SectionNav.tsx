@@ -1,3 +1,4 @@
+import { Button, Link } from '@astryxdesign/core'
 import { VStack } from '@astryxdesign/core/VStack'
 import { useLinkProps } from '@tanstack/react-router'
 import type { SharedRouteQueryRaw } from '@shared/routing/route-query'
@@ -163,27 +164,29 @@ const styles = stylex.create({
   },
   linkLedger: {
     minHeight: { default: '36px', [ledgerNarrow]: 'var(--touch-target)' },
-    minWidth: { [ledgerNarrow]: 'max-content' },
+    minWidth: { default: null, [ledgerNarrow]: 'max-content' },
     paddingTop: { default: '6px', [ledgerNarrow]: '7px' },
     paddingBottom: { default: '6px', [ledgerNarrow]: '7px' },
     paddingInline: { default: '11px 8px', [ledgerNarrow]: '10px' },
     fontSize: 'var(--text-meta)',
     backgroundColor: { default: null, '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' } },
-    borderBottomWidth: { [ledgerNarrow]: '2px' },
-    borderBottomStyle: { [ledgerNarrow]: 'solid' },
+    borderBottomWidth: { default: null, [ledgerNarrow]: '2px' },
+    borderBottomStyle: { default: null, [ledgerNarrow]: 'solid' },
     borderBottomColor: {
+      default: null,
       [ledgerNarrow]: {
         default: 'transparent',
         '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
       },
     },
-    borderLeftWidth: { [ledgerNarrow]: 0 },
+    borderLeftWidth: { default: null, [ledgerNarrow]: 0 },
   },
   linkLedgerCurrent: {
     backgroundColor: 'var(--color-surface-sunken)',
     borderLeftColor: 'var(--color-action)',
     color: 'var(--color-text)',
     borderBottomColor: {
+      default: null,
       [ledgerNarrow]: 'var(--color-action)',
     },
   },
@@ -218,9 +221,11 @@ export function SectionNav({
       aria-label={label}
     >
       <div {...stylex.props(styles.mobile, ledger && styles.mobileLedger)}>
-        <button
+        <Button
           ref={triggerRef}
-          {...stylex.props(styles.toggle)}
+          variant="ghost"
+          label={current?.label ?? label}
+          xstyle={styles.toggle}
           type="button"
           aria-expanded={expanded}
           aria-controls={optionsId}
@@ -228,26 +233,23 @@ export function SectionNav({
         >
           <span>{current?.label}</span>
           <span aria-hidden="true">⌄</span>
-        </button>
+        </Button>
         {expanded && (
           <VStack as="ul" xstyle={styles.options} id={optionsId}>
             {items.map((item) => (
               <VStack as="li" key={item.id}>
-                <button
-                  {...stylex.props(
-                    styles.optionButton,
-                    item.id === value && styles.optionButtonCurrent,
-                  )}
+                <Button
+                  variant="ghost"
+                  label={item.label}
+                  xstyle={[styles.optionButton, item.id === value && styles.optionButtonCurrent]}
                   type="button"
                   aria-current={item.id === value ? 'page' : undefined}
-                  disabled={item.disabled}
+                  isDisabled={item.disabled}
                   onClick={() => {
                     select(item.id)
                     triggerRef.current?.focus({ preventScroll: true })
                   }}
-                >
-                  {item.label}
-                </button>
+                />
               </VStack>
             ))}
           </VStack>
@@ -313,18 +315,19 @@ function SectionLink({
     },
   })
   return (
-    <a
-      {...link}
-      {...stylex.props(
+    <Link
+      {...(link as Record<string, unknown>)}
+      role={item.disabled === true ? 'link' : undefined}
+      xstyle={[
         styles.link,
         ledger && styles.linkLedger,
         isCurrent && !ledger && styles.linkCurrent,
         isCurrent && ledger && styles.linkLedgerCurrent,
         item.disabled === true && styles.linkDisabled,
-      )}
+      ]}
       aria-current={isCurrent ? 'location' : undefined}
     >
       {item.label}
-    </a>
+    </Link>
   )
 }

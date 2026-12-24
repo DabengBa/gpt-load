@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Tooltip } from '@astryxdesign/core'
+import { Button, Tooltip } from '@astryxdesign/core'
 import { useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent } from 'react'
 import type { ModelRouteScheduleIndexItemDto } from '@shared/control/resources/model-route-schedule'
 
@@ -79,11 +79,12 @@ export function ModelOption({
 
   return (
     <Tooltip content={item.external_model} isEnabled={overflowing} placement="above">
-      <button
+      <Button
         type="button"
-        {...stylex.props(styles.option, selected && styles.optionSelected)}
+        variant="ghost"
+        label={item.external_model}
+        xstyle={[styles.option, selected && styles.optionSelected]}
         data-schedule-model-option=""
-        aria-label={item.external_model}
         aria-pressed={selected}
         onClick={onSelect}
         onKeyDown={onKeyDown}
@@ -92,7 +93,7 @@ export function ModelOption({
           {item.external_model}
         </span>
         <span {...stylex.props(styles.meta)}>{item.candidate_count}</span>
-      </button>
+      </Button>
     </Tooltip>
   )
 }

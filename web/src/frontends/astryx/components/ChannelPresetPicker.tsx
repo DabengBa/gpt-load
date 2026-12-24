@@ -111,7 +111,7 @@ const styles = stylex.create({
     paddingInline: '10px',
     fontSize: 'var(--text-sm)',
     cursor: { default: 'pointer', ':disabled': 'not-allowed' },
-    opacity: { ':disabled': 0.5 },
+    opacity: { default: null, ':disabled': 0.5 },
   },
   chipSelected: {
     borderColor: 'var(--color-action)',
@@ -459,17 +459,19 @@ function PickerSelector({
     <div {...stylex.props(styles.selector)}>
       <div {...stylex.props(styles.chips)}>
         {featuredChannels.map((channel) => (
-          <button
+          <Button
             key={channel.channel_id}
             type="button"
-            {...stylex.props(styles.chip, selected(channel) && styles.chipSelected)}
-            disabled={disabled}
+            variant="ghost"
+            label={channelName(channel)}
+            xstyle={[styles.chip, selected(channel) && styles.chipSelected]}
+            isDisabled={disabled}
             aria-pressed={selected(channel)}
             onClick={() => choose(channel)}
           >
             <ChannelIcon icon={channel.icon} mark={channel.mark} />
             <span>{channelName(channel)}</span>
-          </button>
+          </Button>
         ))}
         <span {...stylex.props(styles.divider)} aria-hidden="true" />
         {search}
@@ -554,15 +556,17 @@ function PickerSearch({
               aria-label={moreLabel}
             >
               {matches.map((match, index) => (
-                <button
+                <Button
                   key={match.channel.channel_id}
                   id={optionId(match.channel.channel_id)}
                   type="button"
+                  variant="ghost"
                   role="option"
                   tabIndex={-1}
+                  label={compatibleAlternative ? useCompatibleLabel : channelName(match.channel)}
                   aria-selected={value === match.channel.channel_id}
                   aria-describedby={compatibleAlternative ? compatibleHelpId : undefined}
-                  {...stylex.props(styles.option, index === activeIndex && styles.optionActive)}
+                  xstyle={[styles.option, index === activeIndex && styles.optionActive]}
                   onClick={() => onChoose(match.channel)}
                   onMouseEnter={() => onActiveIndexChange(index)}
                 >
@@ -579,7 +583,7 @@ function PickerSearch({
                       <HighlightedText text={match.reason} query={query} />
                     </span>
                   )}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -587,17 +591,19 @@ function PickerSearch({
       }
     >
       {(triggerProps) => (
-        <button
+        <Button
           {...triggerProps}
           type="button"
-          {...stylex.props(styles.chip, extraChannel !== null && styles.chipSelected)}
-          disabled={disabled}
+          variant="ghost"
+          label={extraChannel ? channelName(extraChannel) : moreLabel}
+          xstyle={[styles.chip, extraChannel !== null && styles.chipSelected]}
+          isDisabled={disabled}
           aria-pressed={extraChannel !== null}
         >
           {extraChannel && <ChannelIcon icon={extraChannel.icon} mark={extraChannel.mark} />}
           <span>{extraChannel ? channelName(extraChannel) : moreLabel}</span>
           <Icon icon={ChevronDown} size="xsm" xstyle={[styles.caret, open && styles.caretOpen]} />
-        </button>
+        </Button>
       )}
     </Popover>
   )
