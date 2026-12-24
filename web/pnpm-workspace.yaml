@@ -24,3 +24,7 @@ overrides:
   seroval@<=1.6.7: ^1.6.8
   seroval@>=1.5.5 <1.6.10: ^1.6.10
   seroval@>=1.6.0 <1.6.11: ^1.6.11
+
+permissions:
+  '@tanstack/react-router':
+    skills: false
