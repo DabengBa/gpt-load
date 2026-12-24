@@ -24,6 +24,7 @@ const styles = stylex.create({
     width: '100%',
     minWidth: 0,
     minHeight: { default: 32, [narrow]: 44, [touch]: 44 },
+    paddingBlock: 0,
   },
 
   numericControl: { fontSize: 'inherit', fontVariantNumeric: 'tabular-nums' },

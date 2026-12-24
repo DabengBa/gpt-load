@@ -1,4 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
+import { TableHeader, TableHeaderCell, TableRow } from '@astryxdesign/core/Table'
 import { useT } from '../../app/i18n'
 import type { SchedulePanelDetailLabels } from './schedule-panel-detail-types'
 import { styles } from './parts/schedulePanelDetailStyles'
@@ -11,38 +11,44 @@ export function ScheduleTableHeader({
   t: ReturnType<typeof useT>
 }) {
   return (
-    <thead {...stylex.props(styles.rowGroup)}>
-      <tr {...stylex.props(styles.row, styles.rowHeader)} aria-rowindex={1}>
-        <th scope="col" {...stylex.props(styles.headerCell, styles.identity)}>
+    <TableHeader xstyle={styles.rowGroup}>
+      <TableRow isHeaderRow xstyle={[styles.row, styles.rowHeader]} aria-rowindex={1}>
+        <TableHeaderCell scope="col" xstyle={[styles.headerCell, styles.identity]}>
           {text('upstreamModel')} / {text('group')}
-        </th>
-        <th
+        </TableHeaderCell>
+        <TableHeaderCell
           scope="col"
-          {...stylex.props(styles.headerCell, styles.statusCell, styles.headerCentered)}
+          xstyle={[styles.headerCell, styles.statusCell, styles.headerCentered]}
         >
           {text('status')}
-        </th>
-        <th scope="col" {...stylex.props(styles.headerCell, styles.metrics, styles.headerCentered)}>
-          <span>{text('group24h')}</span> <span>{text('callsSuccessRate')}</span>
-        </th>
-        <th
+        </TableHeaderCell>
+        <TableHeaderCell
           scope="col"
-          {...stylex.props(styles.headerCell, styles.settingsHead, styles.headerCentered)}
+          xstyle={[styles.headerCell, styles.metrics, styles.headerCentered]}
+        >
+          <span>{text('group24h')}</span> <span>{text('callsSuccessRate')}</span>
+        </TableHeaderCell>
+        <TableHeaderCell
+          scope="col"
+          xstyle={[styles.headerCell, styles.settingsHead, styles.headerCentered]}
         >
           <span>{text('priority')}</span>
           <span>{text('weight')}</span>
           <span>{text('reasoning')}</span>
-        </th>
-        <th
+        </TableHeaderCell>
+        <TableHeaderCell
           scope="col"
-          {...stylex.props(styles.headerCell, styles.cellShare, styles.headerCentered)}
+          xstyle={[styles.headerCell, styles.cellShare, styles.headerCentered]}
         >
           {text('share')}
-        </th>
-        <th scope="col" {...stylex.props(styles.headerCell, styles.actions, styles.headerCentered)}>
+        </TableHeaderCell>
+        <TableHeaderCell
+          scope="col"
+          xstyle={[styles.headerCell, styles.actions, styles.headerCentered]}
+        >
           {t('monitor.schedule.detail.actions')}
-        </th>
-      </tr>
-    </thead>
+        </TableHeaderCell>
+      </TableRow>
+    </TableHeader>
   )
 }

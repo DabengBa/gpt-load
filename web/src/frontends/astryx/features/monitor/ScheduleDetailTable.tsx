@@ -1,5 +1,7 @@
+import { Table } from '@astryxdesign/core'
+import { TableBody, type TablePlugin } from '@astryxdesign/core/Table'
 import * as stylex from '@stylexjs/stylex'
-import type { JSX, RefObject } from 'react'
+import { useMemo, type JSX, type RefObject } from 'react'
 import { styles } from './parts/schedulePanelDetailStyles'
 import { rowKey } from './schedule-detail-model'
 import { ScheduleTableHeader } from './ScheduleTableHeader'
@@ -19,36 +21,62 @@ export function ScheduleDetailTable({
   scheduleTableRef: RefObject<HTMLDivElement | null>
 }): JSX.Element {
   const { t, text } = config
-  return (
-    <>
-      <div ref={scheduleTableRef} {...stylex.props(styles.tableWrap)}>
-        {rows.length === 0 ? (
-          <div {...stylex.props(styles.empty)} role="status">
-            {text('noEntries')}
-          </div>
-        ) : (
-          <table
-            {...stylex.props(styles.table, styles.tableNative)}
-            data-app-table
-            aria-label={text('title')}
-            data-schedule-candidates
-          >
-            <ScheduleTableHeader text={text} t={t} />
-            <tbody {...stylex.props(styles.rowGroup)}>
-              {rows.map(({ group, entry }, index) => (
-                <ScheduleRow
-                  key={rowKey(group.group_id, entry.entry_id)}
-                  group={group}
-                  entry={entry}
-                  index={index}
-                  showPriority={index === 0 || rows[index - 1]?.entry.priority !== entry.priority}
-                  config={config}
-                />
-              ))}
-            </tbody>
-          </table>
-        )}
+  const scrollWrapperPlugin = useMemo<TablePlugin<Record<string, unknown>>>(
+    () => ({
+      transformScrollWrapper: (scrollProps) => {
+        const existingRef = scrollProps.htmlProps.ref
+        return {
+          ...scrollProps,
+          htmlProps: {
+            ...scrollProps.htmlProps,
+            'data-schedule-table-wrap': '',
+            ref: (node: HTMLDivElement | null) => {
+              scheduleTableRef.current = node
+              if (typeof existingRef === 'function') {
+                existingRef(node)
+              } else if (existingRef && 'current' in existingRef) {
+                ;(existingRef as { current: HTMLDivElement | null }).current = node
+              }
+            },
+          } as typeof scrollProps.htmlProps,
+          xstyle: [...scrollProps.xstyle, styles.tableWrap],
+        }
+      },
+    }),
+    [scheduleTableRef],
+  )
+  if (rows.length === 0) {
+    return (
+      <div ref={scheduleTableRef} data-schedule-table-wrap="" {...stylex.props(styles.tableWrap)}>
+        <div {...stylex.props(styles.empty)} role="status">
+          {text('noEntries')}
+        </div>
       </div>
-    </>
+    )
+  }
+  return (
+    <Table
+      density="compact"
+      dividers="none"
+      plugins={{ scrollWrapper: scrollWrapperPlugin }}
+      xstyle={[styles.table, styles.tableNative]}
+      data-app-table=""
+      aria-label={text('title')}
+      data-schedule-candidates=""
+    >
+      <ScheduleTableHeader text={text} t={t} />
+      <TableBody xstyle={styles.rowGroup}>
+        {rows.map(({ group, entry }, index) => (
+          <ScheduleRow
+            key={rowKey(group.group_id, entry.entry_id)}
+            group={group}
+            entry={entry}
+            index={index}
+            showPriority={index === 0 || rows[index - 1]?.entry.priority !== entry.priority}
+            config={config}
+          />
+        ))}
+      </TableBody>
+    </Table>
   )
 }
