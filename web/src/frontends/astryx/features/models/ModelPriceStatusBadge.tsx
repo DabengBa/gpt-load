@@ -1,22 +1,10 @@
-import * as stylex from '@stylexjs/stylex'
-import { Badge, Tooltip, Icon, Text } from '@astryxdesign/core'
+import { Badge, Icon, Stack, Tooltip } from '@astryxdesign/core'
 import { CircleAlert, CircleCheck, CircleOff, Info, Pencil } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type { ModelPriceDto } from '@shared/control/resources/model-prices'
 
 import { useT } from '../../app/i18n'
-
-const styles = stylex.create({
-  wrap: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-end',
-    gap: 'var(--space-1)',
-    outline: 'none',
-  },
-})
 
 type Presentation = {
   icon: ReactNode
@@ -84,9 +72,17 @@ export function ModelPriceStatusBadge({
 
   return (
     <Tooltip content={sourceDetail ?? ''} isEnabled={sourceDetail !== null}>
-      <Text as="span" type="inherit" xstyle={styles.wrap} tabIndex={sourceDetail === null ? undefined : 0}>
+      <Stack
+        as="span"
+        direction="horizontal"
+        align="center"
+        justify="end"
+        wrap="wrap"
+        gap={1}
+        tabIndex={sourceDetail === null ? undefined : 0}
+      >
         <Badge variant={presentation.variant} label={presentation.label} icon={presentation.icon} />
-      </Text>
+      </Stack>
     </Tooltip>
   )
 }

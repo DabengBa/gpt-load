@@ -1,14 +1,9 @@
-import { Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { Stack, Text } from '@astryxdesign/core'
 import { useIntl } from 'react-intl'
 import type { UsageReportDto, UsageBreakdownSortDirection } from '@shared/control/resources/usage'
 import type { GroupOptionDto } from '@shared/control/types'
 import { useT } from '../../app/i18n'
 import { UsageTable, type UsageColumn } from './UsageTable'
-
-const styles = stylex.create({
-  scope: { marginBlock: 10, color: 'var(--color-text-secondary)', fontSize: 'var(--text-meta)' },
-})
 
 type Row = UsageReportDto['affinity_comparison'][number]
 function rowKey(row: Row) {
@@ -158,9 +153,11 @@ export function AffinityComparison({
   return (
     <>
       {admin && (
-        <Text as="p" display="block" xstyle={styles.scope}>
-          {t('monitor.usage.affinity.groupScope', { group: scope })}
-        </Text>
+        <Stack paddingBlock={2}>
+          <Text as="p" type="supporting" color="secondary" display="block">
+            {t('monitor.usage.affinity.groupScope', { group: scope })}
+          </Text>
+        </Stack>
       )}
       <UsageTable
         caption={t('monitor.usage.affinityTitle')}

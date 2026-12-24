@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, CheckboxInput, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, IconButton, Icon, Text } from '@astryxdesign/core'
+import { Button, CheckboxInput, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, IconButton, Icon, Stack } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
@@ -67,13 +66,6 @@ async function runGroupDeletion(ctx: DeleteRequestContext): Promise<void> {
     ctx.setPending(false)
   }
 }
-
-const styles = stylex.create({
-  body: {
-    display: 'grid',
-    gap: 'var(--space-3)',
-  },
-})
 
 /**
  * Group delete confirmation — the Astryx counterpart of classic
@@ -194,7 +186,7 @@ export function GroupDeleteDialog({
           }
           content={
             <LayoutContent isScrollable>
-              <Text as="div" type="inherit" display="block" xstyle={styles.body}>
+              <Stack gap={3}>
                 <CheckboxInput
                   ref={confirmationRef}
                   label={t('group.settings.delete.confirmPermanent')}
@@ -209,7 +201,7 @@ export function GroupDeleteDialog({
                 ) : genericError ? (
                   <InlineNotice tone="danger">{t('group.settings.delete.failed')}</InlineNotice>
                 ) : null}
-              </Text>
+              </Stack>
             </LayoutContent>
           }
           footer={

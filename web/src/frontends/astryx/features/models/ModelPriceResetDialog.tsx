@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, Icon, Text } from '@astryxdesign/core'
+import { Banner, Button, Dialog, DialogHeader, Icon, Layout, LayoutContent, LayoutFooter, Stack } from '@astryxdesign/core'
 import { useQueryClient } from '@tanstack/react-query'
 import { RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -15,33 +14,6 @@ import { RequestCancelledError } from '@shared/http/errors'
 
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
-
-const styles = stylex.create({
-  feedbackStack: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-  },
-  warning: {
-    borderRadius: 'var(--radius-control, 6px)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-warning)',
-    backgroundColor:
-      'var(--color-warning-bg, color-mix(in srgb, var(--color-warning) 12%, transparent))',
-    padding: '9px 12px',
-    fontSize: 'var(--text-meta)',
-  },
-  danger: {
-    borderRadius: 'var(--radius-control, 6px)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-danger)',
-    backgroundColor:
-      'var(--color-danger-bg, color-mix(in srgb, var(--color-danger) 10%, transparent))',
-    padding: '9px 12px',
-    fontSize: 'var(--text-meta)',
-  },
-})
 
 export function ModelPriceResetDialog({
   row,
@@ -181,16 +153,10 @@ export function ModelPriceResetDialog({
           }
           content={
             <LayoutContent>
-              <Text as="div" type="inherit" display="block" xstyle={styles.feedbackStack}>
-                <Text as="div" type="inherit" display="block" xstyle={styles.warning} role="status">
-                  {t(`modelPrices.${action}.warning`)}
-                </Text>
-                {failure && (
-                  <Text as="div" type="inherit" display="block" xstyle={styles.danger} role="alert">
-                    {failure}
-                  </Text>
-                )}
-              </Text>
+              <Stack gap={2}>
+                <Banner status="warning" role="status" title={t(`modelPrices.${action}.warning`)} />
+                {failure && <Banner status="error" role="alert" title={failure} />}
+              </Stack>
             </LayoutContent>
           }
           footer={
