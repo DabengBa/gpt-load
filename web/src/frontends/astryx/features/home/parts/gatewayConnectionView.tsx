@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { AlertDialog } from '@astryxdesign/core'
+import { AlertDialog, Text } from '@astryxdesign/core'
 import type { HomeBaseDto } from '@shared/control/resources/home'
 import type { GatewayActionTarget } from '@shared/controllers/gateway-actions'
 import { type CCSwitchTargetID, type GatewayClientID } from '@shared/domain/home/gateway-clients'
@@ -71,7 +71,7 @@ export function GatewayConnectionView(props: GatewayConnectionViewProps) {
       <HomeSectionHeading id="gateway-connection-title" title={t('home.ledger.connection.title')} />
       {selectedKey === null ? (
         <div {...stylex.props(styles.empty)}>
-          <p {...stylex.props(styles.emptyText)}>{t('home.ledger.connection.noAccessKey')}</p>
+          <Text as="p" display="block" xstyle={styles.emptyText}>{t('home.ledger.connection.noAccessKey')}</Text>
           {!props.selfScoped && (
             <RouteLink
               to={`${pagePath('settings')}?section=credentials`}
@@ -85,9 +85,9 @@ export function GatewayConnectionView(props: GatewayConnectionViewProps) {
         <GatewayConnectionPanel {...props} />
       )}
       {feedbackMessage !== null && (
-        <p {...stylex.props(styles.feedback)} role="status">
+        <Text as="p" display="block" xstyle={styles.feedback} role="status">
           {feedbackMessage}
-        </p>
+        </Text>
       )}
       {copyFallbackDialog}
       <AlertDialog

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { IconButton, Selector, Switch, TextInput, Icon, Heading, VStack } from '@astryxdesign/core'
+import { IconButton, Selector, Switch, TextInput, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Plus, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -271,9 +271,9 @@ export function AccessKeyCostLimitEditor({
         <VStack as="header" xstyle={styles.sectionHeader}>
           <div {...stylex.props(styles.sectionIntro)}>
             <Heading level={3} xstyle={styles.sectionTitle}>{totalLabel}</Heading>
-            <p {...stylex.props(styles.sectionDescription)}>
+            <Text as="p" display="block" xstyle={styles.sectionDescription}>
               {t('accessKeys.drawer.costLimits.totalDescription')}
-            </p>
+            </Text>
           </div>
           <div {...stylex.props(styles.sectionToggle)}>
             <Switch
@@ -326,9 +326,9 @@ export function AccessKeyCostLimitEditor({
         <VStack as="header" xstyle={styles.sectionHeader}>
           <div {...stylex.props(styles.sectionIntro)}>
             <Heading level={3} xstyle={styles.sectionTitle}>{periodicLabel}</Heading>
-            <p {...stylex.props(styles.sectionDescription)}>
+            <Text as="p" display="block" xstyle={styles.sectionDescription}>
               {t('accessKeys.drawer.costLimits.periodicDescription')}
-            </p>
+            </Text>
           </div>
           <div {...stylex.props(styles.sectionToggle)}>
             <Switch

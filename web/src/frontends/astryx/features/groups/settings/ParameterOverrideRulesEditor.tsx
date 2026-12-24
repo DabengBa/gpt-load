@@ -1,4 +1,4 @@
-import { Button, Icon } from '@astryxdesign/core'
+import { Button, Icon, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { ArrowDown, Plus } from 'lucide-react'
 import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react'
@@ -358,9 +358,9 @@ export function ParameterOverrideRulesEditor({
         />
       </div>
 
-      <p {...stylex.props(styles.srOnly)} aria-live="polite">
+      <Text as="p" display="block" xstyle={styles.srOnly} aria-live="polite">
         {moveAnnouncement}
-      </p>
+      </Text>
 
       <RulesList
         rows={rows}
@@ -446,9 +446,9 @@ function RulesList({
   return (
     <>
       {rows.length === 0 ? (
-        <p {...stylex.props(styles.empty)}>
+        <Text as="p" display="block" xstyle={styles.empty}>
           {translate('group.settings.parameterOverrides.empty')}
-        </p>
+        </Text>
       ) : (
         <div ref={listRef} {...stylex.props(styles.list)}>
           {rows.map((row, index) => (

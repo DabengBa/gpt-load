@@ -6,6 +6,7 @@ import {
   LayoutContent,
   LayoutFooter,
   TextInput, Icon,
+  Text,
 } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Check, Copy } from 'lucide-react'
@@ -141,14 +142,14 @@ export function CopyFallbackDialog({
                 onCopy={preserveMultilineCopy}
               />
               {state === 'success' && (
-                <p {...stylex.props(styles.fallbackSuccess)} role="status">
+                <Text as="p" display="block" xstyle={styles.fallbackSuccess} role="status">
                   {t('common.copied')}
-                </p>
+                </Text>
               )}
               {state === 'failure' && (
-                <p {...stylex.props(styles.fallbackFailure)} role="alert">
+                <Text as="p" display="block" xstyle={styles.fallbackFailure} role="alert">
                   {t('common.copyFallback.failed')}
-                </p>
+                </Text>
               )}
             </div>
           </LayoutContent>

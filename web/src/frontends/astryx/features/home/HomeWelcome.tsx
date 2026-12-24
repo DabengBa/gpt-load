@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Icon, Heading, VStack } from '@astryxdesign/core'
+import { Button, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import { ArrowRight, CircleCheck, KeyRound } from 'lucide-react'
 
 import type { HomeBaseDto } from '@shared/control/resources/home'
@@ -204,7 +204,7 @@ export function HomeWelcome({
       </VStack>
 
       <section {...stylex.props(styles.guide)} aria-labelledby="home-welcome-guide-title">
-        <p {...stylex.props(styles.description)}>{t('home.ledger.welcomeDescription')}</p>
+        <Text as="p" display="block" xstyle={styles.description}>{t('home.ledger.welcomeDescription')}</Text>
         <div {...stylex.props(styles.guideHeader)}>
           <Heading level={2} id="home-welcome-guide-title" xstyle={styles.guideTitle}>
             {t('home.ledger.welcomeGuideTitle')}
@@ -221,18 +221,18 @@ export function HomeWelcome({
                 <Heading level={3} xstyle={styles.stepTitle}>
                   {t(`home.ledger.welcomeStep${step}Title` as MessageId)}
                 </Heading>
-                <p {...stylex.props(styles.stepDescription)}>
+                <Text as="p" display="block" xstyle={styles.stepDescription}>
                   {t(`home.ledger.welcomeStep${step}Description` as MessageId)}
-                </p>
+                </Text>
               </div>
               <Icon icon={ArrowRight} xstyle={styles.stepArrow} size="sm" />
             </VStack>
           ))}
         </VStack>
-        <p {...stylex.props(styles.note)}>
+        <Text as="p" display="block" xstyle={styles.note}>
           <Icon icon={CircleCheck} xstyle={styles.noteIcon} size="sm" />
           {t('home.ledger.welcomeSecurityNote')}
-        </p>
+        </Text>
       </section>
     </section>
   )

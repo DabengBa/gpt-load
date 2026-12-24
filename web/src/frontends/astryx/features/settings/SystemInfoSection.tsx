@@ -1,4 +1,4 @@
-import { Button, Skeleton, Icon } from '@astryxdesign/core'
+import { Button, Skeleton, Icon, Text } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import * as stylex from '@stylexjs/stylex'
 import { TriangleAlert } from 'lucide-react'
@@ -90,7 +90,7 @@ export function SystemInfoSection() {
               />
             </dl>
           </div>
-          <p {...stylex.props(styles.securityNote)}>{t('settings.system.securityNote')}</p>
+          <Text as="p" display="block" xstyle={styles.securityNote}>{t('settings.system.securityNote')}</Text>
         </>
       ) : null}
       <SystemRuntimePanel />

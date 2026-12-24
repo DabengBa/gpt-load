@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Icon } from '@astryxdesign/core/Icon'
 import * as stylex from '@stylexjs/stylex'
@@ -60,7 +61,7 @@ export function GroupInUseFeedback({ references }: { references: AccessKeyRefere
       <Icon icon={TriangleAlert} size="md" />
       <div>
         <strong {...stylex.props(styles.strong)}>{t('group.settings.delete.inUseTitle')}</strong>
-        <p {...stylex.props(styles.paragraph)}>{t('group.settings.delete.inUseDescription')}</p>
+        <Text as="p" display="block" xstyle={styles.paragraph}>{t('group.settings.delete.inUseDescription')}</Text>
         <VStack as="ul" xstyle={styles.list}>
           {references.map((reference) => (
             <VStack as="li" key={reference.id} xstyle={styles.item}>

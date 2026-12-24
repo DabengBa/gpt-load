@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Selector, TextInput, Icon } from '@astryxdesign/core'
+import { Button, Selector, TextInput, Icon, Text } from '@astryxdesign/core'
 import { RefreshCw } from 'lucide-react'
 import { useMemo, type FormEvent, type JSX } from 'react'
 
@@ -298,7 +298,7 @@ export function UsageFilterBar({
         />
       </div>
       {firstError !== undefined && (
-        <p
+        <Text as="p" display="block"
           id={
             errors.group_id !== undefined && errors.group_id !== ''
               ? 'usage-filter-error-group'
@@ -306,11 +306,11 @@ export function UsageFilterBar({
                 ? 'usage-filter-error-model'
                 : 'usage-filter-error-client-model'
           }
-          {...stylex.props(styles.error)}
+          xstyle={styles.error}
           role="alert"
         >
           {t(firstError as MessageId)}
-        </p>
+        </Text>
       )}
     </form>
   )

@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, EmptyState, Selector, Tab, TabList, TextInput, Icon, Heading, VStack } from '@astryxdesign/core'
+import { Badge, Button, EmptyState, Selector, Tab, TabList, TextInput, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import { Plus, Search, Trash2 } from 'lucide-react'
 import { startTransition, useEffect, useId, useState } from 'react'
 
@@ -427,14 +427,14 @@ export function ModelPriceToolsDrawer({
                 />
               </div>
               {priceLoading && (
-                <p {...stylex.props(styles.note)} role="status">
+                <Text as="p" display="block" xstyle={styles.note} role="status">
                   {t('modelPrices.search.loading')}
-                </p>
+                </Text>
               )}
               {priceError !== '' && (
-                <p {...stylex.props(styles.error)} role="alert">
+                <Text as="p" display="block" xstyle={styles.error} role="alert">
                   {priceError}
-                </p>
+                </Text>
               )}
               {!priceLoading && priceError === '' && priceItems.length === 0 && (
                 <EmptyState title={t('modelPrices.search.empty')} />
@@ -475,7 +475,7 @@ export function ModelPriceToolsDrawer({
           ) : (
             <div id={`${id}-rules`} role="tabpanel" {...stylex.props(styles.tabPanel)}>
               <div {...stylex.props(styles.body)}>
-              <p {...stylex.props(styles.note)}>{t('modelPrices.rules.description')}</p>
+              <Text as="p" display="block" xstyle={styles.note}>{t('modelPrices.rules.description')}</Text>
 
               <div {...stylex.props(styles.formBox)}>
                 <Heading level={3} xstyle={styles.formTitle}>{t('modelPrices.rules.previewTitle')}</Heading>
@@ -504,12 +504,12 @@ export function ModelPriceToolsDrawer({
                   />
                 </div>
                 {previewError !== '' && (
-                  <p {...stylex.props(styles.error)} role="alert">
+                  <Text as="p" display="block" xstyle={styles.error} role="alert">
                     {previewError}
-                  </p>
+                  </Text>
                 )}
                 {previewResult !== null && (
-                  <p {...stylex.props(styles.previewStatus)} role="status">
+                  <Text as="p" display="block" xstyle={styles.previewStatus} role="status">
                     {previewResult.match_kind === 'exact'
                       ? t('modelPrices.rules.previewExact')
                       : previewResult.match_kind === 'pattern'
@@ -525,7 +525,7 @@ export function ModelPriceToolsDrawer({
                           cacheWrite: slotText(previewResult.prices.cache_write),
                         })}`
                       : ''}
-                  </p>
+                  </Text>
                 )}
               </div>
 
@@ -590,9 +590,9 @@ export function ModelPriceToolsDrawer({
                   />
                 </div>
                 {ruleFormError !== '' && (
-                  <p {...stylex.props(styles.error)} role="alert">
+                  <Text as="p" display="block" xstyle={styles.error} role="alert">
                     {ruleFormError}
-                  </p>
+                  </Text>
                 )}
                 <div {...stylex.props(styles.actions)}>
                   <Button
@@ -632,14 +632,14 @@ export function ModelPriceToolsDrawer({
                 onChange={setRuleSearch}
               />
               {rulesLoading && (
-                <p {...stylex.props(styles.note)} role="status">
+                <Text as="p" display="block" xstyle={styles.note} role="status">
                   {t('modelPrices.rules.loading')}
-                </p>
+                </Text>
               )}
               {rulesError !== '' && (
-                <p {...stylex.props(styles.error)} role="alert">
+                <Text as="p" display="block" xstyle={styles.error} role="alert">
                   {rulesError}
-                </p>
+                </Text>
               )}
               {!rulesLoading && rulesError === '' && rules.length === 0 && (
                 <EmptyState title={t('modelPrices.rules.empty')} />

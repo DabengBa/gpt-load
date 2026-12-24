@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Tooltip, Icon, Heading, VStack } from '@astryxdesign/core'
+import { Badge, Tooltip, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import { ProgressBar } from '@astryxdesign/core/ProgressBar'
 import { Gauge, KeyRound, LockKeyhole } from 'lucide-react'
 import { useIntl } from 'react-intl'
@@ -307,7 +307,7 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
         <div {...stylex.props(styles.title)}>
           <Icon icon={KeyRound} xstyle={styles.titleIcon} size="sm" />
           <div>
-            <p {...stylex.props(styles.eyebrow)}>{t('home.ledger.currentAccessKey.eyebrow')}</p>
+            <Text as="p" display="block" xstyle={styles.eyebrow}>{t('home.ledger.currentAccessKey.eyebrow')}</Text>
             <Heading level={2} id="current-access-key-title" xstyle={styles.name}>
               {keyRecord.name}
             </Heading>

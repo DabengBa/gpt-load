@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, EmptyState, Skeleton, Icon, Heading, VStack } from '@astryxdesign/core'
+import { Button, EmptyState, Skeleton, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, TriangleAlert, Zap } from 'lucide-react'
 import { useImperativeHandle, type Ref } from 'react'
@@ -497,9 +497,9 @@ function UpstreamDrawerBody({
 
       <section {...stylex.props(styles.section)}>
         <Heading level={3} xstyle={styles.sectionTitle}>{t('models.drawer.relationships')}</Heading>
-        <p {...stylex.props(styles.faint)}>
+        <Text as="p" display="block" xstyle={styles.faint}>
           {t('models.drawer.relationshipsHelp', { count: price.reference_count })}
-        </p>
+        </Text>
         <VStack as="ul" xstyle={styles.associations}>
           {detail.associations.map((association) => (
             <VStack as="li" key={`${association.client_model}:${association.group.id}`} xstyle={styles.association}>

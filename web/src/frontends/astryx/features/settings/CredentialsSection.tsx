@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, Skeleton, Icon, Heading } from '@astryxdesign/core'
+import { Badge, Button, Skeleton, Icon, Heading, Text } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import { TriangleAlert } from 'lucide-react'
 
@@ -77,9 +77,9 @@ function AdminKeyBlock() {
     <div {...stylex.props(styles.adminBlock)}>
       <div>
         <Heading level={3} xstyle={styles.heading}>{t('settings.credentials.adminTitle')}</Heading>
-        <p {...stylex.props(styles.headingDescription)}>
+        <Text as="p" display="block" xstyle={styles.headingDescription}>
           {t('settings.credentials.adminDescription')}
-        </p>
+        </Text>
       </div>
       {systemInfo.isPending ? (
         <Skeleton height={28} radius={2} />
@@ -112,7 +112,7 @@ function AdminKeyBlock() {
               <code {...stylex.props(styles.adminPath)}>{authKey.path}</code>
             )}
           </div>
-          <p {...stylex.props(styles.adminNote)}>{t('settings.credentials.adminNote')}</p>
+          <Text as="p" display="block" xstyle={styles.adminNote}>{t('settings.credentials.adminNote')}</Text>
         </>
       )}
     </div>

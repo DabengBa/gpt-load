@@ -7,7 +7,7 @@ import type { ChannelDto } from '@shared/control/resources/channels'
 import { formatLogDuration } from '@shared/domain/monitor/log-format'
 
 import { LogRouteIdentity } from './LogRouteIdentity'
-import { Badge, Collapsible, VStack } from '@astryxdesign/core'
+import { Badge, Collapsible, VStack, Text } from '@astryxdesign/core'
 import { TranslatedTerm } from './log-detail-attempts'
 import { ErrorMessageToggle } from './log-detail-drawer-parts'
 import { attemptTone, errorMessageNeedsDisclosure, timingTone } from './log-detail-drawer-model'
@@ -144,10 +144,10 @@ function AttemptDetails(props: AttemptItemProps) {
       <AttemptDetailFields {...props} />
       {errorCodeNeedsDetails(attempt) && (
         <div {...stylex.props(styles.errorMessage, styles.errorMessageAttempt)}>
-          <p {...stylex.props(styles.errorMessageCode)}>
+          <Text as="p" display="block" xstyle={styles.errorMessageCode}>
             <span>{t('monitor.logs.drawer.errorCode')}</span>
             <code {...stylex.props(styles.errorMessageCodeValue)}>{attempt.error_code}</code>
-          </p>
+          </Text>
         </div>
       )}
     </Collapsible>
@@ -203,20 +203,16 @@ export function AttemptItem(props: AttemptItemProps) {
       </div>
       {reasonText !== '' && (
         <div {...stylex.props(styles.attemptReason)}>
-          <p {...stylex.props(styles.errorMessageLabel)}>{props.reasonLabel(attempt)}</p>
-          <p
-            {...stylex.props(
-              styles.errorMessageContent,
-              !props.expanded &&
+          <Text as="p" display="block" xstyle={styles.errorMessageLabel}>{props.reasonLabel(attempt)}</Text>
+          <Text as="p" display="block"
+            xstyle={[styles.errorMessageContent, !props.expanded &&
                 errorMessageNeedsDisclosure(reasonText) &&
-                styles.errorMessageCollapsed,
-              !props.expanded &&
+                styles.errorMessageCollapsed, !props.expanded &&
                 errorMessageNeedsDisclosure(reasonText) &&
-                styles.errorMessageCollapsedAttempt,
-            )}
+                styles.errorMessageCollapsedAttempt]}
           >
             {reasonText}
-          </p>
+          </Text>
           {errorMessageNeedsDisclosure(reasonText) && (
             <ErrorMessageToggle
               expanded={props.expanded}

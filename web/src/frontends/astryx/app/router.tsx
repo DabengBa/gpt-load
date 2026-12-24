@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { Button } from '@astryxdesign/core/Button'
 import {
@@ -292,7 +293,7 @@ function RouteLoadError({ reset }: ErrorComponentProps) {
   const t = useT()
   return (
     <div role="alert">
-      <p>{t('common.asyncLoadFailed')}</p>
+      <Text as="p" display="block">{t('common.asyncLoadFailed')}</Text>
       <Button
         type="button"
         label={t('common.retry')}

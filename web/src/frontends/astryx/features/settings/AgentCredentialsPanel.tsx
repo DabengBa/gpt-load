@@ -21,6 +21,7 @@ import {
   pixel,
   type ISODateTimeString,
   type TableColumn, Icon, Heading,
+  Text,
 } from '@astryxdesign/core'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Plus, TriangleAlert } from 'lucide-react'
@@ -152,9 +153,9 @@ export function AgentCredentialsPanel() {
       <div {...stylex.props(styles.headerRow)}>
         <div>
           <Heading level={3} xstyle={styles.heading}>{t('settings.credentials.agent.title')}</Heading>
-          <p {...stylex.props(styles.headingDescription)}>
+          <Text as="p" display="block" xstyle={styles.headingDescription}>
             {t('settings.credentials.agent.description')}
-          </p>
+          </Text>
         </div>
         <Button
           size="sm"

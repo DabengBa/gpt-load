@@ -1,7 +1,7 @@
 {
-  "total": 1360,
+  "total": 1234,
   "byCategory": {
-    "Astryx components": 1233,
+    "Astryx components": 1107,
     "Icons": 0,
     "Styling": 127
   },
@@ -15,6 +15,7 @@
     "rawList": 0,
     "rawAnchor": 0,
     "rawButton": 0,
+    "rawParagraph": 0,
     "disallowedStylesheetImport": 0
   }
 }

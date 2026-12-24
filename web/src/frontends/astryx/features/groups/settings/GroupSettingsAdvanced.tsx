@@ -1,4 +1,4 @@
-import { Collapsible, Switch, TextInput, Heading, VStack } from '@astryxdesign/core'
+import { Collapsible, Switch, TextInput, Heading, VStack, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type { ReactNode } from 'react'
 
@@ -457,9 +457,9 @@ function ParameterSettingsSection({
     <section id="settings-parameters" {...stylex.props(styles.section)}>
       <VStack as="header">
         <Heading level={3} xstyle={styles.sectionTitle}>{t('group.settings.sections.parameters')}</Heading>
-        <p {...stylex.props(styles.sectionDescription)}>
+        <Text as="p" display="block" xstyle={styles.sectionDescription}>
           {t('group.settings.parameterOverrides.description')}
-        </p>
+        </Text>
       </VStack>
       <ParameterOverrideRulesEditor
         key={parameterOverrides.revision}

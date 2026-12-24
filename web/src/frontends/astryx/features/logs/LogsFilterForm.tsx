@@ -5,6 +5,7 @@ import {
   Selector,
   TextInput,
   type ISODateTimeString, Icon,
+  Text,
 } from '@astryxdesign/core'
 import { ListFilter, X } from 'lucide-react'
 import { useMemo, type FormEvent, type JSX } from 'react'
@@ -516,9 +517,9 @@ export function LogsFilterForm({
         )}
 
         {firstErrorKey !== undefined && firstErrorKey !== '' && (
-          <p id="logs-filter-error" {...stylex.props(styles.error)} role="alert">
+          <Text as="p" display="block" id="logs-filter-error" xstyle={styles.error} role="alert">
             {t(firstErrorKey as MessageId)}
-          </p>
+          </Text>
         )}
       </form>
 

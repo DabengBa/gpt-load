@@ -1,4 +1,4 @@
-import { Banner, Button, Collapsible, Dialog, VStack, Icon, Heading } from '@astryxdesign/core'
+import { Banner, Button, Collapsible, Dialog, VStack, Icon, Heading, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import { FingerprintPattern, Info, LoaderCircle, X } from 'lucide-react'
 import { useId } from 'react'
@@ -419,7 +419,7 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
               </span>
             }
           >
-            <p {...stylex.props(styles.noticeText)}>{t('monitor.modelFingerprint.notice')}</p>
+            <Text as="p" display="block" xstyle={styles.noticeText}>{t('monitor.modelFingerprint.notice')}</Text>
           </Collapsible>
         </div>
         <span {...stylex.props(styles.meta)}>
@@ -710,7 +710,7 @@ function FingerprintBody({
       <FingerprintBento view={view} />
       <FingerprintChallenges view={view} pending={pending} result={result} />
       {result !== null && candidates.length === 0 && (
-        <p {...stylex.props(styles.meta)}>{t('monitor.modelFingerprint.notice')}</p>
+        <Text as="p" display="block" xstyle={styles.meta}>{t('monitor.modelFingerprint.notice')}</Text>
       )}
     </div>
   )

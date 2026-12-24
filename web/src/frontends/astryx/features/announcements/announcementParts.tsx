@@ -1,4 +1,4 @@
-import { Badge, Button, EmptyState, Link } from '@astryxdesign/core'
+import { Badge, Button, EmptyState, Link, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 import type {
   AnnouncementItemListViewProps,
@@ -141,8 +141,8 @@ export function AnnouncementItemList({
               })}
             </time>
           </div>
-          <p {...stylex.props(styles.content)}>{item.content}</p>
-          {item.extra && <p {...stylex.props(styles.content, styles.extra)}>{item.extra}</p>}
+          <Text as="p" display="block" xstyle={styles.content}>{item.content}</Text>
+          {item.extra && <Text as="p" display="block" xstyle={[styles.content, styles.extra]}>{item.extra}</Text>}
         </article>
       ))}
     </div>

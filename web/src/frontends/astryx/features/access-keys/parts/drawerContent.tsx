@@ -1,3 +1,4 @@
+import { Text } from '@astryxdesign/core'
 import { Heading } from '@astryxdesign/core/Heading'
 import * as stylex from '@stylexjs/stylex'
 import type { RefObject } from 'react'
@@ -102,13 +103,13 @@ export function DrawerContent({
         <Heading level={3} id="access-key-impact-summary" xstyle={styles.sectionTitle}>
           {t('accessKeys.drawer.impactSummary')}
         </Heading>
-        <p {...stylex.props(styles.sectionDescription)}>
+        <Text as="p" display="block" xstyle={styles.sectionDescription}>
           {t(
             editing
               ? 'accessKeys.drawer.editImpactSummary'
               : 'accessKeys.drawer.createImpactSummary',
           )}
-        </p>
+        </Text>
       </section>
       <AccessKeyOperationFeedback
         failed={snapshot.failed}
@@ -120,9 +121,9 @@ export function DrawerContent({
         <Heading level={3} id="access-key-basic-information" xstyle={styles.sectionTitle}>
           {t('accessKeys.drawer.basicInformation')}
         </Heading>
-        <p {...stylex.props(styles.sectionDescription)}>
+        <Text as="p" display="block" xstyle={styles.sectionDescription}>
           {t('accessKeys.drawer.basicInformationDescription')}
-        </p>
+        </Text>
         <AccessKeyFormFields
           ref={formFieldsRef}
           name={draft.name}
@@ -148,9 +149,9 @@ export function DrawerContent({
 
       <section {...stylex.props(styles.section)}>
         <Heading level={3} xstyle={styles.sectionTitle}>{t('accessKeys.drawer.accessPolicy')}</Heading>
-        <p {...stylex.props(styles.sectionDescription)}>
+        <Text as="p" display="block" xstyle={styles.sectionDescription}>
           {t('accessKeys.drawer.accessPolicyDescription')}
-        </p>
+        </Text>
         <AccessKeyPolicyFields
           expirationMode={draft.expirationMode}
           expiresAt={draft.expires_at_ms}
@@ -167,9 +168,9 @@ export function DrawerContent({
 
       <section id="access-key-scope" {...stylex.props(styles.section)}>
         <Heading level={3} xstyle={styles.sectionTitle}>{t('accessKeys.drawer.permissionScope')}</Heading>
-        <p {...stylex.props(styles.sectionDescription)}>
+        <Text as="p" display="block" xstyle={styles.sectionDescription}>
           {t('accessKeys.drawer.permissionScopeDescription')}
-        </p>
+        </Text>
         <div {...stylex.props(styles.scopeLogic)} aria-label={t('accessKeys.drawer.scopeLogic')}>
           <span {...stylex.props(styles.scopeLogicTerm)}>
             {t('accessKeys.drawer.scopeLogicGroups')}
@@ -206,9 +207,9 @@ export function DrawerContent({
           <span {...stylex.props(styles.scopeWarningGlyph)} aria-hidden="true">
             !
           </span>
-          <p {...stylex.props(styles.scopeWarningText)}>
+          <Text as="p" display="block" xstyle={styles.scopeWarningText}>
             {t('accessKeys.drawer.scopeExpansionWarning')}
-          </p>
+          </Text>
         </div>
       </section>
     </form>

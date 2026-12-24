@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Banner, Button, Icon, Heading } from '@astryxdesign/core'
+import { Banner, Button, Icon, Heading, Text } from '@astryxdesign/core'
 import { KeyRound, Plus } from 'lucide-react'
 
 import { useT } from '../../app/i18n'
@@ -46,9 +46,9 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
       <div {...stylex.props(styles.headerRow)}>
         <div>
           <Heading level={3} xstyle={styles.heading}>{t('settings.credentials.accessTitle')}</Heading>
-          <p {...stylex.props(styles.headingDescription)}>
+          <Text as="p" display="block" xstyle={styles.headingDescription}>
             {t('settings.credentials.accessDescription')}
-          </p>
+          </Text>
         </div>
         <Button
           data-access-key-create=""
@@ -106,9 +106,9 @@ export function AccessKeysPanelView({ state }: AccessKeysPanelViewProps) {
         checkRotateOperation={checkRotateOperation}
       />
 
-      <p {...stylex.props(styles.srOnly)} aria-live="polite" aria-atomic="true">
+      <Text as="p" display="block" xstyle={styles.srOnly} aria-live="polite" aria-atomic="true">
         {deletionAnnouncement}
-      </p>
+      </Text>
 
       <AccessKeysCollectionContent state={state} />
     </div>

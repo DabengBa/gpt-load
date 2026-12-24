@@ -1,4 +1,4 @@
-import { Button } from '@astryxdesign/core'
+import { Button, Text } from '@astryxdesign/core'
 import * as stylex from '@stylexjs/stylex'
 
 import type { ModelDiscoveryBaseURLSuggestion } from '@shared/control/resources/groups'
@@ -76,9 +76,9 @@ export function BaseURLSuggestionNotice({
             })}
       </InlineNotice>
       {disabled && (
-        <p {...stylex.props(styles.disabledReason)}>
+        <Text as="p" display="block" xstyle={styles.disabledReason}>
           {t('import.connection.baseURLSuggestionApplyDisabled')}
-        </p>
+        </Text>
       )}
     </>
   )

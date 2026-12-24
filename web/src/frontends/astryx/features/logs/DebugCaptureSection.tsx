@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { Button, Badge, Icon, Heading } from '@astryxdesign/core'
+import { Button, Badge, Icon, Heading, Text } from '@astryxdesign/core'
 import { Download, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
@@ -124,9 +124,9 @@ export function DebugCaptureSection({
   return (
     <section {...stylex.props(styles.section)} data-testid="log-detail__capture">
       <Heading level={3} xstyle={styles.sectionTitle}>{t('monitor.logs.drawer.capture.title')}</Heading>
-      <p {...stylex.props(styles.description, captureStyles.feedback)}>
+      <Text as="p" display="block" xstyle={[styles.description, captureStyles.feedback]}>
         {t('monitor.logs.drawer.capture.description')}
-      </p>
+      </Text>
       <div {...stylex.props(captureStyles.statusLine)}>
         <Badge
           variant={badgeVariants[statusTone[status]]}
@@ -140,19 +140,19 @@ export function DebugCaptureSection({
         )}
       </div>
       {fetchError && (
-        <p role="status" {...stylex.props(captureStyles.warning)}>
+        <Text as="p" display="block" role="status" xstyle={captureStyles.warning}>
           {t('monitor.logs.drawer.capture.unavailable')}
-        </p>
+        </Text>
       )}
       {expired && (
-        <p role="status" {...stylex.props(captureStyles.warning)}>
+        <Text as="p" display="block" role="status" xstyle={captureStyles.warning}>
           {t('monitor.logs.drawer.capture.expired')}
-        </p>
+        </Text>
       )}
       {downloadFailed && (
-        <p role="status" {...stylex.props(captureStyles.warning)}>
+        <Text as="p" display="block" role="status" xstyle={captureStyles.warning}>
           {t('monitor.logs.drawer.capture.unavailable')}
-        </p>
+        </Text>
       )}
       <div {...stylex.props(captureStyles.actions)}>
         <Button
@@ -177,14 +177,14 @@ export function DebugCaptureSection({
         ))}
       </div>
       {sessions.length > 0 && (
-        <p {...stylex.props(captureStyles.feedback)}>
+        <Text as="p" display="block" xstyle={captureStyles.feedback}>
           {t('monitor.logs.drawer.capture.sessionEvidence')}
-        </p>
+        </Text>
       )}
       {sessions
         .flatMap((session) => session.attempts)
         .map((attempt) => (
-          <p key={attempt.capture_attempt_id} {...stylex.props(captureStyles.attemptLine)}>
+          <Text as="p" display="block" key={attempt.capture_attempt_id} xstyle={captureStyles.attemptLine}>
             {attempt.link_state === 'linked' && attempt.logical_attempt_sequence !== null
               ? t('monitor.logs.drawer.capture.linkedAttempt', {
                   sequence: attempt.logical_attempt_sequence,
@@ -194,7 +194,7 @@ export function DebugCaptureSection({
             {t('monitor.logs.drawer.capture.storageSequence', {
               sequence: attempt.storage_sequence,
             })}
-          </p>
+          </Text>
         ))}
       {status === 'unavailable' && (
         <Icon icon={TriangleAlert} size="sm" />

@@ -7,6 +7,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
   TextInput,
+  Text,
 } from '@astryxdesign/core'
 import { Plus, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -185,11 +186,11 @@ function ScopeMultiSelect({
         )}
 
         {loading ? (
-          <p {...stylex.props(selectStyles.feedback)} role="status">
+          <Text as="p" display="block" xstyle={selectStyles.feedback} role="status">
             {loadingLabel}
-          </p>
+          </Text>
         ) : filteredOptions.length === 0 ? (
-          <p {...stylex.props(selectStyles.feedback)}>{emptyLabel}</p>
+          <Text as="p" display="block" xstyle={selectStyles.feedback}>{emptyLabel}</Text>
         ) : (
           <div {...stylex.props(selectStyles.options)} role="group" aria-label={label}>
             {filteredOptions.map((option, index) => {
@@ -472,9 +473,9 @@ export function AccessKeyScopeEditor({
               />
             </div>
             {modelMismatch && (
-              <p {...stylex.props(styles.modelRisk)} role="status">
+              <Text as="p" display="block" xstyle={styles.modelRisk} role="status">
                 {t('accessKeys.drawer.modelRouteRisk')}
-              </p>
+              </Text>
             )}
           </>
         )}
