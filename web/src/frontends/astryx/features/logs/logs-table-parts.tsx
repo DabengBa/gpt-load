@@ -16,9 +16,8 @@ import {
   ResponseCell,
   RouteCell,
   TimeCell,
-  TimingCell,
-  TokensCell,
 } from './logs-table-row'
+import { TimingCell, TokensCell } from './logs-table-metrics-cells'
 
 export type LogTableRow = {
   log: RequestLogItemDto

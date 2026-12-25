@@ -1,7 +1,7 @@
 import { HStack, Text } from '@astryxdesign/core'
 import { TableCell, TableRow } from '@astryxdesign/core/Table'
 import { Fragment, type JSX } from 'react'
-import { hasOwn, rowKey } from './schedule-detail-model'
+import { hasOwn, ROW_NUMBER_FIELDS, rowKey } from './schedule-detail-model'
 import { contextKey } from './schedule-write-target'
 import {
   ScheduleIdentityCell,
@@ -206,36 +206,24 @@ export function ScheduleRow({
           formatRate={formatRate}
           group={group}
         />
-        <ScheduleNumericStepperCell
-          t={t}
-          text={text}
-          field="priority"
-          invalidInputs={invalidInputs}
-          pending={pending}
-          inputValue={inputValue}
-          setInput={setInput}
-          group={group}
-          entry={entry}
-          index={index}
-          derived={derived}
-          modified={priorityModified}
-          rowLabel={rowLabel}
-        />
-        <ScheduleNumericStepperCell
-          t={t}
-          text={text}
-          field="weight"
-          invalidInputs={invalidInputs}
-          pending={pending}
-          inputValue={inputValue}
-          setInput={setInput}
-          group={group}
-          entry={entry}
-          index={index}
-          derived={derived}
-          modified={weightModified}
-          rowLabel={rowLabel}
-        />
+        {ROW_NUMBER_FIELDS.map((field) => (
+          <ScheduleNumericStepperCell
+            key={field}
+            t={t}
+            text={text}
+            field={field}
+            invalidInputs={invalidInputs}
+            pending={pending}
+            inputValue={inputValue}
+            setInput={setInput}
+            group={group}
+            entry={entry}
+            index={index}
+            derived={derived}
+            modified={field === 'priority' ? priorityModified : weightModified}
+            rowLabel={rowLabel}
+          />
+        ))}
         <ScheduleReasoningCell
           text={text}
           pending={pending}

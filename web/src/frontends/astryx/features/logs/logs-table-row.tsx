@@ -12,23 +12,17 @@ import {
 } from '@astryxdesign/core'
 import {
   ArrowRight,
-  Brain,
   CircleAlert,
   CircleHelp,
   CircleOff,
   Info,
-  Layers,
   Magnet,
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
 
 import type { RequestLogItemDto } from '@shared/control/resources/request-logs'
-import {
-  formatCompactLogTokenCount,
-  formatLogTokenCount,
-  requestLogProtocolLabel,
-} from '@shared/domain/monitor/log-format'
+import { requestLogProtocolLabel } from '@shared/domain/monitor/log-format'
 import { cacheHitRate } from '@shared/lib/cache-rate'
 import { formatISOInstant, formatLocalInstantWithSeconds } from '@shared/lib/format'
 import { currentTimeZone } from '@shared/lib/time'
@@ -67,11 +61,6 @@ function clientRoleTone(model: string): 'leader' | 'translator' | 'rpg' | 'worke
   if (lower.includes('rpg')) return 'rpg'
   if (lower.includes('worker')) return 'worker'
   return 'default'
-}
-
-function widthBucket(value: number, max: number): number {
-  if (max <= 0 || value <= 0) return 0
-  return Math.max(1, Math.min(20, Math.round((value / max) * 20)))
 }
 
 function cleanReasoningEffort(label: string): string {
@@ -399,193 +388,6 @@ export function CostCell({ log, derived }: { log: RequestLogItemDto; derived: Lo
           {t('monitor.logs.columns.costSpikeTag')}
         </Text>
       )}
-    </VStack>
-  )
-}
-
-export function TokensCell({
-  log,
-  locale,
-  derived,
-}: {
-  log: RequestLogItemDto
-  locale: string
-  derived: LogRowDerived
-}) {
-  const t = useT()
-  const {
-    usageState,
-    partialUsage,
-    cacheAvailable,
-    cacheTooltip,
-    cacheLabel,
-    thinkingLabel,
-    cacheRateLabel,
-  } = derived
-  const cacheValue = cacheAvailable ? cacheRateLabel : '—'
-  const rawRate = cacheAvailable ? cacheHitRate(log.cache_read_tokens, log.input_tokens) : null
-  const cacheTone =
-    rawRate === null || rawRate <= 0 ? 'none' : rawRate >= 0.5 ? 'hot' : 'cold'
-  const barBucket = rawRate === null ? 0 : widthBucket(rawRate, 1)
-
-  return usageState === 'reported' ? (
-    <VStack gap={0.5} align="end" data-testid="logs-list__token-values" data-log-tokens="">
-      <Tooltip
-        content={`${t('monitor.logs.tokens.input')}: ${formatLogTokenCount(log.input_tokens, locale)}\n${t('monitor.logs.tokens.output')}: ${formatLogTokenCount(log.output_tokens, locale)}`}
-      >
-        <Text as="span" type="supporting" maxLines={1} data-log-tok-line="">
-          {formatCompactLogTokenCount(log.input_tokens, locale)}
-          <Text as="span" type="supporting" color="secondary" aria-hidden data-log-tok-sep="">
-            /
-          </Text>
-          <Text as="span" type="supporting" data-log-tok-out="">
-            {formatCompactLogTokenCount(log.output_tokens, locale)}
-          </Text>
-        </Text>
-      </Tooltip>
-      <HStack gap={1} align="center" justify="end">
-        {log.thinking_tokens !== undefined && (
-          <HStack
-            as="span"
-            gap={0.5}
-            align="center"
-            data-testid="log-thinking-tokens"
-            role="img"
-            aria-label={thinkingLabel}
-          >
-            <Icon icon={Brain} size="xsm" color="secondary" />
-            <Text as="span" type="supporting" color="secondary">
-              {log.thinking_tokens === null
-                ? '—'
-                : formatCompactLogTokenCount(log.thinking_tokens, locale)}
-            </Text>
-          </HStack>
-        )}
-        <Tooltip
-          content={[partialUsage, cacheAvailable ? cacheTooltip : cacheLabel]
-            .filter(Boolean)
-            .join('\n')}
-          touchTrigger="tap"
-        >
-          <Button
-            label={[
-              cacheLabel,
-              cacheAvailable && t('monitor.logs.tokens.cacheDetails'),
-              partialUsage,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            variant="ghost"
-            size="sm"
-            data-testid={cacheAvailable ? 'logs-list__cache-rate' : 'logs-list__cache-state'}
-            data-log-cache-btn={cacheTone}
-          >
-            <HStack as="span" align="center" gap={1}>
-              {barBucket > 0 ? (
-                <HStack as="span" aria-hidden="true" data-log-cache-bar={cacheTone}>
-                  <Text as="span" data-w={String(barBucket)}>
-                    {''}
-                  </Text>
-                </HStack>
-              ) : cacheAvailable && !partialUsage ? (
-                <HStack as="span" aria-hidden="true" data-log-cache-bar="none">
-                  <Text as="span">{''}</Text>
-                </HStack>
-              ) : (
-                <Icon icon={Layers} size="xsm" color={partialUsage ? 'warning' : 'secondary'} />
-              )}
-              <Text as="span" data-log-cache-val={cacheTone}>
-                {cacheValue}
-              </Text>
-            </HStack>
-          </Button>
-        </Tooltip>
-      </HStack>
-    </VStack>
-  ) : (
-    <VStack gap={0.5} align="end">
-      <Text
-        as="span"
-        type="supporting"
-        color="accent"
-        data-testid="logs-list__state"
-        data-tone="warning"
-      >
-        —
-      </Text>
-      <Text as="span" type="supporting" color="secondary" data-testid="logs-list__cache-state">
-        {t(
-          log.usage_state === 'not_applicable'
-            ? 'monitor.logs.filters.usageState.not_applicable'
-            : 'monitor.logs.tokens.cacheUnavailable',
-        )}
-      </Text>
-    </VStack>
-  )
-}
-
-export function TimingCell({
-  log,
-  ctx,
-  derived,
-}: {
-  log: RequestLogItemDto
-  ctx: LogRowContext
-  derived: LogRowDerived
-}) {
-  const t = useT()
-  const { timingPrimary, outputRate } = derived
-  const durMs = log.final_attempt_duration_ms ?? log.duration_ms ?? 0
-  const latBucket = widthBucket(durMs, ctx.maxDurationMs)
-  const isFaulty = log.status === 'error' || log.feedback_status === 'faulty'
-  const latTone =
-    isFaulty || durMs >= 25_000
-      ? 'slow'
-      : log.feedback_status === 'slow' || durMs >= 14_000
-        ? 'warn'
-        : 'fast'
-  const tpsMatch = outputRate.match(/([\d.]+)/)
-  const tpsValue = tpsMatch ? Number(tpsMatch[1]) : 0
-  return (
-    <VStack gap={0.5} align="end" data-log-timing="">
-      <Tooltip content={timingPrimary}>
-        <Text
-          as="span"
-          type="supporting"
-          maxLines={1}
-          data-testid="logs-list__timing"
-          data-log-lat={latTone === 'slow' ? 'slow' : ''}
-          data-tone={
-            log.feedback_status === 'slow' || log.feedback_status === 'faulty'
-              ? log.feedback_status
-              : undefined
-          }
-        >
-          {timingPrimary}
-        </Text>
-      </Tooltip>
-      <HStack align="center" justify="end" gap={1} data-log-lat-meta={tpsValue >= 100 ? 'fast' : ''}>
-        {latBucket > 0 && (
-          <HStack as="span" aria-hidden="true" data-log-lat-bar={latTone}>
-            <Text as="span" data-w={String(latBucket)}>
-              {''}
-            </Text>
-          </HStack>
-        )}
-        {outputRate !== '—' ? (
-          <Tooltip content={outputRate}>
-            <Text as="span" type="supporting" maxLines={1} data-log-tps="">
-              {outputRate}
-            </Text>
-          </Tooltip>
-        ) : (
-          isFaulty && (
-            <Text as="span" type="supporting" maxLines={1} data-log-tps="" data-log-lat-err="">
-              {t('monitor.logs.status.error')}
-            </Text>
-          )
-        )}
-      </HStack>
     </VStack>
   )
 }
