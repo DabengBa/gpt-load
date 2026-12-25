@@ -60,6 +60,11 @@ export function DetailPanel({
   const dialogRef = useRef<HTMLDialogElement | null>(null)
 
   const containKeyDown = (event: React.KeyboardEvent<HTMLDialogElement>) => {
+    if (event.key === 'Escape' && dismissible) {
+      event.preventDefault()
+      onOpenChange(false)
+      return
+    }
     if (event.key !== 'Tab') return
     const dialog = event.currentTarget
     if (!dialog.open) return

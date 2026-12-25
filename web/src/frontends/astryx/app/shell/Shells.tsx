@@ -3,12 +3,10 @@ import {
   Badge,
   HStack,
   Icon,
-  Link,
   SideNav,
   Text,
   Tooltip,
   TopNav,
-  VisuallyHidden,
   VStack,
 } from '@astryxdesign/core'
 import { navigateWithoutPrompt } from '@shared/controllers/unsaved-changes'
@@ -150,9 +148,6 @@ export function AuthedShell({
 
   return (
     <AuthGate adminOnly={meta?.adminOnly === true}>
-      <VisuallyHidden>
-        <Link href="#main-content">{t('shell.skip')}</Link>
-      </VisuallyHidden>
       <AppShell
         variant="section"
         height="auto"
@@ -272,11 +267,7 @@ export function AuthedShell({
 export function PublicShell({ children }: { children: ReactNode }) {
   const t = useT()
   return (
-    <>
-      <VisuallyHidden>
-        <Link href="#main-content">{t('shell.skip')}</Link>
-      </VisuallyHidden>
-      <AppShell
+    <AppShell
         variant="section"
         height="auto"
         contentPadding={0}
@@ -305,6 +296,5 @@ export function PublicShell({ children }: { children: ReactNode }) {
           {children}
         </VStack>
       </AppShell>
-    </>
   )
 }

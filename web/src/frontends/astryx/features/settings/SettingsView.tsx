@@ -2,10 +2,14 @@ import {
   Banner,
   Button,
   Heading,
+  Layout,
+  LayoutContent,
+  LayoutFooter,
   Skeleton,
   Stack,
   StackItem,
   VisuallyHidden,
+  VStack,
 } from '@astryxdesign/core'
 import { SectionNav } from '../../components/SectionNav'
 import { ContentPanel } from '../../components/ContentPanel'
@@ -64,8 +68,13 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
     handleSaveAll,
   } = state
   return (
-    <Stack padding={4} width="100%">
-      <Stack as="article" gap={3} width="100%" aria-labelledby="settings-title">
+    <VStack height="calc(100dvh - 64px)" width="100%">
+      <Layout
+        height="fill"
+        content={
+          <LayoutContent isScrollable>
+            <Stack padding={4} width="100%">
+              <Stack as="article" gap={3} width="100%" aria-labelledby="settings-title">
         <Heading level={1} id="settings-title">
           {t('settings.title')}
         </Heading>
@@ -155,26 +164,34 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
             </Stack>
           </StackItem>
         </Stack>
-        <SettingsSaveControls
-          discardDialogOpen={discardDialogOpen}
-          setDiscardDialogOpen={setDiscardDialogOpen}
-          changedLabels={changedLabels}
-          confirmDiscard={confirmDiscard}
-          ready={ready}
-          dirty={dirty}
-          pending={pending}
-          failed={failed}
-          saved={savedFeedback}
-          saveBarError={saveBarError}
-          savedAtLabel={savedAtLabel}
-          operationLocked={operationLocked}
-          valid={valid}
-          requestDiscard={requestDiscard}
-          handleSaveAll={handleSaveAll}
-        />
-      </Stack>
+              </Stack>
+            </Stack>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider padding={2}>
+            <SettingsSaveControls
+              discardDialogOpen={discardDialogOpen}
+              setDiscardDialogOpen={setDiscardDialogOpen}
+              changedLabels={changedLabels}
+              confirmDiscard={confirmDiscard}
+              ready={ready}
+              dirty={dirty}
+              pending={pending}
+              failed={failed}
+              saved={savedFeedback}
+              saveBarError={saveBarError}
+              savedAtLabel={savedAtLabel}
+              operationLocked={operationLocked}
+              valid={valid}
+              requestDiscard={requestDiscard}
+              handleSaveAll={handleSaveAll}
+            />
+          </LayoutFooter>
+        }
+      />
       {unsaved.dialog}
-    </Stack>
+    </VStack>
   )
 }
 
