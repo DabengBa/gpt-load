@@ -1,12 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { createRequire, registerHooks } from 'node:module'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-
-const require = createRequire(import.meta.url)
-const vitePackagePath = require.resolve('vite/package.json')
-const { transformSync } = await import(
-  pathToFileURL(require.resolve('rolldown/utils', { paths: [vitePackagePath] })).href
-)
+import { registerHooks } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import ts from '@typescript/typescript6'
 
 registerHooks({
   load(url, context, nextLoad) {
@@ -16,11 +11,20 @@ registerHooks({
 
     const filePath = fileURLToPath(cleanUrl)
     const source = readFileSync(filePath, 'utf8')
-    const output = transformSync(filePath, source, { lang: 'ts' })
-    if (output.errors.length > 0) {
-      throw new SyntaxError(output.errors.map((error) => error.message).join('\n'))
+    const output = ts.transpileModule(source, {
+      fileName: filePath,
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+      reportDiagnostics: true,
+    })
+    const errors = output.diagnostics.filter(
+      ({ category }) => category === ts.DiagnosticCategory.Error,
+    )
+    if (errors.length > 0) {
+      throw new SyntaxError(
+        errors.map((error) => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n'),
+      )
     }
 
-    return { format: 'module', source: output.code, shortCircuit: true }
+    return { format: 'module', source: output.outputText, shortCircuit: true }
   },
 })

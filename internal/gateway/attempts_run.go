@@ -16,17 +16,7 @@ func (loop *attemptLoop) run() {
 	ginContext := loop.ginContext
 	recorder := loop.recorder
 	dispatch := loop.dispatch
-	defer func() {
-		if loop.deadlineCancel != nil {
-			loop.deadlineCancel()
-		}
-		if loop.retryToken != nil {
-			loop.retryToken.Release()
-		}
-		if loop.retryBudgetExhausted && recorder.retryStopReason == "" {
-			recorder.setRetryStopReason("retry_budget_exhausted")
-		}
-	}()
+	defer loop.releaseAttemptResources()
 
 	for loop.forwardAttempts < loop.limit {
 		if ginContext.Request.Context().Err() != nil || loop.requestContext.Err() != nil {
@@ -52,46 +42,14 @@ func (loop *attemptLoop) run() {
 		}
 		prepared, normalizedCredential := candidate.prepared, candidate.credential
 		effectiveProxy, proxyFingerprint := candidate.proxy, candidate.proxyFingerprint
-		reservation, admission := handler.acquireCapacity(dispatch.snapshot, selection, ref, dispatch.affinity)
-		if admission != state.CapacityAdmitted {
-			if admission != state.CapacityFull && admission != state.CapacityRecoveryFull {
-				loop.configurationChanged = true
-				loop.iterator.SkipEntry(capacityKey(selection))
-				loop.firstProviderDisallowed = true
-				continue
-			}
-			loop.capacityBlocked = true
-			if dispatch.affinity.boundTarget.Valid() && affinityTargetForSelection(selection, ref) == dispatch.affinity.boundTarget {
-				recorder.capacityBlocked = true
-			}
-			loop.iterator.SkipEntryForCapacity(capacityKey(selection))
-			loop.firstProviderDisallowed = true
-			continue
-		}
-		if !loop.failoverDeadline.IsZero() && !handler.now().Before(loop.failoverDeadline) {
-			recorder.setRetryStopReason("failover_timeout")
-			recorder.setDispatchReasonSummary(loop.iterator.ExplainExhaustion(handler.now(), false))
-			reservation.Release()
+		reservation, action := loop.admitCandidate(selection, ref)
+		if action == preparationExhausted {
 			break
 		}
-		if loop.forwardAttempts > 0 && handler.retryBudget != nil {
-			token, ok := handler.retryBudget.ReserveExtra(dispatch.model, loop.retryBudgetPercent)
-			if !ok {
-				loop.retryBudgetExhausted = true
-				recorder.setRetryStopReason("retry_budget_exhausted")
-				recorder.setDispatchReasonSummary(loop.iterator.ExplainExhaustion(handler.now(), false))
-				reservation.Release()
-				break
-			}
-			loop.retryToken = token
+		if action == preparationSkip {
+			continue
 		}
-		if loop.requestContext.Err() != nil {
-			reservation.Release()
-			if loop.retryToken != nil {
-				loop.retryToken.Release()
-				loop.retryToken = nil
-			}
-			recorder.completeCanceled(loop.requestContext, 0, loop.lastAttemptIndex)
+		if action == preparationStop {
 			return
 		}
 		frozen := handler.freezeAttemptPricing(selection, prepared.observations, prepared.observationsAvailable)
@@ -101,24 +59,8 @@ func (loop *attemptLoop) run() {
 			loop.rejectBudget(decision, current)
 			return
 		}
-		if loop.firstForwardAt.IsZero() {
-			loop.firstForwardAt = handler.now()
-			if timeout := selection.Group.Timeouts.Request; !loop.buffered && timeout > 0 {
-				loop.requestContext, loop.deadlineCancel = context.WithTimeout(loop.requestContext, timeout)
-			}
-			if seconds := dispatch.snapshot.Settings.FailoverTimeoutSeconds; seconds > 0 {
-				loop.failoverDeadline = loop.firstForwardAt.Add(time.Duration(seconds) * time.Second)
-			}
-		}
-
-		loop.markAttempt(selection)
-		if loop.buffered && !loop.bufferedTimeoutFrozen {
-			loop.bufferedTimeoutFrozen = true
-			if timeout := selection.Group.Timeouts.StreamTotal; timeout > 0 {
-				var cancel context.CancelFunc
-				loop.requestContext, cancel = context.WithTimeout(loop.requestContext, timeout)
-				defer cancel()
-			}
+		if cancel := loop.startAttempt(selection); cancel != nil {
+			defer cancel()
 		}
 		input := loop.makeForwardInput(selection, ref, normalizedCredential, effectiveProxy, proxyFingerprint, prepared)
 		if recorder != nil {
@@ -126,29 +68,7 @@ func (loop *attemptLoop) run() {
 		}
 		completed := loop.forwardPreparedAttempt(selection, ref, candidate, input)
 		completed.reservation = reservation
-		if completed.result.DispatchState == execution.DispatchNotSent {
-			loop.forwardAttempts--
-			if loop.forwardAttempts == 0 {
-				if loop.deadlineCancel != nil {
-					loop.deadlineCancel()
-					loop.deadlineCancel = nil
-				}
-				if !loop.bufferedTimeoutFrozen {
-					loop.requestContext = ginContext.Request.Context()
-				}
-				loop.firstForwardAt = time.Time{}
-				loop.failoverDeadline = time.Time{}
-			}
-		}
-		if loop.forwardAttempts == 1 && completed.result.DispatchState == execution.DispatchMaybeSent && handler.retryBudget != nil {
-			handler.retryBudget.ObserveFirstForward(dispatch.model, loop.retryBudgetPercent)
-		}
-		if loop.retryToken != nil {
-			if completed.result.DispatchState == execution.DispatchNotSent {
-				loop.retryToken.Release()
-			}
-			loop.retryToken = nil
-		}
+		loop.recordDispatch(completed.result.DispatchState)
 		if loop.prepareResponsesRecovery(prepared, &completed) {
 			reservation.Release()
 			continue
@@ -200,4 +120,114 @@ func (loop *attemptLoop) markAttempt(selection scheduler.Selection) {
 		}
 	}
 	updateDebugHeaders(loop.ginContext.Writer.Header(), selection.Group.Name, loop.attemptSequence)
+}
+
+func (loop *attemptLoop) admitCandidate(selection scheduler.Selection, ref state.CredentialRef) (*state.CapacityReservation, preparationAction) {
+	handler, recorder, dispatch := loop.handler, loop.recorder, loop.dispatch
+	reservation, admission := handler.acquireCapacity(dispatch.snapshot, selection, ref, dispatch.affinity)
+	if admission != state.CapacityAdmitted {
+		if admission != state.CapacityFull && admission != state.CapacityRecoveryFull {
+			loop.configurationChanged = true
+			loop.iterator.SkipEntry(capacityKey(selection))
+			loop.firstProviderDisallowed = true
+			return nil, preparationSkip
+		}
+		loop.capacityBlocked = true
+		if dispatch.affinity.boundTarget.Valid() && affinityTargetForSelection(selection, ref) == dispatch.affinity.boundTarget {
+			recorder.capacityBlocked = true
+		}
+		loop.iterator.SkipEntryForCapacity(capacityKey(selection))
+		loop.firstProviderDisallowed = true
+		return nil, preparationSkip
+	}
+	if !loop.failoverDeadline.IsZero() && !handler.now().Before(loop.failoverDeadline) {
+		recorder.setRetryStopReason("failover_timeout")
+		recorder.setDispatchReasonSummary(loop.iterator.ExplainExhaustion(handler.now(), false))
+		reservation.Release()
+		return nil, preparationExhausted
+	}
+	if loop.forwardAttempts > 0 && handler.retryBudget != nil {
+		token, ok := handler.retryBudget.ReserveExtra(dispatch.model, loop.retryBudgetPercent)
+		if !ok {
+			loop.retryBudgetExhausted = true
+			recorder.setRetryStopReason("retry_budget_exhausted")
+			recorder.setDispatchReasonSummary(loop.iterator.ExplainExhaustion(handler.now(), false))
+			reservation.Release()
+			return nil, preparationExhausted
+		}
+		loop.retryToken = token
+	}
+	if loop.requestContext.Err() != nil {
+		reservation.Release()
+		if loop.retryToken != nil {
+			loop.retryToken.Release()
+			loop.retryToken = nil
+		}
+		recorder.completeCanceled(loop.requestContext, 0, loop.lastAttemptIndex)
+		return nil, preparationStop
+	}
+	return reservation, preparationReady
+}
+func (loop *attemptLoop) recordDispatch(status execution.DispatchState) {
+	handler, ginContext, dispatch := loop.handler, loop.ginContext, loop.dispatch
+	if status == execution.DispatchNotSent {
+		loop.forwardAttempts--
+		if loop.forwardAttempts == 0 {
+			if loop.deadlineCancel != nil {
+				loop.deadlineCancel()
+				loop.deadlineCancel = nil
+			}
+			if !loop.bufferedTimeoutFrozen {
+				loop.requestContext = ginContext.Request.Context()
+			}
+			loop.firstForwardAt = time.Time{}
+			loop.failoverDeadline = time.Time{}
+		}
+	}
+	if loop.forwardAttempts == 1 && status == execution.DispatchMaybeSent && handler.retryBudget != nil {
+		handler.retryBudget.ObserveFirstForward(dispatch.model, loop.retryBudgetPercent)
+	}
+	if loop.retryToken != nil {
+		if status == execution.DispatchNotSent {
+			loop.retryToken.Release()
+		}
+		loop.retryToken = nil
+	}
+}
+
+func (loop *attemptLoop) releaseAttemptResources() {
+	recorder := loop.recorder
+	if loop.deadlineCancel != nil {
+		loop.deadlineCancel()
+	}
+	if loop.retryToken != nil {
+		loop.retryToken.Release()
+	}
+	if loop.retryBudgetExhausted && recorder.retryStopReason == "" {
+		recorder.setRetryStopReason("retry_budget_exhausted")
+	}
+}
+
+func (loop *attemptLoop) startAttempt(selection scheduler.Selection) context.CancelFunc {
+	handler, dispatch := loop.handler, loop.dispatch
+	if loop.firstForwardAt.IsZero() {
+		loop.firstForwardAt = handler.now()
+		if timeout := selection.Group.Timeouts.Request; !loop.buffered && timeout > 0 {
+			loop.requestContext, loop.deadlineCancel = context.WithTimeout(loop.requestContext, timeout)
+		}
+		if seconds := dispatch.snapshot.Settings.FailoverTimeoutSeconds; seconds > 0 {
+			loop.failoverDeadline = loop.firstForwardAt.Add(time.Duration(seconds) * time.Second)
+		}
+	}
+
+	loop.markAttempt(selection)
+	if loop.buffered && !loop.bufferedTimeoutFrozen {
+		loop.bufferedTimeoutFrozen = true
+		if timeout := selection.Group.Timeouts.StreamTotal; timeout > 0 {
+			ctx, cancel := context.WithTimeout(loop.requestContext, timeout)
+			loop.requestContext = ctx
+			return cancel
+		}
+	}
+	return nil
 }

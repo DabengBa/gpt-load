@@ -69,33 +69,30 @@ export function CurrentAccessKeyCard({ keyRecord }: { keyRecord: AccessKeyCollec
       : keyRecord.filters.models.join(', ')
   const costLimits = keyRecord.cost_limit_status
 
+  const header = (
+    <Stack as="header" direction="horizontal" align="center" justify="between" gap={4} wrap="wrap">
+      <Stack direction="horizontal" align="center" gap={3}>
+        <Icon icon={KeyRound} size="sm" />
+        <Stack direction="vertical" gap={1}>
+          <Text as="p" type="supporting" color="secondary" display="block">
+            {t('home.ledger.currentAccessKey.eyebrow')}
+          </Text>
+          <Heading level={2} id="current-access-key-title">
+            {keyRecord.name}
+          </Heading>
+        </Stack>
+      </Stack>
+      <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+        <Badge variant="success" label={t('home.ledger.currentAccessKey.active')} />
+        <Code>{keyRecord.masked_key}</Code>
+      </Stack>
+    </Stack>
+  )
+
   return (
     <Card padding={4}>
       <Stack as="section" direction="vertical" gap={4} aria-labelledby="current-access-key-title">
-        <Stack
-          as="header"
-          direction="horizontal"
-          align="center"
-          justify="between"
-          gap={4}
-          wrap="wrap"
-        >
-          <Stack direction="horizontal" align="center" gap={3}>
-            <Icon icon={KeyRound} size="sm" />
-            <Stack direction="vertical" gap={1}>
-              <Text as="p" type="supporting" color="secondary" display="block">
-                {t('home.ledger.currentAccessKey.eyebrow')}
-              </Text>
-              <Heading level={2} id="current-access-key-title">
-                {keyRecord.name}
-              </Heading>
-            </Stack>
-          </Stack>
-          <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
-            <Badge variant="success" label={t('home.ledger.currentAccessKey.active')} />
-            <Code>{keyRecord.masked_key}</Code>
-          </Stack>
-        </Stack>
+        {header}
 
         <Stack direction="horizontal" align="center" gap={2}>
           <Icon icon={LockKeyhole} size="sm" />

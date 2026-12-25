@@ -159,5 +159,3 @@ export const gptloadTheme = defineTheme({
     ],
   },
 })
-
-export default gptloadTheme

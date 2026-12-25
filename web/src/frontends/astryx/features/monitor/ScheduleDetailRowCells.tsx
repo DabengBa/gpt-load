@@ -1,8 +1,9 @@
-import type { JSX } from 'react'
+import type { JSX, ReactNode } from 'react'
 import { Badge, Button, HStack, ProgressBar, Selector, Text, VStack } from '@astryxdesign/core'
 import { TableCell } from '@astryxdesign/core/Table'
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
 import { RouteLink } from '../../app/route-link'
+import type { useT } from '../../app/i18n'
 import { ScheduleNumberInput } from './ScheduleNumberInput'
 import { FIELD_BOUNDS, ROW_NUMBER_FIELDS, fieldKey, groupDetailHref } from './schedule-detail-model'
 
@@ -66,6 +67,72 @@ export function ScheduleIdentityCell({
   )
 }
 
+type Translate = ReturnType<typeof useT>
+
+function statusLines(
+  t: Translate,
+  text: Pick<SchedulePanelDetailViewProps, 'text'>['text'],
+  entry: SchedulePanelDetailViewProps['rows'][number]['entry'],
+  eligibility: string | null,
+  labels: Partial<SchedulePanelDetailViewProps['labels']>,
+): ReactNode[] {
+  const lines: ReactNode[] = []
+  if (entry.runtime.state !== 'available') {
+    lines.push(
+      <Text key="health" type="supporting" color="accent">
+        {t('monitor.schedule.detail.entryHealth')}:{' '}
+        {entry.runtime.state === 'cooldown' ? text('cooldown') : text('blacklisted')}
+      </Text>,
+    )
+  }
+  if (
+    eligibility === null &&
+    entry.runtime.state === 'available' &&
+    entry.runtime.failure_count === 0
+  ) {
+    lines.push(
+      <Text key="empty" type="supporting" color="secondary">
+        —
+      </Text>,
+    )
+  }
+  if (entry.runtime.failure_count > 0) {
+    lines.push(
+      <Text key="failures" type="supporting" color="secondary">
+        {entry.runtime.failure_count} {text('failures')}
+      </Text>,
+    )
+  }
+  if (
+    entry.effective_weight !== entry.weight ||
+    entry.effective_concurrency_limit !== entry.concurrency_limit
+  ) {
+    lines.push(
+      <Text key="weight" type="supporting" color="secondary">
+        {labels.effectiveWeight ?? 'Effective weight'}: {entry.effective_weight}
+      </Text>,
+    )
+  }
+  if (entry.effective_concurrency_limit !== entry.concurrency_limit) {
+    lines.push(
+      <Text key="concurrency" type="supporting" color="secondary">
+        {labels.effectiveConcurrencyLimit ?? 'Effective concurrency limit'}:{' '}
+        {entry.effective_concurrency_limit}
+      </Text>,
+    )
+  }
+  if (entry.recovery_state !== 4) {
+    lines.push(
+      <Text key="recovery" type="supporting" color="secondary">
+        {labels.recoveryState ?? 'Recovery state'}:{' '}
+        {labels.recoveryPhases?.[entry.recovery_state] ?? entry.recovery_state}
+        {` · ${entry.recovery_cycle} · ${entry.recovery_occupancy}`}
+      </Text>,
+    )
+  }
+  return lines
+}
+
 export function ScheduleStatusCell({
   t,
   text,
@@ -87,48 +154,13 @@ export function ScheduleStatusCell({
       : (reason === null || reason === 'tier_demoted') && entry.routable
         ? 'success'
         : 'warning'
+  const lines = statusLines(t, text, entry, eligibility, labels)
 
   return (
     <TableCell>
       <VStack gap={0.5} align="start">
         {eligibility !== null && <Badge variant={badgeVariant} label={eligibility} />}
-        {entry.runtime.state !== 'available' && (
-          <Text type="supporting" color="accent">
-            {t('monitor.schedule.detail.entryHealth')}:{' '}
-            {entry.runtime.state === 'cooldown' ? text('cooldown') : text('blacklisted')}
-          </Text>
-        )}
-        {eligibility === null &&
-          entry.runtime.state === 'available' &&
-          entry.runtime.failure_count === 0 && (
-            <Text type="supporting" color="secondary">
-              —
-            </Text>
-          )}
-        {entry.runtime.failure_count > 0 && (
-          <Text type="supporting" color="secondary">
-            {entry.runtime.failure_count} {text('failures')}
-          </Text>
-        )}
-        {(entry.effective_weight !== entry.weight ||
-          entry.effective_concurrency_limit !== entry.concurrency_limit) && (
-          <Text type="supporting" color="secondary">
-            {labels.effectiveWeight ?? 'Effective weight'}: {entry.effective_weight}
-          </Text>
-        )}
-        {entry.effective_concurrency_limit !== entry.concurrency_limit && (
-          <Text type="supporting" color="secondary">
-            {labels.effectiveConcurrencyLimit ?? 'Effective concurrency limit'}:{' '}
-            {entry.effective_concurrency_limit}
-          </Text>
-        )}
-        {entry.recovery_state !== 4 && (
-          <Text type="supporting" color="secondary">
-            {labels.recoveryState ?? 'Recovery state'}:{' '}
-            {labels.recoveryPhases?.[entry.recovery_state] ?? entry.recovery_state}
-            {` · ${entry.recovery_cycle} · ${entry.recovery_occupancy}`}
-          </Text>
-        )}
+        {lines}
       </VStack>
     </TableCell>
   )
@@ -144,9 +176,7 @@ export function ScheduleMetricsCell({
   return (
     <TableCell>
       <VStack gap={0.5} align="start">
-        <Text type="supporting">
-          {formatCount(group.request_count)}
-        </Text>
+        <Text type="supporting">{formatCount(group.request_count)}</Text>
         <Text type="supporting" color="secondary">
           {group.request_count === 0 ? '—' : formatRate(group.success_rate)}
         </Text>
@@ -234,16 +264,12 @@ export function ScheduleShareCell({
       <VStack gap={1} align="start">
         <Text
           type="supporting"
-         
+
           color={!group.enabled || !enabled ? 'disabled' : 'primary'}
         >
           {`${displayedShare}%`}
         </Text>
-        <ProgressBar
-          value={sharePercent}
-          max={100}
-          label={text('share')}
-        />
+        <ProgressBar value={sharePercent} max={100} label={text('share')} />
       </VStack>
     </TableCell>
   )

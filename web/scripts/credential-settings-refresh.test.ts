@@ -83,7 +83,7 @@ void test('updating a credential invalidates that group settings read', async ()
 })
 
 void test('an unsaved settings draft survives the background refetch', async () => {
-  const tab = await source('features/groups/settings/GroupSettingsTab.tsx')
+  const tab = await source('features/groups/settings/use-group-settings-editor-sync.ts')
 
   // Hydration is skipped while the form is dirty or a mutation is in flight, so an
   // invalidated settings query cannot overwrite unsaved edits with the new snapshot.

@@ -64,46 +64,9 @@ export function SchedulePanelView({
   onRowChange,
   model,
 }: SchedulePanelProps & { model: SchedulePanelViewModel }): JSX.Element {
-  const {
-    t,
-    selectedModel,
-    selectedIndexItem,
-    indexItems,
-    filteredModels,
-    indexPending,
-    indexError,
-    modelListID,
-    modelOptionsRef,
-    selectorOpen,
-    search,
-    probe,
-    probeDisabledGroupIds,
-    setSelectorOpen,
-    setSearch,
-    setModel,
-    refreshIndex,
-    moveModelFocus,
-    viewProbeLog,
-  } = model
+  const { t, probe, probeDisabledGroupIds, viewProbeLog } = model
 
-  const listProps = {
-    labels,
-    selectedModel,
-    selectedIndexItem,
-    indexItems,
-    filteredModels,
-    indexPending,
-    indexError,
-    modelListID,
-    modelOptionsRef,
-    selectorOpen,
-    search,
-    setSelectorOpen,
-    setSearch,
-    setModel,
-    refreshIndex,
-    moveModelFocus,
-  }
+  const listProps = { labels, ...model }
   const wide = useMediaQuery('(min-width: 1440px)')
   const filterBar = <SchedulePanelFilterBar {...listProps} />
   const contextControl = <CompactModelSelector {...listProps} />

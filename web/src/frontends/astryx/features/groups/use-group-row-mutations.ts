@@ -28,6 +28,36 @@ type MutationDeps = {
   setCopyingGroupIDs: (update: (prev: ReadonlySet<number>) => ReadonlySet<number>) => void
 }
 
+type MutationState = {
+  togglingGroupIDs: ReadonlySet<number>
+  copyingGroupIDs: ReadonlySet<number>
+  optimisticEnabled: ReadonlyMap<number, boolean>
+}
+
+function useMutationDeps(): MutationDeps & MutationState {
+  const t = useT()
+  const navigate = useNavigate()
+  const { apiClient, queryClient, toast } = useAppServices()
+  const [togglingGroupIDs, setTogglingGroupIDs] = useState<ReadonlySet<number>>(new Set())
+  const [copyingGroupIDs, setCopyingGroupIDs] = useState<ReadonlySet<number>>(new Set())
+  const [optimisticEnabled, setOptimisticEnabled] = useState<ReadonlyMap<number, boolean>>(
+    new Map(),
+  )
+  return {
+    apiClient,
+    queryClient,
+    toast,
+    t,
+    navigate,
+    setOptimisticEnabled,
+    setTogglingGroupIDs,
+    setCopyingGroupIDs,
+    togglingGroupIDs,
+    copyingGroupIDs,
+    optimisticEnabled,
+  }
+}
+
 async function runToggle(
   deps: MutationDeps,
   group: GroupCollectionItemDto,
@@ -91,48 +121,18 @@ async function runCopy(deps: MutationDeps, group: GroupCollectionItemDto): Promi
  * the server round trip lands, then falls back to server truth.
  */
 export function useGroupRowMutations() {
-  const t = useT()
-  const navigate = useNavigate()
-  const { apiClient, queryClient, toast } = useAppServices()
-  const [togglingGroupIDs, setTogglingGroupIDs] = useState<ReadonlySet<number>>(new Set())
-  const [copyingGroupIDs, setCopyingGroupIDs] = useState<ReadonlySet<number>>(new Set())
-  const [optimisticEnabled, setOptimisticEnabled] = useState<ReadonlyMap<number, boolean>>(
-    new Map(),
-  )
+  const state = useMutationDeps()
+  const { togglingGroupIDs, copyingGroupIDs, optimisticEnabled } = state
+  const deps: MutationDeps = state
 
   async function toggleGroupEnabled(group: GroupCollectionItemDto, next: boolean): Promise<void> {
     if (togglingGroupIDs.has(group.id)) return
-    await runToggle(
-      {
-        apiClient,
-        queryClient,
-        toast,
-        t,
-        navigate,
-        setOptimisticEnabled,
-        setTogglingGroupIDs,
-        setCopyingGroupIDs,
-      },
-      group,
-      next,
-    )
+    await runToggle(deps, group, next)
   }
 
   async function copyGroupRecord(group: GroupCollectionItemDto): Promise<void> {
     if (copyingGroupIDs.has(group.id)) return
-    await runCopy(
-      {
-        apiClient,
-        queryClient,
-        toast,
-        t,
-        navigate,
-        setOptimisticEnabled,
-        setTogglingGroupIDs,
-        setCopyingGroupIDs,
-      },
-      group,
-    )
+    await runCopy(deps, group)
   }
 
   return {

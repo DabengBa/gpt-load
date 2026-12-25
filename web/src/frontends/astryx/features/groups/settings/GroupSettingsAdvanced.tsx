@@ -242,157 +242,178 @@ function ProxyRow({
   )
 }
 
-function TimeoutRows({
-  t,
-  draft,
+type RuntimeKey = GroupTimeoutKey | GroupPolicyCountKey
+
+function RuntimeUnit({ unit, children }: { unit: ReactNode; children: ReactNode }) {
+  return (
+    <Stack direction="horizontal" align="center" gap={2}>
+      <StackItem size="fill">{children}</StackItem>
+      <Code color="secondary" aria-hidden="true">
+        {unit}
+      </Code>
+    </Stack>
+  )
+}
+
+function RuntimeRow({
   saved,
   pending,
-  isPendingRestore,
-  onSetTimeoutOverride,
-  onSetTimeoutValue,
-}: RuntimeProps) {
+  pendingRestore,
+  keyName,
+  effectiveLabel,
+  help,
+  overridden,
+  onToggle,
+  children,
+}: {
+  saved: GroupSettingsDto
+  pending: boolean
+  pendingRestore: boolean
+  keyName: RuntimeKey
+  effectiveLabel: 'effective' | 'effectiveCount'
+  help?: string
+  overridden: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  const t = useT()
+  return (
+    <SettingRow
+      label={t(`group.settings.runtime.${keyName}`)}
+      help={help}
+      value={
+        pendingRestore
+          ? t('group.settings.runtime.resetPending')
+          : t(
+              effectiveLabel === 'effective'
+                ? 'group.settings.runtime.effective'
+                : 'group.settings.runtime.effectiveCount',
+              {
+                value: saved.effective[keyName],
+              },
+            )
+      }
+      sourceLabel={
+        overridden
+          ? t('group.settings.runtime.override')
+          : pendingRestore
+            ? t('group.settings.runtime.pendingRestoreSource')
+            : t('group.settings.runtime.inherited')
+      }
+      actionLabel={
+        overridden
+          ? t('group.settings.runtime.useInherited')
+          : t('group.settings.runtime.useOverride')
+      }
+      overridden={overridden}
+      pendingRestore={pendingRestore}
+      disabled={pending}
+      onToggle={onToggle}
+      control={children}
+    />
+  )
+}
+
+function TimeoutRows(props: RuntimeProps) {
+  const { t, draft, saved, pending, isPendingRestore, onSetTimeoutOverride, onSetTimeoutValue } =
+    props
   return (
     <>
       {groupTimeoutKeys.map((key) => (
-        <SettingRow
+        <RuntimeRow
           key={key}
-          label={t(`group.settings.runtime.${key}` as MessageId)}
-          value={
-            isPendingRestore(key)
-              ? t('group.settings.runtime.resetPending')
-              : t('group.settings.runtime.effective', {
-                  value: saved.effective[key],
-                })
-          }
-          sourceLabel={
-            draft.overrides[key] !== undefined
-              ? t('group.settings.runtime.override')
-              : isPendingRestore(key)
-                ? t('group.settings.runtime.pendingRestoreSource')
-                : t('group.settings.runtime.inherited')
-          }
-          actionLabel={
-            draft.overrides[key] === undefined
-              ? t('group.settings.runtime.useOverride')
-              : t('group.settings.runtime.useInherited')
-          }
-          overridden={draft.overrides[key] !== undefined}
+          saved={saved}
+          pending={pending}
           pendingRestore={isPendingRestore(key)}
-          disabled={pending}
+          keyName={key}
+          effectiveLabel="effective"
+          overridden={draft.overrides[key] !== undefined}
           onToggle={() => onSetTimeoutOverride(key, draft.overrides[key] === undefined)}
-          control={
-            <Stack direction="horizontal" align="center" gap={2}>
-              <StackItem size="fill">
-                <TextInput
-                  type="text"
-                  size="sm"
-                  controlStyle={monoInputStyle}
-                  value={String(draft.overrides[key])}
-                  label={t('group.settings.runtime.valueFor', {
-                    field: t(`group.settings.runtime.${key}` as MessageId),
-                  })}
-                  isLabelHidden
-                  isDisabled={pending}
-                  status={
-                    key === 'stream_total_timeout' &&
-                    draft.overrides[key] !== undefined &&
-                    (!Number.isSafeInteger(draft.overrides[key]) ||
-                      draft.overrides[key] < 0 ||
-                      draft.overrides[key] > 9_223_372_036)
-                      ? {
-                          type: 'error',
-                          message: t('group.settings.runtime.streamTotalTimeoutError'),
-                        }
-                      : undefined
-                  }
-                  onChange={(value) => onSetTimeoutValue(key, value)}
-                />
-              </StackItem>
-              <Code color="secondary" aria-hidden="true">
-                {t('group.settings.runtime.seconds')}
-              </Code>
-            </Stack>
-          }
-        />
+        >
+          <RuntimeUnit unit={t('group.settings.runtime.seconds')}>
+            <TextInput
+              type="text"
+              size="sm"
+              controlStyle={monoInputStyle}
+              value={String(draft.overrides[key])}
+              label={t('group.settings.runtime.valueFor', {
+                field: t(`group.settings.runtime.${key}` as MessageId),
+              })}
+              isLabelHidden
+              isDisabled={pending}
+              status={
+                key === 'stream_total_timeout' &&
+                draft.overrides[key] !== undefined &&
+                (!Number.isSafeInteger(draft.overrides[key]) ||
+                  draft.overrides[key] < 0 ||
+                  draft.overrides[key] > 9_223_372_036)
+                  ? {
+                      type: 'error',
+                      message: t('group.settings.runtime.streamTotalTimeoutError'),
+                    }
+                  : undefined
+              }
+              onChange={(value) => onSetTimeoutValue(key, value)}
+            />
+          </RuntimeUnit>
+        </RuntimeRow>
       ))}
     </>
   )
 }
 
-function PolicyRows({
-  t,
-  draft,
-  saved,
-  pending,
-  isPendingRestore,
-  onSetPolicyCountOverride,
-  onSetPolicyCountValue,
-  onPolicyCountError,
-}: RuntimeProps) {
+function PolicyRows(props: RuntimeProps) {
+  const {
+    t,
+    draft,
+    saved,
+    pending,
+    isPendingRestore,
+    onSetPolicyCountOverride,
+    onSetPolicyCountValue,
+    onPolicyCountError,
+  } = props
   return (
     <>
       {policyRows.map((policy) => (
-        <SettingRow
+        <RuntimeRow
           key={policy.key}
-          label={t(`group.settings.runtime.${policy.key}` as MessageId)}
-          value={
-            isPendingRestore(policy.key)
-              ? t('group.settings.runtime.resetPending')
-              : t('group.settings.runtime.effectiveCount', {
-                  value: saved.effective[policy.key],
-                })
-          }
-          help={t(`group.settings.runtime.${policy.helpKey}` as MessageId)}
-          sourceLabel={
-            draft.overrides[policy.key] !== undefined
-              ? t('group.settings.runtime.override')
-              : isPendingRestore(policy.key)
-                ? t('group.settings.runtime.pendingRestoreSource')
-                : t('group.settings.runtime.inherited')
-          }
-          actionLabel={
-            draft.overrides[policy.key] === undefined
-              ? t('group.settings.runtime.useOverride')
-              : t('group.settings.runtime.useInherited')
-          }
-          overridden={draft.overrides[policy.key] !== undefined}
+          saved={saved}
+          pending={pending}
           pendingRestore={isPendingRestore(policy.key)}
-          disabled={pending}
+          keyName={policy.key}
+          effectiveLabel="effectiveCount"
+          help={t(`group.settings.runtime.${policy.helpKey}` as MessageId)}
+          overridden={draft.overrides[policy.key] !== undefined}
           onToggle={() =>
             onSetPolicyCountOverride(policy.key, draft.overrides[policy.key] === undefined)
           }
-          control={
-            <Stack direction="horizontal" align="center" gap={2}>
-              <StackItem size="fill">
-                <TextInput
-                  id={`group-settings-${policy.key}`}
-                  type="text"
-                  size="sm"
-                  controlStyle={monoInputStyle}
-                  value={String(draft.overrides[policy.key])}
-                  label={t('group.settings.runtime.valueFor', {
-                    field: t(`group.settings.runtime.${policy.key}` as MessageId),
-                  })}
-                  isLabelHidden
-                  isDisabled={pending}
-                  status={
-                    onPolicyCountError(policy.key) === undefined
-                      ? undefined
-                      : {
-                          type: 'error',
-                          message: onPolicyCountError(policy.key) ?? '',
-                        }
-                  }
-                  statusVariant="tooltip"
-                  onChange={(value) => onSetPolicyCountValue(policy.key, value)}
-                />
-              </StackItem>
-              <Code color="secondary" aria-hidden="true">
-                {t('group.settings.runtime.countUnit')}
-              </Code>
-            </Stack>
-          }
-        />
+        >
+          <RuntimeUnit unit={t('group.settings.runtime.countUnit')}>
+            <TextInput
+              id={`group-settings-${policy.key}`}
+              type="text"
+              size="sm"
+              controlStyle={monoInputStyle}
+              value={String(draft.overrides[policy.key])}
+              label={t('group.settings.runtime.valueFor', {
+                field: t(`group.settings.runtime.${policy.key}` as MessageId),
+              })}
+              isLabelHidden
+              isDisabled={pending}
+              status={
+                onPolicyCountError(policy.key) === undefined
+                  ? undefined
+                  : {
+                      type: 'error',
+                      message: onPolicyCountError(policy.key) ?? '',
+                    }
+              }
+              statusVariant="tooltip"
+              onChange={(value) => onSetPolicyCountValue(policy.key, value)}
+            />
+          </RuntimeUnit>
+        </RuntimeRow>
       ))}
     </>
   )

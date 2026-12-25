@@ -20,6 +20,55 @@ const policyRows = [
   { key: 'blacklist_threshold', helpKey: 'blacklistThresholdHelp' },
 ] as const
 
+type NumericSettingKey =
+  | 'blacklist_release_seconds'
+  | 'failover_timeout_seconds'
+  | 'recovery_duration_seconds'
+  | 'retry_budget_percent'
+
+type NumericRowConfig = {
+  key: NumericSettingKey
+  helpKey: Parameters<ReturnType<typeof useT>>[0]
+  effectiveKey: 'effectiveValue' | 'effectivePercent'
+  unitKey: 'seconds' | 'percentUnit'
+  min?: string
+  max?: string
+  divided?: boolean
+}
+
+const numericRows: NumericRowConfig[] = [
+  {
+    key: 'blacklist_release_seconds',
+    helpKey: 'settings.runtime.blacklistReleaseHelp',
+    effectiveKey: 'effectiveValue',
+    unitKey: 'seconds',
+    divided: false,
+  },
+  {
+    key: 'failover_timeout_seconds',
+    helpKey: 'settings.runtime.failover_timeout_secondsHelp',
+    effectiveKey: 'effectiveValue',
+    unitKey: 'seconds',
+    min: '1',
+  },
+  {
+    key: 'recovery_duration_seconds',
+    helpKey: 'settings.runtime.recovery_duration_secondsHelp',
+    effectiveKey: 'effectiveValue',
+    unitKey: 'seconds',
+    min: '1',
+  },
+  {
+    key: 'retry_budget_percent',
+    helpKey: 'settings.runtime.retry_budget_percentHelp',
+    effectiveKey: 'effectivePercent',
+    unitKey: 'percentUnit',
+    min: '0',
+    max: '100',
+    divided: false,
+  },
+]
+
 export function ReliabilitySection(props: SettingsSectionProps) {
   const { base, draft, disabled } = props
   const t = useT()
@@ -43,37 +92,34 @@ export function ReliabilitySection(props: SettingsSectionProps) {
         ? t('settings.runtime.positiveCountError')
         : t('settings.runtime.nonNegativeIntegerError')
       : undefined
-  const blacklistReleaseError = (): string | undefined =>
-    tools.hasOverride('blacklist_release_seconds') &&
-    !isValidTimeout(draft.values.blacklist_release_seconds)
-      ? t('settings.runtime.timeoutError')
-      : undefined
-  const percentError = (key: 'retry_budget_percent'): string | undefined =>
-    tools.hasOverride(key) && !isValidPercent(draft.values[key])
-      ? t('settings.runtime.percentError')
-      : undefined
-  const secondsError = (
-    key: 'failover_timeout_seconds' | 'recovery_duration_seconds',
-  ): string | undefined =>
-    tools.hasOverride(key) && !isValidTimeout(draft.values[key])
-      ? t('settings.runtime.timeoutError')
-      : undefined
-  const secondsRow = (
-    key: 'failover_timeout_seconds' | 'recovery_duration_seconds',
+  const numericError = (key: NumericSettingKey): string | undefined => {
+    if (!tools.hasOverride(key)) return undefined
+    if (key === 'retry_budget_percent')
+      return isValidPercent(draft.values[key]) ? undefined : t('settings.runtime.percentError')
+    return isValidTimeout(draft.values[key]) ? undefined : t('settings.runtime.timeoutError')
+  }
+  const numericRow = ({
+    key,
+    helpKey,
+    effectiveKey,
+    unitKey,
+    min,
+    max,
     divided = true,
-  ) => (
+  }: NumericRowConfig) => (
     <SettingRow
+      key={key}
       label={t(`settings.runtime.${key}`)}
       value={
         tools.isPendingRestore(key)
           ? t('settings.runtime.resetPending')
           : tools.hasOverride(key)
-            ? t('settings.runtime.effectiveValue', { value: draft.values[key] })
-            : t('settings.runtime.effectiveValue', {
+            ? t(`settings.runtime.${effectiveKey}`, { value: draft.values[key] })
+            : t(`settings.runtime.${effectiveKey}`, {
                 value: formatInteger(base.settings.values[key], locale),
               })
       }
-      help={t(`settings.runtime.${key}Help`)}
+      help={t(helpKey)}
       sourceLabel={tools.sourceLabel(key)}
       actionLabel={tools.actionLabel(key)}
       overridden={tools.hasOverride(key)}
@@ -86,9 +132,10 @@ export function ReliabilitySection(props: SettingsSectionProps) {
           id={`settings-value-${key}`}
           value={numberText(draft.values[key])}
           label={t('settings.runtime.valueFor', { field: t(`settings.runtime.${key}`) })}
-          error={secondsError(key)}
-          unit={t('settings.runtime.seconds')}
-          min="1"
+          error={numericError(key)}
+          unit={t(`settings.runtime.${unitKey}`)}
+          min={min}
+          max={max}
           disabled={disabled}
           onChange={(value) =>
             tools.update(key, (next) => {
@@ -139,86 +186,7 @@ export function ReliabilitySection(props: SettingsSectionProps) {
         />
       ))}
 
-      <SettingRow
-        label={t('settings.runtime.blacklist_release_seconds')}
-        value={
-          tools.isPendingRestore('blacklist_release_seconds')
-            ? t('settings.runtime.resetPending')
-            : tools.hasOverride('blacklist_release_seconds')
-              ? t('settings.runtime.effectiveValue', {
-                  value: draft.values.blacklist_release_seconds,
-                })
-              : t('settings.runtime.effectiveValue', {
-                  value: formatInteger(base.settings.values.blacklist_release_seconds, locale),
-                })
-        }
-        help={t('settings.runtime.blacklistReleaseHelp')}
-        sourceLabel={tools.sourceLabel('blacklist_release_seconds')}
-        actionLabel={tools.actionLabel('blacklist_release_seconds')}
-        overridden={tools.hasOverride('blacklist_release_seconds')}
-        pendingRestore={tools.isPendingRestore('blacklist_release_seconds')}
-        divided={false}
-        disabled={disabled}
-        onToggle={() => tools.toggleOverride('blacklist_release_seconds')}
-        control={
-          <SettingNumberInput
-            id="settings-value-blacklist_release_seconds"
-            value={numberText(draft.values.blacklist_release_seconds)}
-            label={t('settings.runtime.valueFor', {
-              field: t('settings.runtime.blacklist_release_seconds'),
-            })}
-            error={blacklistReleaseError()}
-            unit={t('settings.runtime.seconds')}
-            disabled={disabled}
-            onChange={(value) =>
-              tools.update('blacklist_release_seconds', (next) => {
-                next.values.blacklist_release_seconds = tools.parseCount(value)
-              })
-            }
-          />
-        }
-      />
-      {secondsRow('failover_timeout_seconds')}
-      {secondsRow('recovery_duration_seconds')}
-      <SettingRow
-        label={t('settings.runtime.retry_budget_percent')}
-        value={
-          tools.isPendingRestore('retry_budget_percent')
-            ? t('settings.runtime.resetPending')
-            : tools.hasOverride('retry_budget_percent')
-              ? t('settings.runtime.effectivePercent', { value: draft.values.retry_budget_percent })
-              : t('settings.runtime.effectivePercent', {
-                  value: formatInteger(base.settings.values.retry_budget_percent, locale),
-                })
-        }
-        help={t('settings.runtime.retry_budget_percentHelp')}
-        sourceLabel={tools.sourceLabel('retry_budget_percent')}
-        actionLabel={tools.actionLabel('retry_budget_percent')}
-        overridden={tools.hasOverride('retry_budget_percent')}
-        pendingRestore={tools.isPendingRestore('retry_budget_percent')}
-        divided={false}
-        disabled={disabled}
-        onToggle={() => tools.toggleOverride('retry_budget_percent')}
-        control={
-          <SettingNumberInput
-            id="settings-value-retry_budget_percent"
-            value={numberText(draft.values.retry_budget_percent)}
-            label={t('settings.runtime.valueFor', {
-              field: t('settings.runtime.retry_budget_percent'),
-            })}
-            error={percentError('retry_budget_percent')}
-            unit={t('settings.runtime.percentUnit')}
-            min="0"
-            max="100"
-            disabled={disabled}
-            onChange={(value) =>
-              tools.update('retry_budget_percent', (next) => {
-                next.values.retry_budget_percent = tools.parseCount(value)
-              })
-            }
-          />
-        }
-      />
+      {numericRows.map(numericRow)}
     </SettingsSectionFrame>
   )
 }

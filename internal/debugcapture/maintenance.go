@@ -278,10 +278,10 @@ func (s *Store) evictOldestBatch(ctx context.Context) (int, error) {
 			break
 		}
 	}
-	// Phase 1: hide — move expiry to now so Query/Read/Export treat them expired.
-	// StateExpired sessions are already invisible via state-gated reads that
-	// filter expires_at_ms; forcing expires_at_ms<=now guarantees invisibility
-	// even for completed/failed rows still counted elsewhere.
+	// Move expiry to now so Query/Read/Export treat them expired. StateExpired
+	// sessions are already invisible via state-gated reads filtering
+	// expires_at_ms; forcing expires_at_ms<=now guarantees invisibility even for
+	// completed/failed rows still counted elsewhere.
 	if err := s.writeContext(ctx, "hide capacity-evicted debug captures", func(tx *gorm.DB) error {
 		return tx.Model(&models.DebugCapture{}).
 			Where("id IN ?", batch).
@@ -289,7 +289,7 @@ func (s *Store) evictOldestBatch(ctx context.Context) (int, error) {
 	}); err != nil {
 		return 0, fmt.Errorf("hide capacity-evicted debug captures: %w", err)
 	}
-	// Phase 2: reuse the bounded chunk/session deletion path so an
+	// Reuse the bounded chunk/session deletion path so an
 	// interrupted batch leaves only hidden rows for the next maintain pass.
 	deleted, err := s.deleteSessions(ctx, batch)
 	if err != nil {
@@ -361,10 +361,13 @@ func (s *Store) maybeIncrementalVacuum(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		defer rows.Close()
 		for rows.Next() {
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		return rows.Close()
 	})
 }
 

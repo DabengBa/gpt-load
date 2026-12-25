@@ -29,6 +29,14 @@ export function SystemInfoSection() {
     t(`settings.system.databases.${database}`)
 
   const info = infoQuery.data
+  const retryButton = (
+    <Button
+      variant="secondary"
+      size="sm"
+      label={t('common.retry')}
+      onClick={() => void infoQuery.refetch()}
+    />
+  )
 
   return (
     <SettingsSectionFrame
@@ -49,14 +57,7 @@ export function SystemInfoSection() {
           status="error"
           role="alert"
           title={t('settings.system.loadFailed')}
-          endContent={
-            <Button
-              variant="secondary"
-              size="sm"
-              label={t('common.retry')}
-              onClick={() => void infoQuery.refetch()}
-            />
-          }
+          endContent={retryButton}
         />
       ) : info !== undefined ? (
         <Stack gap={2}>
@@ -65,14 +66,7 @@ export function SystemInfoSection() {
               status="warning"
               role="status"
               title={t('settings.system.stale')}
-              endContent={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  label={t('common.retry')}
-                  onClick={() => void infoQuery.refetch()}
-                />
-              }
+              endContent={retryButton}
             />
           )}
           <Stack gap={0}>

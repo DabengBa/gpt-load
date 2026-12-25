@@ -45,15 +45,6 @@ const integrityOrder: readonly {
   },
 ]
 
-export function hasCostIntegrityIssues(counts: CostIntegrityCounts): boolean {
-  return (
-    counts.unpriced_request_count > 0 ||
-    counts.pricing_partial_count > 0 ||
-    counts.usage_missing_count > 0 ||
-    counts.partial_count > 0
-  )
-}
-
 export function CostIntegrityNotice({
   counts,
   baseFilters,

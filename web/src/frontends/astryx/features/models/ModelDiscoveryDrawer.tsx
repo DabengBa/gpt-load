@@ -24,6 +24,11 @@ import { useStableLoading } from '../../app/collection-loading'
 import { useMediaQuery } from '../../app/use-media-query'
 import { DetailPanel } from '../../components/DetailPanel'
 import { InlineNotice } from '../../components/InlineNotice'
+import { ModelDiscoveryDrawerFooter } from './ModelDiscoveryDrawerFooter'
+import {
+  createDiscoverySelectionActions,
+  deriveDiscoverySelection,
+} from './model-discovery-drawer-actions'
 
 export type DiscoveryFilter = 'unadded' | 'all'
 
@@ -402,53 +407,33 @@ export function ModelDiscoveryDrawer({
     currentIdSet: currentIds,
   } = useDiscoveryDraftState({ open, candidates, currentIds: currentIdList, search, filter })
 
+  const {
+    selectedIds: ids,
+    visibleCandidates,
+    selectableVisible,
+    allVisibleSelected,
+  } = deriveDiscoverySelection({
+    candidates,
+    currentIds,
+    selectedIds,
+    internalSearch,
+    internalFilter,
+  })
+  const actions = createDiscoverySelectionActions({
+    selectedIds: ids,
+    selectableVisible,
+    allVisibleSelected,
+    blocked,
+    loading,
+    candidates,
+    setInternalSearch,
+    setInternalFilter,
+    setSelectedIds,
+    onSearchChange,
+    onFilterChange,
+    onConfirm,
+  })
   const selected = new Set(selectedIds)
-  const query = internalSearch.trim().toLocaleLowerCase()
-  const visibleCandidates = candidates.filter(
-    (candidate) =>
-      (internalFilter === 'all' || !currentIds.has(candidate.id)) &&
-      (!query ||
-        `${candidate.name} ${candidate.id} ${candidate.sources.join(' ')}`
-          .toLocaleLowerCase()
-          .includes(query)),
-  )
-  const selectableVisible = visibleCandidates.filter((candidate) => !currentIds.has(candidate.id))
-  const allVisibleSelected =
-    selectableVisible.length > 0 &&
-    selectableVisible.every((candidate) => selected.has(candidate.id))
-
-  function setSearchValue(value: string): void {
-    setInternalSearch(value)
-    onSearchChange(value)
-  }
-
-  function setFilterValue(value: DiscoveryFilter): void {
-    setInternalFilter(value)
-    onFilterChange(value)
-  }
-
-  function setCandidate(candidate: ModelCandidate, checked: boolean): void {
-    const next = new Set(selectedIds)
-    if (checked) next.add(candidate.id)
-    else next.delete(candidate.id)
-    setSelectedIds([...next])
-  }
-
-  function toggleVisibleCandidates(): void {
-    const next = new Set(selectedIds)
-    if (allVisibleSelected) {
-      for (const candidate of selectableVisible) next.delete(candidate.id)
-    } else {
-      for (const candidate of selectableVisible) next.add(candidate.id)
-    }
-    setSelectedIds([...next])
-  }
-
-  function confirm(): void {
-    if (blocked || selectedIds.length === 0 || loading) return
-    const picked = new Set(selectedIds)
-    onConfirm(candidates.filter(({ id }) => picked.has(id)))
-  }
 
   const narrow = useMediaQuery('(max-width: 520px)')
   return (
@@ -459,53 +444,23 @@ export function ModelDiscoveryDrawer({
       dismissible={dismissible && !loading}
       onOpenChange={onOpenChange}
       footer={
-        <Stack
-          direction={narrow ? 'vertical' : 'horizontal'}
-          align={narrow ? 'stretch' : 'center'}
-          justify="between"
-          gap={3}
-          width="100%"
-        >
-          <Stack
-            direction="horizontal"
-            align="center"
-            justify={narrow ? 'between' : 'start'}
-            gap={2}
-          >
-            <Button
-              variant="secondary"
-              size="sm"
-              isDisabled={blocked || loading || selectableVisible.length === 0}
-              onClick={toggleVisibleCandidates}
-              label={allVisibleSelected ? labels.deselectAll : labels.selectAll}
-            />
-            <Text as="span" type="supporting" color="secondary" aria-live="polite">
-              {labels.selected(selectedIds.length)}
-            </Text>
-            <Text as="span" type="supporting" color="secondary" aria-live="polite">
-              {labels.selectedDetail(
-                selectableVisible.filter(({ id }) => selected.has(id)).length,
-                selectableVisible.length,
-              )}
-            </Text>
-          </Stack>
-          <Stack direction="horizontal" align="center" gap={2}>
-            {footerActions}
-            <Button
-              variant="secondary"
-              size="sm"
-              isDisabled={blocked || loading}
-              onClick={() => onOpenChange(false)}
-              label={labels.cancel}
-            />
-            <Button
-              size="sm"
-              isDisabled={blocked || loading || selectedIds.length === 0}
-              onClick={confirm}
-              label={labels.confirm}
-            />
-          </Stack>
-        </Stack>
+        <ModelDiscoveryDrawerFooter
+          labels={labels}
+          narrow={narrow}
+          blocked={blocked}
+          loading={loading}
+          selectedCount={selectedIds.length}
+          selectableVisibleCount={selectableVisible.length}
+          allVisibleSelected={allVisibleSelected}
+          selectedDetail={labels.selectedDetail(
+            selectableVisible.filter(({ id }) => selected.has(id)).length,
+            selectableVisible.length,
+          )}
+          footerActions={footerActions}
+          onToggleVisible={actions.toggleVisibleCandidates}
+          onCancel={() => onOpenChange(false)}
+          onConfirm={actions.confirm}
+        />
       }
     >
       <DiscoveryFilters
@@ -513,8 +468,8 @@ export function ModelDiscoveryDrawer({
         filter={internalFilter}
         disabled={blocked}
         labels={labels}
-        onSearchChange={setSearchValue}
-        onFilterChange={setFilterValue}
+        onSearchChange={actions.setSearchValue}
+        onFilterChange={actions.setFilterValue}
       />
       <Stack direction="vertical" aria-busy={loading || undefined}>
         <DiscoveryState
@@ -534,7 +489,7 @@ export function ModelDiscoveryDrawer({
             currentIds={currentIds}
             blocked={blocked}
             labels={labels}
-            onSelect={setCandidate}
+            onSelect={actions.setCandidate}
           />
         )}
       </Stack>

@@ -1,4 +1,3 @@
-import { Text } from '@astryxdesign/core'
 import { useQuery } from '@tanstack/react-query'
 import { useIntl } from 'react-intl'
 import { useMemo } from 'react'
@@ -15,17 +14,10 @@ import { useStableLoading } from '../../app/collection-loading'
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
 import { DetailPanel } from '../../components/DetailPanel'
-import { DebugCaptureSection } from './DebugCaptureSection'
+
 import { useLogDetailDrawer } from './use-log-detail-drawer'
-import {
-  DrawerAttempts,
-  DrawerError,
-  DrawerFinal,
-  DrawerHeader,
-  DrawerSkeleton,
-  DrawerSummary,
-  DrawerUsage,
-} from './log-detail-drawer-sections'
+import { DrawerError, DrawerSkeleton } from './log-detail-drawer-sections'
+import { LogDetailDrawerContent } from './LogDetailDrawerContent'
 
 export interface LogDetailDrawerProps {
   open: boolean
@@ -115,70 +107,28 @@ export function LogDetailDrawer({
       ) : detailQuery.isError || log === undefined ? (
         <DrawerError t={t} onRetry={() => void detailQuery.refetch()} />
       ) : (
-        <Text as="div" type="inherit" display="block" data-testid="log-detail">
-          <DrawerHeader log={log} t={t} />
-          <DrawerSummary
-            log={log}
-            selfScoped={selfScoped}
-            keyReasonText={drawer.keyReasonText}
-            keyReasonLabel={drawer.keyReasonLabel}
-            keyReasonCode={drawer.keyReasonCode}
-            requestErrorCode={drawer.requestErrorCode}
-            errorMessageExpanded={drawer.errorMessageExpanded}
-            setErrorMessageExpanded={drawer.setErrorMessageExpanded}
-          />
-          {!selfScoped && (
-            <DrawerFinal
-              log={log}
-              open={open}
-              requestId={requestId}
-              providerUrls={providerUrls}
-              t={t}
-              finalGroupName={drawer.finalGroupName}
-              finalChannel={drawer.finalChannel}
-              groupDeleted={drawer.groupDeleted}
-              groupResolved={drawer.groupResolved}
-              revealsCredential={drawer.revealsCredential}
-              resolveCredentialCopyValue={drawer.resolveCredentialCopyValue}
-              finalAttempt={drawer.finalAttempt}
-              labels={drawer.labels}
-            />
-          )}
-          <DrawerUsage log={log} selfScoped={selfScoped} t={t} locale={locale} cost={drawer.cost} />
-          {!selfScoped && (
-            <DebugCaptureSection
-              sessions={captureSessions}
-              status={captureStatus}
-              loading={captureQuery.isFetching || healthQuery.isFetching}
-              fetchError={captureQuery.isError}
-              apiClient={apiClient}
-              t={t}
-              onRefresh={() => {
-                void captureQuery.refetch()
-                void healthQuery.refetch()
-              }}
-            />
-          )}
-          {!selfScoped && (
-            <DrawerAttempts
-              log={log}
-              selfScoped={selfScoped}
-              t={t}
-              providerUrls={providerUrls}
-              groupNames={groupNames}
-              groupsLoaded={groupsLoaded}
-              channelDefinition={drawer.cost.channelDefinition}
-              attemptReasonText={drawer.attemptReasonText}
-              attemptReasonLabel={drawer.attemptReasonLabel}
-              attemptErrorCodeNeedsDetails={drawer.attemptErrorCodeNeedsDetails}
-              expandedAttemptErrorMessages={drawer.expandedAttemptErrorMessages}
-              toggleAttemptErrorMessage={drawer.toggleAttemptErrorMessage}
-              labels={drawer.labels}
-              isFinalAttempt={drawer.isFinalAttempt}
-              showAttemptOperation={drawer.showAttemptOperation}
-            />
-          )}
-        </Text>
+        <LogDetailDrawerContent
+          log={log}
+          open={open}
+          requestId={requestId}
+          selfScoped={selfScoped}
+          groupNames={groupNames}
+          groupsLoaded={groupsLoaded}
+          providerUrls={providerUrls}
+
+          apiClient={apiClient}
+          locale={locale}
+          t={t}
+          drawer={drawer}
+          captureSessions={captureSessions}
+          captureStatus={captureStatus}
+          captureLoading={captureQuery.isFetching || healthQuery.isFetching}
+          captureFetchError={captureQuery.isError}
+          onRefreshCapture={() => {
+            void captureQuery.refetch()
+            void healthQuery.refetch()
+          }}
+        />
       )}
     </DetailPanel>
   )

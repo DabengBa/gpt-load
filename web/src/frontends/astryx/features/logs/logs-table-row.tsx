@@ -1,4 +1,14 @@
-import { Badge, Button, Code, HStack, Icon, IconButton, Text, Tooltip, VStack } from '@astryxdesign/core'
+import {
+  Badge,
+  Button,
+  Code,
+  HStack,
+  Icon,
+  IconButton,
+  Text,
+  Tooltip,
+  VStack,
+} from '@astryxdesign/core'
 import {
   ArrowRight,
   Brain,
@@ -38,14 +48,6 @@ function formatLogTime(value: number): string {
   const date = new Date(value)
   const pad = (part: number) => String(part).padStart(2, '0')
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
-
-export function createCacheRateFormatter(locale: string): Intl.NumberFormat {
-  return new Intl.NumberFormat(locale, {
-    style: 'percent',
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  })
 }
 
 const badgeVariants = {
@@ -180,7 +182,7 @@ export function ModelProtocolCell({
               as="span"
               type="supporting"
               color="secondary"
-             
+
               maxLines={1}
               data-testid="logs-list__model-mapping"
             >
@@ -258,7 +260,13 @@ export function ResponseCell({ log, derived }: { log: RequestLogItemDto; derived
         )}
         {showAffinityObservation && (
           <Tooltip content={affinityTooltip}>
-            <Text as="span" type="supporting" color="secondary" tabIndex={0} aria-label={affinityTooltip}>
+            <Text
+              as="span"
+              type="supporting"
+              color="secondary"
+              tabIndex={0}
+              aria-label={affinityTooltip}
+            >
               {log.affinity_hit ? (
                 <Icon icon={Magnet} size="xsm" />
               ) : log.continuity_hit ? (
@@ -272,7 +280,13 @@ export function ResponseCell({ log, derived }: { log: RequestLogItemDto; derived
       </HStack>
       {responseMeta !== '' && (
         <Tooltip content={responseTip}>
-          <Text as="span" type="supporting" color="secondary" maxLines={1} data-testid="logs-list__response-meta">
+          <Text
+            as="span"
+            type="supporting"
+            color="secondary"
+            maxLines={1}
+            data-testid="logs-list__response-meta"
+          >
             {responseMeta}
           </Text>
         </Tooltip>
@@ -289,7 +303,7 @@ export function CostCell({ log, derived }: { log: RequestLogItemDto; derived: Lo
         <Text
           as="span"
           type="supporting"
-         
+
           maxLines={1}
           color={costState !== 'complete' ? 'accent' : 'primary'}
           data-tone={costState !== 'complete' ? 'warning' : undefined}
@@ -410,7 +424,7 @@ export function TimingCell({ log, derived }: { log: RequestLogItemDto; derived: 
         <Text
           as="span"
           type="supporting"
-         
+
           maxLines={1}
           color={
             log.feedback_status === 'slow' || log.feedback_status === 'faulty'

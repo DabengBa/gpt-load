@@ -58,18 +58,24 @@ def inspect_container():
         inspection = json.loads(result.stdout)[0]
     except (IndexError, KeyError, TypeError, ValueError) as error:
         raise BackupError("docker inspect gpt-load returned unexpected JSON") from error
-    if not inspection.get("State", {}).get("Running"):
+    state = inspection.get("State")
+    if not isinstance(state, dict) or not state.get("Running"):
         raise BackupError("gpt-load container is not running")
-    mounts = [
-        mount
-        for mount in inspection.get("Mounts", [])
-        if mount.get("Destination") == "/app/data"
-    ]
+    mounts = inspection.get("Mounts")
+    if not isinstance(mounts, list):
+        raise BackupError("docker inspect gpt-load returned unexpected Mounts")
+    mounts = [mount for mount in mounts if mount.get("Destination") == "/app/data"]
     if len(mounts) != 1 or not mounts[0].get("Source"):
         raise BackupError("gpt-load has no unique /app/data volume mount")
     data_dir = Path(mounts[0]["Source"]).resolve()
+    config = inspection.get("Config")
+    if not isinstance(config, dict):
+        raise BackupError("docker inspect gpt-load returned unexpected Config")
+    env = config.get("Env")
+    if not isinstance(env, list):
+        raise BackupError("docker inspect gpt-load returned unexpected Env")
     environment = {}
-    for item in inspection.get("Config", {}).get("Env", []):
+    for item in env:
         if "=" in item:
             key, value = item.split("=", 1)
             environment[key] = value

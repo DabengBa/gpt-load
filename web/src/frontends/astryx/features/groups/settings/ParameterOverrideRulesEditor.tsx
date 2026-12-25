@@ -226,8 +226,10 @@ function useRuleMutations(
     removeParam,
     toggleJSON,
     formatSetText,
-  }
+  } as const
 }
+
+type RuleMutations = ReturnType<typeof useRuleMutations>
 
 export function ParameterOverrideRulesEditor({
   value,
@@ -311,21 +313,7 @@ export function ParameterOverrideRulesEditor({
     if (valid) onChange(serializeRows(next))
   }
   const switchBlocked = switchBlockedByRule(rows, errorsByRule)
-  const {
-    updateRule,
-    updateParam,
-    addRule,
-    copyRule,
-    moveRule,
-    removeRule,
-    addParam,
-    setParamOp,
-    setParamKind,
-    setParamValue,
-    removeParam,
-    toggleJSON,
-    formatSetText,
-  } = useRuleMutations(
+  const ruleMutations: RuleMutations = useRuleMutations(
     rows,
     errorsByRule,
     switchBlocked,
@@ -333,7 +321,6 @@ export function ParameterOverrideRulesEditor({
     newKey,
     setMoveAnnouncement,
     publish,
-
     t,
   )
 
@@ -353,7 +340,7 @@ export function ParameterOverrideRulesEditor({
         <Button
           size="sm"
           isDisabled={disabled}
-          onClick={addRule}
+          onClick={ruleMutations.addRule}
           icon={<Icon icon={Plus} size="sm" />}
           label={t('group.settings.parameterOverrides.addRule')}
         />
@@ -375,18 +362,7 @@ export function ParameterOverrideRulesEditor({
         switchBlocked={switchBlocked}
         options={ruleOptions}
         translate={translate}
-        updateRule={updateRule}
-        updateParam={updateParam}
-        setParamOp={setParamOp}
-        setParamKind={setParamKind}
-        setParamValue={setParamValue}
-        removeParam={removeParam}
-        addParam={addParam}
-        toggleJSON={toggleJSON}
-        formatSetText={formatSetText}
-        moveRule={moveRule}
-        copyRule={copyRule}
-        removeRule={removeRule}
+        {...ruleMutations}
       />
 
       <datalist id={`${instanceId}-models`}>

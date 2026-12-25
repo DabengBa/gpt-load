@@ -16,10 +16,10 @@ import {
   type ModelRouteSchedulePatchRequest,
 } from '@shared/control/resources/model-route-schedule'
 import type { ScheduleDrafts } from '@shared/routing/monitor-route'
+import type { MessageId } from '@shared/i18n/message-ids'
 
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
-import type { MessageId } from '@shared/i18n/message-ids'
 import {
   buildPatchUpdates,
   cloneDrafts,
@@ -39,31 +39,12 @@ import {
   type WriteBlock,
   type WriteQueue,
 } from './schedule-write-queue'
-
-async function runWithCleanup<T>(
-  work: () => Promise<T>,
-  cleanup: () => void | Promise<void>,
-): Promise<T> {
-  try {
-    return await work()
-  } finally {
-    await cleanup()
-  }
-}
-
-async function runWithErrorCleanup<T>(
-  work: () => Promise<T>,
-  onError: (error: unknown) => T | Promise<T>,
-  cleanup?: () => void | Promise<void>,
-): Promise<T> {
-  try {
-    return await work()
-  } catch (error: unknown) {
-    return await onError(error)
-  } finally {
-    if (cleanup !== undefined) await cleanup()
-  }
-}
+import {
+  isCurrentDetail,
+  runWithCleanup,
+  runWithErrorCleanup,
+  writeResultMessage,
+} from './schedule-write-controller-utils'
 
 export interface ScheduleWriteController {
   pending: boolean
@@ -300,37 +281,20 @@ export function useScheduleWriteController({
           },
           current,
           (nextRevision) => {
-            if (
-              mountedRef.current &&
-              currentDetailRef.current !== undefined &&
-              contextKey(currentDetailRef.current) === contextKey(current)
-            ) {
+            if (isCurrentDetail(mountedRef, currentDetailRef, current)) {
               onSaved(nextRevision, false)
             }
           },
           { groupID, entryID: entry.entry_id, enabled: next },
         ),
       (toggleFailure: unknown) => {
-        if (
-          !mountedRef.current ||
-          currentDetailRef.current === undefined ||
-          contextKey(currentDetailRef.current) !== contextKey(current)
-        )
-          return undefined
-        const conflict =
-          isModelRouteScheduleRevisionConflict(toggleFailure) ||
-          (toggleFailure instanceof Error && toggleFailure.message === 'schedule-write-conflict')
+        if (!isCurrentDetail(mountedRef, currentDetailRef, current)) return undefined
+        const message = writeResultMessage(toggleFailure, text, t)
         setSaveStatus('error')
-        setSaveError(
-          conflict
-            ? text('conflict')
-            : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
-        )
+        setSaveError(message)
         if (isModelRouteScheduleRevisionConflict(toggleFailure)) onRefresh()
         toast.show({
-          message: conflict
-            ? text('conflict')
-            : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
+          message,
           tone: 'danger',
         })
         return undefined
@@ -393,11 +357,7 @@ export function useScheduleWriteController({
         })
         const writing = coordinatedWrite(body, detail, (revision) => {
           didCommit = true
-          if (
-            mountedRef.current &&
-            currentDetailRef.current !== undefined &&
-            contextKey(currentDetailRef.current) === contextKey(detail)
-          ) {
+          if (isCurrentDetail(mountedRef, currentDetailRef, detail)) {
             resetDrafts()
             emitDraftChange({})
             setSaveStatus('saved')
@@ -408,20 +368,10 @@ export function useScheduleWriteController({
         return await Promise.race([committed, writing.then(() => didCommit)])
       },
       (saveFailure: unknown) => {
-        if (
-          !mountedRef.current ||
-          currentDetailRef.current === undefined ||
-          contextKey(currentDetailRef.current) !== contextKey(detail)
-        )
-          return false
+        if (!isCurrentDetail(mountedRef, currentDetailRef, detail)) return false
         if (isModelRouteScheduleRevisionConflict(saveFailure)) onRefresh()
         setSaveStatus('error')
-        setSaveError(
-          isModelRouteScheduleRevisionConflict(saveFailure) ||
-            (saveFailure instanceof Error && saveFailure.message === 'schedule-write-conflict')
-            ? text('conflict')
-            : t('monitor.schedule.detail.writeResultUnknown' as MessageId),
-        )
+        setSaveError(writeResultMessage(saveFailure, text, t))
         return false
       },
       () => {

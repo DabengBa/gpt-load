@@ -167,6 +167,8 @@ export interface DrawerFinalProps {
   labels: LogDetailLabels
 }
 
+type DrawerFinalRouteProps = Omit<DrawerFinalProps, 'finalAttempt' | 'labels'>
+
 function DrawerFinalRoute({
   log,
   open,
@@ -179,19 +181,7 @@ function DrawerFinalRoute({
   groupResolved,
   revealsCredential,
   resolveCredentialCopyValue,
-}: {
-  log: RequestLogDetailDto
-  open: boolean
-  requestId: string | undefined
-  providerUrls: Record<number, string> | undefined
-  t: T
-  finalGroupName: string | null
-  finalChannel: ChannelDto | null
-  groupDeleted: (id: number | null) => boolean
-  groupResolved: (id: number | null) => boolean
-  revealsCredential: boolean
-  resolveCredentialCopyValue: () => Promise<string>
-}) {
+}: DrawerFinalRouteProps) {
   return (
     <VStack gap={0.5}>
       <Text as="span" type="label" color="secondary">
@@ -317,46 +307,23 @@ function DrawerFinalObservation({ log, t }: { log: RequestLogDetailDto; t: T }) 
 
 export function DrawerFinal(props: DrawerFinalProps) {
   const {
-    log,
-    open,
-    requestId,
-    providerUrls,
-    t,
-    finalGroupName,
-    finalChannel,
-    groupDeleted,
-    groupResolved,
-    revealsCredential,
-    resolveCredentialCopyValue,
     finalAttempt,
-    labels,
+    labels: { upstreamProtocolLabel, upstreamReasoningLabel },
+    ...routeProps
   } = props
-  const { upstreamProtocolLabel, upstreamReasoningLabel } = labels
   return (
     <VStack as="section" gap={3} paddingBlock={4} data-testid="log-detail__section">
       <Divider />
-      <Heading level={3}>{t('monitor.logs.drawer.finalExecution')}</Heading>
-      <DrawerFinalRoute
-        log={log}
-        open={open}
-        requestId={requestId}
-        providerUrls={providerUrls}
-        t={t}
-        finalGroupName={finalGroupName}
-        finalChannel={finalChannel}
-        groupDeleted={groupDeleted}
-        groupResolved={groupResolved}
-        revealsCredential={revealsCredential}
-        resolveCredentialCopyValue={resolveCredentialCopyValue}
-      />
+      <Heading level={3}>{routeProps.t('monitor.logs.drawer.finalExecution')}</Heading>
+      <DrawerFinalRoute {...routeProps} />
       <DrawerFinalModel
-        log={log}
-        t={t}
+        log={routeProps.log}
+        t={routeProps.t}
         finalAttempt={finalAttempt}
         upstreamProtocolLabel={upstreamProtocolLabel}
         upstreamReasoningLabel={upstreamReasoningLabel}
       />
-      <DrawerFinalObservation log={log} t={t} />
+      <DrawerFinalObservation log={routeProps.log} t={routeProps.t} />
     </VStack>
   )
 }

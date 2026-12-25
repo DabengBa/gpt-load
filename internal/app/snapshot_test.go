@@ -19,7 +19,11 @@ func TestOnlineSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	sqlDB, _ := db.DB()
-	defer sqlDB.Close()
+	defer func() {
+		if err := sqlDB.Close(); err != nil {
+			t.Errorf("closing sqlDB: %v", err)
+		}
+	}()
 	for _, query := range []string{"PRAGMA journal_mode=WAL", "CREATE TABLE items(id INTEGER PRIMARY KEY)", "INSERT INTO items VALUES(42)"} {
 		if err := db.Exec(query).Error; err != nil {
 			t.Fatal(err)
@@ -41,7 +45,11 @@ func TestOnlineSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close()
+	defer func() {
+		if err := conn.Close(); err != nil {
+			t.Errorf("closing socket: %v", err)
+		}
+	}()
 	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 	reply, err := io.ReadAll(conn)
 	if err != nil || string(reply) != "ok" {

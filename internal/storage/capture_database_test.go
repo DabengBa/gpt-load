@@ -14,7 +14,11 @@ func TestCaptureDatabaseIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer sqlDB.Close()
+	defer func() {
+		if err := sqlDB.Close(); err != nil {
+			t.Errorf("closing sqlDB: %v", err)
+		}
+	}()
 	if !db.Migrator().HasTable("debug_capture_chunks") {
 		t.Fatal("capture schema missing")
 	}
@@ -33,7 +37,11 @@ func TestMainDatabaseHasNoCaptureTables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer sqlDB.Close()
+	defer func() {
+		if err := sqlDB.Close(); err != nil {
+			t.Errorf("closing sqlDB: %v", err)
+		}
+	}()
 	if err := AutoMigrate(db); err != nil {
 		t.Fatal(err)
 	}

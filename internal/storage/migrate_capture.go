@@ -30,37 +30,13 @@ var captureMigrationTables = []captureMigrationTable{
 // MigrateCaptureDatabase moves unexpired legacy captures while the service is stopped.
 // A migration marker ties a published destination to its source and cutoff.
 func MigrateCaptureDatabase(mainDSN, path string) error {
-	parsed, err := config.ParseDatabaseDSN(mainDSN)
+	return migrateCaptureDatabase(mainDSN, path)
+}
+
+func migrateCaptureDatabase(mainDSN, path string) (retErr error) {
+	sourcePath, destPath, err := captureMigrationPaths(mainDSN, path)
 	if err != nil {
 		return err
-	}
-	target, err := parseSQLiteTarget(parsed.DSN)
-	if err != nil {
-		return err
-	}
-	if !target.fileBacked || path == "" {
-		return errors.New("capture migration requires two file paths")
-	}
-	sourcePath, err := filepath.Abs(target.databasePath)
-	if err != nil {
-		return err
-	}
-	destPath, err := filepath.Abs(path)
-	if err != nil {
-		return err
-	}
-	if sourcePath == destPath {
-		return errors.New("capture migration source and destination must differ")
-	}
-	if _, err := os.Stat(sourcePath); err != nil {
-		return fmt.Errorf("capture migration source: %w", err)
-	}
-	if a, e := os.Stat(destPath); e == nil {
-		if b, e := os.Stat(sourcePath); e == nil && os.SameFile(a, b) {
-			return errors.New("capture migration source and destination must differ")
-		}
-	} else if !os.IsNotExist(e) {
-		return e
 	}
 	source, err := Open(mainDSN)
 	if err != nil {
@@ -70,7 +46,7 @@ func MigrateCaptureDatabase(mainDSN, path string) error {
 	if err != nil {
 		return err
 	}
-	defer sourcePool.Close()
+	defer func() { _ = sourcePool.Close() }() // Preserve the migration error.
 	if !source.Migrator().HasTable("debug_captures") {
 		if source.Migrator().HasTable("debug_capture_attempts") || source.Migrator().HasTable("debug_capture_chunks") {
 			return errors.New("capture migration: partial source schema")
@@ -89,11 +65,51 @@ func MigrateCaptureDatabase(mainDSN, path string) error {
 	if !os.IsNotExist(statErr) {
 		return statErr
 	}
+	return publishCaptureMigration(source, sourcePath, destPath)
+}
+
+func captureMigrationPaths(mainDSN, path string) (string, string, error) {
+	parsed, err := config.ParseDatabaseDSN(mainDSN)
+	if err != nil {
+		return "", "", err
+	}
+	target, err := parseSQLiteTarget(parsed.DSN)
+	if err != nil {
+		return "", "", err
+	}
+	if !target.fileBacked || path == "" {
+		return "", "", errors.New("capture migration requires two file paths")
+	}
+	sourcePath, err := filepath.Abs(target.databasePath)
+	if err != nil {
+		return "", "", err
+	}
+	destPath, err := filepath.Abs(path)
+	if err != nil {
+		return "", "", err
+	}
+	if sourcePath == destPath {
+		return "", "", errors.New("capture migration source and destination must differ")
+	}
+	if _, err := os.Stat(sourcePath); err != nil {
+		return "", "", fmt.Errorf("capture migration source: %w", err)
+	}
+	if a, e := os.Stat(destPath); e == nil {
+		if b, e := os.Stat(sourcePath); e == nil && os.SameFile(a, b) {
+			return "", "", errors.New("capture migration source and destination must differ")
+		}
+	} else if !os.IsNotExist(e) {
+		return "", "", e
+	}
+	return sourcePath, destPath, nil
+}
+
+func publishCaptureMigration(source *gorm.DB, sourcePath, destPath string) (retErr error) {
 	dir, err := os.MkdirTemp(filepath.Dir(destPath), ".capture-migrate-")
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }() // Preserve the migration error.
 	temp := filepath.Join(dir, "capture.db")
 	db, err := OpenCaptureDatabase(temp)
 	if err != nil {
@@ -155,7 +171,7 @@ func MigrateCaptureDatabase(mainDSN, path string) error {
 	return finalizeCaptureMigration(source)
 }
 
-func resumeCaptureMigration(source *gorm.DB, sourcePath, destPath string) error {
+func resumeCaptureMigration(source *gorm.DB, sourcePath, destPath string) (retErr error) {
 	uri := (&url.URL{Scheme: "file", Path: filepath.ToSlash(destPath), RawQuery: "mode=ro"}).String()
 	inspection, err := gorm.Open(sqlite.Open(uri), &gorm.Config{Logger: databaseLogger})
 	if err != nil {
@@ -165,7 +181,12 @@ func resumeCaptureMigration(source *gorm.DB, sourcePath, destPath string) error 
 	if err != nil {
 		return err
 	}
-	defer inspectionPool.Close()
+	defer func() {
+		// Preserve any earlier error; surface close failures on the success path.
+		if closeErr := inspectionPool.Close(); closeErr != nil && retErr == nil {
+			retErr = closeErr
+		}
+	}()
 	if !inspection.Migrator().HasTable("capture_migration") {
 		return errors.New("capture migration: existing destination has no migration marker")
 	}
@@ -203,14 +224,21 @@ func resumeCaptureMigration(source *gorm.DB, sourcePath, destPath string) error 
 	if err != nil {
 		return err
 	}
-	defer pool.Close()
+	defer func() {
+		if closeErr := pool.Close(); closeErr != nil && retErr == nil {
+			retErr = closeErr
+		}
+	}()
 	if err := copyCaptureRows(source, dest, marker.Cutoff, true); err != nil {
 		return err
 	}
 	if err := validateCaptureDatabase(dest); err != nil {
 		return err
 	}
-	return finalizeCaptureMigration(source)
+	if err := finalizeCaptureMigration(source); err != nil {
+		return err
+	}
+	return pool.Close()
 }
 
 func finalizeCaptureMigration(source *gorm.DB) error {
@@ -301,7 +329,7 @@ func copyCaptureRows(source, dest *gorm.DB, cutoff int64, verify bool) error {
 }
 
 func captureReadBatch(rows *sql.Rows, width int) ([][]any, error) {
-	defer rows.Close()
+	defer func() { _ = rows.Close() }() // Preserve the original scan or iteration error.
 	var batch [][]any
 	for rows.Next() {
 		values, pointers := make([]any, width), make([]any, width)
@@ -313,7 +341,13 @@ func captureReadBatch(rows *sql.Rows, width int) ([][]any, error) {
 		}
 		batch = append(batch, values)
 	}
-	return batch, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	return batch, nil
 }
 
 func validateCaptureDatabase(db *gorm.DB) error {
@@ -328,9 +362,13 @@ func validateCaptureDatabase(db *gorm.DB) error {
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
 	if rows.Next() {
+		_ = rows.Close()
 		return errors.New("capture migration: foreign key violation")
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return err
+	}
+	return rows.Close()
 }

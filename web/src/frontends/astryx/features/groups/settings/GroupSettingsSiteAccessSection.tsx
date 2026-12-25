@@ -32,6 +32,36 @@ import { InlineNotice } from '../../../components/InlineNotice'
 import { monoInputStyle } from '../../../components/mono-input-style'
 import { useId, type ReactNode } from 'react'
 
+function SiteAccessFieldHeader({
+  labelId,
+  label,
+  badges,
+  action,
+}: {
+  labelId: string
+  label: string
+  badges?: ReactNode
+  action?: ReactNode
+}) {
+  return (
+    <Stack direction="horizontal" align="center" justify="between" gap={1} wrap="wrap">
+      <Stack direction="horizontal" align="center" gap={1} wrap="wrap">
+        <Text
+          as="span"
+          type="supporting"
+          weight="semibold"
+          color="secondary"
+          id={`${labelId}-label`}
+        >
+          {label}
+        </Text>
+        {badges}
+      </Stack>
+      {action}
+    </Stack>
+  )
+}
+
 function deriveSiteAccessState(
   saved: GroupSettingsDto,
   draft: GroupSettingsDraft,
@@ -237,11 +267,7 @@ function SiteAccessCardHeader({
         }
         onClick={onRetry}
       />
-      {isError && (
-        <InlineNotice tone="danger">
-          {t('siteAccess.status.error')}
-        </InlineNotice>
-      )}
+      {isError && <InlineNotice tone="danger">{t('siteAccess.status.error')}</InlineNotice>}
     </>
   )
 }
@@ -263,7 +289,13 @@ function SiteAccessSummary({
   const badgeVariant =
     snapshot?.status === 'error' ? 'error' : snapshot?.status === 'ok' ? 'success' : 'neutral'
   return (
-    <Stack direction="horizontal" align="center" gap={2} wrap="wrap" data-slot="site-access-summary">
+    <Stack
+      direction="horizontal"
+      align="center"
+      gap={2}
+      wrap="wrap"
+      data-slot="site-access-summary"
+    >
       <Badge variant={badgeVariant} label={syncLabel} />
       {syncDate && (
         <Text as="span" type="supporting" color="secondary" textWrap="nowrap">
@@ -275,6 +307,10 @@ function SiteAccessSummary({
       </Text>
     </Stack>
   )
+}
+
+function siteInputProps(labelId: string, label: string) {
+  return { 'aria-labelledby': `${labelId}-label`, label, isLabelHidden: true, size: 'sm' } as const
 }
 
 function ProviderField({
@@ -308,62 +344,56 @@ function ProviderField({
 }) {
   return (
     <Stack gap={1}>
-      <Stack direction="horizontal" align="center" justify="between" gap={1} wrap="wrap">
-        <Stack direction="horizontal" align="center" gap={1} wrap="wrap">
-          <Text
-            as="span"
-            type="supporting"
-            weight="semibold"
-            color="secondary"
-            id={`${providerLabelId}-label`}
-          >
-            {t('group.settings.base.providerUrl')}
-          </Text>
-          {renderCard && (
-            <Text as="span" type="supporting" color="secondary">
-              {t('group.settings.base.providerOptional')}
-            </Text>
-          )}
-          {!!saved.provider_url && (
-            <Tooltip content={t('group.openProviderUrl', { url: saved.provider_url })}>
-              <Link
-                as="a"
-                href={saved.provider_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                label={t('group.openProviderUrl', { url: saved.provider_url })}
-                {...({
-                  title: t('group.openProviderUrl', { url: saved.provider_url }),
-                } as Record<string, unknown>)}
-              >
-                <Icon icon="externalLink" size="sm" />
-              </Link>
-            </Tooltip>
-          )}
-        </Stack>
-        {renderCard && (
-          <Button
-            size="sm"
-            variant="ghost"
-            label={t(
-              disclosureOpen ? 'siteAccess.collapseCredentials' : 'siteAccess.expandCredentials',
-            )}
-            icon={
-              disclosureOpen ? (
-                <Icon icon={ChevronUp} size="sm" />
-              ) : (
-                <Icon icon={ChevronDown} size="sm" />
-              )
-            }
-            {...disclosureTriggerProps}
-          />
-        )}
-      </Stack>
-      <TextInput
-        aria-labelledby={`${providerLabelId}-label`}
+      <SiteAccessFieldHeader
+        labelId={providerLabelId}
         label={t('group.settings.base.providerUrl')}
-        isLabelHidden
-        size="sm"
+        badges={
+          <>
+            {renderCard && (
+              <Text as="span" type="supporting" color="secondary">
+                {t('group.settings.base.providerOptional')}
+              </Text>
+            )}
+            {!!saved.provider_url && (
+              <Tooltip content={t('group.openProviderUrl', { url: saved.provider_url })}>
+                <Link
+                  as="a"
+                  href={saved.provider_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  label={t('group.openProviderUrl', { url: saved.provider_url })}
+                  {...({
+                    title: t('group.openProviderUrl', { url: saved.provider_url }),
+                  } as Record<string, unknown>)}
+                >
+                  <Icon icon="externalLink" size="sm" />
+                </Link>
+              </Tooltip>
+            )}
+          </>
+        }
+        action={
+          renderCard && (
+            <Button
+              size="sm"
+              variant="ghost"
+              label={t(
+                disclosureOpen ? 'siteAccess.collapseCredentials' : 'siteAccess.expandCredentials',
+              )}
+              icon={
+                disclosureOpen ? (
+                  <Icon icon={ChevronUp} size="sm" />
+                ) : (
+                  <Icon icon={ChevronDown} size="sm" />
+                )
+              }
+              {...disclosureTriggerProps}
+            />
+          )
+        }
+      />
+      <TextInput
+        {...siteInputProps(providerLabelId, t('group.settings.base.providerUrl'))}
         type="text"
         value={draft.provider_url ?? ''}
         placeholder={providerPlaceholder}
@@ -418,41 +448,36 @@ function CredentialFields({
         />
       </Stack>
       <Stack gap={1}>
-        <Stack direction="horizontal" align="center" justify="between" gap={1} wrap="wrap">
-          <Stack direction="horizontal" align="center" gap={1} wrap="wrap">
-            <Text
-              as="span"
-              type="supporting"
-              weight="semibold"
-              color="secondary"
-              id={`${tokenLabelId}-label`}
-            >
-              {t('siteAccess.token')}
-            </Text>
-            {access.token_configured && (
+        <SiteAccessFieldHeader
+          labelId={tokenLabelId}
+          label={t('siteAccess.token')}
+          badges={
+            access.token_configured && (
               <Badge
                 variant={draft.clearSiteAccessToken ? 'neutral' : 'success'}
                 label={t(draft.clearSiteAccessToken ? 'siteAccess.clearing' : 'siteAccess.saved')}
               />
-            )}
-          </Stack>
-          {access.token_configured && (
-            <Button
-              size="sm"
-              variant="ghost"
-              label={t(draft.clearSiteAccessToken ? 'siteAccess.undo' : 'siteAccess.clear')}
-              isDisabled={disabled}
-              onClick={() =>
-                onChange({ clearSiteAccessToken: !draft.clearSiteAccessToken, siteAccessToken: '' })
-              }
-            />
-          )}
-        </Stack>
+            )
+          }
+          action={
+            access.token_configured && (
+              <Button
+                size="sm"
+                variant="ghost"
+                label={t(draft.clearSiteAccessToken ? 'siteAccess.undo' : 'siteAccess.clear')}
+                isDisabled={disabled}
+                onClick={() =>
+                  onChange({
+                    clearSiteAccessToken: !draft.clearSiteAccessToken,
+                    siteAccessToken: '',
+                  })
+                }
+              />
+            )
+          }
+        />
         <TextInput
-          aria-labelledby={`${tokenLabelId}-label`}
-          label={t('siteAccess.token')}
-          isLabelHidden
-          size="sm"
+          {...siteInputProps(tokenLabelId, t('siteAccess.token'))}
           type="password"
           value={draft.siteAccessToken}
           isDisabled={disabled || draft.clearSiteAccessToken}

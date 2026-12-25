@@ -65,7 +65,6 @@ export type TimeoutSettingKey = Exclude<
 >
 export type PolicyCountSettingKey =
   'retry_count' | 'first_provider_attempts' | 'blacklist_threshold'
-export type PercentSettingKey = 'retry_budget_percent'
 
 export interface CORSConfigDto {
   enabled: boolean

@@ -194,6 +194,84 @@ export function LoginView() {
   return <LoginBody login={login} inputRef={inputRef} />
 }
 
+function LoginIntro() {
+  const t = useT()
+  return (
+    <VStack as="section" justify="center" gap={6} padding={8} aria-labelledby="login-intro-title">
+      <VStack gap={3}>
+        <Heading level={1} id="login-intro-title">
+          {t('auth.headline')}
+        </Heading>
+        <Text as="p" display="block" color="secondary">
+          {t('auth.lead')}
+        </Text>
+      </VStack>
+
+      <VStack as="ol" gap={4} padding={0}>
+        {([1, 2, 3] as const).map((number) => (
+          <HStack as="li" key={number} gap={3} align="start">
+            <Text as="span" type="code" color="secondary" aria-hidden>
+              {String(number).padStart(2, '0')}
+            </Text>
+            <VStack gap={0.5}>
+              <Text as="span" weight="semibold">
+                {t(`auth.capabilities.${number}.title`)}
+              </Text>
+              <Text as="p" display="block" type="supporting" color="secondary">
+                {t(`auth.capabilities.${number}.description`)}
+              </Text>
+            </VStack>
+          </HStack>
+        ))}
+      </VStack>
+    </VStack>
+  )
+}
+
+const helpEntries = [
+  { title: 'auth.help.accessKeyTitle', description: 'auth.help.accessKeyDescription' },
+  { title: 'auth.help.environmentTitle', description: 'auth.help.environmentDescription' },
+  { title: 'auth.help.fileTitle', description: 'auth.help.fileDescription' },
+  { title: 'auth.help.dockerTitle', description: 'auth.help.dockerDescription' },
+] as const
+
+const helpValues = {
+  'auth.help.environmentDescription': { key: 'AUTH_KEY' },
+  'auth.help.fileDescription': {
+    path: '${DATA_DIR}/auth.key',
+    containerPath: '/app/data/auth.key',
+  },
+  'auth.help.dockerDescription': { command: 'docker exec -it gpt-load sh' },
+} as const
+
+function LoginHelp({
+  isOpen,
+  onOpenChange,
+}: {
+  isOpen: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const t = useT()
+  return (
+    <Collapsible trigger={t('auth.help.title')} isOpen={isOpen} onOpenChange={onOpenChange}>
+      <VStack gap={3} paddingBlockStart={2}>
+        {helpEntries.map(({ title, description }) => (
+          <VStack gap={0.5} key={title}>
+            <Text as="span" type="label" weight="semibold">
+              {t(title)}
+            </Text>
+            <Text as="p" display="block" type="supporting" color="secondary">
+              {description in helpValues
+                ? t(description, helpValues[description as keyof typeof helpValues])
+                : t(description)}
+            </Text>
+          </VStack>
+        ))}
+      </VStack>
+    </Collapsible>
+  )
+}
+
 function LoginBody({
   login,
   inputRef,
@@ -201,10 +279,6 @@ function LoginBody({
   login: Omit<ReturnType<typeof useLogin>, 'inputRef'>
   inputRef: ReturnType<typeof useLogin>['inputRef']
 }) {
-  const t = useT()
-  const { candidate, visible, submitting, controlsDisabled } = login
-  const feedbackMessage = loginFeedbackMessage(t, login.fieldError, login.feedback, login.seconds)
-  const feedbackTone = login.feedback === 'locked' ? 'warning' : 'error'
   const compact = useMediaQuery('(max-width: 767px)')
   return (
     <VStack
@@ -215,42 +289,7 @@ function LoginBody({
       <Center width="100%" minHeight={compact ? undefined : 'calc(100vh - 152px)'}>
         <Card width="100%" maxWidth={1120} padding={0}>
           <Grid columns={compact ? 1 : 2} gap={0}>
-            {!compact && (
-              <VStack
-                as="section"
-                justify="center"
-                gap={6}
-                padding={8}
-                aria-labelledby="login-intro-title"
-              >
-                <VStack gap={3}>
-                  <Heading level={1} id="login-intro-title">
-                    {t('auth.headline')}
-                  </Heading>
-                  <Text as="p" display="block" color="secondary">
-                    {t('auth.lead')}
-                  </Text>
-                </VStack>
-
-                <VStack as="ol" gap={4} padding={0}>
-                  {([1, 2, 3] as const).map((number) => (
-                    <HStack as="li" key={number} gap={3} align="start">
-                      <Text as="span" type="code" color="secondary" aria-hidden>
-                        {String(number).padStart(2, '0')}
-                      </Text>
-                      <VStack gap={0.5}>
-                        <Text as="span" weight="semibold">
-                          {t(`auth.capabilities.${number}.title`)}
-                        </Text>
-                        <Text as="p" display="block" type="supporting" color="secondary">
-                          {t(`auth.capabilities.${number}.description`)}
-                        </Text>
-                      </VStack>
-                    </HStack>
-                  ))}
-                </VStack>
-              </VStack>
-            )}
+            {!compact && <LoginIntro />}
 
             <VStack
               as="section"
@@ -259,139 +298,122 @@ function LoginBody({
               padding={compact ? 4 : 8}
               aria-labelledby="login-title"
             >
-              <VStack gap={1.5}>
-                <Heading level={compact ? 1 : 2} id="login-title">
-                  {t('auth.loginTitle')}
-                </Heading>
-                <Text as="p" display="block" type="supporting" color="secondary">
-                  {t('auth.loginDescription')}
-                </Text>
-              </VStack>
-
-              <form noValidate onSubmit={login.onSubmit}>
-                <VStack gap={3}>
-                  <InputGroup label={t('auth.keyLabel')} isDisabled={controlsDisabled}>
-                    <TextInput
-                      label=""
-                      htmlName="auth-key"
-                      type={visible ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      hasAutoFocus
-                      placeholder={compact ? undefined : t('auth.keyPlaceholder')}
-                      aria-describedby="auth-feedback"
-                      isDisabled={controlsDisabled}
-                      value={candidate}
-                      onChange={(value) => {
-                        login.setCandidate(value)
-                        login.handleInput()
-                      }}
-                      ref={inputRef}
-                    />
-                    <IconButton
-                      label={visible ? t('auth.conceal') : t('auth.reveal')}
-                      icon={
-                        visible ? <Icon icon={EyeOff} size="sm" /> : <Icon icon={Eye} size="sm" />
-                      }
-                      variant="ghost"
-                      size="sm"
-                      isDisabled={controlsDisabled}
-                      onClick={() => login.setVisible((current) => !current)}
-                    />
-                  </InputGroup>
-
-                  {feedbackMessage !== '' && (
-                    <VStack id="auth-feedback">
-                      <Banner status={feedbackTone} title={feedbackMessage} />
-                    </VStack>
-                  )}
-
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    width="100%"
-                    label={submitting ? t('auth.submitting') : t('auth.submit')}
-                    isLoading={submitting}
-                    isDisabled={controlsDisabled}
-                  />
-
-                  <Text as="p" display="block" type="supporting" color="secondary">
-                    {t('auth.sessionNotePrefix')}
-                    <Code>localStorage</Code>
-                    {t('auth.sessionNoteSuffix')}
-                  </Text>
-                </VStack>
-              </form>
-
-              <Collapsible
-                trigger={t('auth.help.title')}
-                isOpen={login.helpOpen}
-                onOpenChange={login.setHelpOpen}
-              >
-                <VStack gap={3} paddingBlockStart={2}>
-                  <VStack gap={0.5}>
-                    <Text as="span" type="label" weight="semibold">
-                      {t('auth.help.accessKeyTitle')}
-                    </Text>
-                    <Text as="p" display="block" type="supporting" color="secondary">
-                      {t('auth.help.accessKeyDescription')}
-                    </Text>
-                  </VStack>
-                  <VStack gap={0.5}>
-                    <Text as="span" type="label" weight="semibold">
-                      {t('auth.help.environmentTitle')}
-                    </Text>
-                    <Text as="p" display="block" type="supporting" color="secondary">
-                      {t('auth.help.environmentDescription', { key: 'AUTH_KEY' })}
-                    </Text>
-                  </VStack>
-                  <VStack gap={0.5}>
-                    <Text as="span" type="label" weight="semibold">
-                      {t('auth.help.fileTitle')}
-                    </Text>
-                    <Text as="p" display="block" type="supporting" color="secondary">
-                      {t('auth.help.fileDescription', {
-                        path: '${DATA_DIR}/auth.key',
-                        containerPath: '/app/data/auth.key',
-                      })}
-                    </Text>
-                  </VStack>
-                  <VStack gap={0.5}>
-                    <Text as="span" type="label" weight="semibold">
-                      {t('auth.help.dockerTitle')}
-                    </Text>
-                    <Text as="p" display="block" type="supporting" color="secondary">
-                      {t('auth.help.dockerDescription', {
-                        command: 'docker exec -it gpt-load sh',
-                      })}
-                    </Text>
-                  </VStack>
-                </VStack>
-              </Collapsible>
-
-              <HStack align="center" wrap="wrap" gap={1}>
-                <Text as="span" type="supporting" color="secondary">
-                  {t('auth.recoveryPrefix')}
-                </Text>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  isDisabled={controlsDisabled}
-                  label={t('auth.recoveryAction')}
-                  onClick={() => void login.retryFromHelp()}
-                />
-                <Text as="span" type="supporting" color="secondary">
-                  {t('auth.recoverySuffix')}
-                </Text>
-              </HStack>
-
-              <Text as="p" display="block" type="supporting" color="secondary">
-                {t('auth.instance', { origin: window.location.origin })}
-              </Text>
+              <LoginForm login={login} inputRef={inputRef} compact={compact} />
+              <LoginHelp isOpen={login.helpOpen} onOpenChange={login.setHelpOpen} />
+              <LoginRecovery login={login} />
             </VStack>
           </Grid>
         </Card>
       </Center>
     </VStack>
+  )
+}
+
+function LoginForm({
+  login,
+  inputRef,
+  compact,
+}: {
+  login: Omit<ReturnType<typeof useLogin>, 'inputRef'>
+  inputRef: ReturnType<typeof useLogin>['inputRef']
+  compact: boolean
+}) {
+  const t = useT()
+  const { candidate, visible, submitting, controlsDisabled } = login
+  const feedbackMessage = loginFeedbackMessage(t, login.fieldError, login.feedback, login.seconds)
+  return (
+    <>
+      <VStack gap={1.5}>
+        <Heading level={compact ? 1 : 2} id="login-title">
+          {t('auth.loginTitle')}
+        </Heading>
+        <Text as="p" display="block" type="supporting" color="secondary">
+          {t('auth.loginDescription')}
+        </Text>
+      </VStack>
+
+      <form noValidate onSubmit={login.onSubmit}>
+        <VStack gap={3}>
+          <InputGroup label={t('auth.keyLabel')} isDisabled={controlsDisabled}>
+            <TextInput
+              label=""
+              htmlName="auth-key"
+              type={visible ? 'text' : 'password'}
+              autoComplete="current-password"
+              hasAutoFocus
+              placeholder={compact ? undefined : t('auth.keyPlaceholder')}
+              aria-describedby="auth-feedback"
+              isDisabled={controlsDisabled}
+              value={candidate}
+              onChange={(value) => {
+                login.setCandidate(value)
+                login.handleInput()
+              }}
+              ref={inputRef}
+            />
+            <IconButton
+              label={visible ? t('auth.conceal') : t('auth.reveal')}
+              icon={visible ? <Icon icon={EyeOff} size="sm" /> : <Icon icon={Eye} size="sm" />}
+              variant="ghost"
+              size="sm"
+              isDisabled={controlsDisabled}
+              onClick={() => login.setVisible((current) => !current)}
+            />
+          </InputGroup>
+
+          {feedbackMessage !== '' && (
+            <VStack id="auth-feedback">
+              <Banner
+                status={login.feedback === 'locked' ? 'warning' : 'error'}
+                title={feedbackMessage}
+              />
+            </VStack>
+          )}
+
+          <Button
+            type="submit"
+            variant="primary"
+            width="100%"
+            label={submitting ? t('auth.submitting') : t('auth.submit')}
+            isLoading={submitting}
+            isDisabled={controlsDisabled}
+          />
+
+          <Text as="p" display="block" type="supporting" color="secondary">
+            {t('auth.sessionNotePrefix')}
+            <Code>localStorage</Code>
+            {t('auth.sessionNoteSuffix')}
+          </Text>
+        </VStack>
+      </form>
+    </>
+  )
+}
+
+function LoginRecovery({ login }: { login: Omit<ReturnType<typeof useLogin>, 'inputRef'> }) {
+  const t = useT()
+  return (
+    <>
+      <HStack align="center" wrap="wrap" gap={1}>
+        <Text as="span" type="supporting" color="secondary">
+          {t('auth.recoveryPrefix')}
+        </Text>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          isDisabled={login.controlsDisabled}
+          label={t('auth.recoveryAction')}
+          onClick={() => void login.retryFromHelp()}
+        />
+        <Text as="span" type="supporting" color="secondary">
+          {t('auth.recoverySuffix')}
+        </Text>
+      </HStack>
+
+      <Text as="p" display="block" type="supporting" color="secondary">
+        {t('auth.instance', { origin: window.location.origin })}
+      </Text>
+    </>
   )
 }

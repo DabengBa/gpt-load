@@ -21,11 +21,10 @@ type RequestLogFeedbackReason =
 export type RequestLogPricingCompleteness =
   'complete' | 'partial' | 'unavailable' | 'not_applicable'
 export type RequestLogRetryState = 'retried' | 'not_retried'
-export type RequestLogAffinityOutcome =
-  'hit' | 'miss' | 'fallback' | 'none' | 'disabled' | 'unavailable'
-export type RequestLogAffinityFallbackReason =
+type RequestLogAffinityOutcome = 'hit' | 'miss' | 'fallback' | 'none' | 'disabled' | 'unavailable'
+type RequestLogAffinityFallbackReason =
   'none' | 'capacity' | 'target_unavailable' | 'binding_mismatch' | 'affinity_key_changed' | 'retry'
-export type RequestLogRetryStopReason =
+type RequestLogRetryStopReason =
   | 'none'
   | 'retry_budget_exhausted'
   | 'failover_timeout'

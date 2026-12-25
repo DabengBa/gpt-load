@@ -123,40 +123,13 @@ function MatchFields(props: RuleParamsProps) {
 }
 
 function ParamList(props: RuleParamsProps) {
-  const {
-    row,
-    errors,
-    options,
-    instanceId,
-    disabled,
-    tr,
-    onUpdateParam,
-    onSetParamOp,
-    onSetParamKind,
-    onSetParamValue,
-    onRemoveParam,
-  } = props
   const listRef = useMotionList<HTMLDivElement>()
   return (
     <Stack ref={listRef} gap={2}>
-      {row.params
-        .filter(({ op }) => !row.json || op === 'remove')
+      {props.row.params
+        .filter(({ op }) => !props.row.json || op === 'remove')
         .map((param) => (
-          <ParameterRuleParam
-            key={param.key}
-            param={param}
-            row={row}
-            errors={errors}
-            options={options}
-            instanceId={instanceId}
-            disabled={disabled}
-            tr={tr}
-            onUpdateParam={onUpdateParam}
-            onSetParamOp={onSetParamOp}
-            onSetParamKind={onSetParamKind}
-            onSetParamValue={onSetParamValue}
-            onRemoveParam={onRemoveParam}
-          />
+          <ParameterRuleParam key={param.key} param={param} {...props} />
         ))}
     </Stack>
   )
@@ -246,7 +219,9 @@ export function ParameterOverrideRuleParams(props: RuleParamsProps) {
           </Text>
           <Stack gap={2}>
             {row.json && <SetTextArea {...props} />}
-            {(!row.json || row.params.some(({ op }) => op === 'remove')) && <ParamList {...props} />}
+            {(!row.json || row.params.some(({ op }) => op === 'remove')) && (
+              <ParamList {...props} />
+            )}
             {pathsCrossing && (
               <InlineNotice tone="warning" appearance="ledger-hint">
                 {tr('group.settings.parameterOverrides.pathsCross')}
@@ -261,35 +236,24 @@ export function ParameterOverrideRuleParams(props: RuleParamsProps) {
   )
 }
 
-interface ParameterRuleParamProps {
+type ParameterRuleParamProps = RuleParamsProps & {
   param: ParamRow
-  row: RuleRow
-  errors: RuleErrors | undefined
-  options: ParameterRuleOptions
-  instanceId: string
-  disabled: boolean
-  tr: Translate
-  onUpdateParam: ParameterRuleHandlers['onUpdateParam']
-  onSetParamOp: ParameterRuleHandlers['onSetParamOp']
-  onSetParamKind: ParameterRuleHandlers['onSetParamKind']
-  onSetParamValue: ParameterRuleHandlers['onSetParamValue']
-  onRemoveParam: ParameterRuleHandlers['onRemoveParam']
 }
 
-function ParameterRuleParam({
-  param,
-  row,
-  errors,
-  options,
-  instanceId,
-  disabled,
-  tr,
-  onUpdateParam,
-  onSetParamOp,
-  onSetParamKind,
-  onSetParamValue,
-  onRemoveParam,
-}: ParameterRuleParamProps) {
+function ParameterRuleParam({ param, ...props }: ParameterRuleParamProps) {
+  const {
+    row,
+    errors,
+    options,
+    instanceId,
+    disabled,
+    tr,
+    onUpdateParam,
+    onSetParamOp,
+    onSetParamKind,
+    onSetParamValue,
+    onRemoveParam,
+  } = props
   const paramError = errors?.params.get(param.key)
   return (
     <Stack direction="horizontal" align="start" gap={2} wrap="wrap">

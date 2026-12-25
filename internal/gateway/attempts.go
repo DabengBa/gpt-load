@@ -249,7 +249,6 @@ type attemptLoop struct {
 	retryToken               *ratelimit.RetryToken
 	retryBudgetExhausted     bool
 	firstForwardAt           time.Time
-	totalDeadline            time.Time
 	deadlineCancel           context.CancelFunc
 	failoverDeadline         time.Time
 }

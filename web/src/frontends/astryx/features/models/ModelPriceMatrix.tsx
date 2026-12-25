@@ -84,7 +84,11 @@ function MatrixBaseRow({
       >
         {tiered && (
           <StackItem size="static">
-            <Stack width={narrow ? '100%' : 84} role="group" aria-label={t('modelPrices.matrix.baseRow')}>
+            <Stack
+              width={narrow ? '100%' : 84}
+              role="group"
+              aria-label={t('modelPrices.matrix.baseRow')}
+            >
               <TextInput
                 id="model-price-default"
                 label={t('modelPrices.matrix.baseRow')}
@@ -148,8 +152,31 @@ function MatrixTierRow({
   context: MatrixContext
   addTierAction: React.ReactNode
 }) {
-  const { t, draft, pending, narrow, onDraftChange, reorderTiers, tierThresholdError, tierSlotError } =
-    context
+  const {
+    t,
+    draft,
+    pending,
+    narrow,
+    onDraftChange,
+    reorderTiers,
+    tierThresholdError,
+    tierSlotError,
+  } = context
+  const tierActions = (
+    <StackItem size="static">
+      <Stack direction="horizontal" align="center" gap={1}>
+        <IconButton
+          variant="ghost"
+          size="sm"
+          isDisabled={pending}
+          label={t('modelPrices.matrix.removeTier')}
+          icon={<Icon icon={X} size="sm" />}
+          onClick={() => context.onRemoveTier(tier.key)}
+        />
+        {index === draft.tiers.length - 1 && addTierAction}
+      </Stack>
+    </StackItem>
+  )
   return (
     <Card variant="default" padding={2}>
       <Stack
@@ -191,21 +218,7 @@ function MatrixTierRow({
                 onBlur={reorderTiers}
               />
             </StackItem>
-            {narrow && (
-              <StackItem size="static">
-                <Stack direction="horizontal" align="center" gap={1}>
-                  <IconButton
-                    variant="ghost"
-                    size="sm"
-                    isDisabled={pending}
-                    label={t('modelPrices.matrix.removeTier')}
-                    icon={<Icon icon={X} size="sm" />}
-                    onClick={() => context.onRemoveTier(tier.key)}
-                  />
-                  {index === draft.tiers.length - 1 && addTierAction}
-                </Stack>
-              </StackItem>
-            )}
+            {narrow && tierActions}
           </Stack>
         </StackItem>
         <StackItem size="fill">
@@ -243,21 +256,7 @@ function MatrixTierRow({
             ))}
           </Grid>
         </StackItem>
-        {!narrow && (
-          <StackItem size="static">
-            <Stack direction="horizontal" align="center" gap={1}>
-              <IconButton
-                variant="ghost"
-                size="sm"
-                isDisabled={pending}
-                label={t('modelPrices.matrix.removeTier')}
-                icon={<Icon icon={X} size="sm" />}
-                onClick={() => context.onRemoveTier(tier.key)}
-              />
-              {index === draft.tiers.length - 1 && addTierAction}
-            </Stack>
-          </StackItem>
-        )}
+        {!narrow && tierActions}
       </Stack>
     </Card>
   )
@@ -371,9 +370,7 @@ export function ModelPriceMatrix({
 
   return (
     <Stack direction="vertical" gap={3}>
-      {failure && !unpricedConfirmOpen && (
-        <Banner status="error" role="alert" title={failure} />
-      )}
+      {failure && !unpricedConfirmOpen && <Banner status="error" role="alert" title={failure} />}
 
       <Stack direction="vertical" gap={2}>
         {!narrow && (

@@ -299,9 +299,17 @@ test.setTimeout(90_000)
 test('unpriced confirmation exposes write failure and retries preserved draft while pending', async ({
   page,
 }, testInfo) => {
+  const renderErrors: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('Cannot update a component')) {
+      renderErrors.push(message.text())
+    }
+  })
   const requests = await mockPriceJourney(page, { mode_schedules: {} })
   requests.putOutcome = 'fail'
   const drawer = await openPriceDrawer(page)
+  await expect(drawer.locator('#model-price-base-input')).toBeVisible()
+  expect(renderErrors).toEqual([])
   for (const field of ['input', 'output', 'cache_read', 'cache_write']) {
     await drawer.locator(`#model-price-base-${field}`).fill('')
   }

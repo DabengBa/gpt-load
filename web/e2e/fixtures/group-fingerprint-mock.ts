@@ -35,7 +35,7 @@ const MODEL_ROW = {
   pricing_status: 'configured',
 }
 
-export interface FingerprintChallengeFixture {
+interface FingerprintChallengeFixture {
   id: string
   expected_count: number
   outcome: string

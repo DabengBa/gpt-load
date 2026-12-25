@@ -44,6 +44,19 @@ interface NavItem {
   icon: LucideIcon
 }
 
+function BrandHomeLink({ t }: { t: ReturnType<typeof useT> }) {
+  return (
+    <RouteLink to={pagePath('home')} aria-label={`${t('common.appName')} · ${t('shell.home')}`}>
+      <HStack align="center" gap={2}>
+        <BrandMark size={24} />
+        <Text as="span" weight="semibold">
+          {t('common.appName')}
+        </Text>
+      </HStack>
+    </RouteLink>
+  )
+}
+
 function navItems(isAccessKey: boolean): readonly NavItem[] {
   // Schedule is the single model entry for both principals; the retired
   // models page no longer gets a nav slot.
@@ -100,7 +113,11 @@ function MobileNavItems({
             onClick={onNavigate}
           >
             <HStack align="center" justify="between" gap={2} paddingBlock={1.5} paddingInline={2}>
-              <Text as="span" weight={active ? 'semibold' : undefined} color={active ? 'accent' : 'primary'}>
+              <Text
+                as="span"
+                weight={active ? 'semibold' : undefined}
+                color={active ? 'accent' : 'primary'}
+              >
                 {t(item.labelKey)}
               </Text>
               {active && <Icon icon={Check} size="sm" />}
@@ -180,11 +197,7 @@ export function AuthedShell({
               {items.map((item) => {
                 const active = meta?.primaryNav === item.key
                 return (
-                  <RouteLink
-                    key={item.key}
-                    to={item.to}
-                    aria-current={active ? 'page' : undefined}
-                  >
+                  <RouteLink key={item.key} to={item.to} aria-current={active ? 'page' : undefined}>
                     <HStack align="center" gap={3} paddingBlock={2} paddingInline={3}>
                       <Icon icon={item.icon} size="sm" />
                       <Text
@@ -206,17 +219,7 @@ export function AuthedShell({
             label={t('shell.primaryNavigation')}
             heading={
               <HStack align="center" gap={3}>
-                <RouteLink
-                  to={pagePath('home')}
-                  aria-label={`${t('common.appName')} · ${t('shell.home')}`}
-                >
-                  <HStack align="center" gap={2}>
-                    <BrandMark size={24} />
-                    <Text as="span" weight="semibold">
-                      {t('common.appName')}
-                    </Text>
-                  </HStack>
-                </RouteLink>
+                <BrandHomeLink t={t} />
                 {currentItem && (
                   <Text as="span" weight="semibold">
                     {t(currentItem.labelKey)}
@@ -268,33 +271,21 @@ export function PublicShell({ children }: { children: ReactNode }) {
   const t = useT()
   return (
     <AppShell
-        variant="section"
-        height="auto"
-        contentPadding={0}
-        mobileNav={false}
-        topNav={
-          <TopNav
-            label={t('shell.primaryNavigation')}
-            heading={
-              <RouteLink
-                to={pagePath('home')}
-                aria-label={`${t('common.appName')} · ${t('shell.home')}`}
-              >
-                <HStack align="center" gap={2}>
-                  <BrandMark size={24} />
-                  <Text as="span" weight="semibold">
-                    {t('common.appName')}
-                  </Text>
-                </HStack>
-              </RouteLink>
-            }
-            endContent={<PreferencesControl />}
-          />
-        }
-      >
-        <VStack as="main" id="main-content" tabIndex={-1} width="100%">
-          {children}
-        </VStack>
-      </AppShell>
+      variant="section"
+      height="auto"
+      contentPadding={0}
+      mobileNav={false}
+      topNav={
+        <TopNav
+          label={t('shell.primaryNavigation')}
+          heading={<BrandHomeLink t={t} />}
+          endContent={<PreferencesControl />}
+        />
+      }
+    >
+      <VStack as="main" id="main-content" tabIndex={-1} width="100%">
+        {children}
+      </VStack>
+    </AppShell>
   )
 }

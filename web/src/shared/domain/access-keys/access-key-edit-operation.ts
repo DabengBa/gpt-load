@@ -43,14 +43,16 @@ export async function findAccessKeyForReconciliation(
   }
 
   // Pull one page at a time. A failed consistency check must stop further requests.
-  function* remainingPages() {
-    for (let page = 2; page <= expectedPagination.total_pages; page += 1) {
-      yield listAccessKeyCollection(client, { page, page_size: 20 }, signal)
-    }
+  function captureRemainingPages(page: number): Promise<void> {
+    if (page > expectedPagination.total_pages) return Promise.resolve()
+    return listAccessKeyCollection(client, { page, page_size: 20 }, signal).then((result) => {
+      capturePage(result)
+      return captureRemainingPages(page + 1)
+    })
   }
 
   capturePage(firstPage)
-  for (const pagePromise of remainingPages()) capturePage(await pagePromise)
+  await captureRemainingPages(2)
   if (seen.size !== expectedPagination.total_items) {
     throw new Error('ACCESS_KEY_COLLECTION_CHANGED_DURING_RECONCILIATION')
   }

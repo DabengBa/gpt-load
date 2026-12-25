@@ -1,35 +1,22 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 
-import {
-  isReasoningEffort,
-  reasoningEffortValues,
-  type ModelRouteScheduleEntryDto,
-  type ModelRouteScheduleGroupDto,
-} from '@shared/control/resources/model-route-schedule'
-import type { ReasoningEffortDto } from '@shared/control/types'
+import type { ModelRouteScheduleEntryDto } from '@shared/control/resources/model-route-schedule'
 import type { MessageId } from '@shared/i18n/message-ids'
-import type { ScheduleDrafts } from '@shared/routing/monitor-route'
 import { formatLocalInstant } from '@shared/lib/format'
 
 import { useT } from '../../app/i18n'
 import {
   buildHydration,
-  cloneDrafts,
-  configuredValue,
   draftFingerprint,
-  draftKey,
-  effectiveValue,
   EMPTY_DETAIL_KEY,
-  fieldKey,
   hasOwn,
-  isValidValue,
   revealScheduleRow,
   rowKey,
   scheduleRows,
   type DetailKey,
   type Draft,
-  type EditableField,
 } from './schedule-detail-model'
+import { useScheduleDraftActions } from './schedule-detail-draft-actions'
 import { createScheduleProbeActions } from './schedule-probe-actions'
 import { scheduleDraftSync } from './schedule-draft-sync'
 import { useScheduleWriteController } from './useScheduleWriteController'
@@ -251,145 +238,32 @@ export function useSchedulePanelDetailModel(
     return rateFormatter.format(value)
   }
 
-  function entryReasoningValue(
-    groupID: number,
-    entry: ModelRouteScheduleEntryDto,
-  ): ReasoningEffortDto | '' {
-    const key = draftKey(groupID, entry.entry_id)
-    return hasOwn(draftMap[key] ?? {}, 'reasoning_effort')
-      ? (draftMap[key]?.reasoning_effort ?? '')
-      : (entry.reasoning.configured ?? '')
-  }
-
-  // Unconfigured entries fold the effective value into the option label: the
-  // cell has a single line, so the operator can see where the effective
-  // reasoning effort comes from without opening the menu.
-  function reasoningOptionsFor(
-    group: ModelRouteScheduleGroupDto,
-    entry: ModelRouteScheduleEntryDto,
-  ): {
-    value: string
-    label: string
-  }[] {
-    const effective = entry.reasoning.effective
-    const inheritLabel = effective === null ? text('inherit') : `${text('inherit')} · ${effective}`
-    const values =
-      group.channel_id === 'gemini' || group.channel_id === 'google_vertex'
-        ? reasoningEffortValues.filter((value) => value !== 'none')
-        : reasoningEffortValues
-    return [{ value: '', label: inheritLabel }, ...values.map((value) => ({ value, label: value }))]
-  }
-
-  function inputValue(
-    groupID: number,
-    entry: ModelRouteScheduleEntryDto,
-    field: EditableField,
-  ): string {
-    const key = fieldKey(groupID, entry.entry_id, field)
-    const raw = rawInputs[key]
-    if (raw !== undefined) return raw
-    const value = draftMap[draftKey(groupID, entry.entry_id)]?.[field]
-    return value === null || value === undefined
-      ? String(effectiveValue(entry, field))
-      : String(value)
-  }
-
-  function emitDraftChange(source: ScheduleDrafts): void {
-    if (preserveDraftRevisions.size > 0) {
-      setPreserveDraftSnapshots((previous) => {
-        let next = previous
-        for (const revision of preserveDraftRevisions) {
-          next = new Map(next).set(revision, cloneDrafts(source))
-        }
-        return next
-      })
-    }
-    setPendingLocalDraftFingerprint(draftFingerprint(source))
-    onDraftChange(source)
-  }
-
-  function updateEntryReasoning(
-    groupID: number,
-    entry: ModelRouteScheduleEntryDto,
-    value: string,
-  ): void {
-    if (value !== '' && !isReasoningEffort(value)) return
-    const next: ReasoningEffortDto | null = value === '' ? null : value
-    const key = draftKey(groupID, entry.entry_id)
-    const nextDraftMap = { ...draftMap }
-    const draft = { ...nextDraftMap[key] }
-    if (next === entry.reasoning.configured) delete draft.reasoning_effort
-    else draft.reasoning_effort = next
-    if (Object.keys(draft).length === 0) delete nextDraftMap[key]
-    else nextDraftMap[key] = draft
-    setDraftMap(nextDraftMap)
-    setSaveStatus('idle')
-    emitDraftChange(nextDraftMap)
-  }
-
-  function setDraftValue(
-    groupID: number,
-    entry: ModelRouteScheduleEntryDto,
-    field: EditableField,
-    value: number | null,
-  ): void {
-    const key = draftKey(groupID, entry.entry_id)
-    const baseline = configuredValue(entry, field)
-    const effective = effectiveValue(entry, field)
-    const sameAsServer = value !== null && value === (baseline ?? effective)
-    const nextDraftMap = { ...draftMap }
-    const draft: Draft = { ...nextDraftMap[key] }
-    if (value === null) draft[field] = null
-    else if (sameAsServer) delete draft[field]
-    else draft[field] = value
-    if (Object.keys(draft).length === 0) delete nextDraftMap[key]
-    else nextDraftMap[key] = draft
-    setDraftMap(nextDraftMap)
-    emitDraftChange({ ...nextDraftMap })
-    onRowChange(key)
-  }
-
-  function setInput(
-    groupID: number,
-    entry: ModelRouteScheduleEntryDto,
-    field: EditableField,
-    value: string,
-  ): void {
-    setSaveStatus('idle')
-    const key = fieldKey(groupID, entry.entry_id, field)
-    setRawInputs((previous) => ({ ...previous, [key]: value }))
-    setInvalidInputs((previous) => {
-      if (!hasOwn(previous, key)) return previous
-      const next = { ...previous }
-      delete next[key]
-      return next
-    })
-    if (value.trim() === '') {
-      setDraftValue(groupID, entry, field, null)
-      return
-    }
-    const parsed = Number(value)
-    if (!/^\d+$/.test(value.trim()) || !isValidValue(field, parsed)) {
-      setInvalidInputs((previous) => ({ ...previous, [key]: true }))
-      if (field === 'concurrency_limit') setDraftValue(groupID, entry, field, null)
-      return
-    }
-    setDraftValue(groupID, entry, field, parsed)
-  }
-
-  function resetDrafts(): void {
-    setDraftMap({})
-    setRawInputs({})
-    setInvalidInputs({})
-    setSaveStatus('idle')
-    setSaveError('')
-  }
-
-  function discard(): void {
-    staleDraftRef.current = false
-    resetDrafts()
-    emitDraftChange({})
-  }
+  const {
+    emitDraftChange,
+    resetDrafts,
+    discard,
+    entryReasoningValue,
+    reasoningOptionsFor,
+    inputValue,
+    setEntryReasoning,
+    setInput,
+  } = useScheduleDraftActions({
+    draftMap,
+    rawInputs,
+    invalidInputs,
+    preserveDraftRevisions,
+    setDraftMap,
+    setRawInputs,
+    setInvalidInputs,
+    setPreserveDraftSnapshots,
+    setSaveStatus,
+    setSaveError,
+    staleDraftRef,
+    text,
+    setPendingLocalDraftFingerprint,
+    emitDraftChange: onDraftChange,
+    onRowChange,
+  })
 
   function shareValue(groupID: number, entry: ModelRouteScheduleEntryDto): number {
     if (!entryEnabled(groupID, entry)) return 0
@@ -486,7 +360,7 @@ export function useSchedulePanelDetailModel(
     setInput,
     entryReasoningValue,
     reasoningOptionsFor,
-    setEntryReasoning: updateEntryReasoning,
+    setEntryReasoning,
     breakerRecoveryLabel,
     toggleEntryEnabled: (gid, entry, next) => {
       void toggleWrite(gid, entry, next, draftMap, (key) => text(key), onSaved, onRefresh)

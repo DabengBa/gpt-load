@@ -107,72 +107,89 @@ type affinityGroupKey struct {
 
 const affinityBasisPointsDenominator = 10000
 
-// buildAffinityComparisonGroups reduces samples (already final-attempt
-// attributed) into comparison groups. Samples with unknown outcome, missing
-// receipt, non-complete/partial usage, or unsplittable unknown cache writes
-// are excluded. Deterministic output order.
-func buildAffinityComparisonGroups(samples []affinitySample) []AffinityComparisonGroup {
-	groups := map[affinityGroupKey]*AffinityComparisonGroup{}
-	order := []affinityGroupKey{}
-	type acc struct {
-		stats      AffinityOutcomeStats
-		reqFirst   []int64
-		finalFirst []int64
+func affinityBasisPoints(part, total int64) *int64 {
+	if total <= 0 {
+		return nil
 	}
-	accs := map[affinityGroupKey]map[string]*acc{}
-	for _, sample := range samples {
-		if sample.Outcome != "hit" && sample.Outcome != "miss" && sample.Outcome != "fallback" {
-			continue
-		}
-		if sample.Receipt == nil {
-			continue
-		}
-		if sample.UsageState != usage.StateComplete && sample.UsageState != usage.StatePartial {
-			continue
-		}
-		if sample.Tokens.CacheWriteUnknown > 0 {
-			continue
-		}
-		key := affinityGroupKey{sample.ClientModel, sample.ChannelID, sample.UpstreamModel, sample.Protocol, sample.Operation, sample.Stream}
-		g, ok := groups[key]
-		if !ok {
-			g = &AffinityComparisonGroup{ClientModel: key.clientModel, ChannelID: key.channelID, UpstreamModel: key.upstreamModel, Protocol: key.proto, Operation: key.operation, Stream: key.stream}
-			groups[key] = g
-			accs[key] = map[string]*acc{"hit": {}, "miss": {}, "fallback": {}}
-			order = append(order, key)
-		}
-		a := accs[key][sample.Outcome]
-		a.stats.SampleCount++
-		if sample.AttemptCount > 1 {
-			a.stats.RetriedCount++
-		}
-		a.stats.UncachedInputTokens += sample.Tokens.UncachedInput
-		a.stats.CacheReadTokens += sample.Tokens.CacheRead
-		a.stats.CacheWrite5MTokens += sample.Tokens.CacheWrite5M
-		a.stats.CacheWrite1HTokens += sample.Tokens.CacheWrite1H
-		a.stats.CacheWriteUnknownTokens += sample.Tokens.CacheWriteUnknown
-		a.stats.OutputTokens += sample.Tokens.Output
-		a.stats.NormalizedInputTokens += sample.InputScaleTokens
-		a.stats.EstimatedCostNanoUSD += sample.Receipt.TotalNanoUSD
-		if sample.Priced {
-			a.stats.PricedSampleCount++
-		}
-		// First-response: retried samples are kept out of the non-retry
-		// percentiles so switch-over latency does not masquerade as cache
-		// effect. Fallback is inherently retried; its samples therefore
-		// contribute to its own (retried) stats through the same fields.
-		if sample.RequestFirstResponseSample && sample.FirstResponseMs != nil {
-			a.reqFirst = append(a.reqFirst, *sample.FirstResponseMs)
-			a.stats.RequestFirstResponseSampleCount++
-			a.stats.RequestFirstResponseLabel = "first_response"
-		}
-		if sample.FinalAttemptFirstResponseSample && sample.FinalAttemptFirstResponseMs != nil {
-			a.finalFirst = append(a.finalFirst, *sample.FinalAttemptFirstResponseMs)
-			a.stats.FinalAttemptFirstResponseCount++
-			a.stats.FinalAttemptFirstResponseLabel = "first_response"
-		}
-		_ = g
+	value := (part*affinityBasisPointsDenominator + total/2) / total
+	return &value
+}
+
+type affinityOutcomeAcc struct {
+	stats      AffinityOutcomeStats
+	reqFirst   []int64
+	finalFirst []int64
+}
+
+type affinityAccumulator struct {
+	groups map[affinityGroupKey]*AffinityComparisonGroup
+	accs   map[affinityGroupKey]map[string]*affinityOutcomeAcc
+	order  []affinityGroupKey
+}
+
+func newAffinityAccumulator() *affinityAccumulator {
+	return &affinityAccumulator{
+		groups: map[affinityGroupKey]*AffinityComparisonGroup{},
+		accs:   map[affinityGroupKey]map[string]*affinityOutcomeAcc{},
 	}
+}
+
+func eligibleAffinitySample(sample affinitySample) bool {
+	if sample.Outcome != "hit" && sample.Outcome != "miss" && sample.Outcome != "fallback" {
+		return false
+	}
+	if sample.Receipt == nil {
+		return false
+	}
+	if sample.UsageState != usage.StateComplete && sample.UsageState != usage.StatePartial {
+		return false
+	}
+	return sample.Tokens.CacheWriteUnknown == 0
+}
+
+func (a *affinityAccumulator) add(sample affinitySample) {
+	key := affinityGroupKey{sample.ClientModel, sample.ChannelID, sample.UpstreamModel, sample.Protocol, sample.Operation, sample.Stream}
+	if _, ok := a.groups[key]; !ok {
+		a.groups[key] = &AffinityComparisonGroup{
+			ClientModel: key.clientModel, ChannelID: key.channelID,
+			UpstreamModel: key.upstreamModel, Protocol: key.proto,
+			Operation: key.operation, Stream: key.stream,
+		}
+		a.accs[key] = map[string]*affinityOutcomeAcc{"hit": {}, "miss": {}, "fallback": {}}
+		a.order = append(a.order, key)
+	}
+	acc := a.accs[key][sample.Outcome]
+	acc.stats.SampleCount++
+	if sample.AttemptCount > 1 {
+		acc.stats.RetriedCount++
+	}
+	acc.stats.UncachedInputTokens += sample.Tokens.UncachedInput
+	acc.stats.CacheReadTokens += sample.Tokens.CacheRead
+	acc.stats.CacheWrite5MTokens += sample.Tokens.CacheWrite5M
+	acc.stats.CacheWrite1HTokens += sample.Tokens.CacheWrite1H
+	acc.stats.CacheWriteUnknownTokens += sample.Tokens.CacheWriteUnknown
+	acc.stats.OutputTokens += sample.Tokens.Output
+	acc.stats.NormalizedInputTokens += sample.InputScaleTokens
+	acc.stats.EstimatedCostNanoUSD += sample.Receipt.TotalNanoUSD
+	if sample.Priced {
+		acc.stats.PricedSampleCount++
+	}
+	// Retried samples are kept out of the non-retry first-response percentiles
+	// so switch-over latency does not masquerade as cache effect. Fallback is
+	// inherently retried and contributes through these same fields.
+	if sample.RequestFirstResponseSample && sample.FirstResponseMs != nil {
+		acc.reqFirst = append(acc.reqFirst, *sample.FirstResponseMs)
+		acc.stats.RequestFirstResponseSampleCount++
+		acc.stats.RequestFirstResponseLabel = "first_response"
+	}
+	if sample.FinalAttemptFirstResponseSample && sample.FinalAttemptFirstResponseMs != nil {
+		acc.finalFirst = append(acc.finalFirst, *sample.FinalAttemptFirstResponseMs)
+		acc.stats.FinalAttemptFirstResponseCount++
+		acc.stats.FinalAttemptFirstResponseLabel = "first_response"
+	}
+}
+
+func sortAffinityGroupKeys(order []affinityGroupKey) {
 	sort.Slice(order, func(i, j int) bool {
 		a, b := order[i], order[j]
 		if a.clientModel != b.clientModel {
@@ -192,36 +209,50 @@ func buildAffinityComparisonGroups(samples []affinitySample) []AffinityCompariso
 		}
 		return !a.stream && b.stream
 	})
-	out := make([]AffinityComparisonGroup, 0, len(order))
-	for _, key := range order {
-		g := *groups[key]
-		for _, outcome := range []string{"hit", "miss", "fallback"} {
-			a := accs[key][outcome]
-			finishAffinityStats(&a.stats, a.reqFirst, a.finalFirst, accNetSavings(samples, key, outcome))
-			switch outcome {
-			case "hit":
-				g.Hit = a.stats
-				g.HitCount = a.stats.SampleCount
-			case "miss":
-				g.Miss = a.stats
-				g.MissCount = a.stats.SampleCount
-			case "fallback":
-				g.Fallback = a.stats
-				g.FallbackCount = a.stats.SampleCount
-			}
+}
+
+func (a *affinityAccumulator) group(key affinityGroupKey, samples []affinitySample) AffinityComparisonGroup {
+	g := *a.groups[key]
+	for _, outcome := range []string{"hit", "miss", "fallback"} {
+		acc := a.accs[key][outcome]
+		finishAffinityStats(&acc.stats, acc.reqFirst, acc.finalFirst, accNetSavings(samples, key, outcome))
+		switch outcome {
+		case "hit":
+			g.Hit = acc.stats
+			g.HitCount = acc.stats.SampleCount
+		case "miss":
+			g.Miss = acc.stats
+			g.MissCount = acc.stats.SampleCount
+		case "fallback":
+			g.Fallback = acc.stats
+			g.FallbackCount = acc.stats.SampleCount
 		}
-		denom := g.HitCount + g.FallbackCount
-		if denom > 0 {
-			reuse := (g.HitCount*10000 + denom/2) / denom
-			bypass := (g.FallbackCount*10000 + denom/2) / denom
-			g.RoutingReuseRateBasisPoints = &reuse
-			g.RoutingBypassRateBasisPoints = &bypass
+	}
+	denom := g.HitCount + g.FallbackCount
+	g.RoutingReuseRateBasisPoints = affinityBasisPoints(g.HitCount, denom)
+	g.RoutingBypassRateBasisPoints = affinityBasisPoints(g.FallbackCount, denom)
+	if g.Hit.CacheReadShareBasisPoints != nil && g.Miss.CacheReadShareBasisPoints != nil {
+		delta := *g.Hit.CacheReadShareBasisPoints - *g.Miss.CacheReadShareBasisPoints
+		g.CacheReadDeltaBasisPoints = &delta
+	}
+	return g
+}
+
+// buildAffinityComparisonGroups reduces samples (already final-attempt
+// attributed) into comparison groups. Samples with unknown outcome, missing
+// receipt, non-complete/partial usage, or unsplittable unknown cache writes
+// are excluded. Deterministic output order.
+func buildAffinityComparisonGroups(samples []affinitySample) []AffinityComparisonGroup {
+	acc := newAffinityAccumulator()
+	for _, sample := range samples {
+		if eligibleAffinitySample(sample) {
+			acc.add(sample)
 		}
-		if g.Hit.CacheReadShareBasisPoints != nil && g.Miss.CacheReadShareBasisPoints != nil {
-			delta := *g.Hit.CacheReadShareBasisPoints - *g.Miss.CacheReadShareBasisPoints
-			g.CacheReadDeltaBasisPoints = &delta
-		}
-		out = append(out, g)
+	}
+	sortAffinityGroupKeys(acc.order)
+	out := make([]AffinityComparisonGroup, 0, len(acc.order))
+	for _, key := range acc.order {
+		out = append(out, acc.group(key, samples))
 	}
 	return out
 }
@@ -256,10 +287,7 @@ func accNetSavings(samples []affinitySample, key affinityGroupKey, outcome strin
 
 func finishAffinityStats(stats *AffinityOutcomeStats, reqFirst, finalFirst []int64, netSavings *int64) {
 	denom := stats.UncachedInputTokens + stats.CacheReadTokens + stats.CacheWrite5MTokens + stats.CacheWrite1HTokens + stats.CacheWriteUnknownTokens
-	if denom > 0 {
-		share := (stats.CacheReadTokens*10000 + denom/2) / denom
-		stats.CacheReadShareBasisPoints = &share
-	}
+	stats.CacheReadShareBasisPoints = affinityBasisPoints(stats.CacheReadTokens, denom)
 	stats.RequestFirstResponseP50Ms = affinityPercentile(reqFirst, 50)
 	stats.RequestFirstResponseP95Ms = affinityPercentile(reqFirst, 95)
 	stats.FinalAttemptFirstResponseP50Ms = affinityPercentile(finalFirst, 50)
@@ -283,14 +311,6 @@ func affinityPercentile(values []int64, pct int) *int64 {
 	}
 	v := sorted[rank-1]
 	return &v
-}
-
-// ---------- detail reduction ----------
-
-type affinityFinalAttempt struct {
-	receipt       *pricing.Receipt
-	upstreamFirst *int64
-	valid         bool
 }
 
 // reduceFinalAttemptReceipt derives tokens from the final attempt receipt.

@@ -9,10 +9,16 @@ function readSource(relativePath: string): string {
 
 const tabSource =
   readSource('../src/frontends/astryx/features/groups/settings/GroupSettingsTab.tsx') +
+  readSource(
+    '../src/frontends/astryx/features/groups/settings/use-group-settings-editor-actions.ts',
+  ) +
   readSource('../src/frontends/astryx/features/groups/settings/use-group-connection-test.ts')
-const formSource = readSource(
+const formSource = [
   '../src/frontends/astryx/features/groups/settings/GroupSettingsBaseForm.tsx',
-)
+  '../src/frontends/astryx/features/groups/settings/GroupSettingsBaseFormParts.tsx',
+]
+  .map(readSource)
+  .join('\n')
 const enSource = readSource('../src/shared/i18n/locales/en-US/group.ts')
 const zhSource = readSource('../src/shared/i18n/locales/zh-CN/group.ts')
 

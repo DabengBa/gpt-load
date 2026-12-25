@@ -79,12 +79,18 @@ void test('request log item projection defaults omitted dispatch_reason_summary 
 })
 
 void test('log-detail-summary uses schedule_model deep link and exports parseDispatchReasonSummary', () => {
-  const summarySource = readFileSync(
-    fileURLToPath(
-      new URL('../src/frontends/astryx/features/logs/log-detail-summary.tsx', import.meta.url),
-    ),
-    'utf8',
-  )
+  const summarySource = [
+    'log-detail-summary.tsx',
+    'log-detail-summary-parts.tsx',
+    'log-detail-summary-parser.ts',
+  ]
+    .map((file) =>
+      readFileSync(
+        fileURLToPath(new URL(`../src/frontends/astryx/features/logs/${file}`, import.meta.url)),
+        'utf8',
+      ),
+    )
+    .join('\n')
   assert.ok(summarySource.includes('export function parseDispatchReasonSummary'))
   assert.ok(summarySource.includes('schedule_model: scheduleModel'))
   assert.ok(!summarySource.includes('external_model: log.client_model'))

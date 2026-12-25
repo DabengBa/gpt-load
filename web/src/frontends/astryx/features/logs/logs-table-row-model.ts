@@ -194,3 +194,10 @@ export function deriveLogRow(
             : 'neutral',
   }
 }
+export function createCacheRateFormatter(locale: string): Intl.NumberFormat {
+  return new Intl.NumberFormat(locale, {
+    style: 'percent',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })
+}

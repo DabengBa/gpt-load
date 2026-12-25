@@ -17,6 +17,7 @@ import { TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { healthQueryOptions } from '@shared/control/resources/health'
+import type { HomeBaseDto } from '@shared/control/resources/home'
 import { homeBaseQueryOptions } from '@shared/control/resources/home'
 import { systemUpdateQueryOptions } from '@shared/control/resources/system-update'
 import type { GatewayClientID } from '@shared/domain/home/gateway-clients'
@@ -41,6 +42,25 @@ import { HomeSpend } from './HomeSpend'
 import { HomeSummary } from './HomeSummary'
 import { HomeWelcome } from './HomeWelcome'
 
+function useHomeClock() {
+  const [nowMS, setNowMS] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMS(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  return nowMS
+}
+
+function useHomeRouteLocation() {
+  return useRouterState({
+    select: (state) => ({
+      rawSearch: state.location.search as SharedRouteQuery,
+      searchStr: state.location.searchStr,
+      pathname: state.location.pathname,
+    }),
+  })
+}
+
 function useHomeViewData() {
   const t = useT()
   const navigate = useNavigate()
@@ -49,13 +69,7 @@ function useHomeViewData() {
   const isAccessKey = sessionState.principalType === 'access_key'
   const isAdmin = sessionState.principalType === 'admin'
 
-  const { rawSearch, searchStr, pathname } = useRouterState({
-    select: (state) => ({
-      rawSearch: state.location.search as SharedRouteQuery,
-      searchStr: state.location.searchStr,
-      pathname: state.location.pathname,
-    }),
-  })
+  const { rawSearch, searchStr, pathname } = useHomeRouteLocation()
   const routeState = useMemo<HomeRouteState>(() => {
     const state = parseHomeRouteQuery(rawSearch)
     return isAccessKey ? { ...state, accessKeyID: undefined } : state
@@ -72,19 +86,13 @@ function useHomeViewData() {
 
   // 花费固定看近 30 天:首页不提供时间旋钮。
   const statistics = useHomeStatistics({ initialRange: '30d' })
-
-  const [nowMS, setNowMS] = useState(() => Date.now())
+  const nowMS = useHomeClock()
 
   // Server clock offset: server_now_ms stamped at response time vs the
   // reactive dataUpdatedAt receipt stamp — pure render math, equivalent to
   // the classic watch on baseQuery.data.
   const base = baseQuery.data
   const clockOffsetMS = base ? base.server_now_ms - baseQuery.dataUpdatedAt : 0
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNowMS(Date.now()), 60_000)
-    return () => window.clearInterval(timer)
-  }, [])
 
   const uptimeNowMS = nowMS + clockOffsetMS
   const releaseUpdate = updateQuery.data?.update ?? null
@@ -96,13 +104,10 @@ function useHomeViewData() {
   const statisticsInitialLoading = useStableLoading(statisticsLoading)
   const baseRefreshing = base !== undefined && baseQuery.isFetching
   const homeRefreshing = baseRefreshing || statistics.refreshing
-  const isEmpty =
-    base?.inventory !== undefined &&
-    base.inventory.group_count === 0 &&
-    base.inventory.credential_count === 0
-  const accessKeys = base?.access_keys ?? []
-  const selectedAccessKeyID =
-    accessKeys.find(({ id }) => id === routeState.accessKeyID)?.id ?? accessKeys[0]?.id ?? null
+  const { isEmpty, accessKeys, selectedAccessKeyID } = deriveHomeAccessKeySelection(
+    base,
+    routeState.accessKeyID,
+  )
 
   useHomeRouteSynchronization({
     pathname,
@@ -115,30 +120,53 @@ function useHomeViewData() {
     navigate,
   })
 
-  return {
-    t,
-    apiClient,
-    isAccessKey,
-    isAdmin,
-    baseQuery,
-    authSession,
-    base,
-    baseLoading,
-    baseRefreshing,
-    homeRefreshing,
-    statisticsSnapshot,
-    statisticsObservedAtMs,
-    statisticsLoading,
-    statisticsInitialLoading,
-    releaseUpdate,
-    health,
-    uptimeNowMS,
-    accessKeys,
-    selectedAccessKeyID,
-    routeState,
-    navigateHome: createHomeNavigator(navigate, homePath, routeState),
-    welcomeMode: Boolean(isEmpty && !isAccessKey && base),
-  }
+  return withWelcomeMode(
+    {
+      t,
+      apiClient,
+      isAccessKey,
+      isAdmin,
+      baseQuery,
+      authSession,
+      baseLoading,
+      base,
+      baseRefreshing,
+      homeRefreshing,
+      statisticsObservedAtMs,
+      statisticsSnapshot,
+      statisticsLoading,
+      statisticsInitialLoading,
+      releaseUpdate,
+      health,
+      uptimeNowMS,
+      accessKeys,
+      selectedAccessKeyID,
+      routeState,
+      navigateHome: createHomeNavigator(navigate, homePath, routeState),
+    },
+    isEmpty,
+  )
+}
+
+function withWelcomeMode<T extends { isAccessKey: boolean; base: HomeBaseDto | undefined }>(
+  data: T,
+  isEmpty: boolean,
+) {
+  return { ...data, welcomeMode: Boolean(isEmpty && !data.isAccessKey && data.base) }
+}
+
+function deriveHomeAccessKeySelection(
+  base: HomeBaseDto | undefined,
+  routeAccessKeyID: number | undefined,
+) {
+  const isEmpty =
+    base?.inventory !== undefined &&
+    base.inventory.group_count === 0 &&
+    base.inventory.credential_count === 0
+  const accessKeys = base?.access_keys ?? []
+  const selectedAccessKeyID =
+    accessKeys.find(({ id }) => id === routeAccessKeyID)?.id ?? accessKeys[0]?.id ?? null
+  return { isEmpty, accessKeys, selectedAccessKeyID }
 }
 
 export function HomeView() {
@@ -151,8 +179,8 @@ export function HomeView() {
     baseLoading,
     baseRefreshing,
     homeRefreshing,
-    statisticsSnapshot,
     statisticsObservedAtMs,
+    statisticsSnapshot,
     statisticsLoading,
     statisticsInitialLoading,
     releaseUpdate,
@@ -163,7 +191,6 @@ export function HomeView() {
     navigateHome,
     welcomeMode,
   } = useHomeViewData()
-
   const retryBase = () => void baseQuery.refetch()
   let content: ReactNode = null
   if (baseQuery.isPending || baseLoading) {

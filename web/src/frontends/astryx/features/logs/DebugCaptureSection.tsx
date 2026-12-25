@@ -44,6 +44,19 @@ function triggerDownload(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url)
 }
 
+async function requestDebugCapture(
+  apiClient: ApiClientWithResponse,
+  captureID: string,
+): Promise<'downloaded' | 'expired' | 'failed'> {
+  try {
+    const archive = await downloadDebugCapture(apiClient, captureID)
+    triggerDownload(archive, `debug-capture-${captureID}.zip`)
+    return 'downloaded'
+  } catch (error) {
+    return error instanceof ApiError && error.status === 404 ? 'expired' : 'failed'
+  }
+}
+
 export interface DebugCaptureSectionProps {
   sessions: readonly DebugCaptureSessionDto[]
   status: DebugCaptureStatus
@@ -71,19 +84,14 @@ export function DebugCaptureSection({
     setDownloading(true)
     setDownloadFailed(false)
     setExpired(false)
-    try {
-      const archive = await downloadDebugCapture(apiClient, captureID)
-      triggerDownload(archive, `debug-capture-${captureID}.zip`)
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) {
-        setExpired(true)
-        onRefresh()
-      } else {
-        setDownloadFailed(true)
-      }
-    } finally {
-      setDownloading(false)
+    const outcome = await requestDebugCapture(apiClient, captureID)
+    if (outcome === 'expired') {
+      setExpired(true)
+      onRefresh()
+    } else if (outcome === 'failed') {
+      setDownloadFailed(true)
     }
+    setDownloading(false)
   }
 
   const downloadable = sessions.filter((session) => session.complete)
@@ -96,10 +104,7 @@ export function DebugCaptureSection({
         {t('monitor.logs.drawer.capture.description')}
       </Text>
       <Stack direction="horizontal" wrap="wrap" align="center" gap={2}>
-        <Badge
-          variant={badgeVariants[statusTone[status]]}
-          label={t(statusMessage[status])}
-        />
+        <Badge variant={badgeVariants[statusTone[status]]} label={t(statusMessage[status])} />
         {loading && (
           <Text as="span" type="supporting" color="secondary">
             {t('monitor.logs.drawer.capture.loading')}
