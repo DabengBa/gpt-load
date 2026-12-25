@@ -2,16 +2,18 @@ import {
   Badge,
   Banner,
   Button,
+  Card,
   Collapsible,
-  LayoutFooter,
-  Switch,
+  Divider,
+  Grid,
   Heading,
-  VStack,
-  Text,
   HStack,
+  LayoutFooter,
   Spinner,
+  Switch,
+  Text,
+  VStack,
 } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
 import type { useIntl } from 'react-intl'
 
 import type { ModelProbeOutcome, ModelProbeResultDto } from '@shared/control/resources/model-probe'
@@ -19,7 +21,6 @@ import { formatLocalInstant } from '@shared/lib/format'
 
 import type { useT } from '../../app/i18n'
 import { LogIdActions } from './ModelProbeLogIdActions'
-import { styles } from './model-probe-dialog-styles'
 
 export interface ProbeGroup {
   group_id: number
@@ -42,6 +43,12 @@ export interface ProbeLabels {
   isDisabledGroup: (result: ModelProbeResultDto) => boolean
   groupToggleLabel: (groupId: number, groupName: string) => string
 }
+
+const probeBadgeVariant = {
+  success: 'success',
+  danger: 'error',
+  warning: 'warning',
+} as const
 
 export function ProbeBanners({
   labels,
@@ -66,12 +73,14 @@ export function ProbeBanners({
   return (
     <>
       {pending && results.length === 0 && (
-        <HStack xstyle={styles.loading} role="status">
-          <Spinner size="md" />
-          <Text as="span" type="inherit">
-            {t('monitor.modelProbe.loading')}
-          </Text>
-        </HStack>
+        <Card variant="muted" padding={3}>
+          <HStack align="center" gap={2} role="status">
+            <Spinner size="md" />
+            <Text as="span" type="supporting" color="secondary">
+              {t('monitor.modelProbe.loading')}
+            </Text>
+          </HStack>
+        </Card>
       )}
       {failed && <Banner status="error" title={t('monitor.modelProbe.requestFailed')} />}
       {stopped && (
@@ -106,103 +115,131 @@ function ProbeTechnicalDetails({
 }) {
   const { t, intl, outcomeLabel, reasonLabel, routeModeLabel, groupLabel, isDisabledGroup } = labels
   return (
-    <Collapsible
-      defaultIsOpen={false}
-      xstyle={styles.technical}
-      trigger={
-        <Text as="span" type="inherit" xstyle={styles.technicalSummary}>
-          {t('monitor.modelProbe.technicalDetails')}
-        </Text>
-      }
-    >
-      <dl {...stylex.props(styles.details)}>
-        <dt {...stylex.props(styles.detailsTerm)}>{t('monitor.modelProbe.fields.group')}</dt>
-        <dd {...stylex.props(styles.detailsDesc)}>
-          {groupLabel(detail)}
-          {isDisabledGroup(detail) && (
-            <Badge
-              variant="neutral"
-              label={t('monitor.modelProbe.disabledBadge')}
-              xstyle={styles.disabledBadge}
-            />
+    <VStack gap={3}>
+      <Divider />
+      <Collapsible
+        defaultIsOpen={false}
+        trigger={
+          <Text as="span" type="label" color="accent">
+            {t('monitor.modelProbe.technicalDetails')}
+          </Text>
+        }
+      >
+        <VStack paddingBlockStart={3}>
+          <Grid columns={{ minWidth: 180, max: 2 }} gap={2}>
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.modelProbe.fields.group')}
+            </Text>
+            <HStack align="center" gap={1.5} wrap="wrap">
+              <Text as="span" type="supporting">
+                {groupLabel(detail)}
+              </Text>
+              {isDisabledGroup(detail) && (
+                <Badge variant="neutral" label={t('monitor.modelProbe.disabledBadge')} />
+              )}
+            </HStack>
+          </VStack>
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.modelProbe.fields.model')}
+            </Text>
+            <Text as="span" type="supporting">
+              {detail.model}
+            </Text>
+          </VStack>
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.modelProbe.fields.outcome')}
+            </Text>
+            <Text as="span" type="supporting">
+              {outcomeLabel(detail)}
+            </Text>
+          </VStack>
+          {detail.outcome === 'passed' && (
+            <VStack gap={0.5}>
+              <Text as="span" type="label" color="secondary">
+                {t('monitor.modelProbe.fields.recovered')}
+              </Text>
+              <Text as="span" type="supporting">
+                {detail.recovered
+                  ? t('monitor.modelProbe.recovered')
+                  : t('monitor.modelProbe.recoveryNotReported')}
+              </Text>
+            </VStack>
           )}
-        </dd>
-        <dt {...stylex.props(styles.detailsTerm, styles.detailsTermSpaced)}>
-          {t('monitor.modelProbe.fields.model')}
-        </dt>
-        <dd {...stylex.props(styles.detailsDesc)}>{detail.model}</dd>
-        <dt {...stylex.props(styles.detailsTerm, styles.detailsTermSpaced)}>
-          {t('monitor.modelProbe.fields.outcome')}
-        </dt>
-        <dd {...stylex.props(styles.detailsDesc)}>{outcomeLabel(detail)}</dd>
-        {detail.outcome === 'passed' && (
-          <>
-            <dt {...stylex.props(styles.detailsTerm, styles.detailsTermSpaced)}>
-              {t('monitor.modelProbe.fields.recovered')}
-            </dt>
-            <dd {...stylex.props(styles.detailsDesc)}>
-              {detail.recovered
-                ? t('monitor.modelProbe.recovered')
-                : t('monitor.modelProbe.recoveryNotReported')}
-            </dd>
-          </>
-        )}
-        {detail.reason && (
-          <>
-            <dt {...stylex.props(styles.detailsTerm, styles.detailsTermSpaced)}>
-              {t('monitor.modelProbe.fields.reason')}
-            </dt>
-            <dd {...stylex.props(styles.detailsDesc)}>{reasonLabel(detail)}</dd>
-          </>
-        )}
-        {detail.protocol && (
-          <>
-            <dt {...stylex.props(styles.detailsTerm, styles.detailsTermSpaced)}>
-              {t('monitor.modelProbe.fields.protocol')}
-            </dt>
-            <dd {...stylex.props(styles.detailsDesc)}>{detail.protocol}</dd>
-          </>
-        )}
-        <dt {...stylex.props(styles.detailsTerm, styles.detailsTermSpaced)}>
-          {t('monitor.modelProbe.fields.routeMode')}
-        </dt>
-        <dd {...stylex.props(styles.detailsDesc)}>{routeModeLabel(detail)}</dd>
-        {detail.status_code !== null && (
-          <>
-            <dt {...stylex.props(styles.detailsTerm, styles.detailsTermSpaced)}>
-              {t('monitor.modelProbe.fields.statusCode')}
-            </dt>
-            <dd {...stylex.props(styles.detailsDesc)}>{detail.status_code}</dd>
-          </>
-        )}
-        {detail.latency_ms !== null && (
-          <>
-            <dt {...stylex.props(styles.detailsTerm, styles.detailsTermSpaced)}>
-              {t('monitor.modelProbe.fields.latency')}
-            </dt>
-            <dd {...stylex.props(styles.detailsDesc)}>
-              {t('monitor.modelProbe.latency', {
-                value: intl.formatNumber(detail.latency_ms),
-              })}
-            </dd>
-          </>
-        )}
-        {detail.credential_label && (
-          <>
-            <dt {...stylex.props(styles.detailsTerm, styles.detailsTermSpaced)}>
-              {t('monitor.modelProbe.fields.credential')}
-            </dt>
-            <dd {...stylex.props(styles.detailsDesc)}>{detail.credential_label}</dd>
-          </>
-        )}
-        <dt {...stylex.props(styles.detailsTerm, styles.detailsTermSpaced)}>
-          {t('monitor.modelProbe.fields.testedAt')}
-        </dt>
-        <dd {...stylex.props(styles.detailsDesc)}>
-          {formatLocalInstant(detail.tested_at_ms, intl.locale)}
-        </dd>
-      </dl>
-    </Collapsible>
+          {detail.reason && (
+            <VStack gap={0.5}>
+              <Text as="span" type="label" color="secondary">
+                {t('monitor.modelProbe.fields.reason')}
+              </Text>
+              <Text as="span" type="supporting">
+                {reasonLabel(detail)}
+              </Text>
+            </VStack>
+          )}
+          {detail.protocol && (
+            <VStack gap={0.5}>
+              <Text as="span" type="label" color="secondary">
+                {t('monitor.modelProbe.fields.protocol')}
+              </Text>
+              <Text as="span" type="supporting">
+                {detail.protocol}
+              </Text>
+            </VStack>
+          )}
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.modelProbe.fields.routeMode')}
+            </Text>
+            <Text as="span" type="supporting">
+              {routeModeLabel(detail)}
+            </Text>
+          </VStack>
+          {detail.status_code !== null && (
+            <VStack gap={0.5}>
+              <Text as="span" type="label" color="secondary">
+                {t('monitor.modelProbe.fields.statusCode')}
+              </Text>
+              <Text as="span" type="supporting">
+                {detail.status_code}
+              </Text>
+            </VStack>
+          )}
+          {detail.latency_ms !== null && (
+            <VStack gap={0.5}>
+              <Text as="span" type="label" color="secondary">
+                {t('monitor.modelProbe.fields.latency')}
+              </Text>
+              <Text as="span" type="supporting">
+                {t('monitor.modelProbe.latency', {
+                  value: intl.formatNumber(detail.latency_ms),
+                })}
+              </Text>
+            </VStack>
+          )}
+          {detail.credential_label && (
+            <VStack gap={0.5}>
+              <Text as="span" type="label" color="secondary">
+                {t('monitor.modelProbe.fields.credential')}
+              </Text>
+              <Text as="span" type="supporting">
+                {detail.credential_label}
+              </Text>
+            </VStack>
+          )}
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.modelProbe.fields.testedAt')}
+            </Text>
+            <Text as="span" type="supporting">
+              {formatLocalInstant(detail.tested_at_ms, intl.locale)}
+            </Text>
+          </VStack>
+          </Grid>
+        </VStack>
+      </Collapsible>
+    </VStack>
   )
 }
 
@@ -218,55 +255,51 @@ export function ProbeConclusion({
   const { t, tone, outcomeLabel, reasonLabel, nextStep, groupLabel, isDisabledGroup } = labels
   return (
     <>
-      <section {...stylex.props(styles.conclusion)} aria-live="polite">
-        <Heading
-          level={3}
-          xstyle={[
-            styles.conclusionTitle,
-            tone(detail) === 'success' && styles.conclusionSuccess,
-            tone(detail) === 'danger' && styles.conclusionDanger,
-            tone(detail) === 'warning' && styles.conclusionWarning,
-          ]}
-        >
-          {outcomeLabel(detail)}
-        </Heading>
-        <Text as="p" display="block" xstyle={styles.conclusionMeta}>
-          {groupLabel(detail)} · {detail.model}
+      <VStack as="section" gap={2} aria-live="polite">
+        <HStack align="center" gap={2} wrap="wrap">
+          <Heading level={3}>{outcomeLabel(detail)}</Heading>
+          <Badge variant={probeBadgeVariant[tone(detail)]} label={outcomeLabel(detail)} />
+        </HStack>
+        <HStack align="center" gap={1.5} wrap="wrap">
+          <Text as="span" type="supporting" color="secondary">
+            {groupLabel(detail)} · {detail.model}
+          </Text>
           {isDisabledGroup(detail) && (
-            <Badge
-              variant="neutral"
-              label={t('monitor.modelProbe.disabledBadge')}
-              xstyle={styles.disabledBadge}
-            />
+            <Badge variant="neutral" label={t('monitor.modelProbe.disabledBadge')} />
           )}
-        </Text>
+        </HStack>
         {detail.reason && (
-          <Text as="p" display="block" xstyle={styles.conclusionText}>
+          <Text as="p" display="block">
             {reasonLabel(detail)}
           </Text>
         )}
-        <Text as="p" display="block" xstyle={styles.conclusionText}>
-          <strong>{t('monitor.modelProbe.nextLabel')}</strong> {nextStep(detail)}
+        <Text as="p" display="block">
+          <Text as="span" weight="semibold">
+            {t('monitor.modelProbe.nextLabel')}
+          </Text>{' '}
+          {nextStep(detail)}
         </Text>
         {isDisabledGroup(detail) && (
-          <Text as="p" display="block" xstyle={styles.conclusionMeta}>
+          <Text as="p" display="block" type="supporting" color="secondary">
             {t('monitor.modelProbe.disabledResult')}
           </Text>
         )}
-        <Text as="p" display="block" xstyle={styles.conclusionMeta}>
+        <Text as="p" display="block" type="supporting" color="secondary">
           {t('monitor.modelProbe.scope')}
         </Text>
-        <HStack xstyle={styles.meta}>
-          <Text as="span" type="inherit">
+        <HStack align="center" wrap="wrap" gap={2}>
+          <Text as="span" type="supporting" color="secondary">
             {t('monitor.modelProbe.fields.logId')}:
           </Text>
           {detail.log_id ? (
             <LogIdActions logId={detail.log_id} onViewLog={onViewLog} />
           ) : (
-            t('monitor.modelProbe.logUnavailable')
+            <Text as="span" type="supporting" color="secondary">
+              {t('monitor.modelProbe.logUnavailable')}
+            </Text>
           )}
         </HStack>
-      </section>
+      </VStack>
       <ProbeTechnicalDetails labels={labels} detail={detail} />
     </>
   )
@@ -283,57 +316,44 @@ export function ProbeResultRows({
 }) {
   const { t, tone, outcomeLabel, reasonLabel, routeModeLabel, groupLabel, isDisabledGroup } = labels
   return (
-    <VStack as="ul" xstyle={styles.list}>
+    <VStack as="ul" gap={3} padding={0}>
       {results.map((result) => {
         const logId = result.log_id
         return (
-          <VStack as="li" key={`${result.group_id}:${result.model}`}>
-            <HStack xstyle={styles.row}>
-              <Text as="span" type="inherit" xstyle={styles.identity}>
-                {groupLabel(result)} · {result.model}
+          <VStack as="li" key={`${result.group_id}:${result.model}`} gap={1}>
+            <HStack align="center" justify="between" gap={2} wrap="wrap">
+              <HStack align="center" gap={1.5} wrap="wrap">
+                <Text as="span" weight="semibold">
+                  {groupLabel(result)} · {result.model}
+                </Text>
                 {isDisabledGroup(result) && (
-                  <Badge
-                    variant="neutral"
-                    label={t('monitor.modelProbe.disabledBadge')}
-                    xstyle={styles.disabledBadge}
-                  />
+                  <Badge variant="neutral" label={t('monitor.modelProbe.disabledBadge')} />
                 )}
-              </Text>
-              <Text
-                as="span"
-                type="inherit"
-                xstyle={[
-                  styles.outcome,
-                  tone(result) === 'success' && styles.outcomeSuccess,
-                  tone(result) === 'danger' && styles.outcomeDanger,
-                  tone(result) === 'warning' && styles.outcomeWarning,
-                ]}
-              >
-                {outcomeLabel(result)}
-              </Text>
+              </HStack>
+              <Badge variant={probeBadgeVariant[tone(result)]} label={outcomeLabel(result)} />
             </HStack>
-            <HStack xstyle={styles.meta}>
-              <Text as="span" type="inherit">
+            <HStack align="center" wrap="wrap" gap={2}>
+              <Text as="span" type="supporting" color="secondary">
                 {t('monitor.modelProbe.fields.protocol')}:{' '}
                 {result.protocol ?? t('monitor.modelProbe.unknownValue')}
               </Text>
-              <Text as="span" type="inherit">
+              <Text as="span" type="supporting" color="secondary">
                 {t('monitor.modelProbe.fields.routeMode')}: {routeModeLabel(result)}
               </Text>
               {result.reason && (
-                <Text as="span" type="inherit">
+                <Text as="span" type="supporting" color="secondary">
                   {reasonLabel(result)}
                 </Text>
               )}
               {result.credential_label && (
-                <Text as="span" type="inherit">
+                <Text as="span" type="supporting" color="secondary">
                   {t('monitor.modelProbe.credential', {
                     credential: result.credential_label,
                   })}
                 </Text>
               )}
               {result.outcome === 'passed' && (
-                <Text as="span" type="inherit">
+                <Text as="span" type="supporting" color="secondary">
                   {result.recovered
                     ? t('monitor.modelProbe.recovered')
                     : t('monitor.modelProbe.recoveryNotReported')}
@@ -373,14 +393,15 @@ export function ProbeToggleSection({
 }) {
   const { t, groupToggleLabel } = labels
   return (
-    <section {...stylex.props(styles.toggle)} aria-labelledby="model-probe-toggle-title">
-      <Heading level={3} id="model-probe-toggle-title" xstyle={styles.toggleTitle}>
+    <VStack as="section" gap={3} aria-labelledby="model-probe-toggle-title">
+      <Divider />
+      <Heading level={3} id="model-probe-toggle-title">
         {t('monitor.modelProbe.toggle.title')}
       </Heading>
-      <Text as="p" display="block" xstyle={styles.toggleHint}>
+      <Text as="p" display="block" type="supporting" color="secondary">
         {t('monitor.modelProbe.toggle.hint')}
       </Text>
-      <HStack xstyle={styles.toggleActions}>
+      <HStack wrap="wrap" gap={2}>
         <Button
           variant="secondary"
           size="sm"
@@ -400,38 +421,44 @@ export function ProbeToggleSection({
           onClick={resetProposedGroups}
         />
       </HStack>
-      <VStack as="ul" xstyle={styles.toggleList}>
-        {groups.map((group) => (
-          <VStack as="li" key={group.group_id} xstyle={styles.toggleRow}>
-            <Text as="span" type="inherit" xstyle={styles.toggleIdentity}>
-              {group.group_name === '' ? `#${group.group_id}` : group.group_name}
-            </Text>
-            <Text
-              as="span"
-              type="inherit"
-              xstyle={[
-                styles.toggleState,
-                proposedEnabled.get(group.group_id)
-                  ? styles.toggleStateEnabled
-                  : styles.toggleStateDisabled,
-              ]}
+      <VStack as="ul" gap={2} padding={0}>
+        {groups.map((group) => {
+          const enabled = proposedEnabled.get(group.group_id) ?? true
+          return (
+            <HStack
+              as="li"
+              key={group.group_id}
+              align="center"
+              justify="between"
+              gap={2}
+              wrap="wrap"
             >
-              {proposedEnabled.get(group.group_id)
-                ? t('monitor.modelProbe.toggle.groupEnabled')
-                : t('monitor.modelProbe.toggle.groupDisabled')}
-            </Text>
-            <Switch
-              label={groupToggleLabel(group.group_id, group.group_name)}
-              isLabelHidden
-              size="sm"
-              value={proposedEnabled.get(group.group_id) ?? true}
-              isDisabled={applying}
-              onChange={(checked) => setProposed(group.group_id, checked)}
-            />
-          </VStack>
-        ))}
+              <Text as="span" weight="semibold">
+                {group.group_name === '' ? `#${group.group_id}` : group.group_name}
+              </Text>
+              <HStack align="center" gap={2}>
+                <Badge
+                  variant={enabled ? 'success' : 'neutral'}
+                  label={
+                    enabled
+                      ? t('monitor.modelProbe.toggle.groupEnabled')
+                      : t('monitor.modelProbe.toggle.groupDisabled')
+                  }
+                />
+                <Switch
+                  label={groupToggleLabel(group.group_id, group.group_name)}
+                  isLabelHidden
+                  size="sm"
+                  value={enabled}
+                  isDisabled={applying}
+                  onChange={(checked) => setProposed(group.group_id, checked)}
+                />
+              </HStack>
+            </HStack>
+          )
+        })}
       </VStack>
-      <HStack xstyle={styles.toggleFooter}>
+      <HStack align="center" gap={2}>
         <Button
           variant="primary"
           size="sm"
@@ -440,12 +467,12 @@ export function ProbeToggleSection({
           onClick={apply}
         />
         {!hasChanges && (
-          <Text as="span" type="inherit" xstyle={styles.toggleNote}>
+          <Text as="span" type="supporting" color="secondary">
             {t('monitor.modelProbe.toggle.noChanges')}
           </Text>
         )}
       </HStack>
-    </section>
+    </VStack>
   )
 }
 

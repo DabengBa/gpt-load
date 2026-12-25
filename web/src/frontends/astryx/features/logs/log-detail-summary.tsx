@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Badge, Heading, Stack, Text } from '@astryxdesign/core'
+import { Badge, Card, Code, Divider, Grid, Heading, HStack, Stack, Text, VStack } from '@astryxdesign/core'
 
 import type { RequestLogDetailDto } from '@shared/control/resources/request-logs'
 import { formatLogDuration } from '@shared/domain/monitor/log-format'
@@ -10,8 +9,7 @@ import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
 import { stringifySharedRouteSearch } from '../../app/search-codec'
 import { ErrorMessageToggle } from './log-detail-drawer-parts'
-import { errorMessageNeedsDisclosure, timingTone } from './log-detail-drawer-model'
-import { styles } from './log-detail-drawer.styles'
+import { errorMessageNeedsDisclosure, timingColor } from './log-detail-drawer-model'
 
 export interface ParsedDispatchSummary {
   staticCode: string
@@ -90,12 +88,13 @@ function DispatchReasonSummary({ raw, clientModel }: { raw: string; clientModel:
   if (dispatchSummary === null) return null
   const scheduleModel = clientModel?.trim() ?? ''
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.dispatchBox}>
-      <Text as="p" display="block" xstyle={styles.errorMessageLabel}>
+    <VStack gap={2} paddingBlockStart={2}>
+      <Divider />
+      <Text as="p" display="block" type="label" color="secondary">
         {t('monitor.logs.dispatchReasonTitle')}
       </Text>
       {dispatchSummary.staticCode !== '' && (
-        <Text as="p" display="block" xstyle={styles.description}>
+        <Text as="p" display="block" type="supporting">
           {t('monitor.logs.dispatchReasonStaticLabel', {
             reason: t(
               `monitor.logs.dispatchReasonCodes.${dispatchSummary.staticCode}` as MessageId,
@@ -121,14 +120,15 @@ function DispatchReasonSummary({ raw, clientModel }: { raw: string; clientModel:
         </Stack>
       )}
       {scheduleModel !== '' && (
-        <RouteLink
-          to={`${pagePath('schedule')}${stringifySharedRouteSearch({ schedule_model: scheduleModel })}`}
-          {...stylex.props(styles.dispatchLink)}
-        >
-          {t('monitor.logs.dispatchReasonInspectSchedule')} →
-        </RouteLink>
+        <HStack>
+          <RouteLink
+            to={`${pagePath('schedule')}${stringifySharedRouteSearch({ schedule_model: scheduleModel })}`}
+          >
+            {t('monitor.logs.dispatchReasonInspectSchedule')} →
+          </RouteLink>
+        </HStack>
       )}
-    </Text>
+    </VStack>
   )
 }
 
@@ -156,105 +156,126 @@ export function LogDetailSummary(props: LogDetailSummaryProps) {
     setErrorMessageExpanded,
   } = props
   return (
-    <section {...stylex.props(styles.section)} data-testid="log-detail__section">
-      <Heading level={3} xstyle={styles.sectionTitle}>
-        {t('monitor.logs.drawer.summary')}
-      </Heading>
-      <dl {...stylex.props(styles.grid)}>
-        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-          <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.status')}</dt>
-          <dd {...stylex.props(styles.description)}>
+    <VStack as="section" gap={3} paddingBlock={4} data-testid="log-detail__section">
+      <Divider />
+      <Heading level={3}>{t('monitor.logs.drawer.summary')}</Heading>
+      <Grid columns={{ minWidth: 180, max: 2 }} gap={3}>
+        <VStack gap={0.5}>
+          <Text as="span" type="label" color="secondary">
+            {t('monitor.logs.drawer.status')}
+          </Text>
+          <Text as="span" type="supporting">
             {t(`monitor.logs.status.${log.status}` as MessageId)}
             {log.status_code ? ` · ${log.status_code}` : ''}
-          </dd>
-        </Text>
-        {!selfScoped && (
-          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-            <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.attemptCount')}</dt>
-            <dd {...stylex.props(styles.description)}>{log.attempt_count}</dd>
           </Text>
+        </VStack>
+        {!selfScoped && (
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.logs.drawer.attemptCount')}
+            </Text>
+            <Text as="span" type="supporting">
+              {log.attempt_count}
+            </Text>
+          </VStack>
         )}
         {log.stream && (
-          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-            <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.requestFirstResponse')}</dt>
-            <dd {...stylex.props(styles.description, timingTone(log.feedback_status))}>
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.logs.drawer.requestFirstResponse')}
+            </Text>
+            <Text as="span" type="supporting" color={timingColor(log.feedback_status)}>
               {log.first_response_ms === null ? '—' : formatLogDuration(log.first_response_ms)}
-            </dd>
-          </Text>
+            </Text>
+          </VStack>
         )}
-        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-          <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.requestDuration')}</dt>
-          <dd {...stylex.props(styles.description, timingTone(log.feedback_status))}>
-            {formatLogDuration(log.duration_ms)}
-          </dd>
-        </Text>
-        {log.affinity_outcome !== undefined && log.affinity_outcome !== 'none' && (
-          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-            <dt {...stylex.props(styles.term)}>{t('monitor.logs.affinityOutcomeTitle')}</dt>
-            <dd {...stylex.props(styles.description)}>
-              {t(`monitor.logs.affinityOutcome.${log.affinity_outcome}` as MessageId)}
-            </dd>
+        <VStack gap={0.5}>
+          <Text as="span" type="label" color="secondary">
+            {t('monitor.logs.drawer.requestDuration')}
           </Text>
+          <Text as="span" type="supporting" color={timingColor(log.feedback_status)}>
+            {formatLogDuration(log.duration_ms)}
+          </Text>
+        </VStack>
+        {log.affinity_outcome !== undefined && log.affinity_outcome !== 'none' && (
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.logs.affinityOutcomeTitle')}
+            </Text>
+            <Text as="span" type="supporting">
+              {t(`monitor.logs.affinityOutcome.${log.affinity_outcome}` as MessageId)}
+            </Text>
+          </VStack>
         )}
         {log.affinity_fallback_reason !== undefined && log.affinity_fallback_reason !== 'none' && (
-          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-            <dt {...stylex.props(styles.term)}>{t('monitor.logs.affinityFallbackReasonTitle')}</dt>
-            <dd {...stylex.props(styles.description)}>
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.logs.affinityFallbackReasonTitle')}
+            </Text>
+            <Text as="span" type="supporting">
               {t(
                 `monitor.logs.affinityFallbackReason.${log.affinity_fallback_reason}` as MessageId,
               )}
-            </dd>
-          </Text>
+            </Text>
+          </VStack>
         )}
         {log.retry_stop_reason !== undefined && log.retry_stop_reason !== 'none' && (
-          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-            <dt {...stylex.props(styles.term)}>{t('monitor.logs.retryStopReasonTitle')}</dt>
-            <dd {...stylex.props(styles.description)}>
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.logs.retryStopReasonTitle')}
+            </Text>
+            <Text as="span" type="supporting">
               {t(`monitor.logs.retryStopReason.${log.retry_stop_reason}` as MessageId)}
-            </dd>
-          </Text>
+            </Text>
+          </VStack>
         )}
-      </dl>
+      </Grid>
       {!selfScoped && (
         <DispatchReasonSummary raw={log.dispatch_reason_summary} clientModel={log.client_model} />
       )}
       {keyReasonText !== '' && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.errorMessage}>
-          <Text as="p" display="block" xstyle={styles.errorMessageLabel}>
-            {keyReasonLabel}
-          </Text>
-          <Text
-            as="p"
-            display="block"
-            xstyle={[
-              styles.errorMessageContent,
-              !errorMessageExpanded &&
-                errorMessageNeedsDisclosure(keyReasonText) &&
-                styles.errorMessageCollapsed,
-            ]}
-          >
-            {keyReasonText}
-          </Text>
-          {errorMessageNeedsDisclosure(keyReasonText) && (
-            <ErrorMessageToggle
-              expanded={errorMessageExpanded}
-              onClick={() => setErrorMessageExpanded(!errorMessageExpanded)}
-            />
-          )}
-          {keyReasonCode !== '' && (
-            <Text as="p" display="block" xstyle={styles.errorMessageCode}>
-              <Text as="span" type="inherit">{t('monitor.logs.drawer.errorCode')}</Text>
-              <code {...stylex.props(styles.errorMessageCodeValue)}>{keyReasonCode}</code>
+        <Card variant="red" padding={3}>
+          <VStack gap={1.5}>
+            <Text as="p" display="block" type="label" color="secondary">
+              {keyReasonLabel}
             </Text>
-          )}
-          {requestErrorCode !== '' && (
-            <Text as="p" display="block" xstyle={styles.errorMessageCode}>
-              <Text as="span" type="inherit">{t('monitor.logs.drawer.requestErrorCode')}</Text>
-              <code {...stylex.props(styles.errorMessageCodeValue)}>{requestErrorCode}</code>
+            <Text
+              as="p"
+              display="block"
+              type="supporting"
+              maxLines={
+                !errorMessageExpanded && errorMessageNeedsDisclosure(keyReasonText) ? 3 : undefined
+              }
+            >
+              {keyReasonText}
             </Text>
-          )}
-        </Text>
+            {errorMessageNeedsDisclosure(keyReasonText) && (
+              <HStack>
+                <ErrorMessageToggle
+                  expanded={errorMessageExpanded}
+                  onClick={() => setErrorMessageExpanded(!errorMessageExpanded)}
+                />
+              </HStack>
+            )}
+            {keyReasonCode !== '' && (
+              <HStack align="center" gap={2} wrap="wrap">
+                <Text as="span" type="label" color="secondary">
+                  {t('monitor.logs.drawer.errorCode')}
+                </Text>
+                <Code>{keyReasonCode}</Code>
+              </HStack>
+            )}
+            {requestErrorCode !== '' && (
+              <HStack align="center" gap={2} wrap="wrap">
+                <Text as="span" type="label" color="secondary">
+                  {t('monitor.logs.drawer.requestErrorCode')}
+                </Text>
+                <Code>{requestErrorCode}</Code>
+              </HStack>
+            )}
+          </VStack>
+        </Card>
       )}
-    </section>
+    </VStack>
   )
 }

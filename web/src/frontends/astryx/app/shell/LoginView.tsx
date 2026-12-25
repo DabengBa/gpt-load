@@ -1,15 +1,4 @@
-import { Text } from '@astryxdesign/core'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Heading } from '@astryxdesign/core/Heading'
-import { Icon } from '@astryxdesign/core/Icon'
-import { Banner } from '@astryxdesign/core/Banner'
-import { Button } from '@astryxdesign/core/Button'
-import { Collapsible } from '@astryxdesign/core/Collapsible'
-
-import { IconButton } from '@astryxdesign/core/IconButton'
-import { InputGroup } from '@astryxdesign/core/InputGroup'
-import { TextInput } from '@astryxdesign/core/TextInput'
-import * as stylex from '@stylexjs/stylex'
+import { Banner, Button, Card, Center, Code, Collapsible, Grid, Heading, HStack, Icon, IconButton, InputGroup, Text, TextInput, VStack } from '@astryxdesign/core'
 import { useRouter, useSearch } from '@tanstack/react-router'
 import { Eye, EyeOff } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -23,192 +12,6 @@ import { safeRedirect } from '../safe-redirect'
 import { useCountdown } from './use-countdown'
 
 type Feedback = 'invalid' | 'locked' | 'network' | 'invalid-response'
-
-const compact = '@media (max-width: 860px)'
-const collapse = '@media (max-width: 900px)'
-
-const styles = stylex.create({
-  frame: {
-    display: 'grid',
-    minHeight: 'calc(100vh - var(--topbar-height))',
-    placeItems: 'center',
-    padding: {
-      default: 'var(--stage-padding-top) var(--stage-padding-inline) var(--stage-padding-bottom)',
-      [compact]:
-        'var(--stage-padding-top-compact) var(--stage-padding-inline-compact) var(--stage-padding-bottom-compact)',
-    },
-  },
-  sheet: {
-    display: 'grid',
-    width: 'min(100%, var(--page-max))',
-    minHeight: '500px',
-    gridTemplateColumns: { default: 'minmax(0, 1fr) 420px', [collapse]: '1fr' },
-    overflow: 'hidden',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-page, 10px)',
-    backgroundColor: 'var(--color-surface)',
-  },
-  intro: {
-    display: { default: 'flex', [collapse]: 'none' },
-    minWidth: 0,
-    flexDirection: 'column',
-    justifyContent: 'center',
-    borderRightWidth: '1px',
-    borderRightStyle: 'solid',
-    borderRightColor: 'var(--color-border-subtle)',
-    padding: '50px 56px 44px',
-  },
-
-  headline: {
-    margin: 0,
-    maxWidth: '20ch',
-    fontFamily: 'var(--font-serif)',
-    fontSize: 'var(--text-display-2-size)',
-    fontWeight: 500,
-    letterSpacing: '-0.03em',
-    lineHeight: 1.15,
-  },
-  lead: {
-    margin: '14px 0 0',
-    maxWidth: '52ch',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-body-size)',
-    lineHeight: 'var(--line-editorial)',
-  },
-  capabilities: {
-    display: 'grid',
-    gap: '18px',
-    margin: '34px 0 0',
-    padding: 0,
-    listStyle: 'none',
-  },
-  capability: {
-    display: 'flex',
-    flexDirection: 'row',
-    gap: '12px',
-    alignItems: 'baseline',
-  },
-  capabilityIndex: {
-    color: 'var(--color-text-faint)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-meta)',
-  },
-  capabilityTitle: {
-    fontSize: 'var(--text-body-size)',
-    fontWeight: 560,
-  },
-  capabilityDescription: {
-    margin: '2px 0 0',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-meta)',
-    lineHeight: 'var(--line-normal)',
-  },
-  auth: {
-    display: 'flex',
-    alignItems: 'center',
-    padding: '40px 34px',
-  },
-  authInner: {
-    width: '100%',
-  },
-  authTitle: {
-    margin: 0,
-    fontSize: 'var(--text-heading-3-size)',
-    fontWeight: 600,
-    letterSpacing: '-0.01em',
-  },
-  authDescription: {
-    margin: '6px 0 0',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-meta)',
-    lineHeight: 'var(--line-normal)',
-  },
-  form: {
-    display: 'grid',
-    gap: '14px',
-    marginTop: '22px',
-  },
-  inputGroup: {
-    width: '100%',
-    boxSizing: 'border-box',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: {
-      default: 'var(--color-border-emphasized)',
-      ':focus-within': 'var(--color-accent)',
-    },
-    borderRadius: 'var(--radius-element)',
-    backgroundColor: 'var(--color-background-surface)',
-    height: { default: '34px', '@media (max-width: 860px)': '44px' },
-  },
-  groupedInput: {
-    borderWidth: 0,
-    boxShadow: {
-      default: 'none',
-      ':focus-within': 'none',
-      '@media (hover: hover)': { default: null, ':hover': 'none' },
-    },
-  },
-  reveal: {
-    alignSelf: 'center',
-    flexShrink: 0,
-    marginRight: '2px',
-  },
-  sessionNote: {
-    margin: 0,
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-meta)',
-    lineHeight: 'var(--line-normal)',
-  },
-  code: {
-    fontFamily: 'var(--font-mono)',
-  },
-  help: {
-    marginTop: '4px',
-  },
-  helpSources: {
-    display: 'grid',
-    gap: '12px',
-    paddingTop: '10px',
-  },
-  helpSourceTitle: {
-    fontSize: 'var(--text-meta)',
-    fontWeight: 560,
-  },
-  helpSourceBody: {
-    margin: '2px 0 0',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-meta)',
-    lineHeight: 'var(--line-normal)',
-  },
-  recovery: {
-    margin: '4px 0 0',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-meta)',
-    lineHeight: 'var(--line-normal)',
-  },
-  recoveryAction: {
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    color: 'var(--color-action)',
-    padding: 0,
-    fontFamily: 'inherit',
-    fontSize: 'inherit',
-    fontWeight: 'inherit',
-    lineHeight: 'inherit',
-    letterSpacing: 'inherit',
-    cursor: 'pointer',
-    textDecoration: 'underline',
-  },
-  instance: {
-    margin: '18px 0 0',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-meta)',
-    lineHeight: 'var(--line-normal)',
-  },
-})
 
 function useLoginFocus(active: boolean) {
   const [feedback, setFeedback] = useState<Feedback>()
@@ -386,167 +189,175 @@ function LoginBody({
   const feedbackMessage = loginFeedbackMessage(t, login.fieldError, login.feedback, login.seconds)
   const feedbackTone = login.feedback === 'locked' ? 'warning' : 'error'
   return (
-    <VStack as="main" xstyle={styles.frame} aria-labelledby="login-intro-title">
-      <Text as="div" type="inherit" display="block" xstyle={styles.sheet}>
-        <section {...stylex.props(styles.intro)} aria-labelledby="login-intro-title">
-          <Heading level={1} id="login-intro-title" xstyle={styles.headline}>
-            {t('auth.headline')}
-          </Heading>
-          <Text as="p" display="block" xstyle={styles.lead}>
-            {t('auth.lead')}
-          </Text>
-
-          <VStack as="ol" xstyle={styles.capabilities}>
-            {([1, 2, 3] as const).map((number) => (
-              <VStack as="li" key={number} xstyle={styles.capability}>
-                <Text as="span" type="inherit" aria-hidden xstyle={styles.capabilityIndex}>
-                  {String(number).padStart(2, '0')}
-                </Text>
-                <Text as="div" type="inherit" display="block">
-                  <strong {...stylex.props(styles.capabilityTitle)}>
-                    {t(`auth.capabilities.${number}.title`)}
-                  </strong>
-                  <Text as="p" display="block" xstyle={styles.capabilityDescription}>
-                    {t(`auth.capabilities.${number}.description`)}
-                  </Text>
+    <VStack as="main" aria-labelledby="login-intro-title" padding={6}>
+      <Center width="100%" minHeight="calc(100vh - var(--topbar-height) - 96px)">
+        <Card width="100%" maxWidth="var(--page-max)" padding={0}>
+          <Grid columns={{ minWidth: 340, max: 2 }} gap={0}>
+            <VStack as="section" justify="center" gap={6} padding={8} aria-labelledby="login-intro-title">
+              <VStack gap={3}>
+                <Heading level={1} id="login-intro-title">
+                  {t('auth.headline')}
+                </Heading>
+                <Text as="p" display="block" color="secondary">
+                  {t('auth.lead')}
                 </Text>
               </VStack>
-            ))}
-          </VStack>
-        </section>
 
-        <section {...stylex.props(styles.auth)} aria-labelledby="login-title">
-          <Text as="div" type="inherit" display="block" xstyle={styles.authInner}>
-            <Heading level={2} id="login-title" xstyle={styles.authTitle}>
-              {t('auth.loginTitle')}
-            </Heading>
-            <Text as="p" display="block" xstyle={styles.authDescription}>
-              {t('auth.loginDescription')}
-            </Text>
+              <VStack as="ol" gap={4} padding={0}>
+                {([1, 2, 3] as const).map((number) => (
+                  <HStack as="li" key={number} gap={3} align="start">
+                    <Text as="span" type="code" color="secondary" aria-hidden>
+                      {String(number).padStart(2, '0')}
+                    </Text>
+                    <VStack gap={0.5}>
+                      <Text as="span" weight="semibold">
+                        {t(`auth.capabilities.${number}.title`)}
+                      </Text>
+                      <Text as="p" display="block" type="supporting" color="secondary">
+                        {t(`auth.capabilities.${number}.description`)}
+                      </Text>
+                    </VStack>
+                  </HStack>
+                ))}
+              </VStack>
+            </VStack>
 
-            <form {...stylex.props(styles.form)} noValidate onSubmit={login.onSubmit}>
-              <InputGroup
-                label={t('auth.keyLabel')}
-                isDisabled={controlsDisabled}
-                xstyle={styles.inputGroup}
-              >
-                <TextInput
-                  label=""
-                  controlXstyle={styles.groupedInput}
-                  htmlName="auth-key"
-                  type={visible ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  hasAutoFocus
-                  placeholder={t('auth.keyPlaceholder')}
-                  aria-describedby="auth-feedback"
-                  isDisabled={controlsDisabled}
-                  value={candidate}
-                  onChange={(value) => {
-                    login.setCandidate(value)
-                    login.handleInput()
-                  }}
-                  ref={inputRef}
-                />
-                <IconButton
-                  xstyle={styles.reveal}
-                  label={visible ? t('auth.conceal') : t('auth.reveal')}
-                  icon={visible ? <Icon icon={EyeOff} size="sm" /> : <Icon icon={Eye} size="sm" />}
-                  variant="ghost"
-                  size="sm"
-                  isDisabled={controlsDisabled}
-                  onClick={() => login.setVisible((current) => !current)}
-                />
-              </InputGroup>
-
-              {feedbackMessage !== '' && (
-                <Text as="div" type="inherit" display="block" id="auth-feedback">
-                  <Banner status={feedbackTone} title={feedbackMessage} />
+            <VStack as="section" justify="center" gap={5} padding={8} aria-labelledby="login-title">
+              <VStack gap={1.5}>
+                <Heading level={2} id="login-title">
+                  {t('auth.loginTitle')}
+                </Heading>
+                <Text as="p" display="block" type="supporting" color="secondary">
+                  {t('auth.loginDescription')}
                 </Text>
-              )}
+              </VStack>
 
-              <Button
-                type="submit"
-                variant="primary"
-                label={submitting ? t('auth.submitting') : t('auth.submit')}
-                isLoading={submitting}
-                isDisabled={controlsDisabled}
-              />
+              <form noValidate onSubmit={login.onSubmit}>
+                <VStack gap={3}>
+                  <InputGroup
+                    label={t('auth.keyLabel')}
+                    isDisabled={controlsDisabled}
+                    data-login-key-group=""
+                  >
+                  <TextInput
+                    label=""
+                    htmlName="auth-key"
+                    type={visible ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    hasAutoFocus
+                    placeholder={t('auth.keyPlaceholder')}
+                    aria-describedby="auth-feedback"
+                    isDisabled={controlsDisabled}
+                    value={candidate}
+                    onChange={(value) => {
+                      login.setCandidate(value)
+                      login.handleInput()
+                    }}
+                    ref={inputRef}
+                  />
+                  <IconButton
+                    label={visible ? t('auth.conceal') : t('auth.reveal')}
+                    icon={visible ? <Icon icon={EyeOff} size="sm" /> : <Icon icon={Eye} size="sm" />}
+                    variant="ghost"
+                    size="sm"
+                    isDisabled={controlsDisabled}
+                    onClick={() => login.setVisible((current) => !current)}
+                  />
+                </InputGroup>
 
-              <Text as="p" display="block" xstyle={styles.sessionNote}>
-                {t('auth.sessionNotePrefix')}
-                <code {...stylex.props(styles.code)}>localStorage</code>
-                {t('auth.sessionNoteSuffix')}
-              </Text>
-            </form>
+                {feedbackMessage !== '' && (
+                  <VStack id="auth-feedback">
+                    <Banner status={feedbackTone} title={feedbackMessage} />
+                  </VStack>
+                )}
 
-            <Text as="div" type="inherit" display="block" xstyle={styles.help}>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  width="100%"
+                  label={submitting ? t('auth.submitting') : t('auth.submit')}
+                  isLoading={submitting}
+                  isDisabled={controlsDisabled}
+                />
+
+                <Text as="p" display="block" type="supporting" color="secondary">
+                  {t('auth.sessionNotePrefix')}
+                  <Code>localStorage</Code>
+                  {t('auth.sessionNoteSuffix')}
+                </Text>
+                </VStack>
+              </form>
+
               <Collapsible
                 trigger={t('auth.help.title')}
                 isOpen={login.helpOpen}
                 onOpenChange={login.setHelpOpen}
               >
-                <Text as="div" type="inherit" display="block" xstyle={styles.helpSources}>
-                  <Text as="div" type="inherit" display="block">
-                    <strong {...stylex.props(styles.helpSourceTitle)}>
+                <VStack gap={3} paddingBlockStart={2}>
+                  <VStack gap={0.5}>
+                    <Text as="span" type="label" weight="semibold">
                       {t('auth.help.accessKeyTitle')}
-                    </strong>
-                    <Text as="p" display="block" xstyle={styles.helpSourceBody}>
+                    </Text>
+                    <Text as="p" display="block" type="supporting" color="secondary">
                       {t('auth.help.accessKeyDescription')}
                     </Text>
-                  </Text>
-                  <Text as="div" type="inherit" display="block">
-                    <strong {...stylex.props(styles.helpSourceTitle)}>
+                  </VStack>
+                  <VStack gap={0.5}>
+                    <Text as="span" type="label" weight="semibold">
                       {t('auth.help.environmentTitle')}
-                    </strong>
-                    <Text as="p" display="block" xstyle={styles.helpSourceBody}>
+                    </Text>
+                    <Text as="p" display="block" type="supporting" color="secondary">
                       {t('auth.help.environmentDescription', { key: 'AUTH_KEY' })}
                     </Text>
-                  </Text>
-                  <Text as="div" type="inherit" display="block">
-                    <strong {...stylex.props(styles.helpSourceTitle)}>
+                  </VStack>
+                  <VStack gap={0.5}>
+                    <Text as="span" type="label" weight="semibold">
                       {t('auth.help.fileTitle')}
-                    </strong>
-                    <Text as="p" display="block" xstyle={styles.helpSourceBody}>
+                    </Text>
+                    <Text as="p" display="block" type="supporting" color="secondary">
                       {t('auth.help.fileDescription', {
                         path: '${DATA_DIR}/auth.key',
                         containerPath: '/app/data/auth.key',
                       })}
                     </Text>
-                  </Text>
-                  <Text as="div" type="inherit" display="block">
-                    <strong {...stylex.props(styles.helpSourceTitle)}>
+                  </VStack>
+                  <VStack gap={0.5}>
+                    <Text as="span" type="label" weight="semibold">
                       {t('auth.help.dockerTitle')}
-                    </strong>
-                    <Text as="p" display="block" xstyle={styles.helpSourceBody}>
+                    </Text>
+                    <Text as="p" display="block" type="supporting" color="secondary">
                       {t('auth.help.dockerDescription', {
                         command: 'docker exec -it gpt-load sh',
                       })}
                     </Text>
-                  </Text>
-                </Text>
+                  </VStack>
+                </VStack>
               </Collapsible>
-            </Text>
 
-            <Text as="p" display="block" xstyle={styles.recovery}>
-              {t('auth.recoveryPrefix')}{' '}
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                xstyle={styles.recoveryAction}
-                isDisabled={controlsDisabled}
-                label={t('auth.recoveryAction')}
-                onClick={() => void login.retryFromHelp()}
-              />{' '}
-              {t('auth.recoverySuffix')}
-            </Text>
+              <HStack align="center" wrap="wrap" gap={1}>
+                <Text as="span" type="supporting" color="secondary">
+                  {t('auth.recoveryPrefix')}
+                </Text>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={controlsDisabled}
+                  label={t('auth.recoveryAction')}
+                  onClick={() => void login.retryFromHelp()}
+                />
+                <Text as="span" type="supporting" color="secondary">
+                  {t('auth.recoverySuffix')}
+                </Text>
+              </HStack>
 
-            <Text as="p" display="block" xstyle={styles.instance}>
-              {t('auth.instance', { origin: window.location.origin })}
-            </Text>
-          </Text>
-        </section>
-      </Text>
+              <Text as="p" display="block" type="supporting" color="secondary">
+                {t('auth.instance', { origin: window.location.origin })}
+              </Text>
+            </VStack>
+          </Grid>
+        </Card>
+      </Center>
     </VStack>
   )
 }

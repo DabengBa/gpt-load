@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react'
+import { CircleAlert, CircleCheck, CircleHelp, CircleOff } from 'lucide-react'
 import type {
   RequestLogAttemptDto,
   RequestLogDetailDto,
@@ -10,7 +12,22 @@ import {
   requestLogAttemptReasonText,
 } from '@shared/domain/monitor/log-format'
 
-import { styles, type StatusTone } from './log-detail-drawer.styles'
+export type StatusTone = 'neutral' | 'success' | 'warning' | 'danger'
+
+export const badgeVariants = {
+  neutral: 'neutral',
+  success: 'success',
+  warning: 'warning',
+  danger: 'error',
+} as const
+
+// Classic StatusBadge always renders a tone icon (12px at compact size).
+export const badgeIcons: Record<StatusTone, LucideIcon> = {
+  neutral: CircleHelp,
+  success: CircleCheck,
+  warning: CircleAlert,
+  danger: CircleOff,
+}
 
 export function logTranslator(
   t: (id: MessageId, values?: Record<string, string | number>) => string,
@@ -30,10 +47,11 @@ export function attemptTone(attempt: RequestLogAttemptDto): 'success' | 'danger'
   return attempt.will_retry ? 'warning' : 'danger'
 }
 
-export function timingTone(status: RequestLogFeedbackStatus | null) {
-  if (status === 'slow') return styles.timingSlow
-  if (status === 'faulty') return styles.timingFaulty
-  return null
+export function timingColor(
+  status: RequestLogFeedbackStatus | null,
+): 'accent' | 'primary' {
+  if (status === 'slow' || status === 'faulty') return 'accent'
+  return 'primary'
 }
 
 export function errorMessageNeedsDisclosure(message: string): boolean {

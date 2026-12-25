@@ -122,6 +122,16 @@
     [data-schedule-settings] input[data-input-inner] {
       min-height: 44px;
     }
+    /* Match touch-target IconButton height inside LoginView's InputGroup on narrow viewports. */
+    [data-login-key-group] {
+      min-height: var(--touch-target, 44px);
+    }
+  }
+
+  /* Keep ModelFingerprintDialog's candidate <ol> directly scrollable and keyboard-focusable. */
+  [data-fingerprint-candidates] {
+    max-height: 188px;
+    overflow-y: auto;
   }
 
   /* Route-change View Transitions (TanStack Router defaultViewTransition):

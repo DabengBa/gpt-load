@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, Tooltip, Icon, Text } from '@astryxdesign/core'
+import { Badge, Button, Code, HStack, Icon, Text, Tooltip } from '@astryxdesign/core'
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -7,12 +6,15 @@ import { formatISOInstant, formatLocalInstantWithSeconds } from '@shared/lib/for
 
 import { useT } from '../../app/i18n'
 import { useClipboardCopy } from '../../app/use-clipboard-copy'
-import { styles } from './log-detail-drawer.styles'
 
 export function LogInstant({ instant }: { instant: number }) {
   const dateTime = formatISOInstant(instant)
   if (dateTime === undefined) {
-    return <Text as="span" type="inherit" xstyle={styles.invalidInstant}>{String(instant)}</Text>
+    return (
+      <Text as="span" type="code" color="accent">
+        {String(instant)}
+      </Text>
+    )
   }
   return <time dateTime={dateTime}>{formatLocalInstantWithSeconds(instant)}</time>
 }
@@ -24,11 +26,9 @@ export function LogInstant({ instant }: { instant: number }) {
  */
 export function OverflowTip({
   content,
-  xstyle,
   children,
 }: {
   content: string
-  xstyle?: stylex.StyleXStyles
   children: ReactNode
 }) {
   const [element, setElement] = useState<HTMLElement | null>(null)
@@ -57,9 +57,9 @@ export function OverflowTip({
 
   return (
     <Tooltip content={content} isEnabled={overflowing} placement="above">
-      <code ref={setElement} tabIndex={overflowing ? 0 : undefined} {...stylex.props(xstyle)}>
+      <Code ref={setElement} tabIndex={overflowing ? 0 : undefined}>
         {children}
-      </code>
+      </Code>
     </Tooltip>
   )
 }
@@ -75,14 +75,12 @@ export function CredentialCopyChip({
   successLabel,
   failureLabel,
   resolveValue,
-  xstyle,
 }: {
   value: string
   label: string
   successLabel: string
   failureLabel: string
   resolveValue?: () => string | Promise<string>
-  xstyle?: stylex.StyleXStyles
 }) {
   const { copy, pending, dialog } = useClipboardCopy()
   const [state, setState] = useState<'idle' | 'success' | 'failure'>('idle')
@@ -110,20 +108,13 @@ export function CredentialCopyChip({
   }
 
   return (
-    <Text as="span" type="inherit" xstyle={styles.copyChipWrap}>
+    <HStack as="span" align="center" gap={1.5}>
       <Button
         variant="ghost"
         size="sm"
         isIconOnly
         label={label}
         icon={<Icon icon={Copy} size="sm" />}
-        xstyle={[
-          styles.copyChip,
-          styles.copyChipIcon,
-          state === 'success' && styles.copyChipSuccess,
-          state === 'failure' && styles.copyChipFailure,
-          xstyle,
-        ]}
         data-state={state}
         aria-label={label}
         aria-busy={pending}
@@ -131,18 +122,16 @@ export function CredentialCopyChip({
         onClick={() => void copyValue()}
       />
       {state !== 'idle' && (
-        <Text as="span" type="inherit"
-          xstyle={[styles.copyChipFeedback,
-            state === 'failure' && styles.copyChipFeedbackFailure]}
+        <Badge
+          variant={state === 'success' ? 'success' : 'error'}
+          label={state === 'success' ? successLabel : failureLabel}
           role="status"
           aria-live="polite"
           aria-atomic="true"
-        >
-          {state === 'success' ? successLabel : failureLabel}
-        </Text>
+        />
       )}
       {dialog}
-    </Text>
+    </HStack>
   )
 }
 
@@ -158,7 +147,6 @@ export function ErrorMessageToggle({
     <Button
       variant="ghost"
       size="sm"
-      xstyle={[styles.linkToggle, styles.errorMessageToggle]}
       aria-expanded={expanded}
       onClick={onClick}
       label={

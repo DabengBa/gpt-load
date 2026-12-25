@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Badge, Button, Heading, Icon, Stack, Text } from '@astryxdesign/core'
+import { Badge, Button, Divider, Heading, Icon, Stack, Text, VStack } from '@astryxdesign/core'
 import { Download, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
@@ -12,8 +11,7 @@ import type {
 import { downloadDebugCapture } from '@shared/control/resources/debug-captures'
 import type { MessageId } from '@shared/i18n/message-ids'
 
-import { badgeVariants, styles } from './log-detail-drawer.styles'
-import type { StatusTone } from './log-detail-drawer.styles'
+import { badgeVariants, type StatusTone } from './log-detail-drawer-model'
 
 type T = (id: MessageId, values?: Record<string, string | number>) => string
 
@@ -91,18 +89,16 @@ export function DebugCaptureSection({
   const downloadable = sessions.filter((session) => session.complete)
 
   return (
-    <section {...stylex.props(styles.section)} data-testid="log-detail__capture">
-      <Heading level={3} xstyle={styles.sectionTitle}>
-        {t('monitor.logs.drawer.capture.title')}
-      </Heading>
-      <Text as="p" type="supporting" color="secondary" display="block" xstyle={styles.description}>
+    <VStack as="section" gap={3} paddingBlock={4} data-testid="log-detail__capture">
+      <Divider />
+      <Heading level={3}>{t('monitor.logs.drawer.capture.title')}</Heading>
+      <Text as="p" type="supporting" color="secondary" display="block">
         {t('monitor.logs.drawer.capture.description')}
       </Text>
-      <Stack direction="horizontal" wrap="wrap" align="center" gap={2} paddingBlockEnd={3}>
+      <Stack direction="horizontal" wrap="wrap" align="center" gap={2}>
         <Badge
           variant={badgeVariants[statusTone[status]]}
           label={t(statusMessage[status])}
-          xstyle={styles.badge}
         />
         {loading && (
           <Text as="span" type="supporting" color="secondary">
@@ -111,21 +107,21 @@ export function DebugCaptureSection({
         )}
       </Stack>
       {fetchError && (
-        <Text as="p" display="block" role="status" xstyle={styles.captureWarning}>
+        <Text as="p" display="block" type="supporting" color="accent" role="status">
           {t('monitor.logs.drawer.capture.unavailable')}
         </Text>
       )}
       {expired && (
-        <Text as="p" display="block" role="status" xstyle={styles.captureWarning}>
+        <Text as="p" display="block" type="supporting" color="accent" role="status">
           {t('monitor.logs.drawer.capture.expired')}
         </Text>
       )}
       {downloadFailed && (
-        <Text as="p" display="block" role="status" xstyle={styles.captureWarning}>
+        <Text as="p" display="block" type="supporting" color="accent" role="status">
           {t('monitor.logs.drawer.capture.unavailable')}
         </Text>
       )}
-      <Stack direction="horizontal" wrap="wrap" gap={2} paddingBlockStart={3}>
+      <Stack direction="horizontal" wrap="wrap" gap={2}>
         <Button
           type="button"
           variant="ghost"
@@ -174,6 +170,6 @@ export function DebugCaptureSection({
           </Text>
         ))}
       {status === 'unavailable' && <Icon icon={TriangleAlert} size="sm" />}
-    </section>
+    </VStack>
   )
 }
