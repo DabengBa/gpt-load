@@ -257,7 +257,7 @@ function CurrentAccessKeyCostLimits({
                         label={t(`accessKeys.costLimits.status.${rule.status}` as MessageId)}
                       />
                     </Stack>
-                    <Stack direction="vertical" gap={1} data-quota-tone={tone}>
+                    <Stack direction="vertical" gap={1}>
                       <Stack direction="horizontal" align="center" justify="between" gap={2}>
                         <Tooltip content={usage}>
                           <Text as="span" type="supporting" color="secondary">

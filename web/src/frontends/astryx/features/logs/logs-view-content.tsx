@@ -123,7 +123,7 @@ export function LogsViewContent({
       aria-labelledby="logs-title"
     >
       <Stack direction="vertical" gap={3} width="100%" data-testid="logs-tab">
-        <Heading level={1} id="logs-title" data-shell-page-title>
+        <Heading level={1} id="logs-title">
           {t('shell.logs')}
         </Heading>
 

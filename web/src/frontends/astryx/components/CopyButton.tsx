@@ -1,5 +1,4 @@
 import { Badge, Button, Dialog, DialogHeader, HStack, Icon, Layout, LayoutContent, LayoutFooter, Text, TextInput, VStack } from '@astryxdesign/core'
-import type * as stylex from '@stylexjs/stylex'
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -124,13 +123,11 @@ export function CopyButton({
   label,
   successLabel,
   failureLabel,
-  xstyle,
 }: {
   value: string
   label: string
   successLabel: string
   failureLabel: string
-  xstyle?: stylex.StyleXStyles
 }) {
   const [state, setState] = useState<'idle' | 'success' | 'failure'>('idle')
   const [pending, setPending] = useState(false)
@@ -181,7 +178,6 @@ export function CopyButton({
         }
         isLoading={pending}
         onClick={() => void copy()}
-        xstyle={xstyle}
       />
       {state !== 'idle' && (
         <Badge

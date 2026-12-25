@@ -28,7 +28,7 @@ export function GroupCollectionHeader({
         gap={3}
         wrap="wrap"
       >
-        <Heading level={1} id="groups-title" data-shell-page-title>
+        <Heading level={1} id="groups-title">
           {t('groups.title')}
         </Heading>
         {children && <StackItem size="fill">{children}</StackItem>}

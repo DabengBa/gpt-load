@@ -76,7 +76,7 @@ export function MonitorView() {
 
   return (
     <Stack as="section" direction="vertical" gap={2} padding={4} aria-labelledby="monitor-title">
-      <Heading level={1} id="monitor-title" data-shell-page-title>
+      <Heading level={1} id="monitor-title">
         {t('monitor.title')}
       </Heading>
 
