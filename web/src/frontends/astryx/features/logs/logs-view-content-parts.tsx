@@ -1,4 +1,4 @@
-import { Banner, Button, EmptyState, Skeleton, Icon, Text } from '@astryxdesign/core'
+import { Banner, Button, EmptyState, Icon, Skeleton, Stack } from '@astryxdesign/core'
 import { Search, TriangleAlert } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -8,7 +8,6 @@ import type { MessageId } from '@shared/i18n/message-ids'
 import { ContentPanel } from '../../components/ContentPanel'
 import { LogsPagination } from './LogsPagination'
 import { LogsTable } from './LogsTable'
-import { styles } from './logs-view.styles'
 
 type Translate = (id: MessageId, values?: Record<string, string | number>) => string
 
@@ -19,11 +18,11 @@ interface LoadingSkeletonProps {
 
 function LoadingSkeleton({ count, t }: LoadingSkeletonProps) {
   return (
-    <Text as="div" type="inherit" display="block" role="status" aria-label={t('monitor.logs.loading')} xstyle={styles.skeleton}>
+    <Stack direction="vertical" gap={2} role="status" aria-label={t('monitor.logs.loading')}>
       {Array.from({ length: count }, (_, index) => (
         <Skeleton key={index} height={52} radius={2} />
       ))}
-    </Text>
+    </Stack>
   )
 }
 
@@ -34,7 +33,7 @@ interface RetryStateProps {
 
 function LoadFailed({ t, onRetry }: RetryStateProps) {
   return (
-    <Text as="div" type="inherit" display="block" role="alert" xstyle={styles.state}>
+    <Stack direction="vertical" paddingBlock={6} role="alert">
       <EmptyState
         title={t('monitor.logs.loadFailed')}
         icon={<Icon icon={TriangleAlert} size="md" />}
@@ -42,7 +41,7 @@ function LoadFailed({ t, onRetry }: RetryStateProps) {
           <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
         }
       />
-    </Text>
+    </Stack>
   )
 }
 

@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, Heading, Text } from '@astryxdesign/core'
+import { Button, Heading, Stack } from '@astryxdesign/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useIntl } from 'react-intl'
@@ -22,7 +21,6 @@ import { SchedulePanel, type SchedulePanelHandle } from './SchedulePanel'
 import { ScheduleAccessReadOnly } from './ScheduleAccessReadOnly'
 import { ModelUpstreamDrawer, type ModelUpstreamDrawerHandle } from '../models/ModelUpstreamDrawer'
 import { ModelPriceToolsDrawer } from '../models/ModelPriceToolsDrawer'
-import { styles } from './parts/scheduleViewStyles'
 import { useScheduleLabels } from './parts/useScheduleLabels'
 import { useScheduleNavigation } from './parts/useScheduleNavigation'
 import { ScheduleNavigationDialog } from './parts/ScheduleNavigationDialog'
@@ -101,10 +99,10 @@ function ScheduleViewPresentation({
   const scheduleLabels = useScheduleLabels()
   const [priceToolsOpen, setPriceToolsOpen] = useState(false)
   return (
-    <section {...stylex.props(styles.page)} aria-labelledby="schedule-title">
-      <Text as="div" type="inherit" display="block" xstyle={styles.sheet} data-testid="schedule-page">
-        <Text as="div" type="inherit" display="block" xstyle={styles.headerRow}>
-          <Heading level={1} id="schedule-title" data-shell-page-title xstyle={styles.title}>
+    <Stack as="section" direction="vertical" gap={2} padding={4} aria-labelledby="schedule-title">
+      <Stack direction="vertical" gap={2} data-testid="schedule-page">
+        <Stack direction="horizontal" align="center" justify="between" gap={3} wrap="wrap">
+          <Heading level={1} id="schedule-title" data-shell-page-title>
             {t('shell.schedule')}
           </Heading>
           {isAdmin && isCanonicalQuery && (
@@ -115,9 +113,9 @@ function ScheduleViewPresentation({
               onClick={() => setPriceToolsOpen(true)}
             />
           )}
-        </Text>
+        </Stack>
         {isAdmin && isCanonicalQuery && (
-          <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
+          <Stack direction="vertical" paddingBlockStart={2}>
             <SchedulePanel
               ref={panelRef}
               externalModel={scheduleState.externalModel}
@@ -140,7 +138,7 @@ function ScheduleViewPresentation({
 
               onOpenPrice={(priceID) => void openPrice(priceID)}
             />
-          </Text>
+          </Stack>
         )}
         {!isAdmin && isCanonicalQuery && (
           <ScheduleAccessReadOnly
@@ -161,7 +159,7 @@ function ScheduleViewPresentation({
             }}
           />
         )}
-      </Text>
+      </Stack>
       {isAdmin && isCanonicalQuery && (
         <ModelPriceToolsDrawer
           isOpen={priceToolsOpen}
@@ -182,7 +180,7 @@ function ScheduleViewPresentation({
         onDiscard={discardAndContinue}
         onSave={saveAndContinue}
       />
-    </section>
+    </Stack>
   )
 }
 
