@@ -1,16 +1,19 @@
-import * as stylex from '@stylexjs/stylex'
 import {
+  Badge,
   Button,
+  Card,
   CheckboxInput,
+  Code,
+  Icon,
   SegmentedControl,
   SegmentedControlItem,
   Skeleton,
+  Stack,
+  StackItem,
+  Text,
   TextInput,
   Tooltip,
-  Icon,
-  HStack,
-  Stack,
-  Text,
+  VisuallyHidden,
 } from '@astryxdesign/core'
 import { CircleDollarSign, Radar, RefreshCw, Search } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -18,6 +21,7 @@ import { useState, type ReactNode } from 'react'
 import type { ModelCandidate } from '@shared/control/resources/providers'
 import type { ModelDiscoveryDrawerLabels } from '@shared/domain/models/model-draft'
 import { useStableLoading } from '../../app/collection-loading'
+import { useMediaQuery } from '../../app/use-media-query'
 import { DetailPanel } from '../../components/DetailPanel'
 import { InlineNotice } from '../../components/InlineNotice'
 
@@ -110,32 +114,36 @@ function DiscoveryFilters({
   onFilterChange: (filter: DiscoveryFilter) => void
 }) {
   return (
-    <HStack xstyle={styles.filters}>
-      <TextInput
-        controlXstyle={styles.search}
-        label={labels.search}
-        isLabelHidden
-        placeholder={labels.search}
-        startIcon={<Icon icon={Search} size="sm" />}
-        value={value}
-        hasClear
-        size="sm"
-        isDisabled={disabled}
-        onChange={onSearchChange}
-      />
-      <SegmentedControl
-        value={filter}
-        label={labels.filterLabel}
-        size="sm"
-        isDisabled={disabled}
-        onChange={(next) => {
-          if (next === 'unadded' || next === 'all') onFilterChange(next)
-        }}
-      >
-        <SegmentedControlItem value="all" label={labels.filterAll} />
-        <SegmentedControlItem value="unadded" label={labels.filterUnadded} />
-      </SegmentedControl>
-    </HStack>
+    <Stack direction="horizontal" align="center" gap={2} paddingBlockEnd={3}>
+      <StackItem size="fill">
+        <TextInput
+          width="100%"
+          label={labels.search}
+          isLabelHidden
+          placeholder={labels.search}
+          startIcon={<Icon icon={Search} size="sm" />}
+          value={value}
+          hasClear
+          size="sm"
+          isDisabled={disabled}
+          onChange={onSearchChange}
+        />
+      </StackItem>
+      <StackItem size="static">
+        <SegmentedControl
+          value={filter}
+          label={labels.filterLabel}
+          size="sm"
+          isDisabled={disabled}
+          onChange={(next) => {
+            if (next === 'unadded' || next === 'all') onFilterChange(next)
+          }}
+        >
+          <SegmentedControlItem value="all" label={labels.filterAll} />
+          <SegmentedControlItem value="unadded" label={labels.filterUnadded} />
+        </SegmentedControl>
+      </StackItem>
+    </Stack>
   )
 }
 
@@ -158,7 +166,7 @@ function DiscoveryState({
 }) {
   if (loading || loadingVisible) {
     return (
-      <Stack role="status" aria-label={labels.loading} xstyle={styles.skeleton}>
+      <Stack direction="vertical" gap={1} minHeight={328} role="status" aria-label={labels.loading}>
         <Skeleton height={58} radius={2} />
         <Skeleton height={58} radius={2} />
         <Skeleton height={58} radius={2} />
@@ -167,10 +175,16 @@ function DiscoveryState({
       </Stack>
     )
   }
-  if (diagnostic) return <Stack xstyle={styles.state}>{diagnostic}</Stack>
+  if (diagnostic) {
+    return (
+      <Stack direction="vertical" minHeight={280} paddingBlockStart={3}>
+        {diagnostic}
+      </Stack>
+    )
+  }
   if (error) {
     return (
-      <Stack xstyle={styles.state}>
+      <Stack direction="vertical" minHeight={280} paddingBlockStart={3}>
         <InlineNotice
           tone="danger"
           action={
@@ -208,52 +222,64 @@ function DiscoveryCandidateRow({
   onSelect: (checked: boolean) => void
 }) {
   return (
-    <label {...stylex.props(styles.candidate, added && styles.candidateAdded)}>
-      <CheckboxInput
-        value={added || selected}
-        isDisabled={disabled || added}
-        label={added ? `${labels.alreadyAdded} · ${candidate.name}` : candidate.name}
-        isLabelHidden
-        disabledMessage={added ? labels.alreadyAdded : undefined}
-        onChange={onSelect}
-      />
-      <Text as="span" type="inherit" xstyle={styles.identity}>
-        <strong {...stylex.props(styles.identityName)} title={candidate.name}>
-          {candidate.name}
-        </strong>
-        <code {...stylex.props(styles.identityId)} title={candidate.id}>
-          {candidate.id}
-        </code>
-      </Text>
-      <Text as="span" type="inherit" xstyle={styles.evidence}>
-        {candidate.sources.includes('live') && (
-          <Tooltip content={labels.sources.live}>
-            <Text
-              as="span"
-              type="inherit"
-              xstyle={[styles.statusIcon, styles.statusIconLive]}
-              role="img"
-              aria-label={labels.sources.live}
-            >
-              <Icon icon={Radar} size="md" />
-            </Text>
-          </Tooltip>
-        )}
-        {candidate.pricing_source && (
-          <Tooltip content={labels.pricingDiscovered(candidate.pricing_source)}>
-            <Text
-              as="span"
-              type="inherit"
-              xstyle={[styles.statusIcon, styles.statusIconPricing]}
-              role="img"
-              aria-label={labels.pricingDiscovered(candidate.pricing_source)}
-            >
-              <Icon icon={CircleDollarSign} size="md" />
-            </Text>
-          </Tooltip>
-        )}
-      </Text>
-    </label>
+    <Card variant={added ? 'muted' : 'default'} padding={2}>
+      <Stack as="label" direction="horizontal" align="center" gap={2}>
+        <StackItem size="static">
+          <CheckboxInput
+            value={added || selected}
+            isDisabled={disabled || added}
+            label={added ? `${labels.alreadyAdded} · ${candidate.name}` : candidate.name}
+            isLabelHidden
+            disabledMessage={added ? labels.alreadyAdded : undefined}
+            onChange={onSelect}
+          />
+        </StackItem>
+        <StackItem size="fill">
+          <Stack direction="vertical" gap={0}>
+            <Tooltip content={candidate.name}>
+              <Text
+                as="span"
+                type="body"
+                weight="semibold"
+                color={added ? 'secondary' : 'primary'}
+                maxLines={1}
+              >
+                {candidate.name}
+              </Text>
+            </Tooltip>
+            <Tooltip content={candidate.id}>
+              <Code color="secondary">{candidate.id}</Code>
+            </Tooltip>
+          </Stack>
+        </StackItem>
+        <StackItem size="static">
+          <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+            {candidate.sources.includes('live') && (
+              <Tooltip content={labels.sources.live}>
+                <Badge
+                  variant="info"
+                  icon={<Icon icon={Radar} size="sm" />}
+                  label=""
+                  role="img"
+                  aria-label={labels.sources.live}
+                />
+              </Tooltip>
+            )}
+            {candidate.pricing_source && (
+              <Tooltip content={labels.pricingDiscovered(candidate.pricing_source)}>
+                <Badge
+                  variant="success"
+                  icon={<Icon icon={CircleDollarSign} size="sm" />}
+                  label=""
+                  role="img"
+                  aria-label={labels.pricingDiscovered(candidate.pricing_source)}
+                />
+              </Tooltip>
+            )}
+          </Stack>
+        </StackItem>
+      </Stack>
+    </Card>
   )
 }
 
@@ -275,32 +301,37 @@ function DiscoveryCandidateList({
   onSelect: (candidate: ModelCandidate, checked: boolean) => void
 }) {
   return (
-    <fieldset {...stylex.props(styles.candidateList)}>
-      <legend {...stylex.props(styles.srOnly)}>{labels.filterLabel}</legend>
-      <HStack xstyle={styles.legend} role="group" aria-label={labels.legendLabel}>
-        <Text as="span" type="inherit" xstyle={styles.legendItem}>
-          <Text
-            as="span"
-            type="inherit"
-            xstyle={[styles.statusIcon, styles.statusIconLive]}
-            aria-hidden
-          >
-            <Icon icon={Radar} size="sm" />
+    <Stack as="fieldset" direction="vertical" gap={2}>
+      <VisuallyHidden>
+        <legend>{labels.filterLabel}</legend>
+      </VisuallyHidden>
+      <Stack
+        direction="horizontal"
+        align="center"
+        gap={3}
+        wrap="wrap"
+        paddingBlockEnd={2}
+        role="group"
+        aria-label={labels.legendLabel}
+      >
+        <Stack direction="horizontal" align="center" gap={1}>
+          <Badge variant="info" icon={<Icon icon={Radar} size="sm" />} label="" aria-hidden />
+          <Text as="span" type="supporting" color="secondary">
+            {labels.sources.live}
           </Text>
-          {labels.sources.live}
-        </Text>
-        <Text as="span" type="inherit" xstyle={styles.legendItem}>
-          <Text
-            as="span"
-            type="inherit"
-            xstyle={[styles.statusIcon, styles.statusIconPricing]}
+        </Stack>
+        <Stack direction="horizontal" align="center" gap={1}>
+          <Badge
+            variant="success"
+            icon={<Icon icon={CircleDollarSign} size="sm" />}
+            label=""
             aria-hidden
-          >
-            <Icon icon={CircleDollarSign} size="sm" />
+          />
+          <Text as="span" type="supporting" color="secondary">
+            {labels.pricingLegend}
           </Text>
-          {labels.pricingLegend}
-        </Text>
-      </HStack>
+        </Stack>
+      </Stack>
       {visibleCandidates.map((candidate) => (
         <DiscoveryCandidateRow
           key={candidate.id}
@@ -313,13 +344,13 @@ function DiscoveryCandidateList({
         />
       ))}
       {visibleCandidates.length === 0 && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.emptyFeedback}>
+        <Stack paddingBlockStart={3}>
           <InlineNotice tone="warning">
             {candidates.length ? labels.noMatches : labels.empty}
           </InlineNotice>
-        </Text>
+        </Stack>
       )}
-    </fieldset>
+    </Stack>
   )
 }
 
@@ -419,6 +450,7 @@ export function ModelDiscoveryDrawer({
     onConfirm(candidates.filter(({ id }) => picked.has(id)))
   }
 
+  const narrow = useMediaQuery('(max-width: 520px)')
   return (
     <DetailPanel
       isOpen={open}
@@ -427,8 +459,19 @@ export function ModelDiscoveryDrawer({
       dismissible={dismissible && !loading}
       onOpenChange={onOpenChange}
       footer={
-        <HStack xstyle={styles.footer}>
-          <HStack xstyle={styles.selection}>
+        <Stack
+          direction={narrow ? 'vertical' : 'horizontal'}
+          align={narrow ? 'stretch' : 'center'}
+          justify="between"
+          gap={3}
+          width="100%"
+        >
+          <Stack
+            direction="horizontal"
+            align="center"
+            justify={narrow ? 'between' : 'start'}
+            gap={2}
+          >
             <Button
               variant="secondary"
               size="sm"
@@ -436,17 +479,17 @@ export function ModelDiscoveryDrawer({
               onClick={toggleVisibleCandidates}
               label={allVisibleSelected ? labels.deselectAll : labels.selectAll}
             />
-            <Text as="span" type="inherit" aria-live="polite">
+            <Text as="span" type="supporting" color="secondary" aria-live="polite">
               {labels.selected(selectedIds.length)}
             </Text>
-            <Text as="span" type="inherit" xstyle={styles.selectionDetail} aria-live="polite">
+            <Text as="span" type="supporting" color="secondary" aria-live="polite">
               {labels.selectedDetail(
                 selectableVisible.filter(({ id }) => selected.has(id)).length,
                 selectableVisible.length,
               )}
             </Text>
-          </HStack>
-          <HStack xstyle={styles.actions}>
+          </Stack>
+          <Stack direction="horizontal" align="center" gap={2}>
             {footerActions}
             <Button
               variant="secondary"
@@ -461,8 +504,8 @@ export function ModelDiscoveryDrawer({
               onClick={confirm}
               label={labels.confirm}
             />
-          </HStack>
-        </HStack>
+          </Stack>
+        </Stack>
       }
     >
       <DiscoveryFilters
@@ -473,7 +516,7 @@ export function ModelDiscoveryDrawer({
         onSearchChange={setSearchValue}
         onFilterChange={setFilterValue}
       />
-      <Text as="div" type="inherit" display="block" aria-busy={loading || undefined}>
+      <Stack direction="vertical" aria-busy={loading || undefined}>
         <DiscoveryState
           loading={loading}
           loadingVisible={loadingVisible}
@@ -494,155 +537,7 @@ export function ModelDiscoveryDrawer({
             onSelect={setCandidate}
           />
         )}
-      </Text>
+      </Stack>
     </DetailPanel>
   )
 }
-
-const styles = stylex.create({
-  filters: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-    marginBottom: 'var(--space-3)',
-  },
-  search: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: '0%',
-    minWidth: 0,
-  },
-  skeleton: {
-    display: 'grid',
-    gap: '2px',
-    minHeight: '328px',
-  },
-  state: {
-    display: 'grid',
-    minHeight: '280px',
-    alignItems: 'start',
-    paddingTop: 'var(--space-3)',
-  },
-  candidateList: {
-    display: 'grid',
-    margin: 0,
-    borderWidth: 0,
-    padding: 0,
-  },
-  candidate: {
-    display: 'grid',
-    minHeight: 0,
-    gridTemplateColumns: {
-      default: 'auto minmax(0, 1fr) minmax(52px, auto)',
-      '@media (max-width: 520px)': 'auto minmax(0, 1fr)',
-    },
-    alignItems: 'center',
-    gap: '10px',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
-    paddingBlock: 'var(--space-3)',
-    paddingInline: '1px',
-    cursor: 'pointer',
-  },
-  candidateAdded: {
-    color: 'var(--color-text-muted)',
-    cursor: 'not-allowed',
-  },
-  identity: {
-    display: 'grid',
-    minWidth: 0,
-    gap: '2px',
-  },
-  identityName: {
-    minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    fontSize: 'var(--text-sm)',
-  },
-  identityId: {
-    minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  evidence: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: { default: 'flex-end', '@media (max-width: 520px)': 'flex-start' },
-    gridColumn: { default: null, '@media (max-width: 520px)': '2' },
-    flexWrap: 'wrap',
-    gap: 'var(--space-2)',
-  },
-  statusIcon: {
-    display: 'grid',
-    width: '24px',
-    height: '24px',
-    placeItems: 'center',
-    borderRadius: 'var(--radius-control)',
-  },
-  statusIconLive: {
-    backgroundColor: 'var(--color-action-soft)',
-    color: 'var(--color-action)',
-  },
-  statusIconPricing: {
-    backgroundColor: 'var(--color-success-bg)',
-    color: 'var(--color-success)',
-  },
-  emptyFeedback: {
-    marginTop: 'var(--space-3)',
-  },
-  footer: {
-    display: 'flex',
-    width: '100%',
-    alignItems: { default: 'center', '@media (max-width: 520px)': 'stretch' },
-    flexDirection: { default: 'row', '@media (max-width: 520px)': 'column' },
-    justifyContent: 'space-between',
-    gap: 'var(--space-3)',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-  },
-  selection: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: { default: null, '@media (max-width: 520px)': 'space-between' },
-    gap: 'var(--space-2)',
-  },
-  selectionDetail: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  legend: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 'var(--space-2) var(--space-3)',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
-    paddingBlockEnd: 'var(--space-2)',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  legendItem: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 'var(--space-1)',
-  },
-  actions: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-  },
-  srOnly: {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
-    whiteSpace: 'nowrap',
-  },
-})

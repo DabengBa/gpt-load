@@ -1,21 +1,21 @@
-import * as stylex from '@stylexjs/stylex'
 import {
+  Banner,
   Button,
+  Card,
   Dialog,
   DialogHeader,
+  Grid,
+  Icon,
   IconButton,
   Layout,
   LayoutContent,
   LayoutFooter,
-  TextInput,
-  Icon,
-  VStack,
-  Text,
-  HStack,
   Stack,
+  StackItem,
+  Text,
+  TextInput,
 } from '@astryxdesign/core'
-import { Plus, TriangleAlert, X } from 'lucide-react'
-import { useState } from 'react'
+import { Plus, X } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import {
@@ -28,160 +28,7 @@ import {
 import { formatInteger } from '@shared/lib/format'
 
 import { useT } from '../../app/i18n'
-
-const MATRIX_NARROW = '@media (max-width: 560px)'
-
-const styles = stylex.create({
-  matrix: {
-    display: 'grid',
-    minWidth: 0,
-    gap: 'var(--space-2-5)',
-  },
-  grid: {
-    display: 'grid',
-    minWidth: 0,
-    gap: 'var(--space-1-75) var(--space-2)',
-  },
-  row: {
-    display: 'grid',
-    minWidth: 0,
-    gridTemplateColumns: {
-      default: 'minmax(0, 1fr) var(--control-xs, 32px)',
-      [MATRIX_NARROW]: 'minmax(0, 1fr) auto',
-    },
-    alignItems: 'center',
-    gap: 'var(--space-1-75)',
-  },
-  rowTiered: {
-    gridTemplateColumns: {
-      default: '76px minmax(0, 1fr) calc(var(--control-xs, 32px) * 2)',
-      [MATRIX_NARROW]: 'minmax(0, 1fr) auto',
-    },
-  },
-  headerRow: {
-    display: { default: 'grid', [MATRIX_NARROW]: 'none' },
-    alignItems: 'end',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  headerCells: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-    paddingInlineStart: 'calc(var(--space-2) + 1px)',
-  },
-  group: {
-    display: 'grid',
-    minWidth: 0,
-    gridTemplateColumns: {
-      default: 'repeat(4, minmax(0, 1fr))',
-      [MATRIX_NARROW]: 'repeat(2, minmax(0, 1fr))',
-    },
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface)',
-  },
-  groupFocused: {
-    borderColor: 'var(--color-focus)',
-    boxShadow: 'var(--focus-ring)',
-  },
-  groupThreshold: {
-    gridTemplateColumns: 'minmax(0, 1fr)',
-  },
-  groupCell: {
-    gridColumn: { default: 'auto', [MATRIX_NARROW]: '1 / -1' },
-    gridRow: { default: 'auto', [MATRIX_NARROW]: '2' },
-  },
-  thresholdCell: {
-    gridColumn: { default: 'auto', [MATRIX_NARROW]: '1' },
-    gridRow: { default: 'auto', [MATRIX_NARROW]: '1' },
-  },
-  actionsCell: {
-    gridColumn: { default: 'auto', [MATRIX_NARROW]: '2' },
-    gridRow: { default: 'auto', [MATRIX_NARROW]: '1' },
-  },
-  actions: {
-    display: 'grid',
-    gridAutoFlow: 'column',
-    gridAutoColumns: 'var(--control-xs, 32px)',
-    alignItems: 'center',
-    justifyContent: 'start',
-  },
-  cellInput: {
-    borderWidth: 0,
-    borderRadius: 0,
-    backgroundColor: 'transparent',
-  },
-  field: {
-    display: 'grid',
-    minWidth: 0,
-  },
-  fieldLabel: {
-    display: { default: 'none', [MATRIX_NARROW]: 'block' },
-    padding: 'var(--space-1) var(--space-2) 0',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  cellInputInvalid: {
-    backgroundColor: 'var(--color-danger-bg)',
-  },
-  cellInputDivider: {
-    borderInlineStartWidth: 1,
-    borderInlineStartStyle: 'solid',
-    borderInlineStartColor: 'var(--color-border-subtle)',
-  },
-  error: {
-    margin: 0,
-    color: 'var(--color-danger)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  rules: {
-    display: 'grid',
-    gap: 'var(--space-1)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  cacheRule: {
-    margin: 0,
-    color: 'var(--color-text-muted)',
-  },
-  tierRules: {
-    display: 'grid',
-    gap: 'var(--space-0-75)',
-    margin: 0,
-    padding: 0,
-    color: 'var(--color-text-faint)',
-    listStyle: 'none',
-    lineHeight: 1.55,
-  },
-  failureBanner: {
-    borderRadius: 'var(--radius-control, 6px)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-danger)',
-    backgroundColor:
-      'var(--color-danger-bg, color-mix(in srgb, var(--color-danger) 10%, transparent))',
-    padding: '9px 12px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    fontSize: 'var(--text-meta)',
-  },
-  dialogWarning: {
-    borderRadius: 'var(--radius-control, 6px)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-warning)',
-    backgroundColor:
-      'var(--color-warning-bg, color-mix(in srgb, var(--color-warning) 12%, transparent))',
-    padding: '9px 12px',
-    fontSize: 'var(--text-meta)',
-  },
-  dialogMessages: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-  },
-})
+import { useMediaQuery } from '../../app/use-media-query'
 
 function dedupe(messages: (string | undefined)[]): string[] {
   return [...new Set(messages.filter((message): message is string => Boolean(message)))]
@@ -189,39 +36,7 @@ function dedupe(messages: (string | undefined)[]): string[] {
 
 function ValidationErrors({ messages }: { messages: string[] }) {
   if (messages.length === 0) return null
-  return (
-    <Text as="p" display="block" xstyle={styles.error} role="alert">
-      {messages.join(' · ')}
-    </Text>
-  )
-}
-
-/** 组合控件统一由外框表达焦点,子输入仅保留单元格分隔线(focus-within 等价)。 */
-function PriceInputGroup({
-  children,
-  label,
-  xstyles,
-}: {
-  children: React.ReactNode
-  label: string
-  xstyles?: (stylex.StyleXStyles | null | undefined | false)[]
-}) {
-  const [focused, setFocused] = useState(false)
-  return (
-    <Stack
-      xstyle={[styles.group, focused && styles.groupFocused, ...(xstyles ?? [])]}
-      role="group"
-      aria-label={label}
-      onFocusCapture={() => setFocused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setFocused(false)
-        }
-      }}
-    >
-      {children}
-    </Stack>
-  )
+  return <Banner status="error" title={messages.join(' · ')} />
 }
 
 type MatrixTranslation = ReturnType<typeof useT>
@@ -232,6 +47,7 @@ interface MatrixContext {
   draft: ModelPriceScheduleDraft
   errors: ModelPriceScheduleErrors
   pending: boolean
+  narrow: boolean
   onDraftChange: (next: ModelPriceScheduleDraft) => void
   onRemoveTier: (key: string) => void
   reorderTiers: () => void
@@ -247,9 +63,10 @@ function MatrixBaseRow({
   errors,
   pending,
   tiered,
+  narrow,
   onDraftChange,
   addTierAction,
-}: Pick<MatrixContext, 't' | 'draft' | 'pending' | 'onDraftChange'> & {
+}: Pick<MatrixContext, 't' | 'draft' | 'pending' | 'narrow' | 'onDraftChange'> & {
   errors: ModelPriceScheduleErrors
   tiered: boolean
   addTierAction: React.ReactNode
@@ -259,59 +76,64 @@ function MatrixBaseRow({
     return code ? t(`modelPrices.matrix.errors.${code}`) : undefined
   }
   return (
-    <Stack xstyle={[styles.row, tiered && styles.rowTiered]}>
-      {tiered && (
-        <PriceInputGroup
-          label={t('modelPrices.matrix.baseRow')}
-          xstyles={[styles.groupThreshold, styles.thresholdCell]}
-        >
-          <TextInput
-            id="model-price-default"
-            label={t('modelPrices.matrix.baseRow')}
-            isLabelHidden
-            size="sm"
-            value={t('modelPrices.matrix.baseRow')}
-            isReadOnly
-            controlXstyle={styles.cellInput}
-          />
-        </PriceInputGroup>
-      )}
-      {/* 一横排为一个输入框组:共享外框,内部竖线分隔,无间隙。 */}
-      <PriceInputGroup
-        label={t('modelPrices.matrix.baseRow')}
-        xstyles={[tiered && styles.groupCell]}
+    <Card variant="default" padding={2}>
+      <Stack
+        direction={narrow ? 'vertical' : 'horizontal'}
+        align={narrow ? 'stretch' : 'center'}
+        gap={2}
       >
-        {modelPriceFields.map((field, index) => (
-          <label key={field} {...stylex.props(styles.field)} htmlFor={`model-price-base-${field}`}>
-            <Text as="span" type="inherit" xstyle={styles.fieldLabel}>
-              {t(`modelPrices.fields.${field}`)}
-            </Text>
-            <TextInput
-              id={`model-price-base-${field}`}
-              label={t(`modelPrices.fields.${field}`)}
-              isLabelHidden
-              size="sm"
-              value={draft.base[field]}
-              isDisabled={pending}
-              status={baseFieldError(field) ? { type: 'error' } : undefined}
-              controlXstyle={[
-                styles.cellInput,
-                index > 0 && styles.cellInputDivider,
-                !!baseFieldError(field) && styles.cellInputInvalid,
-              ]}
-              inputMode="decimal"
-              hasAutoCorrect={false}
-              hasSpellCheck={false}
-              onChange={(value) =>
-                onDraftChange({ ...draft, base: { ...draft.base, [field]: value } })
-              }
-            />
-          </label>
-        ))}
-      </PriceInputGroup>
-      {/* 增删都落在同一列:无档位时基础行就是最后一行,由它承载加号。 */}
-      <Stack xstyle={[styles.actions, styles.actionsCell]}>{!tiered && addTierAction}</Stack>
-    </Stack>
+        {tiered && (
+          <StackItem size="static">
+            <Stack width={narrow ? '100%' : 84} role="group" aria-label={t('modelPrices.matrix.baseRow')}>
+              <TextInput
+                id="model-price-default"
+                label={t('modelPrices.matrix.baseRow')}
+                isLabelHidden={!narrow}
+                size="sm"
+                width="100%"
+                value={t('modelPrices.matrix.baseRow')}
+                isReadOnly
+              />
+            </Stack>
+          </StackItem>
+        )}
+        <StackItem size="fill">
+          <Grid
+            columns={narrow ? 2 : 4}
+            gap={2}
+            role="group"
+            aria-label={t('modelPrices.matrix.baseRow')}
+          >
+            {modelPriceFields.map((field) => (
+              <TextInput
+                key={field}
+                id={`model-price-base-${field}`}
+                label={t(`modelPrices.fields.${field}`)}
+                isLabelHidden={!narrow}
+                size="sm"
+                width="100%"
+                value={draft.base[field]}
+                isDisabled={pending}
+                status={baseFieldError(field) ? { type: 'error' } : undefined}
+                inputMode="decimal"
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
+                onChange={(value) =>
+                  onDraftChange({ ...draft, base: { ...draft.base, [field]: value } })
+                }
+              />
+            ))}
+          </Grid>
+        </StackItem>
+        {!tiered && (
+          <StackItem size="static">
+            <Stack direction="horizontal" align="center" gap={1}>
+              {addTierAction}
+            </Stack>
+          </StackItem>
+        )}
+      </Stack>
+    </Card>
   )
 }
 
@@ -326,95 +148,118 @@ function MatrixTierRow({
   context: MatrixContext
   addTierAction: React.ReactNode
 }) {
-  const { t, draft, pending, onDraftChange, reorderTiers, tierThresholdError, tierSlotError } =
+  const { t, draft, pending, narrow, onDraftChange, reorderTiers, tierThresholdError, tierSlotError } =
     context
   return (
-    <Stack xstyle={[styles.row, styles.rowTiered]}>
-      <PriceInputGroup
-        label={t('modelPrices.matrix.thresholdColumn')}
-        xstyles={[styles.groupThreshold, styles.thresholdCell]}
+    <Card variant="default" padding={2}>
+      <Stack
+        direction={narrow ? 'vertical' : 'horizontal'}
+        align={narrow ? 'stretch' : 'center'}
+        gap={2}
       >
-        <TextInput
-          id={`model-price-tier-${tier.key}-threshold`}
-          label={t('modelPrices.matrix.thresholdColumn')}
-          isLabelHidden
-          size="sm"
-          value={tier.threshold}
-          isDisabled={pending}
-          status={tierThresholdError(tier.key) ? { type: 'error' } : undefined}
-          controlXstyle={[
-            styles.cellInput,
-            !!tierThresholdError(tier.key) && styles.cellInputInvalid,
-          ]}
-          inputMode="numeric"
-          hasAutoCorrect={false}
-          hasSpellCheck={false}
-          onChange={(value) =>
-            onDraftChange({
-              ...draft,
-              tiers: draft.tiers.map((item) =>
-                item.key === tier.key ? { ...item, threshold: value } : item,
-              ),
-            })
-          }
-          onBlur={reorderTiers}
-        />
-      </PriceInputGroup>
-      <PriceInputGroup
-        label={tier.threshold.trim() || t('modelPrices.matrix.thresholdColumn')}
-        xstyles={[styles.groupCell]}
-      >
-        {modelPriceFields.map((field, fieldIndex) => (
-          <label
-            key={field}
-            {...stylex.props(styles.field)}
-            htmlFor={`model-price-tier-${tier.key}-${field}`}
+        <StackItem size="static">
+          <Stack
+            direction="horizontal"
+            align="center"
+            justify="between"
+            gap={2}
+            width={narrow ? '100%' : 84}
+            role="group"
+            aria-label={t('modelPrices.matrix.thresholdColumn')}
           >
-            <Text as="span" type="inherit" xstyle={styles.fieldLabel}>
-              {t(`modelPrices.fields.${field}`)}
-            </Text>
-            <TextInput
-              id={`model-price-tier-${tier.key}-${field}`}
-              label={t(`modelPrices.fields.${field}`)}
-              isLabelHidden
-              size="sm"
-              value={tier.slots[field]}
-              isDisabled={pending}
-              status={tierSlotError(tier.key, field) ? { type: 'error' } : undefined}
-              controlXstyle={[
-                styles.cellInput,
-                fieldIndex > 0 && styles.cellInputDivider,
-                !!tierSlotError(tier.key, field) && styles.cellInputInvalid,
-              ]}
-              inputMode="decimal"
-              hasAutoCorrect={false}
-              hasSpellCheck={false}
-              onChange={(value) =>
-                onDraftChange({
-                  ...draft,
-                  tiers: draft.tiers.map((item) =>
-                    item.key === tier.key
-                      ? { ...item, slots: { ...item.slots, [field]: value } }
-                      : item,
-                  ),
-                })
-              }
-            />
-          </label>
-        ))}
-      </PriceInputGroup>
-      <Stack xstyle={[styles.actions, styles.actionsCell]}>
-        <IconButton
-          variant="ghost"
-          size="sm"
-          isDisabled={pending}
-          label={t('modelPrices.matrix.removeTier')}
-          icon={<Icon icon={X} size="sm" />}
-          onClick={() => context.onRemoveTier(tier.key)}
-        />
-        {index === draft.tiers.length - 1 && addTierAction}
+            <StackItem size="fill">
+              <TextInput
+                id={`model-price-tier-${tier.key}-threshold`}
+                label={t('modelPrices.matrix.thresholdColumn')}
+                isLabelHidden={!narrow}
+                size="sm"
+                width="100%"
+                value={tier.threshold}
+                isDisabled={pending}
+                status={tierThresholdError(tier.key) ? { type: 'error' } : undefined}
+                inputMode="numeric"
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
+                onChange={(value) =>
+                  onDraftChange({
+                    ...draft,
+                    tiers: draft.tiers.map((item) =>
+                      item.key === tier.key ? { ...item, threshold: value } : item,
+                    ),
+                  })
+                }
+                onBlur={reorderTiers}
+              />
+            </StackItem>
+            {narrow && (
+              <StackItem size="static">
+                <Stack direction="horizontal" align="center" gap={1}>
+                  <IconButton
+                    variant="ghost"
+                    size="sm"
+                    isDisabled={pending}
+                    label={t('modelPrices.matrix.removeTier')}
+                    icon={<Icon icon={X} size="sm" />}
+                    onClick={() => context.onRemoveTier(tier.key)}
+                  />
+                  {index === draft.tiers.length - 1 && addTierAction}
+                </Stack>
+              </StackItem>
+            )}
+          </Stack>
+        </StackItem>
+        <StackItem size="fill">
+          <Grid
+            columns={narrow ? 2 : 4}
+            gap={2}
+            role="group"
+            aria-label={tier.threshold.trim() || t('modelPrices.matrix.thresholdColumn')}
+          >
+            {modelPriceFields.map((field) => (
+              <TextInput
+                key={field}
+                id={`model-price-tier-${tier.key}-${field}`}
+                label={t(`modelPrices.fields.${field}`)}
+                isLabelHidden={!narrow}
+                size="sm"
+                width="100%"
+                value={tier.slots[field]}
+                isDisabled={pending}
+                status={tierSlotError(tier.key, field) ? { type: 'error' } : undefined}
+                inputMode="decimal"
+                hasAutoCorrect={false}
+                hasSpellCheck={false}
+                onChange={(value) =>
+                  onDraftChange({
+                    ...draft,
+                    tiers: draft.tiers.map((item) =>
+                      item.key === tier.key
+                        ? { ...item, slots: { ...item.slots, [field]: value } }
+                        : item,
+                    ),
+                  })
+                }
+              />
+            ))}
+          </Grid>
+        </StackItem>
+        {!narrow && (
+          <StackItem size="static">
+            <Stack direction="horizontal" align="center" gap={1}>
+              <IconButton
+                variant="ghost"
+                size="sm"
+                isDisabled={pending}
+                label={t('modelPrices.matrix.removeTier')}
+                icon={<Icon icon={X} size="sm" />}
+                onClick={() => context.onRemoveTier(tier.key)}
+              />
+              {index === draft.tiers.length - 1 && addTierAction}
+            </Stack>
+          </StackItem>
+        )}
       </Stack>
-    </Stack>
+    </Card>
   )
 }
 
@@ -445,13 +290,9 @@ export function ModelPriceMatrix({
 }) {
   const t = useT()
   const intl = useIntl()
+  const narrow = useMediaQuery('(max-width: 560px)')
   const tiered = draft.tiers.length > 0
 
-  /**
-   * 新增档位固定追加到末尾,用户填入的阈值可能比上面已有档位更小,
-   * 导致编辑区行序与下方按阈值排序的派生说明相互矛盾。失焦时才重排,
-   * 避免每次按键都重排导致正在编辑的行跳动。
-   */
   function reorderTiers(): void {
     onDraftChange({
       ...draft,
@@ -518,6 +359,7 @@ export function ModelPriceMatrix({
     draft,
     errors,
     pending,
+    narrow,
     onDraftChange,
     onRemoveTier,
     reorderTiers,
@@ -528,33 +370,34 @@ export function ModelPriceMatrix({
   }
 
   return (
-    <Stack xstyle={styles.matrix}>
+    <Stack direction="vertical" gap={3}>
       {failure && !unpricedConfirmOpen && (
-        <HStack xstyle={styles.failureBanner} role="alert">
-          <Icon icon={TriangleAlert} size="xsm" />
-          <Text as="span" type="inherit">
-            {failure}
-          </Text>
-        </HStack>
+        <Banner status="error" role="alert" title={failure} />
       )}
 
-      <Stack xstyle={styles.grid}>
-        {/* 纯视觉列标签;每个输入的可访问名称由输入自身的 label 承担。 */}
-        <Stack xstyle={[styles.row, tiered && styles.rowTiered, styles.headerRow]} aria-hidden>
-          {tiered && (
-            <Text as="span" type="inherit">
-              {t('modelPrices.matrix.thresholdColumn')}
-            </Text>
-          )}
-          <Stack xstyle={styles.headerCells}>
-            {modelPriceFields.map((field) => (
-              <Text as="span" type="inherit" key={field}>
-                {t(`modelPrices.fields.${field}`)}
-              </Text>
-            ))}
+      <Stack direction="vertical" gap={2}>
+        {!narrow && (
+          <Stack direction="horizontal" align="end" gap={2} paddingInline={2} aria-hidden>
+            {tiered && (
+              <StackItem size="static">
+                <Stack width={84}>
+                  <Text as="span" type="supporting" color="secondary">
+                    {t('modelPrices.matrix.thresholdColumn')}
+                  </Text>
+                </Stack>
+              </StackItem>
+            )}
+            <StackItem size="fill">
+              <Grid columns={4} gap={2}>
+                {modelPriceFields.map((field) => (
+                  <Text as="span" type="supporting" color="secondary" key={field}>
+                    {t(`modelPrices.fields.${field}`)}
+                  </Text>
+                ))}
+              </Grid>
+            </StackItem>
           </Stack>
-          {tiered && <Stack as="span" />}
-        </Stack>
+        )}
 
         <MatrixBaseRow
           t={t}
@@ -562,13 +405,14 @@ export function ModelPriceMatrix({
           errors={errors}
           pending={pending}
           tiered={tiered}
+          narrow={narrow}
           onDraftChange={onDraftChange}
           addTierAction={addTierAction}
         />
         <ValidationErrors messages={baseErrors} />
 
         {draft.tiers.map((tier, index) => (
-          <Text as="div" type="inherit" display="block" key={tier.key}>
+          <Stack direction="vertical" gap={1} key={tier.key}>
             <MatrixTierRow
               tier={tier}
               index={index}
@@ -576,22 +420,24 @@ export function ModelPriceMatrix({
               addTierAction={addTierAction}
             />
             <ValidationErrors messages={tierErrors(tier.key)} />
-          </Text>
+          </Stack>
         ))}
       </Stack>
 
-      <Stack xstyle={styles.rules}>
-        <Text as="p" display="block" type="inherit" xstyle={styles.cacheRule}>
+      <Stack direction="vertical" gap={1}>
+        <Text as="p" display="block" type="supporting" color="secondary">
           {t('modelPrices.matrix.oneHourRule')}
         </Text>
         {tierRules.length > 0 && (
-          <VStack as="ul" xstyle={styles.tierRules}>
+          <Stack as="ul" direction="vertical" gap={1}>
             {tierRules.map((rule) => (
-              <VStack as="li" key={rule.key}>
-                {rule.description}
-              </VStack>
+              <Stack as="li" key={rule.key}>
+                <Text as="span" type="supporting" color="secondary">
+                  {rule.description}
+                </Text>
+              </Stack>
             ))}
-          </VStack>
+          </Stack>
         )}
       </Stack>
 
@@ -607,24 +453,13 @@ export function ModelPriceMatrix({
           }
           content={
             <LayoutContent>
-              <Stack xstyle={styles.dialogMessages}>
-                {failure && (
-                  <HStack xstyle={styles.failureBanner} role="alert">
-                    <Icon icon={TriangleAlert} size="xsm" />
-                    <Text as="span" type="inherit">
-                      {failure}
-                    </Text>
-                  </HStack>
-                )}
-                <Text
-                  as="div"
-                  type="inherit"
-                  display="block"
-                  xstyle={styles.dialogWarning}
+              <Stack direction="vertical" gap={2}>
+                {failure && <Banner status="error" role="alert" title={failure} />}
+                <Banner
+                  status="warning"
                   role="status"
-                >
-                  {t('modelPrices.matrix.unpricedConfirm.warning')}
-                </Text>
+                  title={t('modelPrices.matrix.unpricedConfirm.warning')}
+                />
               </Stack>
             </LayoutContent>
           }

@@ -518,8 +518,7 @@ test('drawer saves actual tier and Fast prices', async ({ page }) => {
   const tierInput = dialog.locator('input[id^="model-price-tier-"][id$="-input"]')
   const fastInput = dialog.locator('#model-price-fast-input')
   await expect(tierInput).toHaveAccessibleName('Input')
-  // The Fast editor currently associates both its visible and hidden labels.
-  await expect(fastInput).toHaveAccessibleName('Input Input')
+  await expect(fastInput).toHaveAccessibleName('Input')
   await tierInput.fill('0.008')
   await fastInput.fill('0.009')
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()

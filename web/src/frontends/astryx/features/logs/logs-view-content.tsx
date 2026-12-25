@@ -1,5 +1,4 @@
-import { Banner, Heading, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { Banner, Heading, Stack, Text, VisuallyHidden } from '@astryxdesign/core'
 import type { AccessKeyOptionDto } from '@shared/control/types'
 import type { ChannelDto } from '@shared/control/resources/channels'
 import type {
@@ -17,7 +16,7 @@ import {
 
 import { LogDetailDrawer } from './LogDetailDrawer'
 import { LogsFilterForm, type AppliedChip } from './LogsFilterForm'
-import { styles } from './logs-view.styles'
+import { styles as tableStyles } from './logs-table.styles'
 import { LogsListPanel } from './logs-view-content-parts'
 
 interface LogsViewContentProps {
@@ -117,9 +116,16 @@ export function LogsViewContent({
   filterByAffinityKey,
 }: LogsViewContentProps) {
   return (
-    <section {...stylex.props(styles.page)} aria-labelledby="logs-title">
-      <Text as="div" type="inherit" display="block" xstyle={styles.sheet} data-testid="logs-tab">
-        <Heading level={1} id="logs-title" data-shell-page-title xstyle={styles.title}>
+    <Stack
+      as="section"
+      direction="vertical"
+      width="100%"
+      padding={4}
+      xstyle={tableStyles.minWidthZero}
+      aria-labelledby="logs-title"
+    >
+      <Stack direction="vertical" gap={3} width="100%" xstyle={tableStyles.minWidthZero} data-testid="logs-tab">
+        <Heading level={1} id="logs-title" data-shell-page-title>
           {t('shell.logs')}
         </Heading>
 
@@ -149,9 +155,11 @@ export function LogsViewContent({
           <Banner status="warning" title={t('monitor.logs.options.partialFailed')} />
         )}
 
-        <Text as="span" type="inherit" aria-live="polite" xstyle={styles.refreshing}>
-          {logsRefreshing ? t('monitor.logs.loading') : ''}
-        </Text>
+        <VisuallyHidden>
+          <Text as="span" type="inherit" aria-live="polite">
+            {logsRefreshing ? t('monitor.logs.loading') : ''}
+          </Text>
+        </VisuallyHidden>
 
         {!listBlocked && (
           <LogsListPanel
@@ -198,7 +206,7 @@ export function LogsViewContent({
             if (!open) setDetailOpen(undefined, false)
           }}
         />
-      </Text>
-    </section>
+      </Stack>
+    </Stack>
   )
 }

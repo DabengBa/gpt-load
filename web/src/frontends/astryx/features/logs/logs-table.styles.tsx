@@ -4,6 +4,9 @@ import * as stylex from '@stylexjs/stylex'
 const CARD = '@media (max-width: 860px)'
 
 export const styles = stylex.create({
+  minWidthZero: {
+    minWidth: 0,
+  },
   scrollWrapper: {
     minWidth: 0,
     maxWidth: '100%',

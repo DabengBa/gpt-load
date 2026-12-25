@@ -1,18 +1,19 @@
-import * as stylex from '@stylexjs/stylex'
 import {
   Badge,
   Button,
+  Card,
+  Code,
   EmptyState,
+  Grid,
+  Heading,
+  Icon,
   Selector,
+  Stack,
+  StackItem,
   Tab,
   TabList,
-  TextInput,
-  Icon,
-  Heading,
-  VStack,
   Text,
-  HStack,
-  Stack,
+  TextInput,
 } from '@astryxdesign/core'
 import { Plus, Search, Trash2 } from 'lucide-react'
 import { startTransition, useEffect, useId, useState } from 'react'
@@ -38,123 +39,6 @@ import { useAppServices } from '../../app/services'
 import { DetailPanel } from '../../components/DetailPanel'
 import { ModelPriceCatalogPicker } from './ModelPriceCatalogPicker'
 import { ModelPriceStatusBadge } from './ModelPriceStatusBadge'
-
-const styles = stylex.create({
-  body: {
-    display: 'grid',
-    minWidth: 0,
-    gap: 'var(--space-3-5)',
-    paddingBlock: 'var(--space-3)',
-  },
-  tabPanel: {
-    minWidth: 0,
-  },
-  filterRow: {
-    display: 'grid',
-    minWidth: 0,
-    gridTemplateColumns: 'minmax(0, 1fr) 150px',
-    gap: 'var(--space-2)',
-    alignItems: 'end',
-  },
-  list: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-    margin: 0,
-    padding: 0,
-    listStyle: 'none',
-  },
-  card: {
-    display: 'grid',
-    gap: 'var(--space-1-5)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface)',
-    paddingBlock: 'var(--space-2-5)',
-    paddingInline: 'var(--space-3)',
-  },
-  cardHead: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 'var(--space-2)',
-    flexWrap: 'wrap',
-  },
-  identity: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 'var(--space-1-5)',
-    minWidth: 0,
-  },
-  code: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-meta)',
-    fontWeight: 600,
-    color: 'var(--color-text)',
-    overflowWrap: 'anywhere',
-  },
-  meta: {
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-label-xs)',
-    fontVariantNumeric: 'tabular-nums',
-  },
-  actions: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 'var(--space-1-5)',
-  },
-  formBox: {
-    display: 'grid',
-    gap: 'var(--space-2-5)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-    paddingBlock: 'var(--space-3)',
-    paddingInline: 'var(--space-3)',
-  },
-  formTitle: {
-    margin: 0,
-    fontSize: 'var(--text-meta)',
-    fontWeight: 600,
-  },
-  gridTwo: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr) 110px',
-    gap: 'var(--space-2)',
-    alignItems: 'end',
-  },
-  gridFour: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-    gap: 'var(--space-2)',
-  },
-  previewRow: {
-    display: 'grid',
-    gridTemplateColumns: '150px minmax(0, 1fr) auto',
-    gap: 'var(--space-2)',
-    alignItems: 'end',
-  },
-  note: {
-    margin: 0,
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-label-xs)',
-    lineHeight: 1.5,
-  },
-  error: {
-    margin: 0,
-    color: 'var(--color-danger)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  previewStatus: {
-    margin: 0,
-    color: 'var(--color-text)',
-    fontSize: 'var(--text-label-xs)',
-  },
-})
 
 function slotText(value: string | null): string {
   return value ?? '—'
@@ -403,7 +287,7 @@ export function ModelPriceToolsDrawer({
       title={t('modelPrices.tools.title')}
       width="wide"
     >
-      <Stack xstyle={styles.body}>
+      <Stack direction="vertical" gap={3} paddingBlock={3}>
         <TabList
           role="tablist"
           aria-label={t('modelPrices.tools.tabsLabel')}
@@ -416,16 +300,9 @@ export function ModelPriceToolsDrawer({
 
         <ViewSwap swapKey={tab}>
           {tab === 'search' ? (
-            <Text
-              as="div"
-              type="inherit"
-              display="block"
-              id={`${id}-search`}
-              role="tabpanel"
-              xstyle={styles.tabPanel}
-            >
-              <Stack xstyle={styles.body}>
-                <Stack xstyle={styles.filterRow}>
+            <Stack direction="vertical" gap={3} paddingBlock={3} id={`${id}-search`} role="tabpanel">
+              <Stack direction="horizontal" align="end" gap={2}>
+                <StackItem size="fill">
                   <TextInput
                     label={t('modelPrices.search.label')}
                     placeholder={t('modelPrices.search.placeholder')}
@@ -435,6 +312,8 @@ export function ModelPriceToolsDrawer({
                     startIcon={<Icon icon={Search} size="sm" />}
                     onChange={setPriceSearch}
                   />
+                </StackItem>
+                <StackItem size="static">
                   <Selector
                     label={t('modelPrices.search.statusLabel')}
                     size="sm"
@@ -446,40 +325,42 @@ export function ModelPriceToolsDrawer({
                     ]}
                     onChange={(value) => setPriceStatus(value as 'all' | 'pending' | 'configured')}
                   />
-                </Stack>
-                {priceLoading && (
-                  <Text as="p" display="block" xstyle={styles.note} role="status">
-                    {t('modelPrices.search.loading')}
-                  </Text>
-                )}
-                {priceError !== '' && (
-                  <Text as="p" display="block" xstyle={styles.error} role="alert">
-                    {priceError}
-                  </Text>
-                )}
-                {!priceLoading && priceError === '' && priceItems.length === 0 && (
-                  <EmptyState title={t('modelPrices.search.empty')} />
-                )}
-                {priceItems.length > 0 && (
-                  <VStack as="ul" xstyle={styles.list}>
-                    {priceItems.map((item) => (
-                      <VStack as="li" key={item.id} xstyle={styles.card}>
-                        <HStack xstyle={styles.cardHead}>
-                          <HStack xstyle={styles.identity}>
-                            <code {...stylex.props(styles.code)}>{item.model_id}</code>
+                </StackItem>
+              </Stack>
+              {priceLoading && (
+                <Text as="p" display="block" type="supporting" color="secondary" role="status">
+                  {t('modelPrices.search.loading')}
+                </Text>
+              )}
+              {priceError !== '' && (
+                <Text as="p" display="block" type="supporting" color="primary" role="alert">
+                  {priceError}
+                </Text>
+              )}
+              {!priceLoading && priceError === '' && priceItems.length === 0 && (
+                <EmptyState title={t('modelPrices.search.empty')} />
+              )}
+              {priceItems.length > 0 && (
+                <Stack as="ul" direction="vertical" gap={2}>
+                  {priceItems.map((item) => (
+                    <Card key={item.id} variant="default" padding={3}>
+                      <Stack direction="vertical" gap={1}>
+                        <Stack direction="horizontal" align="center" justify="between" gap={2} wrap="wrap">
+                          <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+                            <Code>{item.model_id}</Code>
                             <ModelPriceStatusBadge price={item} />
-                            <Text as="span" type="inherit" xstyle={styles.meta}>
+                            <Text as="span" type="supporting" color="secondary">
                               {item.channel_name || item.channel_id}
                             </Text>
-                          </HStack>
+                          </Stack>
                           <Button
                             variant="secondary"
                             size="sm"
                             label={t('modelPrices.search.edit')}
                             onClick={() => onEditPrice(item.id)}
                           />
-                        </HStack>
-                        <Text as="span" type="inherit" xstyle={styles.meta}>
+                        </Stack>
+                        <Text as="span" type="supporting" color="secondary">
                           {t('modelPrices.rules.slotSummary', {
                             input: slotText(item.prices.input),
                             output: slotText(item.prices.output),
@@ -487,61 +368,58 @@ export function ModelPriceToolsDrawer({
                             cacheWrite: slotText(item.prices.cache_write),
                           })}
                         </Text>
-                      </VStack>
-                    ))}
-                  </VStack>
-                )}
-              </Stack>
-            </Text>
+                      </Stack>
+                    </Card>
+                  ))}
+                </Stack>
+              )}
+            </Stack>
           ) : (
-            <Text
-              as="div"
-              type="inherit"
-              display="block"
-              id={`${id}-rules`}
-              role="tabpanel"
-              xstyle={styles.tabPanel}
-            >
-              <Stack xstyle={styles.body}>
-                <Text as="p" display="block" xstyle={styles.note}>
-                  {t('modelPrices.rules.description')}
-                </Text>
+            <Stack direction="vertical" gap={3} paddingBlock={3} id={`${id}-rules`} role="tabpanel">
+              <Text as="p" display="block" type="supporting" color="secondary">
+                {t('modelPrices.rules.description')}
+              </Text>
 
-                <Stack xstyle={styles.formBox}>
-                  <Heading level={3} xstyle={styles.formTitle}>
-                    {t('modelPrices.rules.previewTitle')}
-                  </Heading>
-                  <Stack xstyle={styles.previewRow}>
-                    <Selector
-                      label={t('modelPrices.rules.channelLabel')}
-                      size="sm"
-                      value={previewChannel}
-                      options={previewChannelOptions}
-                      onChange={setPreviewChannel}
-                    />
-                    <TextInput
-                      label={t('modelPrices.rules.previewModelLabel')}
-                      placeholder={t('modelPrices.rules.previewModelPlaceholder')}
-                      size="sm"
-                      value={previewModel}
-                      onChange={setPreviewModel}
-                    />
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      isLoading={previewPending}
-                      isDisabled={previewChannel === '' || previewModel.trim() === ''}
-                      label={t('modelPrices.rules.previewAction')}
-                      onClick={() => void runPreview()}
-                    />
+              <Card variant="muted" padding={3}>
+                <Stack direction="vertical" gap={2}>
+                  <Heading level={3}>{t('modelPrices.rules.previewTitle')}</Heading>
+                  <Stack direction="horizontal" align="end" gap={2} wrap="wrap">
+                    <StackItem size="static">
+                      <Selector
+                        label={t('modelPrices.rules.channelLabel')}
+                        size="sm"
+                        value={previewChannel}
+                        options={previewChannelOptions}
+                        onChange={setPreviewChannel}
+                      />
+                    </StackItem>
+                    <StackItem size="fill">
+                      <TextInput
+                        label={t('modelPrices.rules.previewModelLabel')}
+                        placeholder={t('modelPrices.rules.previewModelPlaceholder')}
+                        size="sm"
+                        value={previewModel}
+                        onChange={setPreviewModel}
+                      />
+                    </StackItem>
+                    <StackItem size="static">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        isLoading={previewPending}
+                        isDisabled={previewChannel === '' || previewModel.trim() === ''}
+                        label={t('modelPrices.rules.previewAction')}
+                        onClick={() => void runPreview()}
+                      />
+                    </StackItem>
                   </Stack>
                   {previewError !== '' && (
-                    <Text as="p" display="block" xstyle={styles.error} role="alert">
+                    <Text as="p" display="block" type="supporting" color="primary" role="alert">
                       {previewError}
                     </Text>
                   )}
                   {previewResult !== null && (
-                    <Text as="p" display="block" xstyle={styles.previewStatus} role="status">
+                    <Text as="p" display="block" type="supporting" role="status">
                       {previewResult.match_kind === 'exact'
                         ? t('modelPrices.rules.previewExact')
                         : previewResult.match_kind === 'pattern'
@@ -560,28 +438,34 @@ export function ModelPriceToolsDrawer({
                     </Text>
                   )}
                 </Stack>
+              </Card>
 
-                <Stack xstyle={styles.formBox}>
-                  <Heading level={3} xstyle={styles.formTitle}>
+              <Card variant="muted" padding={3}>
+                <Stack direction="vertical" gap={2}>
+                  <Heading level={3}>
                     {ruleForm.id === null
                       ? t('modelPrices.rules.addTitle')
                       : t('modelPrices.rules.editTitle')}
                   </Heading>
-                  <Stack xstyle={styles.gridTwo}>
-                    <TextInput
-                      label={t('modelPrices.rules.patternLabel')}
-                      placeholder={t('modelPrices.rules.patternPlaceholder')}
-                      size="sm"
-                      value={ruleForm.pattern}
-                      onChange={(value) => setRuleForm((prev) => ({ ...prev, pattern: value }))}
-                    />
-                    <TextInput
-                      label={t('modelPrices.rules.priorityLabel')}
-                      size="sm"
-                      value={ruleForm.priority}
-                      inputMode="numeric"
-                      onChange={(value) => setRuleForm((prev) => ({ ...prev, priority: value }))}
-                    />
+                  <Stack direction="horizontal" align="end" gap={2}>
+                    <StackItem size="fill">
+                      <TextInput
+                        label={t('modelPrices.rules.patternLabel')}
+                        placeholder={t('modelPrices.rules.patternPlaceholder')}
+                        size="sm"
+                        value={ruleForm.pattern}
+                        onChange={(value) => setRuleForm((prev) => ({ ...prev, pattern: value }))}
+                      />
+                    </StackItem>
+                    <StackItem size="static">
+                      <TextInput
+                        label={t('modelPrices.rules.priorityLabel')}
+                        size="sm"
+                        value={ruleForm.priority}
+                        inputMode="numeric"
+                        onChange={(value) => setRuleForm((prev) => ({ ...prev, priority: value }))}
+                      />
+                    </StackItem>
                   </Stack>
                   <Selector
                     label={t('modelPrices.rules.channelLabel')}
@@ -591,7 +475,7 @@ export function ModelPriceToolsDrawer({
                     onChange={(value) => setRuleForm((prev) => ({ ...prev, channel_id: value }))}
                   />
                   <ModelPriceCatalogPicker disabled={ruleSaving} onApply={applyCatalogToRule} />
-                  <Stack xstyle={styles.gridFour}>
+                  <Grid columns={2} gap={2}>
                     <TextInput
                       label={t('modelPrices.fields.input')}
                       size="sm"
@@ -620,13 +504,13 @@ export function ModelPriceToolsDrawer({
                       inputMode="decimal"
                       onChange={(value) => setRuleForm((prev) => ({ ...prev, cache_write: value }))}
                     />
-                  </Stack>
+                  </Grid>
                   {ruleFormError !== '' && (
-                    <Text as="p" display="block" xstyle={styles.error} role="alert">
+                    <Text as="p" display="block" type="supporting" color="primary" role="alert">
                       {ruleFormError}
                     </Text>
                   )}
-                  <HStack xstyle={styles.actions}>
+                  <Stack direction="horizontal" align="center" gap={2}>
                     <Button
                       variant="primary"
                       size="sm"
@@ -651,45 +535,47 @@ export function ModelPriceToolsDrawer({
                         }}
                       />
                     )}
-                  </HStack>
+                  </Stack>
                 </Stack>
+              </Card>
 
-                <TextInput
-                  label={t('modelPrices.rules.searchLabel')}
-                  placeholder={t('modelPrices.rules.searchPlaceholder')}
-                  size="sm"
-                  value={ruleSearch}
-                  hasClear
-                  startIcon={<Icon icon={Search} size="sm" />}
-                  onChange={setRuleSearch}
-                />
-                {rulesLoading && (
-                  <Text as="p" display="block" xstyle={styles.note} role="status">
-                    {t('modelPrices.rules.loading')}
-                  </Text>
-                )}
-                {rulesError !== '' && (
-                  <Text as="p" display="block" xstyle={styles.error} role="alert">
-                    {rulesError}
-                  </Text>
-                )}
-                {!rulesLoading && rulesError === '' && rules.length === 0 && (
-                  <EmptyState title={t('modelPrices.rules.empty')} />
-                )}
-                {rules.length > 0 && (
-                  <VStack as="ul" xstyle={styles.list}>
-                    {rules.map((rule) => (
-                      <VStack as="li" key={rule.id} xstyle={styles.card}>
-                        <HStack xstyle={styles.cardHead}>
-                          <HStack xstyle={styles.identity}>
-                            <code {...stylex.props(styles.code)}>{rule.pattern}</code>
+              <TextInput
+                label={t('modelPrices.rules.searchLabel')}
+                placeholder={t('modelPrices.rules.searchPlaceholder')}
+                size="sm"
+                value={ruleSearch}
+                hasClear
+                startIcon={<Icon icon={Search} size="sm" />}
+                onChange={setRuleSearch}
+              />
+              {rulesLoading && (
+                <Text as="p" display="block" type="supporting" color="secondary" role="status">
+                  {t('modelPrices.rules.loading')}
+                </Text>
+              )}
+              {rulesError !== '' && (
+                <Text as="p" display="block" type="supporting" color="primary" role="alert">
+                  {rulesError}
+                </Text>
+              )}
+              {!rulesLoading && rulesError === '' && rules.length === 0 && (
+                <EmptyState title={t('modelPrices.rules.empty')} />
+              )}
+              {rules.length > 0 && (
+                <Stack as="ul" direction="vertical" gap={2}>
+                  {rules.map((rule) => (
+                    <Card key={rule.id} variant="default" padding={3}>
+                      <Stack direction="vertical" gap={1}>
+                        <Stack direction="horizontal" align="center" justify="between" gap={2} wrap="wrap">
+                          <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+                            <Code>{rule.pattern}</Code>
                             <Badge
                               variant="neutral"
                               label={rule.channel_name || t('modelPrices.rules.allChannels')}
                             />
                             <Badge variant="info" label={`P${rule.priority}`} />
-                          </HStack>
-                          <HStack xstyle={styles.actions}>
+                          </Stack>
+                          <Stack direction="horizontal" align="center" gap={2}>
                             <Button
                               variant="secondary"
                               size="sm"
@@ -716,9 +602,9 @@ export function ModelPriceToolsDrawer({
                               label={t('modelPrices.rules.delete')}
                               onClick={() => void removeRule(rule.id)}
                             />
-                          </HStack>
-                        </HStack>
-                        <Text as="span" type="inherit" xstyle={styles.meta}>
+                          </Stack>
+                        </Stack>
+                        <Text as="span" type="supporting" color="secondary">
                           {t('modelPrices.rules.slotSummary', {
                             input: slotText(rule.prices.input),
                             output: slotText(rule.prices.output),
@@ -726,12 +612,12 @@ export function ModelPriceToolsDrawer({
                             cacheWrite: slotText(rule.prices.cache_write),
                           })}
                         </Text>
-                      </VStack>
-                    ))}
-                  </VStack>
-                )}
-              </Stack>
-            </Text>
+                      </Stack>
+                    </Card>
+                  ))}
+                </Stack>
+              )}
+            </Stack>
           )}
         </ViewSwap>
       </Stack>

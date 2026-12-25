@@ -1,10 +1,6 @@
 import type { ChannelDto } from '@shared/control/resources/channels'
-import type * as stylex from '@stylexjs/stylex'
 import { formatRouteEntity } from '@shared/domain/monitor/log-format'
 import type { MessageId } from '@shared/i18n/message-ids'
-
-type RouteStyleItem = null | undefined | false | stylex.CompiledStyles
-type RouteStyleProp = readonly RouteStyleItem[]
 
 export type RouteTranslate = (id: MessageId, values?: Record<string, string | number>) => string
 
@@ -22,8 +18,6 @@ export interface RouteIdentityDerived {
   groupAction: string
   credentialAction: string
   groupLinkAction: string
-  groupChipStyle: RouteStyleProp
-  credentialChipStyle: RouteStyleProp
 }
 
 export function deriveRouteIdentity(
@@ -42,17 +36,6 @@ export function deriveRouteIdentity(
     filterable?: boolean
   },
   t: RouteTranslate,
-  styleTokens: Record<
-    | 'value'
-    | 'group'
-    | 'groupCode'
-    | 'credential'
-    | 'code'
-    | 'credentialRow'
-    | 'credentialPlain'
-    | 'inheritSize',
-    stylex.CompiledStyles
-  >,
 ): RouteIdentityDerived {
   const {
     groupId,
@@ -65,7 +48,6 @@ export function deriveRouteIdentity(
     groupDeleted = false,
     groupResolved = true,
     credentialDeleted = false,
-    appearance = 'compact',
     filterable = false,
   } = params
   const showsIcon = Boolean(channel?.mark)
@@ -105,8 +87,6 @@ export function deriveRouteIdentity(
   if (credentialLabel !== '')
     tooltipLines.push(t('monitor.logs.routeIdentity.credential', { name: credentialLabel }))
   if (providerUrl) tooltipLines.push(t('monitor.logs.routeIdentity.provider', { url: providerUrl }))
-  const isCompact = appearance === 'compact'
-  const hasAside = showsIcon || channelId !== null
   return {
     showsIcon,
     channelLabel,
@@ -121,18 +101,5 @@ export function deriveRouteIdentity(
     groupAction: t('monitor.logs.routeIdentity.filterGroup', { name: groupLabel }),
     credentialAction: t('monitor.logs.routeIdentity.filterCredential', { name: credentialLabel }),
     groupLinkAction: t('monitor.logs.routeIdentity.openGroup', { name: groupLabel }),
-    groupChipStyle: [
-      styleTokens.value,
-      styleTokens.group,
-      !hasGroupName && styleTokens.groupCode,
-      !isCompact && styleTokens.inheritSize,
-    ],
-    credentialChipStyle: [
-      styleTokens.value,
-      styleTokens.credential,
-      !hasCredentialName && styleTokens.code,
-      isCompact ? (hasAside ? styleTokens.credentialRow : undefined) : styleTokens.credentialPlain,
-      !isCompact && styleTokens.inheritSize,
-    ],
   }
 }

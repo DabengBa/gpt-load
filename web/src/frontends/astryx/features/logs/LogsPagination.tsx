@@ -1,10 +1,18 @@
-import { InternationalizationProvider, Pagination, Selector, useLocale, VStack, Text } from '@astryxdesign/core'
+import {
+  InternationalizationProvider,
+  Pagination,
+  Selector,
+  Stack,
+  StackItem,
+  Text,
+  useLocale,
+  useMediaQuery,
+} from '@astryxdesign/core'
 import { useMemo } from 'react'
 
 import type { RequestLogPageSize } from '@shared/control/resources/request-logs'
 
 import { useT } from '../../app/i18n'
-import { styles } from './logs-view.styles'
 
 const logPageSizes: readonly RequestLogPageSize[] = [20, 50, 100]
 
@@ -40,6 +48,7 @@ export function LogsPagination({
 }) {
   const t = useT()
   const astryxLocale = useLocale()
+  const narrow = useMediaQuery('(max-width: 560px)')
   const paginationOverrides = {
     [astryxLocale]: paginationLabels[astryxLocale] ?? paginationLabels['en-US'],
   }
@@ -52,18 +61,26 @@ export function LogsPagination({
     [t],
   )
   return (
-    <VStack
+    <Stack
       as="nav"
-      xstyle={styles.pagination}
+      direction="horizontal"
+      wrap="wrap"
+      align="center"
+      justify={narrow ? 'center' : 'end'}
+      gap={2}
+      paddingBlock={1}
+      minHeight={32}
       aria-label={t('common.pagination.label')}
       aria-busy={busy || undefined}
     >
       {resultCount > 0 && (
-        <Text as="p" display="block" xstyle={styles.summary} data-testid="logs-result-summary">
-          {t('monitor.logs.resultSummary', { count: resultCount })}
-        </Text>
+        <StackItem size={narrow ? 'static' : 'fill'}>
+          <Text as="p" display="block" type="supporting" color="secondary" data-testid="logs-result-summary">
+            {t('monitor.logs.resultSummary', { count: resultCount })}
+          </Text>
+        </StackItem>
       )}
-      <Text as="span" type="inherit" xstyle={styles.pageSize}>
+      <Stack width={108}>
         <Selector
           label={t('common.pagination.pageSizeLabel')}
           isLabelHidden
@@ -79,7 +96,7 @@ export function LogsPagination({
             }
           }}
         />
-      </Text>
+      </Stack>
       <InternationalizationProvider locale={astryxLocale} overrides={paginationOverrides}>
         <Pagination
           page={page}
@@ -97,7 +114,9 @@ export function LogsPagination({
           size="sm"
         />
       </InternationalizationProvider>
-      <Text as="span" type="inherit" xstyle={styles.pageNumber}>{page}</Text>
-    </VStack>
+      <Text as="span" type="supporting" color="secondary">
+        {page}
+      </Text>
+    </Stack>
   )
 }

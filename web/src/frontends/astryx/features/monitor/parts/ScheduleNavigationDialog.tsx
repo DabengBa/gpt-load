@@ -8,7 +8,6 @@ import {
   Text,
 } from '@astryxdesign/core'
 import { useT } from '../../../app/i18n'
-import { styles } from './scheduleViewStyles'
 
 export function ScheduleNavigationDialog({
   open,
@@ -52,19 +51,19 @@ export function ScheduleNavigationDialog({
         content={
           <LayoutContent>
             {invalid && (
-              <Text as="p" display="block" xstyle={styles.switchError}>
+              <Text as="p" display="block" color="primary">
                 {t('monitor.schedule.detail.invalidSwitch')}
               </Text>
             )}
             {switchError !== '' && (
-              <Text as="p" display="block" role="alert" xstyle={styles.switchError}>
+              <Text as="p" display="block" role="alert" color="primary">
                 {switchError}
               </Text>
             )}
           </LayoutContent>
         }
         footer={
-          <LayoutFooter hasDivider xstyle={styles.switchFooter}>
+          <LayoutFooter hasDivider>
             <Button
               variant="secondary"
               label={t('monitor.schedule.detail.stay')}

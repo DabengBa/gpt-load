@@ -1,9 +1,5 @@
-import * as stylex from '@stylexjs/stylex'
 import { TextInput, VStack } from '@astryxdesign/core'
 import type { JSX } from 'react'
-
-const narrow = '@media (max-width: 767px)'
-const touch = '@media (pointer: coarse)'
 
 interface ScheduleNumberInputProps {
   id: string
@@ -17,19 +13,6 @@ interface ScheduleNumberInputProps {
   disabled?: boolean
   onChange: (value: string) => void
 }
-
-const styles = stylex.create({
-  numberField: { display: 'grid', minWidth: 0, gap: 4 },
-  control: {
-    width: '100%',
-    minWidth: 0,
-    minHeight: { default: 32, [narrow]: 44, [touch]: 44 },
-    paddingBlock: 0,
-  },
-
-  numericControl: { fontSize: 'inherit', fontVariantNumeric: 'tabular-nums' },
-  compactControl: { textAlign: 'center' },
-})
 
 export function ScheduleNumberInput({
   id,
@@ -45,7 +28,7 @@ export function ScheduleNumberInput({
   onChange,
 }: ScheduleNumberInputProps & { compact?: boolean }): JSX.Element {
   return (
-    <VStack xstyle={styles.numberField}>
+    <VStack gap={1}>
       <StandardNumberInput
         id={id}
         label={label}
@@ -103,8 +86,8 @@ function StandardNumberInput({
       aria-valuenow={value !== '' && Number.isFinite(numberValue) ? numberValue : undefined}
       aria-valuetext={value}
       size={compact ? 'sm' : undefined}
+      width="100%"
       data-input-inner
-      controlXstyle={[styles.control, styles.numericControl, compact && styles.compactControl]}
       onChange={(next) => onChange(next)}
       onKeyDown={(event) => {
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return

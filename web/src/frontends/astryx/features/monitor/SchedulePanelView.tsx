@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, Text } from '@astryxdesign/core'
+import { Button, Stack, StackItem } from '@astryxdesign/core'
 import { type JSX, type KeyboardEvent, type RefObject } from 'react'
 
 import type { ModelProbeTargetDto } from '@shared/control/resources/model-probe'
@@ -9,24 +8,12 @@ import type {
   ModelRouteScheduleIndexItemDto,
 } from '@shared/control/resources/model-route-schedule'
 import type { useT } from '../../app/i18n'
+import { useMediaQuery } from '../../app/use-media-query'
 import { useModelProbe } from '../models/use-model-probe'
 import { ModelProbeDialog } from '../models/ModelProbeDialog'
 import { SchedulePanelDetailArea } from './SchedulePanelDetailArea'
 import { SchedulePanelFilterBar, CompactModelSelector } from './SchedulePanelFilterBar'
 import type { SchedulePanelProps } from './SchedulePanel'
-
-const styles = stylex.create({
-  detail: { minWidth: 0, display: 'grid', alignContent: 'start', gap: '16px' },
-  panel: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'minmax(0, 1fr)',
-      '@media (min-width: 1440px)': '180px minmax(0, 1fr)',
-    },
-    minWidth: 0,
-    gap: 'var(--space-3)',
-  },
-})
 
 type ProbeState = ReturnType<typeof useModelProbe>
 
@@ -117,38 +104,55 @@ export function SchedulePanelView({
     refreshIndex,
     moveModelFocus,
   }
+  const wide = useMediaQuery('(min-width: 1440px)')
   const filterBar = <SchedulePanelFilterBar {...listProps} />
   const contextControl = <CompactModelSelector {...listProps} />
 
+  const detailContent = (
+    <Stack direction="vertical" gap={4}>
+      {!probe.open && probe.targets.length > 0 && (
+        <Button
+          variant="secondary"
+          size="sm"
+          label={t('monitor.modelProbe.viewLast')}
+          onClick={probe.reopen}
+        />
+      )}
+      <SchedulePanelDetailArea
+        ref={ref}
+        labels={labels}
+        selectedRow={selectedRow}
+        sourceGroupId={sourceGroupId}
+        drafts={drafts}
+        locale={locale}
+        contextControl={contextControl}
+        onDraftChange={onDraftChange}
+        onRowChange={onRowChange}
+        model={model}
+      />
+    </Stack>
+  )
+
   return (
-    <section
-      {...stylex.props(styles.panel)}
+    <Stack
+      as="section"
+      direction={wide ? 'horizontal' : 'vertical'}
+      align={wide ? 'start' : 'stretch'}
+      gap={3}
       data-testid="schedule-panel"
       aria-label={labels.model ?? ''}
     >
-      {filterBar}
-      <Text as="div" type="inherit" display="block" xstyle={styles.detail}>
-        {!probe.open && probe.targets.length > 0 && (
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t('monitor.modelProbe.viewLast')}
-            onClick={probe.reopen}
-          />
-        )}
-        <SchedulePanelDetailArea
-          ref={ref}
-          labels={labels}
-          selectedRow={selectedRow}
-          sourceGroupId={sourceGroupId}
-          drafts={drafts}
-          locale={locale}
-          contextControl={contextControl}
-          onDraftChange={onDraftChange}
-          onRowChange={onRowChange}
-          model={model}
-        />
-      </Text>
+      {wide ? (
+        <>
+          <StackItem size="static">{filterBar}</StackItem>
+          <StackItem size="fill">{detailContent}</StackItem>
+        </>
+      ) : (
+        <>
+          {filterBar}
+          {detailContent}
+        </>
+      )}
       <ModelProbeDialog
         open={probe.open}
         pending={probe.pending}
@@ -167,6 +171,6 @@ export function SchedulePanelView({
         onRetry={() => void probe.start(probe.targets, { disabledGroupIds: probeDisabledGroupIds })}
         onViewLog={viewProbeLog}
       />
-    </section>
+    </Stack>
   )
 }

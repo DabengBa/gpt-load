@@ -1,5 +1,4 @@
-import { Heading } from '@astryxdesign/core/Heading'
-import * as stylex from '@stylexjs/stylex'
+import { Heading, Stack } from '@astryxdesign/core'
 
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 
@@ -16,27 +15,6 @@ import type { SharedRouteQuery } from '@shared/routing/route-query'
 import { useAppServices } from '../../app/services'
 import { useT } from '../../app/i18n'
 import { UsageTab, type UsageTabHandle } from './UsageTab'
-
-const styles = stylex.create({
-  page: {
-    display: 'grid',
-    minWidth: 0,
-    width: '100%',
-    alignContent: 'start',
-    gap: 'var(--space-2)',
-    paddingBlock: 'var(--space-3)',
-    paddingInline: {
-      default: 'var(--space-4)',
-      '@media (max-width: 800px)': 'var(--space-3)',
-    },
-  },
-
-  title: {
-    margin: 0,
-    fontSize: 'var(--title-section)',
-    fontWeight: 650,
-  },
-})
 
 async function refreshUsageTab(
   usageTabRef: { current: UsageTabHandle | null },
@@ -97,8 +75,8 @@ export function MonitorView() {
   }
 
   return (
-    <section {...stylex.props(styles.page)} aria-labelledby="monitor-title">
-      <Heading level={1} id="monitor-title" data-shell-page-title xstyle={styles.title}>
+    <Stack as="section" direction="vertical" gap={2} padding={4} aria-labelledby="monitor-title">
+      <Heading level={1} id="monitor-title" data-shell-page-title>
         {t('monitor.title')}
       </Heading>
 
@@ -109,6 +87,6 @@ export function MonitorView() {
           onRefresh={refreshUsage}
         />
       )}
-    </section>
+    </Stack>
   )
 }
