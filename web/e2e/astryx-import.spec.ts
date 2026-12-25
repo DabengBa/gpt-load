@@ -489,10 +489,7 @@ test('special authentication and legacy presets remain reachable with keyboard s
     .getByRole('button', { name: 'Other channels', exact: true })
     .click({ timeout: FIRST_PAINT })
   await expect(
-    page
-      .getByRole('option')
-      .locator('span')
-      .filter({ hasText: /^(Azure OpenAI|AWS Bedrock|Google Vertex)$/ }),
+    page.getByRole('option').filter({ hasText: /^(Azure OpenAI|AWS Bedrock|Google Vertex)$/ }),
   ).toHaveText(['Azure OpenAI', 'AWS Bedrock', 'Google Vertex'])
   await page.keyboard.press('Escape')
   for (const name of ['Azure OpenAI', 'AWS Bedrock', 'Google Vertex', 'DeepSeek']) {
