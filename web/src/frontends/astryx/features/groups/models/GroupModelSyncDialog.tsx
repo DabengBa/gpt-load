@@ -1,5 +1,19 @@
-import { Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, SegmentedControl, SegmentedControlItem, VStack, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import {
+  Badge,
+  Button,
+  Card,
+  Code,
+  Dialog,
+  DialogHeader,
+  Layout,
+  LayoutContent,
+  LayoutFooter,
+  ScrollableArea,
+  SegmentedControl,
+  SegmentedControlItem,
+  Stack,
+  Text,
+} from '@astryxdesign/core'
 
 import type { ModelCandidate } from '@shared/control/resources/providers'
 import type {
@@ -70,9 +84,9 @@ export function GroupModelSyncDialog({
         }
         content={
           <LayoutContent>
-            <Text as="div" type="inherit" display="block" xstyle={styles.root}>
+            <Stack direction="vertical" gap={3}>
               <SegmentedControl
-                xstyle={styles.modes}
+                layout="fill"
                 value={mode}
                 label={t('group.modelEditor.sync.modeLabel')}
                 size="sm"
@@ -93,69 +107,95 @@ export function GroupModelSyncDialog({
                 />
               </SegmentedControl>
 
-              <Text as="div" type="inherit" display="block" xstyle={styles.changes}>
+              <Stack direction="vertical" gap={3}>
                 {showAdditions && (
-                  <section {...stylex.props(styles.section, styles.sectionAddition)}>
-                    <strong {...stylex.props(styles.sectionTitleAddition)}>
-                      {t('group.modelEditor.sync.additions', {
-                        count: activeAdditions.length,
-                      })}
-                    </strong>
-                    {additionPreview.length ? (
-                      <VStack as="ul" xstyle={styles.list}>
-                        {additionPreview.map((candidate) => (
-                          <VStack as="li" key={candidate.id} xstyle={styles.listItem}>
-                            <code {...stylex.props(styles.code)}>{candidate.id}</code>
-                          </VStack>
-                        ))}
-                      </VStack>
-                    ) : (
-                      <Text as="span" type="inherit" xstyle={styles.empty}>
-                        {t('group.modelEditor.sync.noAdditions')}
-                      </Text>
-                    )}
-                    {additionRemainder > 0 && (
-                      <Text as="span" type="inherit" xstyle={styles.remainder}>
-                        {t('group.modelEditor.sync.more', { count: additionRemainder })}
-                      </Text>
-                    )}
-                  </section>
+                  <Card padding={3}>
+                    <Stack as="section" direction="vertical" gap={2}>
+                      <Stack direction="horizontal" align="center" gap={2}>
+                        <Badge
+                          variant="success"
+                          label={t('group.modelEditor.sync.additions', {
+                            count: activeAdditions.length,
+                          })}
+                        />
+                      </Stack>
+                      {additionPreview.length ? (
+                        <ScrollableArea
+                          height={150}
+                          label={t('group.modelEditor.sync.additions', {
+                            count: activeAdditions.length,
+                          })}
+                        >
+                          <Stack as="ul" direction="vertical" gap={1}>
+                            {additionPreview.map((candidate) => (
+                              <Stack as="li" key={candidate.id} direction="horizontal" align="center" gap={1}>
+                                <Code>{candidate.id}</Code>
+                              </Stack>
+                            ))}
+                          </Stack>
+                        </ScrollableArea>
+                      ) : (
+                        <Text as="span" type="supporting" color="secondary">
+                          {t('group.modelEditor.sync.noAdditions')}
+                        </Text>
+                      )}
+                      {additionRemainder > 0 && (
+                        <Text as="span" type="supporting" color="secondary">
+                          {t('group.modelEditor.sync.more', { count: additionRemainder })}
+                        </Text>
+                      )}
+                    </Stack>
+                  </Card>
                 )}
 
                 {showRemovals && (
-                  <section {...stylex.props(styles.section, styles.sectionRemoval)}>
-                    <strong {...stylex.props(styles.sectionTitleRemoval)}>
-                      {t('group.modelEditor.sync.removals', {
-                        count: activeRemovals.length,
-                      })}
-                    </strong>
-                    {removalPreview.length ? (
-                      <VStack as="ul" xstyle={styles.list}>
-                        {removalPreview.map((model) => (
-                          <VStack as="li" key={model.key} xstyle={styles.listItem}>
-                            <code {...stylex.props(styles.code)}>{model.id}</code>
-                            {model.alias_enabled && (
-                              <>
-                                <Text as="span" type="inherit" aria-hidden="true">→</Text>
-                                <code {...stylex.props(styles.code)}>{model.alias}</code>
-                              </>
-                            )}
-                          </VStack>
-                        ))}
-                      </VStack>
-                    ) : (
-                      <Text as="span" type="inherit" xstyle={styles.empty}>
-                        {t('group.modelEditor.sync.noRemovals')}
-                      </Text>
-                    )}
-                    {removalRemainder > 0 && (
-                      <Text as="span" type="inherit" xstyle={styles.remainder}>
-                        {t('group.modelEditor.sync.more', { count: removalRemainder })}
-                      </Text>
-                    )}
-                  </section>
+                  <Card padding={3}>
+                    <Stack as="section" direction="vertical" gap={2}>
+                      <Stack direction="horizontal" align="center" gap={2}>
+                        <Badge
+                          variant="error"
+                          label={t('group.modelEditor.sync.removals', {
+                            count: activeRemovals.length,
+                          })}
+                        />
+                      </Stack>
+                      {removalPreview.length ? (
+                        <ScrollableArea
+                          height={150}
+                          label={t('group.modelEditor.sync.removals', {
+                            count: activeRemovals.length,
+                          })}
+                        >
+                          <Stack as="ul" direction="vertical" gap={1}>
+                            {removalPreview.map((model) => (
+                              <Stack as="li" key={model.key} direction="horizontal" align="center" gap={1}>
+                                <Code>{model.id}</Code>
+                                {model.alias_enabled && (
+                                  <>
+                                    <Text as="span" type="supporting" aria-hidden="true">
+                                      →
+                                    </Text>
+                                    <Code>{model.alias}</Code>
+                                  </>
+                                )}
+                              </Stack>
+                            ))}
+                          </Stack>
+                        </ScrollableArea>
+                      ) : (
+                        <Text as="span" type="supporting" color="secondary">
+                          {t('group.modelEditor.sync.noRemovals')}
+                        </Text>
+                      )}
+                      {removalRemainder > 0 && (
+                        <Text as="span" type="supporting" color="secondary">
+                          {t('group.modelEditor.sync.more', { count: removalRemainder })}
+                        </Text>
+                      )}
+                    </Stack>
+                  </Card>
                 )}
-              </Text>
+              </Stack>
 
               {conflicts.length > 0 && (
                 <InlineNotice tone="danger">
@@ -163,7 +203,7 @@ export function GroupModelSyncDialog({
                 </InlineNotice>
               )}
               {error !== '' && <InlineNotice tone="danger">{error}</InlineNotice>}
-            </Text>
+            </Stack>
           </LayoutContent>
         }
         footer={
@@ -189,78 +229,3 @@ export function GroupModelSyncDialog({
     </Dialog>
   )
 }
-
-const styles = stylex.create({
-  root: {
-    display: 'grid',
-    gap: 'var(--space-3)',
-  },
-  modes: {
-    width: '100%',
-  },
-  changes: {
-    display: 'grid',
-    gap: 'var(--space-3)',
-  },
-  section: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-    overflow: 'hidden',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-control)',
-    paddingTop: '10px',
-    paddingBottom: '10px',
-    paddingInline: '11px',
-  },
-  sectionAddition: {
-    borderColor: 'color-mix(in srgb, var(--color-success) 32%, var(--color-border-subtle))',
-    borderLeftWidth: '3px',
-    backgroundColor: 'color-mix(in srgb, var(--color-success-bg) 72%, var(--color-surface))',
-  },
-  sectionRemoval: {
-    borderColor: 'color-mix(in srgb, var(--color-danger) 32%, var(--color-border-subtle))',
-    borderLeftWidth: '3px',
-    backgroundColor: 'color-mix(in srgb, var(--color-danger-bg) 72%, var(--color-surface))',
-  },
-  sectionTitleAddition: {
-    fontSize: 'var(--text-sm)',
-    color: 'var(--color-success)',
-  },
-  sectionTitleRemoval: {
-    fontSize: 'var(--text-sm)',
-    color: 'var(--color-danger)',
-  },
-  list: {
-    display: 'grid',
-    maxHeight: '150px',
-    gap: '5px',
-    margin: 0,
-    overflowY: 'auto',
-    padding: 0,
-    listStyle: 'none',
-  },
-  listItem: {
-    display: 'flex',
-    minWidth: 0,
-    alignItems: 'center',
-    gap: '6px',
-    color: 'var(--color-text)',
-    fontSize: 'var(--text-sm)',
-  },
-  code: {
-    minWidth: 0,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  empty: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-  },
-  remainder: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-  },
-})

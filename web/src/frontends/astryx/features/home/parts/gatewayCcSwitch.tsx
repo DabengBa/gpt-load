@@ -1,16 +1,15 @@
-import { Button, TextInput, Text } from '@astryxdesign/core'
+import { Button, Grid, Stack, Text, TextInput } from '@astryxdesign/core'
 import { ccSwitchTargets, type CCSwitchTargetID } from '@shared/domain/home/gateway-clients'
 import type { MessageId } from '@shared/i18n/message-ids'
 import { ChannelIcon } from '../../../components/ChannelIcon'
+import { monoInputStyle } from '../../../components/mono-input-style'
 import type { useT } from '../../../app/i18n'
-import { styles } from './gatewayConnectionStyles'
 
 export function GatewayCcSwitch({
   t,
   ccSwitchTargetID,
   ccSwitchModel,
   selectedProtocolSet,
-  tightViewport,
   quickImportRequiresModel,
   actionBusy,
   onSelectTarget,
@@ -20,44 +19,45 @@ export function GatewayCcSwitch({
   ccSwitchTargetID: CCSwitchTargetID
   ccSwitchModel: string
   selectedProtocolSet: Set<string>
-  tightViewport: boolean
   quickImportRequiresModel: boolean
   actionBusy: boolean
   onSelectTarget: (id: CCSwitchTargetID) => void
   onModelChange: (value: string) => void
 }) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.ccSwitchOptions}>
-      <Text as="div" type="inherit" display="block" xstyle={styles.ccSwitchTarget}>
-        <Text as="span" type="inherit" xstyle={styles.label}>{t('home.ledger.connection.targetApplication')}</Text>
-        <Text as="div" type="inherit" display="block"
-          xstyle={styles.targets}
+    <Grid columns={{ minWidth: 220 }} gap={3} align="end">
+      <Stack direction="vertical" gap={2}>
+        <Text as="span" type="supporting" color="secondary">
+          {t('home.ledger.connection.targetApplication')}
+        </Text>
+        <Stack
+          direction="horizontal"
+          gap={2}
+          wrap="wrap"
           role="group"
           aria-label={t('home.ledger.connection.targetApplication')}
         >
-          {ccSwitchTargets.map((target) => (
-            <Button
-              key={target.id}
-              variant="ghost"
-              size="sm"
-              type="button"
-              label={t(`home.ledger.connection.ccSwitchTargets.${target.id}` as MessageId)}
-              icon={
-                <Text as="span" type="inherit" xstyle={styles.targetIcon}>
-                  <ChannelIcon icon={target.icon} mark={target.mark} />
-                </Text>
-              }
-              xstyle={[styles.target, target.id === ccSwitchTargetID && styles.targetSelected]}
-              isDisabled={actionBusy || !selectedProtocolSet.has(target.requiredProtocol)}
-              aria-pressed={target.id === ccSwitchTargetID}
-              onClick={() => onSelectTarget(target.id)}
-            />
-          ))}
-        </Text>
-      </Text>
+          {ccSwitchTargets.map((target) => {
+            const selected = target.id === ccSwitchTargetID
+            return (
+              <Button
+                key={target.id}
+                variant={selected ? 'primary' : 'secondary'}
+                size="sm"
+                type="button"
+                label={t(`home.ledger.connection.ccSwitchTargets.${target.id}` as MessageId)}
+                icon={<ChannelIcon icon={target.icon} mark={target.mark} />}
+                isDisabled={actionBusy || !selectedProtocolSet.has(target.requiredProtocol)}
+                aria-pressed={selected}
+                onClick={() => onSelectTarget(target.id)}
+              />
+            )
+          })}
+        </Stack>
+      </Stack>
 
-      <Text as="div" type="inherit" display="block" xstyle={styles.ccSwitchModel}>
-        <Text as="span" type="inherit" xstyle={styles.label}>
+      <Stack direction="vertical" gap={2}>
+        <Text as="span" type="supporting" color="secondary">
           {t('home.ledger.connection.primaryModel')}
           {quickImportRequiresModel && ` · ${t('home.ledger.connection.required')}`}
         </Text>
@@ -71,9 +71,9 @@ export function GatewayCcSwitch({
           isDisabled={actionBusy}
           {...({ maxLength: 200, spellCheck: false } as const)}
           size="sm"
-          controlXstyle={[styles.modelInput, tightViewport && styles.modelInputTight]}
+          controlStyle={monoInputStyle}
         />
-      </Text>
-    </Text>
+      </Stack>
+    </Grid>
   )
 }

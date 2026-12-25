@@ -1,13 +1,12 @@
-import * as stylex from '@stylexjs/stylex'
 import {
   Button,
+  Divider,
+  Heading,
   Selector,
   Skeleton,
-  Heading,
-  VStack,
-  HStack,
   Stack,
   Text,
+  VisuallyHidden,
 } from '@astryxdesign/core'
 import type { ReactNode, Ref } from 'react'
 
@@ -17,15 +16,12 @@ import type { MessageId } from '@shared/i18n/message-ids'
 import { InlineNotice } from '../../../components/InlineNotice'
 import { CredentialTextarea, type CredentialTextareaProps } from '../CredentialTextarea'
 import { ImportOperationNotice } from '../ImportOperationNotice'
-import { styles } from './existingGroupImportStyles'
 
 export function ExistingGroupIntro({ message }: { message: string }) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.intro}>
-      <InlineNotice tone="neutral" appearance="ledger-hint" glyph="i">
-        {message}
-      </InlineNotice>
-    </Text>
+    <InlineNotice tone="neutral" appearance="ledger-hint" glyph="i">
+      {message}
+    </InlineNotice>
   )
 }
 
@@ -63,31 +59,30 @@ export function ExistingGroupTargetSection({
   children: ReactNode
 }) {
   return (
-    <section {...stylex.props(styles.target)} aria-labelledby="existing-target-heading">
-      <VStack as="header" xstyle={styles.sectionHeader}>
-        <Heading level={2} id="existing-target-heading" xstyle={styles.sectionTitle}>
+    <Stack as="section" direction="vertical" gap={3} aria-labelledby="existing-target-heading">
+      <Stack as="header" direction="horizontal" align="center" justify="between" gap={2} wrap="wrap">
+        <Heading level={2} id="existing-target-heading">
           {title}
         </Heading>
-        <HStack xstyle={styles.sectionActions}>
-          {groupCount !== undefined && (
-            <Text as="span" type="inherit" xstyle={styles.groupCount}>
-              {groupCount}
-            </Text>
-          )}
-        </HStack>
-      </VStack>
-      <Text
-        as="div"
-        type="inherit"
-        display="block"
-        role="status"
-        aria-live="polite"
-        xstyle={refreshing ? styles.refreshVisible : styles.refreshHidden}
-      >
-        {refreshing ? refreshingMessage : ''}
-      </Text>
+        {groupCount !== undefined && (
+          <Text as="span" type="supporting" color="secondary">
+            {groupCount}
+          </Text>
+        )}
+      </Stack>
+      {refreshing ? (
+        <Text as="div" type="supporting" color="secondary" display="block" role="status" aria-live="polite">
+          {refreshingMessage}
+        </Text>
+      ) : (
+        <VisuallyHidden>
+          <Text as="span" type="inherit" role="status" aria-live="polite">
+            {''}
+          </Text>
+        </VisuallyHidden>
+      )}
       {loading ? (
-        <Stack role="status" aria-label={loadingLabel} xstyle={styles.skeleton}>
+        <Stack direction="vertical" role="status" aria-label={loadingLabel}>
           <Skeleton height={64} radius={2} />
         </Stack>
       ) : queryError ? (
@@ -97,13 +92,14 @@ export function ExistingGroupTargetSection({
           onRetry={onRetry}
         />
       ) : (
-        <>
+        <Stack direction="vertical" gap={2}>
           {stale && <InlineNotice tone="warning">{staleMessage}</InlineNotice>}
           {empty && <InlineNotice tone="info">{emptyMessage}</InlineNotice>}
           {children}
-        </>
+        </Stack>
       )}
-    </section>
+      <Divider />
+    </Stack>
   )
 }
 
@@ -117,10 +113,12 @@ export function ExistingGroupQueryError({
   onRetry: () => void
 }) {
   return (
-    <HStack xstyle={styles.queryError}>
-      <InlineNotice tone="danger">{message}</InlineNotice>
-      <Button variant="secondary" size="sm" label={retryLabel} onClick={onRetry} />
-    </HStack>
+    <InlineNotice
+      tone="danger"
+      action={<Button variant="secondary" size="sm" label={retryLabel} onClick={onRetry} />}
+    >
+      {message}
+    </InlineNotice>
   )
 }
 
@@ -146,20 +144,18 @@ export function ExistingGroupTargetBody({
   missing?: ReactNode
 }) {
   return (
-    <>
-      <Stack xstyle={styles.targetBody}>
-        <Selector
-          label={label}
-          options={[{ value: placeholder, label: placeholderLabel }, ...options]}
-          value={value}
-          size="sm"
-          isDisabled={disabled}
-          onChange={onSelect}
-        />
-        {meta}
-      </Stack>
+    <Stack direction="vertical" gap={2}>
+      <Selector
+        label={label}
+        options={[{ value: placeholder, label: placeholderLabel }, ...options]}
+        value={value}
+        size="sm"
+        isDisabled={disabled}
+        onChange={onSelect}
+      />
+      {meta}
       {missing}
-    </>
+    </Stack>
   )
 }
 
@@ -175,17 +171,17 @@ export function ExistingGroupMeta({
   previewLabel: (url: string) => string
 }) {
   return (
-    <HStack xstyle={styles.groupMeta}>
-      <strong {...stylex.props(styles.groupMetaTitle)}>{title}</strong>
-      <Text as="span" type="inherit">
+    <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+      <strong>{title}</strong>
+      <Text as="span" type="supporting" color="secondary">
         {unchangedLabel}
       </Text>
       {modelListURL && (
-        <Text as="span" type="inherit" data-gptload-mono>
+        <Text as="span" type="supporting" color="secondary" data-gptload-mono>
           {previewLabel(modelListURL)}
         </Text>
       )}
-    </HStack>
+    </Stack>
   )
 }
 
@@ -199,10 +195,12 @@ export function ExistingGroupOccupiedNotice({
   manageHref: string
 }) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.credentials}>
-      <InlineNotice tone="info">{message}</InlineNotice>
-      <Button variant="secondary" size="sm" label={manageLabel} href={manageHref} />
-    </Text>
+    <InlineNotice
+      tone="info"
+      action={<Button variant="secondary" size="sm" label={manageLabel} href={manageHref} />}
+    >
+      {message}
+    </InlineNotice>
   )
 }
 
@@ -236,10 +234,10 @@ export function ExistingGroupCredentialsSection({
   openSettingsHref: string
 }) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.credentials}>
+    <Stack direction="vertical" gap={3}>
       <CredentialTextarea {...textarea} />
       {testable && (
-        <HStack xstyle={styles.testRow}>
+        <Stack direction="horizontal" align="center" gap={2}>
           <Button
             variant="secondary"
             size="sm"
@@ -248,7 +246,7 @@ export function ExistingGroupCredentialsSection({
             label={testLabel}
             onClick={onTest}
           />
-        </HStack>
+        </Stack>
       )}
       {testStatus !== null && (
         <InlineNotice tone={testStatus === 'success' ? 'success' : 'danger'}>
@@ -256,12 +254,21 @@ export function ExistingGroupCredentialsSection({
         </InlineNotice>
       )}
       {suggestion !== null && (
-        <Stack xstyle={styles.suggestion}>
-          <InlineNotice tone={suggestionTone}>{suggestionMessage}</InlineNotice>
-          <Button variant="secondary" size="sm" label={openSettingsLabel} href={openSettingsHref} />
-        </Stack>
+        <InlineNotice
+          tone={suggestionTone}
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              label={openSettingsLabel}
+              href={openSettingsHref}
+            />
+          }
+        >
+          {suggestionMessage}
+        </InlineNotice>
       )}
-    </Text>
+    </Stack>
   )
 }
 
@@ -283,17 +290,15 @@ export function ExistingGroupOperationNotice({
   onAbandon: () => void
 }) {
   return (
-    <HStack xstyle={styles.notice}>
-      <ImportOperationNotice
-        messageKey={noticeKey}
-        resourceIdentity={resourceIdentity}
-        canRetry={canRetry}
-        canAbandon={canAbandon}
-        pending={pending}
-        onRetry={onRetry}
-        onAbandon={onAbandon}
-      />
-    </HStack>
+    <ImportOperationNotice
+      messageKey={noticeKey}
+      resourceIdentity={resourceIdentity}
+      canRetry={canRetry}
+      canAbandon={canAbandon}
+      pending={pending}
+      onRetry={onRetry}
+      onAbandon={onAbandon}
+    />
   )
 }
 
@@ -305,18 +310,12 @@ export function ExistingGroupSubmissionError({
   errorRef: Ref<HTMLDivElement>
 }) {
   return (
-    <Text
-      as="div"
-      type="inherit"
-      display="block"
-      ref={errorRef}
-      xstyle={styles.error}
-      tabIndex={-1}
-    >
+    <Text as="div" type="inherit" display="block" ref={errorRef} tabIndex={-1}>
       <InlineNotice tone="danger">{message}</InlineNotice>
     </Text>
   )
 }
+
 export function ExistingGroupFooter({
   summary,
   help,
@@ -333,19 +332,13 @@ export function ExistingGroupFooter({
   onSubmit: () => void
 }) {
   return (
-    <footer {...stylex.props(styles.actions)}>
-      <Text
-        as="div"
-        type="inherit"
-        display="block"
-        aria-live="polite"
-        xstyle={styles.actionsSummary}
-      >
-        <strong {...stylex.props(styles.actionsSummaryTitle)}>{summary}</strong>
-        <Text as="span" type="inherit" xstyle={styles.actionsSummaryHelp}>
+    <Stack as="footer" direction="horizontal" align="center" justify="between" gap={3} wrap="wrap">
+      <Stack direction="vertical" gap={1} aria-live="polite">
+        <strong>{summary}</strong>
+        <Text as="span" type="supporting" color="secondary">
           {help}
         </Text>
-      </Text>
+      </Stack>
       <Button
         size="sm"
         isLoading={pending}
@@ -353,6 +346,6 @@ export function ExistingGroupFooter({
         label={submitLabel}
         onClick={onSubmit}
       />
-    </footer>
+    </Stack>
   )
 }

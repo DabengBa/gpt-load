@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { SegmentedControl, SegmentedControlItem, Heading, Text } from '@astryxdesign/core'
+import { Heading, SegmentedControl, SegmentedControlItem, Stack } from '@astryxdesign/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
@@ -190,33 +189,29 @@ export function ImportView() {
     effectiveRecovered?.mode === 'existing' ? effectiveRecovered : null
 
   return (
-    <section {...stylex.props(styles.page)} aria-labelledby="import-page-title">
-      <Text as="div" type="inherit" display="block" xstyle={styles.header}>
-        <Heading level={1} id="import-page-title" xstyle={styles.title}>
+    <Stack as="section" direction="vertical" gap={3} padding={4} aria-labelledby="import-page-title">
+      <Stack direction="horizontal" align="center" justify="between" gap={2} wrap="wrap">
+        <Heading level={1} id="import-page-title">
           {t('import.title')}
         </Heading>
-        <Text as="div" type="inherit" display="block" xstyle={styles.modeControl}>
-          <SegmentedControl
-            value={activeMode}
-            label={t('import.mode.label')}
-            size="sm"
-            onChange={selectMode}
-          >
-            <SegmentedControlItem
-              xstyle={styles.mobileSegment}
-              value="new"
-              label={t('import.mode.new')}
-              isDisabled={operationMode !== null && operationMode !== 'new'}
-            />
-            <SegmentedControlItem
-              xstyle={styles.mobileSegment}
-              value="existing"
-              label={t('import.mode.existing')}
-              isDisabled={operationMode !== null && operationMode !== 'existing'}
-            />
-          </SegmentedControl>
-        </Text>
-      </Text>
+        <SegmentedControl
+          value={activeMode}
+          label={t('import.mode.label')}
+          size="sm"
+          onChange={selectMode}
+        >
+          <SegmentedControlItem
+            value="new"
+            label={t('import.mode.new')}
+            isDisabled={operationMode !== null && operationMode !== 'new'}
+          />
+          <SegmentedControlItem
+            value="existing"
+            label={t('import.mode.existing')}
+            isDisabled={operationMode !== null && operationMode !== 'existing'}
+          />
+        </SegmentedControl>
+      </Stack>
       {activeMode === 'new' ? (
         <NewGroupImport initialDraft={recoveredNewDraft} />
       ) : (
@@ -224,41 +219,6 @@ export function ImportView() {
           <ExistingGroupImport initialDraft={recoveredExistingDraft} />
         </ContentPanel>
       )}
-    </section>
+    </Stack>
   )
 }
-
-const narrow = '@media (max-width: 680px)'
-
-const styles = stylex.create({
-  page: {
-    width: '100%',
-    minWidth: 0,
-    paddingTop: 'var(--space-3)',
-    paddingBottom: 'var(--space-4)',
-    paddingInline: {
-      default: 'var(--stage-padding-inline)',
-      [narrow]: 'var(--stage-padding-inline-compact)',
-    },
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 'var(--space-2)',
-    paddingBottom: 'var(--space-2)',
-  },
-  title: {
-    margin: 0,
-    fontSize: 'var(--text-heading-2-size, 20px)',
-    fontWeight: 650,
-    lineHeight: 1.4,
-  },
-  modeControl: {
-    minWidth: 0,
-  },
-  mobileSegment: {
-    minHeight: { default: null, [narrow]: 'var(--touch-target)' },
-  },
-})

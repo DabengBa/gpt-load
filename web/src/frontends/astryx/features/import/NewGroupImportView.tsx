@@ -1,9 +1,8 @@
-import { Text } from '@astryxdesign/core'
+import { Stack } from '@astryxdesign/core'
 import type { useNewGroupImport } from './NewGroupImport'
 import { NewGroupImportDiscovery } from './NewGroupImportDiscovery'
 import { NewGroupImportConflict } from './NewGroupImportConflict'
 import { ImportOperationNotice } from './ImportOperationNotice'
-import { styles } from './newGroupImportStyles'
 import {
   ChannelStep,
   CreateSaveBar,
@@ -68,20 +67,18 @@ export function NewGroupImportView(props: ReturnType<typeof useNewGroupImport>) 
     unsavedChanges,
   } = props
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
-      <Text as="div" type="inherit" display="block" xstyle={styles.notice}>
-        <ImportOperationNotice
-          messageKey={operationNoticeKey}
-          resourceIdentity={operationResourceIdentity}
-          canRetry={canRetryOperation}
-          canAbandon={payloadLocked && !mutationPending}
-          pending={mutationPending}
-          onRetry={() => void retryOperation()}
-          onAbandon={() => void abandonOperation()}
-        />
-      </Text>
+    <Stack direction="vertical" gap={4}>
+      <ImportOperationNotice
+        messageKey={operationNoticeKey}
+        resourceIdentity={operationResourceIdentity}
+        canRetry={canRetryOperation}
+        canAbandon={payloadLocked && !mutationPending}
+        pending={mutationPending}
+        onRetry={() => void retryOperation()}
+        onAbandon={() => void abandonOperation()}
+      />
 
-      <Text as="div" type="inherit" display="block" xstyle={styles.steps}>
+      <Stack direction="vertical" gap={3}>
         <ChannelStep
           draft={draft}
           channel={selectedChannel}
@@ -142,7 +139,7 @@ export function NewGroupImportView(props: ReturnType<typeof useNewGroupImport>) 
           onModelsChange={updateModels}
           onSearchChange={setModelSearch}
         />
-      </Text>
+      </Stack>
 
       <SubmissionError
         message={submissionErrorMessage}
@@ -165,6 +162,6 @@ export function NewGroupImportView(props: ReturnType<typeof useNewGroupImport>) 
 
       <NewGroupImportConflict {...props} />
       {unsavedChanges.dialog}
-    </Text>
+    </Stack>
   )
 }
