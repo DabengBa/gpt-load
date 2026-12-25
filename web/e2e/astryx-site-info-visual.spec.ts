@@ -369,37 +369,35 @@ test('long common-prefix group names remain fully readable beside mobile metrics
   for (const name of ['production-us-east-primary', 'production-us-east-backup']) {
     const row = page.getByRole('row').filter({ hasText: name })
     const link = row.getByRole('link', { name: `View details for ${name}` }).first()
-    for (const index of [3, 4]) {
-      await row.getByRole('cell').nth(index).scrollIntoViewIfNeeded()
-      const geometry = await link.evaluate((element) => {
-        const range = document.createRange()
-        range.selectNodeContents(element)
-        const textRects = [...range.getClientRects()].map(({ left, right, top, bottom }) => ({
-          left,
-          right,
-          top,
-          bottom,
-        }))
-        const cell = element.closest('td')!.getBoundingClientRect()
-        return {
-          textRects,
-          cell: { left: cell.left, right: cell.right, top: cell.top, bottom: cell.bottom },
-          scrollWidth: element.scrollWidth,
-          clientWidth: element.clientWidth,
-        }
-      })
-      expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth)
-      expect(geometry.textRects.length).toBeGreaterThan(1)
-      for (const rect of geometry.textRects) {
-        expect(rect.left).toBeGreaterThanOrEqual(geometry.cell.left)
-        expect(rect.right).toBeLessThanOrEqual(geometry.cell.right)
-        expect(rect.top).toBeGreaterThanOrEqual(geometry.cell.top)
-        expect(rect.bottom).toBeLessThanOrEqual(geometry.cell.bottom)
+    await row.getByRole('cell').nth(2).scrollIntoViewIfNeeded()
+    const geometry = await link.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const textRects = [...range.getClientRects()].map(({ left, right, top, bottom }) => ({
+        left,
+        right,
+        top,
+        bottom,
+      }))
+      const cell = element.closest('td')!.getBoundingClientRect()
+      return {
+        textRects,
+        cell: { left: cell.left, right: cell.right, top: cell.top, bottom: cell.bottom },
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
       }
+    })
+    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth)
+    expect(geometry.textRects.length).toBeGreaterThan(1)
+    for (const rect of geometry.textRects) {
+      expect(rect.left).toBeGreaterThanOrEqual(geometry.cell.left)
+      expect(rect.right).toBeLessThanOrEqual(geometry.cell.right)
+      expect(rect.top).toBeGreaterThanOrEqual(geometry.cell.top)
+      expect(rect.bottom).toBeLessThanOrEqual(geometry.cell.bottom)
     }
   }
   await page.screenshot({ path: '../.tmp/site-info/long-names-390.png', fullPage: true })
-  await page.getByText('$123.45').evaluate((metric) => {
+  await page.getByText('123.45').evaluate((metric) => {
     const cell = metric.closest('td')!
     let scroller = cell.parentElement
     while (
@@ -412,7 +410,7 @@ test('long common-prefix group names remain fully readable beside mobile metrics
     scroller.scrollLeft +=
       cell.getBoundingClientRect().left - scroller.getBoundingClientRect().left - 120
   })
-  const balanceBox = await page.getByText('$123.45').boundingBox()
+  const balanceBox = await page.getByText('123.45').boundingBox()
   const nameBox = await page
     .getByRole('link', { name: 'View details for production-us-east-primary' })
     .first()
@@ -448,16 +446,14 @@ test('mobile metrics retain group identity and expose ratio sync failure', async
   for (const name of ['Visual acceptance group', 'Second group']) {
     const groupRow = page.getByRole('row').filter({ hasText: name })
     const groupLink = groupRow.getByRole('link', { name: `View details for ${name}` }).first()
-    for (const column of ['Account balance', 'API Key group ratio']) {
-      const cell = groupRow.getByRole('cell').nth(column === 'Account balance' ? 3 : 4)
-      await cell.scrollIntoViewIfNeeded()
-      const boxes = await Promise.all([groupLink.boundingBox(), cell.boundingBox()])
-      expect(boxes[0]).not.toBeNull()
-      expect(boxes[1]).not.toBeNull()
-      expect(boxes[0]!.x).toBeGreaterThanOrEqual(0)
-      expect(boxes[0]!.x + boxes[0]!.width).toBeLessThanOrEqual(390)
-      expect(boxes[1]!.x).toBeLessThan(390)
-    }
+    const cell = groupRow.getByRole('cell').nth(2)
+    await cell.scrollIntoViewIfNeeded()
+    const boxes = await Promise.all([groupLink.boundingBox(), cell.boundingBox()])
+    expect(boxes[0]).not.toBeNull()
+    expect(boxes[1]).not.toBeNull()
+    expect(boxes[0]!.x).toBeGreaterThanOrEqual(0)
+    expect(boxes[0]!.x + boxes[0]!.width).toBeLessThanOrEqual(390)
+    expect(boxes[1]!.x).toBeLessThan(390)
   }
 })
 
@@ -554,13 +550,13 @@ for (const width of [390, 1440]) {
     await expect(
       page.getByRole('link', { name: 'View details for Visual acceptance group' }).first(),
     ).toBeVisible()
-    await expect(page.getByText('$123.45')).toBeVisible()
+    await expect(page.getByText('123.45')).toBeVisible()
     await expect(page.getByText('Groups are temporarily unavailable')).toHaveCount(0)
     await noPageOverflow(page)
     await page.screenshot({ path: `../.tmp/site-info/list-${width}.png`, fullPage: true })
     if (width === 390) {
-      await page.getByText('$123.45').scrollIntoViewIfNeeded()
-      await expect(page.getByText('$123.45')).toBeInViewport()
+      await page.getByText('123.45').scrollIntoViewIfNeeded()
+      await expect(page.getByText('123.45')).toBeInViewport()
       await page.screenshot({ path: '../.tmp/site-info/list-390-scrolled.png', fullPage: true })
     }
     await page.goto('/groups/1')

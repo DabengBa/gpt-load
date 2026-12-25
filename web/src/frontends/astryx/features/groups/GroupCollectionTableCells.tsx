@@ -1,9 +1,10 @@
 import {
-  Badge,
+  Divider,
   HStack,
   Icon,
   IconButton,
   Link,
+  ProgressBar,
   StatusDot,
   Switch,
   Text,
@@ -18,13 +19,7 @@ import { ArrowRight, Copy, ExternalLink, KeyRound } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
 
-import type { MessageId } from '@shared/i18n/message-ids'
-
-import type {
-  CredentialStatus,
-  GroupCollectionItemDto,
-  GroupCollectionStatus,
-} from '@shared/control/types'
+import type { GroupCollectionItemDto } from '@shared/control/types'
 import type { ChannelDto } from '@shared/control/resources/channels'
 
 import { formatGroupRatio } from '@shared/domain/groups/settings/group-settings-patch'
@@ -48,10 +43,30 @@ export interface GroupCollectionColumnsContext {
   onCopy: (group: GroupCollectionItemDto) => void
 }
 
-const statusLabelIds: Record<GroupCollectionStatus, MessageId> = {
-  available: 'groups.collection.status.available',
-  unavailable: 'groups.collection.status.unavailable',
-  disabled: 'groups.collection.status.disabled',
+type VisualState = 'available' | 'unavailable' | 'cooldown' | 'disabled'
+
+type DerivedState = {
+  state: VisualState
+  dotVariant: 'success' | 'error' | 'warning' | 'neutral'
+  label: string
+  sub: string | null
+}
+
+const SCOPE_SEGMENTS = new Set(['local', 'prod', 'staging', 'dev', 'test', 'relay'])
+
+function splitGroupNamePrefix(name: string): { prefix: string; core: string } | null {
+  const firstUnderscore = name.indexOf('_')
+  if (firstUnderscore <= 0 || firstUnderscore === name.length - 1) return null
+  const rest = name.slice(firstUnderscore + 1)
+  const secondUnderscore = rest.indexOf('_')
+  if (secondUnderscore > 0 && secondUnderscore < rest.length - 1) {
+    const secondSegment = rest.slice(0, secondUnderscore).toLowerCase()
+    if (SCOPE_SEGMENTS.has(secondSegment)) {
+      const splitAt = firstUnderscore + 1 + secondUnderscore + 1
+      return { prefix: name.slice(0, splitAt), core: name.slice(splitAt) }
+    }
+  }
+  return { prefix: name.slice(0, firstUnderscore + 1), core: rest }
 }
 
 function groupEnabled(
@@ -61,18 +76,146 @@ function groupEnabled(
   return optimistic.get(group.id) ?? group.status !== 'disabled'
 }
 
-function statusBadgeVariant(status: GroupCollectionStatus): 'success' | 'error' | 'neutral' {
-  return status === 'available' ? 'success' : status === 'unavailable' ? 'error' : 'neutral'
+function deriveVisualState(
+  group: GroupCollectionItemDto,
+  enabled: boolean,
+  t: ReturnType<typeof useT>,
+): DerivedState {
+  if (!enabled) {
+    return {
+      state: 'disabled',
+      dotVariant: 'neutral',
+      label: t('groups.collection.status.disabled'),
+      sub: t('groups.collection.stateSub.disabled'),
+    }
+  }
+  if (group.status === 'unavailable' || group.credential_status === 'blacklisted') {
+    const sub =
+      group.credential_status === 'blacklisted'
+        ? t('groups.collection.stateSub.blacklisted')
+        : group.model_count === 0
+          ? t('groups.collection.stateSub.noModels')
+          : t('groups.collection.stateSub.unavailable')
+    return {
+      state: 'unavailable',
+      dotVariant: 'error',
+      label: t('groups.collection.status.unavailable'),
+      sub,
+    }
+  }
+  if (group.credential_status === 'cooldown') {
+    return {
+      state: 'cooldown',
+      dotVariant: 'warning',
+      label: t('group.credentials.effective.cooldown'),
+      sub: t('groups.collection.stateSub.cooldown'),
+    }
+  }
+  return {
+    state: 'available',
+    dotVariant: 'success',
+    label: t('groups.collection.status.available'),
+    sub: null,
+  }
 }
 
-function credentialDotVariant(
-  status: CredentialStatus | null,
-  configured: boolean,
-): 'success' | 'error' | 'warning' | 'neutral' {
-  if (configured && status === 'available') return 'success'
-  if (status === 'blacklisted') return 'error'
-  if (status === 'cooldown') return 'warning'
-  return 'neutral'
+function renderBillingCell(
+  group: GroupCollectionItemDto,
+  intl: ReturnType<typeof useIntl>,
+  t: ReturnType<typeof useT>,
+): ReactNode {
+  const site = group.site_info
+  if (!site) {
+    return (
+      <Text as="span" data-group-empty-dash="">
+        —
+      </Text>
+    )
+  }
+
+  const hasAmount = site.remaining_amount !== null
+  const hasRatio = site.group_ratio !== null
+  const hasGroup = Boolean(site.effective_group)
+
+  if (hasAmount || hasRatio || hasGroup) {
+    const fullDate =
+      site.fetched_at_ms !== null
+        ? intl.formatDate(site.fetched_at_ms, { dateStyle: 'short', timeStyle: 'short' })
+        : null
+    const shortDate =
+      site.fetched_at_ms !== null
+        ? intl.formatDate(site.fetched_at_ms, {
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          })
+        : null
+
+    return (
+      <VStack as="span" align="end" gap={0.5} data-group-billing="" data-group-dim="">
+        {hasAmount && (
+          <HStack as="span" align="end" justify="end" gap={0.5} data-group-amount-line="">
+            <Text as="span" data-group-currency="">
+              {site.currency_symbol}
+            </Text>
+            <Text as="span" data-group-amount="">
+              {intl.formatNumber(site.remaining_amount!, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
+            </Text>
+          </HStack>
+        )}
+        <HStack as="span" align="center" justify="end" gap={1} wrap="wrap" data-group-billing-meta="">
+          {hasRatio && (
+            <Text as="span" data-group-chip="ratio">
+              {formatGroupRatio(site.group_ratio!)}x
+            </Text>
+          )}
+          {site.effective_group && (
+            <Text as="span" data-group-chip="">
+              {site.effective_group}
+            </Text>
+          )}
+          {site.status === 'error' ? (
+            <Text as="span" data-group-chip="warning">
+              {hasAmount ? t('groups.collection.siteStale') : t('groups.collection.siteError')}
+            </Text>
+          ) : shortDate !== null && fullDate !== null ? (
+            <Text as="span" type="supporting" color="secondary" data-group-sync-time="">
+              <time dateTime={new Date(site.fetched_at_ms!).toISOString()} title={fullDate}>
+                {shortDate}
+              </time>
+            </Text>
+          ) : null}
+        </HStack>
+      </VStack>
+    )
+  }
+
+  if (site.status === 'pending') {
+    return (
+      <Text as="span" type="supporting" color="secondary" data-group-dim="">
+        {t('groups.collection.sitePending')}
+      </Text>
+    )
+  }
+  if (site.status === 'error') {
+    return (
+      <HStack as="span" justify="end" data-group-dim="">
+        <Text as="span" data-group-chip="warning">
+          {t('groups.collection.siteError')}
+        </Text>
+      </HStack>
+    )
+  }
+  return (
+    <Text as="span" data-group-empty-dash="">
+      —
+    </Text>
+  )
 }
 
 export function useGroupCollectionColumns({
@@ -96,138 +239,117 @@ export function useGroupCollectionColumns({
   return [
     {
       key: 'group',
-      header: t('groups.collection.columns.group'),
-      width: narrowViewport ? pixel(120) : proportional(1.3, { minWidth: 120 }),
-      renderCell: (group): ReactNode => (
-        <RouteLink
-          to={groupDetailHref(group.id)}
-          aria-label={t('groups.collection.openDetail', { name: group.name })}
-          title={group.name}
-          onPointerEnter={() => onPrefetchDetail(group.id)}
-          onFocus={() => onPrefetchDetail(group.id)}
-        >
-          <Text
-            as="span"
-            weight="semibold"
-            color="accent"
-            maxLines={narrowViewport ? undefined : 1}
-          >
-            {group.name}
-          </Text>
-        </RouteLink>
-      ),
-    },
-    {
-      key: 'status',
-      header: t('groups.collection.columns.status'),
-      width: pixel(146),
-      renderCell: (group): ReactNode => (
-        <HStack as="span" align="center" gap={2}>
-          <Switch
-            value={groupEnabled(group, optimisticEnabled)}
-            isDisabled={togglingGroupIDs.has(group.id)}
-            label={t('groups.collection.toggleEnabled', { name: group.name })}
-            isLabelHidden
-            onChange={(next) => onToggleEnabled(group, next)}
-          />
-          <Badge
-            variant={statusBadgeVariant(group.status)}
-            label={t(statusLabelIds[group.status])}
-          />
-        </HStack>
-      ),
-    },
-    {
-      key: 'channel',
-      header: t('groups.collection.columns.channel'),
-      width: proportional(1.5, { minWidth: 168 }),
+      header: t('groups.collection.columns.identity'),
+      width: narrowViewport ? pixel(168) : proportional(1.85, { minWidth: 240 }),
       renderCell: (group): ReactNode => {
         const channel = channelsByID[group.channel_id]
+        const nameParts = splitGroupNamePrefix(group.name)
         return (
-          <VStack as="span" gap={0.5}>
-            <HStack as="span" align="center" wrap="wrap" gap={1.5}>
-              {channel !== undefined && <ChannelIcon icon={channel.icon} mark={channel.mark} />}
-              <Text as="span" weight="semibold" maxLines={1}>
-                {channelName(group.channel_id)}
-              </Text>
-            </HStack>
-            {group.provider_url !== null && (
-              <Link
-                href={group.provider_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                label={t('group.openProviderUrl', { url: group.provider_url })}
+          <HStack as="span" align="center" gap={3} data-group-identity="" data-group-dim="">
+            {channel !== undefined && (
+              <HStack as="span" align="center" justify="center" data-group-channel-emblem="">
+                <ChannelIcon icon={channel.icon} mark={channel.mark} size={17} />
+              </HStack>
+            )}
+            <VStack as="span" gap={0.5} data-group-id-copy="">
+              <RouteLink
+                to={groupDetailHref(group.id)}
+                aria-label={t('groups.collection.openDetail', { name: group.name })}
+                title={group.name}
+                data-group-name-link=""
+                onPointerEnter={() => onPrefetchDetail(group.id)}
+                onFocus={() => onPrefetchDetail(group.id)}
               >
-                <HStack as="span" align="center" gap={1}>
-                  <Icon icon={ExternalLink} size="xsm" />
-                  <Text as="span" type="supporting" color="secondary">
-                    {t('group.settings.base.providerUrl')}
-                  </Text>
-                </HStack>
-              </Link>
-            )}
-          </VStack>
-        )
-      },
-    },
-    {
-      key: 'site-balance',
-      header: t('groups.collection.siteBalance'),
-      width: pixel(112),
-      renderCell: (group): ReactNode => {
-        const site = group.site_info
-        if (!site) return '—'
-        if (site.remaining_amount !== null)
-          return (
-            <VStack as="span" gap={0.5}>
-              <Text as="span" weight="semibold">
-                {site.currency_symbol}
-                {site.remaining_amount.toFixed(2)}
-              </Text>
-              {site.status === 'error' ? (
-                <Badge variant="warning" label={t('groups.collection.siteStale')} />
-              ) : site.fetched_at_ms !== null ? (
-                <Text as="span" type="supporting" color="secondary">
-                  <time dateTime={new Date(site.fetched_at_ms).toISOString()}>
-                    {intl.formatDate(site.fetched_at_ms, {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                    })}
-                  </time>
+                <Text
+                  as="span"
+                  weight="semibold"
+                  color="primary"
+                  maxLines={narrowViewport ? undefined : 1}
+                  data-group-name=""
+                >
+                  {nameParts !== null ? (
+                    <>
+                      <Text as="span" data-group-name-prefix="">
+                        {nameParts.prefix}
+                      </Text>
+                      {nameParts.core}
+                    </>
+                  ) : (
+                    group.name
+                  )}
                 </Text>
-              ) : null}
+              </RouteLink>
+              <HStack as="span" align="center" gap={1.5} data-group-meta="">
+                <Text as="span" type="supporting" color="secondary" maxLines={1}>
+                  {channelName(group.channel_id)}
+                </Text>
+                {group.provider_url !== null && (
+                  <>
+                    <Text as="span" aria-hidden="true" data-group-meta-sep="">
+                      {''}
+                    </Text>
+                    <Link
+                      href={group.provider_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      label={t('group.openProviderUrl', { url: group.provider_url })}
+                      data-group-site-link=""
+                    >
+                      <HStack as="span" align="center" gap={0.5}>
+                        <Text as="span" type="supporting" color="inherit">
+                          {t('groups.collection.providerSiteShort')}
+                        </Text>
+                        <Icon icon={ExternalLink} size="xsm" />
+                      </HStack>
+                    </Link>
+                  </>
+                )}
+              </HStack>
             </VStack>
-          )
-        if (site.status === 'pending') return t('groups.collection.sitePending')
-        if (site.status === 'error') return t('groups.collection.siteError')
-        return '—'
+          </HStack>
+        )
       },
     },
     {
-      key: 'site-ratio',
-      header: t('groups.collection.siteRatio'),
-      width: pixel(144),
+      key: 'state',
+      header: t('groups.collection.columns.state'),
+      width: proportional(1, { minWidth: 160 }),
       renderCell: (group): ReactNode => {
-        const site = group.site_info
-        if (!site) return '—'
-        if (site.group_ratio === null && !site.effective_group)
-          return site.status === 'error' ? t('groups.collection.siteError') : '—'
+        const enabled = groupEnabled(group, optimisticEnabled)
+        const derived = deriveVisualState(group, enabled, t)
         return (
-          <VStack as="span" gap={0.5}>
-            <Text as="span" weight="semibold">
-              {site.group_ratio !== null ? `${formatGroupRatio(site.group_ratio)}x` : '—'}
-            </Text>
-            {site.effective_group && (
-              <Text as="span" type="supporting" color="secondary">
-                {site.effective_group}
-              </Text>
-            )}
-            {site.status === 'error' && (
-              <Badge variant="warning" label={t('groups.collection.siteError')} />
-            )}
-          </VStack>
+          <HStack as="span" align="center" gap={2} data-group-state-cell="">
+            <Switch
+              size="sm"
+              value={enabled}
+              isDisabled={togglingGroupIDs.has(group.id)}
+              label={t('groups.collection.toggleEnabled', { name: group.name })}
+              isLabelHidden
+              onChange={(next) => onToggleEnabled(group, next)}
+            />
+            <VStack as="span" gap={0.5} data-group-state={derived.state}>
+              <HStack as="span" align="center" gap={1.5} data-group-status-pill={derived.state}>
+                <StatusDot variant={derived.dotVariant} label={derived.label} aria-hidden="true" />
+                <Text as="span" type="supporting" weight="medium" maxLines={1}>
+                  {derived.label}
+                </Text>
+              </HStack>
+              {derived.sub !== null && (
+                <Text as="span" type="supporting" color="secondary" maxLines={1} data-group-state-sub="">
+                  {derived.sub}
+                </Text>
+              )}
+            </VStack>
+          </HStack>
         )
       },
+    },
+    {
+      key: 'billing',
+      header: t('groups.collection.columns.billing'),
+      width: pixel(184),
+      align: 'end',
+      renderCell: (group): ReactNode => renderBillingCell(group, intl, t),
     },
     {
       key: 'models',
@@ -238,57 +360,50 @@ export function useGroupCollectionColumns({
           </Text>
         </Tooltip>
       ),
-      width: pixel(88),
+      width: pixel(84),
       align: 'end',
-      renderCell: (group): ReactNode => (
-        <HStack as="span" align="center" justify="end" gap={0.5}>
-          <Tooltip
-            content={t('groups.collection.modelsHelpValue', {
-              client: intl.formatNumber(group.client_model_count),
-              total: intl.formatNumber(group.model_count),
-            })}
-          >
-            <Text as="span" weight="semibold" tabIndex={0}>
-              {intl.formatNumber(group.client_model_count)}
-            </Text>
-          </Tooltip>
-          <Text as="span" color="secondary">
-            {' / '}
-            {intl.formatNumber(group.model_count)}
-          </Text>
-        </HStack>
-      ),
-    },
-    {
-      key: 'credentialHealth',
-      header: t('groups.collection.columns.credentialHealth'),
-      width: proportional(1, { minWidth: 112 }),
       renderCell: (group): ReactNode => {
-        const label =
-          group.credential_configured && group.credential_status !== null
-            ? t(`group.credentials.effective.${group.credential_status}`)
-            : t('group.unified.noCredentials')
+        const total = group.model_count
+        const client = group.client_model_count
+        const pct = total > 0 ? Math.round((client / total) * 100) : 0
+        const barVariant = pct === 0 ? 'error' : pct < 100 ? 'warning' : 'success'
+        const help = t('groups.collection.modelsHelpValue', {
+          client: intl.formatNumber(client),
+          total: intl.formatNumber(total),
+        })
         return (
-          <HStack as="span" align="center" gap={2}>
-            <StatusDot
-              variant={credentialDotVariant(group.credential_status, group.credential_configured)}
-              label={label}
-              aria-hidden="true"
-            />
-            <Text as="span" type="supporting" color="secondary" maxLines={1}>
-              {label}
-            </Text>
-          </HStack>
+          <Tooltip content={help}>
+            <VStack as="span" align="end" gap={1} tabIndex={0} data-group-models="" data-group-dim="">
+              <HStack as="span" align="center" justify="end" gap={0.5} data-group-models-num="">
+                <Text as="span" weight="semibold">
+                  {intl.formatNumber(client)}
+                </Text>
+                <Text as="span" color="secondary">
+                  {' / '}
+                  {intl.formatNumber(total)}
+                </Text>
+              </HStack>
+              <HStack as="span" data-group-model-meter="">
+                <ProgressBar
+                  value={client}
+                  max={Math.max(total, 1)}
+                  label={help}
+                  isLabelHidden
+                  variant={barVariant}
+                />
+              </HStack>
+            </VStack>
+          </Tooltip>
         )
       },
     },
     {
       key: 'actions',
       header: t('groups.collection.columns.actions'),
-      width: pixel(narrowViewport ? 232 : 168),
+      width: pixel(narrowViewport ? 188 : 148),
       align: 'end',
       renderCell: (group): ReactNode => (
-        <HStack as="span" align="center" justify="end" gap={1}>
+        <HStack as="span" align="center" justify="end" gap={0.5} data-group-actions="">
           <IconButton
             variant="ghost"
             size="sm"
@@ -312,10 +427,14 @@ export function useGroupCollectionColumns({
           <IconButton
             variant="ghost"
             size="sm"
+            data-group-action-primary=""
             label={t('groups.collection.openDetail', { name: group.name })}
             icon={<Icon icon={ArrowRight} size="sm" />}
             href={groupDetailHref(group.id)}
           />
+          <HStack as="span" align="center" aria-hidden="true" data-group-action-sep="">
+            <Divider orientation="vertical" />
+          </HStack>
           <GroupDeleteDialog groupId={group.id} groupName={group.name} context="list" />
         </HStack>
       ),

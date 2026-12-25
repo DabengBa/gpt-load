@@ -1,11 +1,40 @@
 import type { JSX, ReactNode } from 'react'
-import { Badge, Button, HStack, ProgressBar, Selector, Text, VStack } from '@astryxdesign/core'
+import {
+  Button,
+  HStack,
+  Icon,
+  IconButton,
+  ProgressBar,
+  Selector,
+  StatusDot,
+  Text,
+  VStack,
+} from '@astryxdesign/core'
 import { TableCell } from '@astryxdesign/core/Table'
+import { ExternalLink, Minus, Plus } from 'lucide-react'
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
 import { RouteLink } from '../../app/route-link'
 import type { useT } from '../../app/i18n'
 import { ScheduleNumberInput } from './ScheduleNumberInput'
-import { FIELD_BOUNDS, ROW_NUMBER_FIELDS, fieldKey, groupDetailHref } from './schedule-detail-model'
+import { FIELD_BOUNDS, fieldKey, groupDetailHref } from './schedule-detail-model'
+
+function modelFamily(modelId: string): 'gpt' | 'gemini' | 'claude' | 'other' {
+  const lower = modelId.toLowerCase()
+  if (lower.includes('gpt') || lower.includes('o1') || lower.includes('o3') || lower.includes('o4')) {
+    return 'gpt'
+  }
+  if (lower.includes('gemini')) return 'gemini'
+  if (lower.includes('claude')) return 'claude'
+  return 'other'
+}
+
+function reasoningSignalLevel(value: string): 'low' | 'medium' | 'high' | 'none' {
+  const lower = value.toLowerCase()
+  if (lower === 'low' || lower === 'minimal') return 'low'
+  if (lower === 'medium') return 'medium'
+  if (lower === 'high' || lower === 'xhigh' || lower === 'max') return 'high'
+  return 'none'
+}
 
 export function ScheduleIdentityCell({
   text,
@@ -27,38 +56,55 @@ export function ScheduleIdentityCell({
   rowLabel: string
   detail: NonNullable<SchedulePanelDetailViewProps['detail']>
 }): JSX.Element {
+  const family = modelFamily(entry.model_id)
   return (
     <TableCell>
-      <VStack gap={0.5} align="start">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          label={entry.model_id}
-          aria-label={rowLabel}
-          aria-pressed={selectedRow === rowKeyValue}
-          onClick={(event) => {
-            event.stopPropagation()
-            onRowChange(rowKeyValue)
-          }}
-        />
+      <VStack gap={0.5} align="start" data-schedule-id="" data-schedule-dim="">
+        <HStack align="center" gap={1.5} data-schedule-model-line="">
+          <Text as="span" aria-hidden="true" data-schedule-family-dot={family}>
+            {''}
+          </Text>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            label={entry.model_id}
+            aria-label={rowLabel}
+            aria-pressed={selectedRow === rowKeyValue}
+            data-schedule-model-btn=""
+            onClick={(event) => {
+              event.stopPropagation()
+              onRowChange(rowKeyValue)
+            }}
+          />
+        </HStack>
         <RouteLink
           to={groupDetailHref(group.group_id)}
+          data-schedule-group-link=""
           onClick={(event) => event.stopPropagation()}
         >
-          <Text type="supporting" color={!group.enabled || !enabled ? 'disabled' : 'secondary'}>
-            {group.group_name}
-          </Text>
+          <HStack as="span" align="center" gap={1}>
+            <Text
+              as="span"
+              type="supporting"
+              color={!group.enabled || !enabled ? 'disabled' : 'secondary'}
+            >
+              {group.group_name}
+            </Text>
+            <Text as="span" aria-hidden="true" data-schedule-group-ext="">
+              <Icon icon={ExternalLink} size="xsm" />
+            </Text>
+          </HStack>
         </RouteLink>
         {entry.alias !== '' &&
           entry.alias !== detail.external_model &&
           entry.alias !== entry.model_id && (
-            <Text type="supporting" color="secondary">
+            <Text as="span" type="supporting" color="secondary" data-schedule-id-sub="">
               {entry.alias}
             </Text>
           )}
         {derived && (
-          <Text type="supporting" color="secondary">
+          <Text as="span" type="supporting" color="secondary" data-schedule-id-sub="">
             {text('derivedReadOnly')}
           </Text>
         )}
@@ -74,12 +120,21 @@ function statusLines(
   text: Pick<SchedulePanelDetailViewProps, 'text'>['text'],
   entry: SchedulePanelDetailViewProps['rows'][number]['entry'],
   eligibility: string | null,
+  enabled: boolean,
+  groupEnabled: boolean,
   labels: Partial<SchedulePanelDetailViewProps['labels']>,
 ): ReactNode[] {
   const lines: ReactNode[] = []
+  if (!groupEnabled || !enabled) {
+    lines.push(
+      <Text key="excluded" type="supporting" color="secondary" data-schedule-status-sub="">
+        {t('monitor.schedule.detail.excludedFromShare')}
+      </Text>,
+    )
+  }
   if (entry.runtime.state !== 'available') {
     lines.push(
-      <Text key="health" type="supporting" color="accent">
+      <Text key="health" type="supporting" color="accent" data-schedule-status-sub="">
         {t('monitor.schedule.detail.entryHealth')}:{' '}
         {entry.runtime.state === 'cooldown' ? text('cooldown') : text('blacklisted')}
       </Text>,
@@ -91,14 +146,14 @@ function statusLines(
     entry.runtime.failure_count === 0
   ) {
     lines.push(
-      <Text key="empty" type="supporting" color="secondary">
+      <Text key="empty" type="supporting" color="secondary" data-schedule-status-sub="">
         —
       </Text>,
     )
   }
   if (entry.runtime.failure_count > 0) {
     lines.push(
-      <Text key="failures" type="supporting" color="secondary">
+      <Text key="failures" type="supporting" color="secondary" data-schedule-status-sub="">
         {entry.runtime.failure_count} {text('failures')}
       </Text>,
     )
@@ -108,14 +163,14 @@ function statusLines(
     entry.effective_concurrency_limit !== entry.concurrency_limit
   ) {
     lines.push(
-      <Text key="weight" type="supporting" color="secondary">
+      <Text key="weight" type="supporting" color="secondary" data-schedule-status-sub="">
         {labels.effectiveWeight ?? 'Effective weight'}: {entry.effective_weight}
       </Text>,
     )
   }
   if (entry.effective_concurrency_limit !== entry.concurrency_limit) {
     lines.push(
-      <Text key="concurrency" type="supporting" color="secondary">
+      <Text key="concurrency" type="supporting" color="secondary" data-schedule-status-sub="">
         {labels.effectiveConcurrencyLimit ?? 'Effective concurrency limit'}:{' '}
         {entry.effective_concurrency_limit}
       </Text>,
@@ -123,7 +178,7 @@ function statusLines(
   }
   if (entry.recovery_state !== 4) {
     lines.push(
-      <Text key="recovery" type="supporting" color="secondary">
+      <Text key="recovery" type="supporting" color="secondary" data-schedule-status-sub="">
         {labels.recoveryState ?? 'Recovery state'}:{' '}
         {labels.recoveryPhases?.[entry.recovery_state] ?? entry.recovery_state}
         {` · ${entry.recovery_cycle} · ${entry.recovery_occupancy}`}
@@ -138,28 +193,43 @@ export function ScheduleStatusCell({
   text,
   entry,
   enabled,
+  groupEnabled,
   reason,
   eligibility,
   labels,
+  rowTone,
 }: Pick<SchedulePanelDetailViewProps, 't' | 'text'> & {
   entry: SchedulePanelDetailViewProps['rows'][number]['entry']
   enabled: boolean
+  groupEnabled: boolean
   reason: SchedulePanelDetailViewProps['rows'][number]['entry']['reason_code']
   eligibility: string | null
   labels: Partial<SchedulePanelDetailViewProps['labels']>
+  rowTone: 'schedulable' | 'cooldown' | 'blacklisted' | 'disabled'
 }): JSX.Element {
-  const badgeVariant =
+  const dotVariant =
     reason === 'group_disabled' || (reason === 'entry_disabled' && !enabled)
       ? 'neutral'
-      : (reason === null || reason === 'tier_demoted') && entry.routable
-        ? 'success'
-        : 'warning'
-  const lines = statusLines(t, text, entry, eligibility, labels)
+      : rowTone === 'blacklisted'
+        ? 'error'
+        : rowTone === 'cooldown'
+          ? 'warning'
+          : (reason === null || reason === 'tier_demoted') && entry.routable
+            ? 'success'
+            : 'warning'
+  const lines = statusLines(t, text, entry, eligibility, enabled, groupEnabled, labels)
 
   return (
     <TableCell>
-      <VStack gap={0.5} align="start">
-        {eligibility !== null && <Badge variant={badgeVariant} label={eligibility} />}
+      <VStack gap={0.5} align="start" data-schedule-state={rowTone}>
+        {eligibility !== null && (
+          <HStack as="span" align="center" gap={1.5} data-schedule-status-pill={dotVariant}>
+            <StatusDot variant={dotVariant} label={eligibility} aria-hidden="true" />
+            <Text as="span" type="supporting" weight="medium">
+              {eligibility}
+            </Text>
+          </HStack>
+        )}
         {lines}
       </VStack>
     </TableCell>
@@ -173,76 +243,144 @@ export function ScheduleMetricsCell({
 }: Pick<SchedulePanelDetailViewProps, 'text' | 'formatCount' | 'formatRate'> & {
   group: SchedulePanelDetailViewProps['rows'][number]['group']
 }): JSX.Element {
+  const zero = group.request_count === 0
+  const rateTone = zero ? 'none' : group.success_rate >= 0.99 ? 'great' : 'good'
   return (
     <TableCell>
-      <VStack gap={0.5} align="start">
-        <Text type="supporting">{formatCount(group.request_count)}</Text>
-        <Text type="supporting" color="secondary">
-          {group.request_count === 0 ? '—' : formatRate(group.success_rate)}
+      <VStack gap={0.5} align="end" data-schedule-metrics="" data-schedule-dim="">
+        <Text as="span" data-schedule-req={zero ? 'zero' : 'active'}>
+          {formatCount(group.request_count)}
+        </Text>
+        <Text as="span" data-schedule-rate={rateTone}>
+          {zero ? '—' : formatRate(group.success_rate)}
         </Text>
       </VStack>
     </TableCell>
   )
 }
 
-export function ScheduleSettingsCell({
+export function ScheduleNumericStepperCell({
+  t,
   text,
+  field,
   invalidInputs,
   pending,
   inputValue,
   setInput,
+  group,
+  entry,
+  index,
+  derived,
+  modified,
+  rowLabel,
+}: Pick<SchedulePanelDetailViewProps, 't' | 'text' | 'invalidInputs' | 'pending' | 'inputValue' | 'setInput'> & {
+  field: 'priority' | 'weight'
+  group: SchedulePanelDetailViewProps['rows'][number]['group']
+  entry: SchedulePanelDetailViewProps['rows'][number]['entry']
+  index: number
+  derived: boolean
+  modified: boolean
+  rowLabel: string
+}): JSX.Element {
+  const bounds = FIELD_BOUNDS[field]
+  const raw = inputValue(group.group_id, entry, field)
+  const numeric = /^\d+$/.test(raw) ? Number(raw) : null
+  const invalid = invalidInputs[fieldKey(group.group_id, entry.entry_id, field)] === true
+  const disabled = pending || derived
+
+  function step(delta: number): void {
+    if (disabled || numeric === null || !Number.isSafeInteger(numeric)) return
+    const next = numeric + delta
+    if (next < bounds.min || (bounds.max !== undefined && next > bounds.max)) return
+    setInput(group.group_id, entry, field, String(next))
+  }
+
+  return (
+    <TableCell data-schedule-settings onClick={(event) => event.stopPropagation()}>
+      <HStack justify="center" align="center" data-schedule-dim="">
+        <HStack
+          align="center"
+          gap={0}
+          data-schedule-stepper={invalid ? 'invalid' : modified ? 'modified' : ''}
+        >
+          <IconButton
+            variant="ghost"
+            size="sm"
+            data-schedule-step-btn=""
+            isDisabled={disabled || numeric === null || numeric <= bounds.min}
+            label={`${t('monitor.schedule.detail.decrease')} ${text(field)} ${rowLabel}`}
+            icon={<Icon icon={Minus} size="xsm" />}
+            onClick={() => step(-1)}
+          />
+          <ScheduleNumberInput
+            id={`${field}-${index}`}
+            compact
+            label={`${text(field)} ${rowLabel}`}
+            value={raw}
+            min={bounds.min}
+            max={bounds.max}
+            invalid={invalid}
+            invalidMessage={text('invalidValue')}
+            disabled={disabled}
+            onChange={(value) => setInput(group.group_id, entry, field, value)}
+          />
+          <IconButton
+            variant="ghost"
+            size="sm"
+            data-schedule-step-btn=""
+            isDisabled={
+              disabled || numeric === null || (bounds.max !== undefined && numeric >= bounds.max)
+            }
+            label={`${t('monitor.schedule.detail.increase')} ${text(field)} ${rowLabel}`}
+            icon={<Icon icon={Plus} size="xsm" />}
+            onClick={() => step(1)}
+          />
+        </HStack>
+      </HStack>
+    </TableCell>
+  )
+}
+
+export function ScheduleReasoningCell({
+  text,
+  pending,
   entryReasoningValue,
   reasoningOptionsFor,
   setEntryReasoning,
   group,
   entry,
-  index,
   derived,
   rowLabel,
 }: Pick<
   SchedulePanelDetailViewProps,
-  | 'text'
-  | 'invalidInputs'
-  | 'pending'
-  | 'inputValue'
-  | 'setInput'
-  | 'entryReasoningValue'
-  | 'reasoningOptionsFor'
-  | 'setEntryReasoning'
+  'text' | 'pending' | 'entryReasoningValue' | 'reasoningOptionsFor' | 'setEntryReasoning'
 > & {
   group: SchedulePanelDetailViewProps['rows'][number]['group']
   entry: SchedulePanelDetailViewProps['rows'][number]['entry']
-  index: number
   derived: boolean
   rowLabel: string
 }): JSX.Element {
+  const value = entryReasoningValue(group.group_id, entry)
+  const level = reasoningSignalLevel(value)
   return (
     <TableCell data-schedule-settings onClick={(event) => event.stopPropagation()}>
-      <HStack gap={2} align="center" wrap="wrap">
-        {ROW_NUMBER_FIELDS.map((field) => (
-          <ScheduleNumberInput
-            key={field}
-            id={`${field}-${index}`}
-            compact
-            label={`${text(field)} ${rowLabel}`}
-            value={inputValue(group.group_id, entry, field)}
-            min={FIELD_BOUNDS[field].min}
-            max={FIELD_BOUNDS[field].max}
-            invalid={invalidInputs[fieldKey(group.group_id, entry.entry_id, field)] === true}
-            invalidMessage={text('invalidValue')}
-            disabled={pending || derived}
-            onChange={(value) => setInput(group.group_id, entry, field, value)}
+      <HStack justify="center" align="center" data-schedule-dim="">
+        <HStack align="center" gap={1.5} data-schedule-reasoning={level}>
+          <HStack as="span" align="end" aria-hidden="true" data-schedule-sig={level}>
+            <Text as="span">{''}</Text>
+            <Text as="span">{''}</Text>
+            <Text as="span">{''}</Text>
+          </HStack>
+          <Selector
+            label={`${text('reasoning')} ${rowLabel}`}
+            isLabelHidden
+            size="sm"
+            value={value}
+            options={reasoningOptionsFor(group, entry)}
+            isDisabled={pending || derived}
+            onChange={(next) => setEntryReasoning(group.group_id, entry, next)}
           />
-        ))}
-        <Selector
-          label={`${text('reasoning')} ${rowLabel}`}
-          isLabelHidden
-          size="sm"
-          value={entryReasoningValue(group.group_id, entry)}
-          options={reasoningOptionsFor(group, entry)}
-          isDisabled={pending || derived}
-          onChange={(value) => setEntryReasoning(group.group_id, entry, value)}
-        />
+        </HStack>
       </HStack>
     </TableCell>
   )
@@ -253,23 +391,40 @@ export function ScheduleShareCell({
   group,
   enabled,
   displayedShare,
+  isPrimaryTier,
+  rowTone,
 }: Pick<SchedulePanelDetailViewProps, 'text'> & {
   group: SchedulePanelDetailViewProps['rows'][number]['group']
   enabled: boolean
   displayedShare: string
+  isPrimaryTier: boolean
+  rowTone: 'schedulable' | 'cooldown' | 'blacklisted' | 'disabled'
 }): JSX.Element {
   const sharePercent = Math.min(100, Math.max(0, Number(displayedShare)))
+  const active = group.enabled && enabled
+  const barVariant =
+    rowTone === 'cooldown'
+      ? 'warning'
+      : rowTone === 'blacklisted'
+        ? 'error'
+        : isPrimaryTier
+          ? 'success'
+          : 'accent'
   return (
     <TableCell>
-      <VStack gap={1} align="start">
-        <Text
-          type="supporting"
-
-          color={!group.enabled || !enabled ? 'disabled' : 'primary'}
-        >
+      <VStack gap={1} align="end" data-schedule-share="" data-schedule-dim="">
+        <Text as="span" data-schedule-share-val={active ? '' : 'zero'}>
           {`${displayedShare}%`}
         </Text>
-        <ProgressBar value={sharePercent} max={100} label={text('share')} />
+        <HStack as="span" data-schedule-share-track="">
+          <ProgressBar
+            value={sharePercent}
+            max={100}
+            label={text('share')}
+            isLabelHidden
+            variant={barVariant}
+          />
+        </HStack>
       </VStack>
     </TableCell>
   )

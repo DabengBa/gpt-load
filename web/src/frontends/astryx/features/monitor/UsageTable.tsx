@@ -118,7 +118,7 @@ export function UsageTable<Row>({
         const isNumeric = column.numeric ?? (column.key !== 'model' && column.key !== 'group')
         return {
           key: column.key,
-          width: pixel(column.minWidth ?? (column.identity ? 184 : 168)),
+          width: pixel(column.minWidth ?? (column.identity ? 184 : 112)),
           align: isNumeric ? 'end' : 'start',
           header:
             sortKey !== undefined ? (
@@ -157,7 +157,11 @@ export function UsageTable<Row>({
 
   const stickyColumns = useTableStickyColumns<WrappedRow<Row>>({
     startKeys:
-      !narrow && visibleColumns.some((c) => c.key === 'client_model') ? ['client_model'] : [],
+      !narrow && visibleColumns.some((c) => c.key === 'route')
+        ? ['route']
+        : !narrow && visibleColumns.some((c) => c.key === 'client_model')
+          ? ['client_model']
+          : [],
   })
 
   const a11yPlugin = useMemo<TablePlugin<WrappedRow<Row>>>(

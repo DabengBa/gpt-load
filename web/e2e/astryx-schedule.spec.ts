@@ -37,7 +37,7 @@ test('configured share bars match displayed values and retain compact accessible
       const first = rows(page).filter({ hasText: 'model-a' })
       const disabled = rows(page).filter({ hasText: 'secondary group' })
       const shareBar = first.getByRole('progressbar')
-      await expect(first.getByRole('cell').nth(4)).toContainText('33.3%')
+      await expect(first.getByRole('cell').nth(6)).toContainText('33.3%')
       await expect(shareBar).toBeVisible()
       const valueNow = Number(await shareBar.getAttribute('aria-valuenow'))
       expect(valueNow).toBeCloseTo(33.3, 0)
@@ -67,13 +67,13 @@ test('configured share bars match displayed values and retain compact accessible
   const first = rows(page).filter({ hasText: 'model-a' })
   const other = rows(page).filter({ hasText: 'model-extra' })
   await other.locator('input[id^="weight-"]').fill('0')
-  await expect(first.getByRole('cell').nth(4)).toContainText('100.0%')
+  await expect(first.getByRole('cell').nth(6)).toContainText('100.0%')
   expect(Number(await first.getByRole('progressbar').getAttribute('aria-valuenow'))).toBeCloseTo(
     100,
     0,
   )
   await first.locator('input[id^="weight-"]').fill('0')
-  await expect(first.getByRole('cell').nth(4)).toContainText('0.0%')
+  await expect(first.getByRole('cell').nth(6)).toContainText('0.0%')
   expect(Number(await first.getByRole('progressbar').getAttribute('aria-valuenow'))).toBe(0)
 })
 
@@ -1133,13 +1133,13 @@ for (const width of [1440, 390]) {
     }
     const initial = ['1:entry-b', '1:entry-a', '1:entry-c', '1:entry-d', '2:entry-e']
     await assertOrder(initial)
-    await expect(rows(page).filter({ hasText: 'model-c' }).getByRole('cell').nth(4)).toContainText(
+    await expect(rows(page).filter({ hasText: 'model-c' }).getByRole('cell').nth(6)).toContainText(
       '20.0%',
     )
-    await expect(rows(page).filter({ hasText: 'model-d' }).getByRole('cell').nth(4)).toContainText(
+    await expect(rows(page).filter({ hasText: 'model-d' }).getByRole('cell').nth(6)).toContainText(
       '0.0%',
     )
-    await expect(rows(page).filter({ hasText: 'model-e' }).getByRole('cell').nth(4)).toContainText(
+    await expect(rows(page).filter({ hasText: 'model-e' }).getByRole('cell').nth(6)).toContainText(
       '0.0%',
     )
     const weight = rows(page)
@@ -1147,7 +1147,7 @@ for (const width of [1440, 390]) {
       .getByRole('spinbutton', { name: /Weight model-a/ })
     await weight.fill('90')
     await expect(weight).toBeFocused()
-    await expect(rows(page).filter({ hasText: 'model-a' }).getByRole('cell').nth(4)).toContainText(
+    await expect(rows(page).filter({ hasText: 'model-a' }).getByRole('cell').nth(6)).toContainText(
       '52.9%',
     )
     await assertOrder(initial)
@@ -1162,7 +1162,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page).not.toHaveURL(/schedule_draft=/)
     await assertOrder(['1:entry-a', '1:entry-b', '1:entry-c', '1:entry-d', '2:entry-e'])
-    await expect(rows(page).filter({ hasText: 'model-a' }).getByRole('cell').nth(4)).toContainText(
+    await expect(rows(page).filter({ hasText: 'model-a' }).getByRole('cell').nth(6)).toContainText(
       '50.0%',
     )
     await expect(weight).toHaveValue('80')
@@ -2117,8 +2117,8 @@ test('draft share excludes disabled groups from both numerator and denominator',
   await openSchedule(page, '?schedule_model=worker')
   await waitForScheduleDetailReady(page)
   await page.locator('#weight-0').fill('100')
-  await expect(rows(page).first().getByRole('cell').nth(4)).toContainText('100.0%')
-  await expect(rows(page).nth(1).getByRole('cell').nth(4)).toContainText('0.0%')
+  await expect(rows(page).first().getByRole('cell').nth(6)).toContainText('100.0%')
+  await expect(rows(page).nth(1).getByRole('cell').nth(6)).toContainText('0.0%')
 })
 
 test('candidate status names disabled entries without hiding abnormal health', async ({
@@ -2189,7 +2189,7 @@ test('candidate status names disabled entries without hiding abnormal health', a
   await expect(disabledGroupStatus).toContainText('条目健康: 已拉黑')
   await expect(disabledGroupStatus).toContainText('2 次失败')
   await expect(disabledGroupStatus).not.toContainText('可调度')
-  await expect(rows(page).filter({ hasText: 'model-b' }).getByRole('cell').nth(1)).toHaveText(
+  await expect(rows(page).filter({ hasText: 'model-b' }).getByRole('cell').nth(1)).toContainText(
     '分组已停用',
   )
   for (const width of [1440, 390]) {
@@ -2488,17 +2488,17 @@ test('eligibility snapshot separates health, group statistics and unsaved share 
   await expect(status(3)).toContainText('Route entry is cooling down')
   await expect(status(4)).toContainText('Unknown route reason')
   await expect(status(4)).toContainText('Entry health: Blacklisted')
-  await expect(status(5)).toHaveText('Route entry is disabled')
+  await expect(status(5)).toContainText('Route entry is disabled')
   await expect(status(6)).toContainText('Group is disabled')
   await expect(rows(page).first().getByRole('cell').nth(2)).toContainText('—')
   await expect(rows(page).nth(6).getByRole('cell').nth(2)).toContainText('0.0%')
   // A disabled group holds no configured share even before any draft exists.
-  await expect(rows(page).first().getByRole('cell').nth(4)).toContainText('100.0%')
-  await expect(rows(page).nth(6).getByRole('cell').nth(4)).toContainText('0.0%')
+  await expect(rows(page).first().getByRole('cell').nth(6)).toContainText('100.0%')
+  await expect(rows(page).nth(6).getByRole('cell').nth(6)).toContainText('0.0%')
   await page.locator('#weight-0').fill('100')
   await expect(status(1)).toHaveText('Schedulable')
-  await expect(rows(page).first().getByRole('cell').nth(4)).toContainText('71.4%')
-  await expect(rows(page).nth(6).getByRole('cell').nth(4)).toContainText('0.0%')
+  await expect(rows(page).first().getByRole('cell').nth(6)).toContainText('71.4%')
+  await expect(rows(page).nth(6).getByRole('cell').nth(6)).toContainText('0.0%')
   await expect(page.getByText('Unsaved share preview', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Candidates: 1 · Changes: 1', { exact: true })).toBeVisible()
   const toggle = rows(page)
@@ -3130,35 +3130,37 @@ test('compact desktop uses six semantic columns and 58–84px rows at every desk
   const table = page.getByRole('table', { name: 'Schedule detail' })
   for (const width of [768, 900, 1200, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
-    await expect(table.getByRole('columnheader')).toHaveCount(6)
+    await expect(table.getByRole('columnheader')).toHaveCount(8)
     const row = rows(page).first()
-    await expect(row.getByRole('cell')).toHaveCount(6)
+    await expect(row.getByRole('cell')).toHaveCount(8)
     const identity = row.getByRole('cell').nth(0)
     await expect(identity.getByText('model-a', { exact: true })).toBeVisible()
     await expect(identity.getByRole('link', { name: 'primary group', exact: true })).toBeVisible()
     await expect(row.getByRole('cell').nth(1)).toHaveText('Schedulable')
     await expect(row.getByRole('cell').nth(2)).toContainText('10')
     await expect(row.getByRole('cell').nth(2)).toContainText('100')
-    const settings = row.getByRole('cell').nth(3)
     await expect(
-      settings.getByRole('spinbutton', { name: /^Priority model-a(?: · |$)/ }),
+      row.getByRole('cell').nth(3).getByRole('spinbutton', { name: /^Priority model-a(?: · |$)/ }),
     ).toBeVisible()
     await expect(
-      settings.getByRole('spinbutton', { name: /^Weight model-a(?: · |$)/ }),
+      row.getByRole('cell').nth(4).getByRole('spinbutton', { name: /^Weight model-a(?: · |$)/ }),
     ).toBeVisible()
     await expect(
-      settings.getByRole('combobox', { name: /Reasoning policy model-a.*primary group/ }),
+      row
+        .getByRole('cell')
+        .nth(5)
+        .getByRole('combobox', { name: /Reasoning policy model-a.*primary group/ }),
     ).toBeVisible()
     // Configured share is normalized within each priority across every row the
     // server includes: the enabled group owns the whole tier, the disabled
     // group contributes and receives nothing (internal/control/route_inspect.go
     // `configuredEntryShares`).
-    await expect(row.getByRole('cell').nth(4)).toContainText('100.0%')
-    await expect(rows(page).nth(1).getByRole('cell').nth(4)).toContainText('0.0%')
+    await expect(row.getByRole('cell').nth(6)).toContainText('100.0%')
+    await expect(rows(page).nth(1).getByRole('cell').nth(6)).toContainText('0.0%')
     const settingsGeometry = await row.evaluate((element) => {
       const cells = [...element.querySelectorAll<HTMLElement>('td')]
-      const settingsCell = cells[3]!
-      const shareCell = cells[4]!
+      const settingsCell = cells[5]!
+      const shareCell = cells[6]!
       const combo = settingsCell.querySelector<HTMLElement>('[role="combobox"]')!
       return {
         scroll: settingsCell.scrollWidth,
@@ -3229,11 +3231,11 @@ test('compact desktop uses six semantic columns and 58–84px rows at every desk
       actionsGeometry.firstChildLeft,
       `action controls do not reach back into the share column at ${width}px`,
     ).toBeGreaterThanOrEqual(actionsGeometry.shareRight)
-    await expect(row.getByRole('cell').nth(5).getByRole('switch')).toBeVisible()
+    await expect(row.getByRole('cell').nth(7).getByRole('switch')).toBeVisible()
     await expect(
       row
         .getByRole('cell')
-        .nth(5)
+        .nth(7)
         .getByRole('button', { name: /More|更多/i }),
     ).toBeVisible()
     const geometry = await row.evaluate((element) => {
@@ -4047,12 +4049,12 @@ test('compact model selector supports search, ArrowDown Enter and Escape focus r
       await expect(rows(page).nth(1).getByRole('cell').nth(1)).toContainText('分组已停用')
       if (width >= 768) {
         await expect(page.getByRole('columnheader').nth(1)).toHaveText('状态')
-        await expect(page.getByRole('columnheader').nth(4)).toContainText('同级配置占比')
+        await expect(page.getByRole('columnheader').nth(6)).toContainText('同级占比')
       }
     }
     // Fixture truth: the enabled group owns the tier, the disabled group none.
-    await expect(rows(page).first().getByRole('cell').nth(4)).toContainText('100.0%')
-    await expect(rows(page).nth(1).getByRole('cell').nth(4)).toContainText('0.0%')
+    await expect(rows(page).first().getByRole('cell').nth(6)).toContainText('100.0%')
+    await expect(rows(page).nth(1).getByRole('cell').nth(6)).toContainText('0.0%')
     const geometry = await rows(page).evaluateAll((elements) => ({
       viewport: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,

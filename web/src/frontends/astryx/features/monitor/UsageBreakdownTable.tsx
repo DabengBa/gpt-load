@@ -1,15 +1,16 @@
 import {
   Collapsible,
   HStack,
-  Link,
+  Icon,
   Pagination,
+  ProgressBar,
   ScrollableArea,
-  StatusDot,
   Text,
   Tooltip,
   VisuallyHidden,
   VStack,
 } from '@astryxdesign/core'
+import { ExternalLink } from 'lucide-react'
 import { UsageTable, type UsageColumn } from './UsageTable'
 import { useIntl } from 'react-intl'
 
@@ -26,11 +27,25 @@ import {
 import { formatEstimatedCost, formatInteger, formatPercent, formatTokens } from '@shared/lib/format'
 
 import { useT } from '../../app/i18n'
+import { RouteLink } from '../../app/route-link'
 import { CostIntegrityRowValue } from '../../components/CostIntegrityNotice'
 
 interface BreakdownColumn extends UsageColumn<UsageBreakdownRowDto> {
   adminOnly?: boolean
   total: (breakdown: UsageBreakdownDto) => string
+}
+
+function clientRoleTone(clientModel: string | null): 'worker' | 'leader' | 'explore' | 'default' {
+  const lower = (clientModel ?? '').toLowerCase()
+  if (lower.includes('worker')) return 'worker'
+  if (lower.includes('leader')) return 'leader'
+  if (lower.includes('explore')) return 'explore'
+  return 'default'
+}
+
+function pctBucket(part: number, total: number): number {
+  if (total <= 0 || part <= 0) return 0
+  return Math.max(1, Math.min(20, Math.round((part / total) * 20)))
 }
 
 function useBreakdownColumns({
@@ -54,6 +69,7 @@ function useBreakdownColumns({
   const t = useT()
   const locale = intl.locale
   const isAdmin = breakdown.scope === 'admin'
+  const maxAttempts = Math.max(1, ...breakdown.rows.map((row) => row.attempt_count))
 
   function rowKey(row: UsageBreakdownRowDto): string {
     return JSON.stringify([
@@ -72,6 +88,7 @@ function useBreakdownColumns({
       t('monitor.usage.filters.deletedOrUnknown', { id: row.group_id })
     )
   }
+
   function averageSeconds(totalMs: number, sampleCount: number): string {
     if (sampleCount === 0) return '—'
     return `${intl.formatNumber(totalMs / (sampleCount * 1000), {
@@ -101,26 +118,65 @@ function useBreakdownColumns({
 
   const columns: BreakdownColumn[] = [
     {
-      key: 'client_model',
+      key: 'route',
       sortKey: 'client_model',
-      labelId: 'monitor.usage.breakdown.columns.clientModel',
+      minWidth: 316,
+      labelId: 'monitor.usage.breakdown.columns.route',
       identity: true,
       numeric: false,
-      cell: (row) => row.client_model ?? t('monitor.usage.breakdown.unknownModel'),
+      cell: (row) => {
+        const clientLabel = row.client_model ?? t('monitor.usage.breakdown.unknownModel')
+        const tone = clientRoleTone(row.client_model)
+        const knownGroup = groups.find((group) => group.id === row.group_id)
+        const slowPct = row.attempt_count > 0 ? (row.slow_attempt_count / row.attempt_count) * 100 : 0
+        return (
+          <VStack
+            as="span"
+            gap={1}
+            align="start"
+            data-usage-route=""
+            data-usage-alert={slowPct >= 5 ? 'slow' : 'ok'}
+          >
+            <HStack as="span" align="center" gap={1.5} data-usage-model-chain="">
+              <Text as="span" data-usage-client-chip={tone}>
+                {clientLabel}
+              </Text>
+              <Text as="span" aria-hidden="true" data-usage-arrow="">
+                →
+              </Text>
+              <Text as="span" data-usage-upstream="">
+                {row.model}
+              </Text>
+            </HStack>
+            {isAdmin && row.group_id !== undefined && knownGroup !== undefined ? (
+              <RouteLink
+                to={`/groups/${row.group_id}`}
+                title={knownGroup.name}
+                data-usage-group-link=""
+              >
+                <HStack as="span" align="center" gap={1}>
+                  <Text as="span" type="supporting" color="secondary">
+                    {knownGroup.name}
+                  </Text>
+                  <Text as="span" aria-hidden="true" data-usage-group-ext="">
+                    <Icon icon={ExternalLink} size="xsm" />
+                  </Text>
+                </HStack>
+              </RouteLink>
+            ) : isAdmin ? (
+              <Text as="span" type="supporting" color="secondary" data-usage-group-plain="">
+                {groupName(row)}
+              </Text>
+            ) : null}
+          </VStack>
+        )
+      },
       total: () => '—',
     },
     {
-      key: 'model',
-      labelId: 'monitor.usage.breakdown.columns.model',
-      sortKey: 'model',
-      identity: true,
-      cell: (row) => row.model,
-      total: () => t('monitor.usage.breakdown.total'),
-    },
-    {
       key: 'history',
-      minWidth: 280,
-      labelId: 'monitor.usage.breakdown.columns.history',
+      minWidth: 196,
+      labelId: 'monitor.usage.breakdown.columns.pulseHistory',
       numeric: false,
       cell: (row) => {
         if (row.history === undefined) return '—'
@@ -156,26 +212,37 @@ function useBreakdownColumns({
             data-testid="usage-history"
             defaultIsOpen={false}
             trigger={
-              <HStack as="span" align="center" gap={0.5}>
+              <VStack as="span" gap={1} align="start" data-usage-pulse="">
                 <VisuallyHidden>{historyLabel}</VisuallyHidden>
-                <HStack as="span" align="center" gap={0.5} wrap="wrap" aria-hidden="true">
+                <HStack as="span" align="center" gap={0.5} data-usage-ticks="" aria-hidden="true">
                   {buckets.map((bucket) => {
                     const variant =
                       bucket.requests === 0
-                        ? 'neutral'
+                        ? 'n'
                         : bucket.successes === bucket.requests
-                          ? 'success'
+                          ? 's'
                           : bucket.successes > 0
-                            ? 'warning'
-                            : 'error'
+                            ? 'w'
+                            : 'e'
                     return (
                       <Tooltip key={bucket.start} content={bucket.label}>
-                        <StatusDot variant={variant} label={bucket.label} />
+                        <Text
+                          as="span"
+                          role="img"
+                          aria-label={bucket.label}
+                          data-usage-tick={variant}
+                        >
+                          {''}
+                        </Text>
                       </Tooltip>
                     )
                   })}
                 </HStack>
-              </HStack>
+                <HStack as="span" align="center" justify="between" data-usage-axis="" aria-hidden="true">
+                  <Text as="span">{t('monitor.usage.breakdown.axisStart')}</Text>
+                  <Text as="span">{t('monitor.usage.breakdown.axisNow')}</Text>
+                </HStack>
+              </VStack>
             }
           >
             <ScrollableArea
@@ -199,59 +266,146 @@ function useBreakdownColumns({
       total: () => '—',
     },
     {
-      key: 'group',
-      labelId: 'monitor.usage.breakdown.columns.group',
-      sortKey: 'group',
-      adminOnly: true,
-      cell: (row) => {
-        const knownGroup = groups.find((group) => group.id === row.group_id)
-        if (knownGroup === undefined || row.group_id === undefined) return groupName(row)
-        return (
-          <Link href={`/groups/${row.group_id}`}>
-            {knownGroup.name}
-          </Link>
-        )
-      },
-      total: () => '—',
-    },
-
-    {
       key: 'attempts',
       sortKey: 'attempt_count',
+      minWidth: 108,
       labelId: 'monitor.usage.breakdown.columns.attempts',
-      cell: (row) => formatInteger(row.attempt_count, locale),
+      cell: (row) => (
+        <VStack as="span" align="end" gap={1} data-usage-vol="">
+          <Text as="span" data-usage-vol-num="">
+            {formatInteger(row.attempt_count, locale)}
+          </Text>
+          <HStack as="span" data-usage-vol-track="">
+            <ProgressBar
+              value={row.attempt_count}
+              max={maxAttempts}
+              label={t('monitor.usage.breakdown.columns.attempts')}
+              isLabelHidden
+              variant="accent"
+            />
+          </HStack>
+        </VStack>
+      ),
       total: (data) => formatInteger(data.attempt_total.attempt_count, locale),
     },
     {
-      key: 'attemptFailures',
-      sortKey: 'attempt_failure_count',
-      labelId: 'monitor.usage.breakdown.columns.attemptFailures',
-      cell: (row) => formatInteger(row.attempt_failure_count, locale),
-      total: (data) => formatInteger(data.attempt_total.attempt_failure_count, locale),
+      key: 'healthDist',
+      minWidth: 168,
+      numeric: false,
+      labelId: 'monitor.usage.breakdown.columns.healthDist',
+      cell: (row) => {
+        const total = row.attempt_count
+        const okBucket = pctBucket(row.normal_attempt_count, total)
+        const slowBucket = pctBucket(row.slow_attempt_count, total)
+        const failBucket = pctBucket(row.attempt_failure_count, total)
+        const slowPct = total > 0 ? (row.slow_attempt_count / total) * 100 : 0
+        const isSlowHot = slowPct >= 5
+        const okRate = formatPercent(row.normal_attempt_count, total, locale)
+        return (
+          <VStack as="span" gap={1} align="start" data-usage-dist="">
+            <HStack as="span" align="center" data-usage-dist-bar="" aria-hidden="true">
+              {okBucket > 0 && (
+                <Text as="span" data-seg="ok" data-w={String(okBucket)}>
+                  {''}
+                </Text>
+              )}
+              {slowBucket > 0 && (
+                <Text as="span" data-seg="slow" data-w={String(slowBucket)}>
+                  {''}
+                </Text>
+              )}
+              {failBucket > 0 && (
+                <Text as="span" data-seg="fail" data-w={String(failBucket)}>
+                  {''}
+                </Text>
+              )}
+            </HStack>
+            <Text as="span" data-usage-dist-sub={isSlowHot ? 'warn' : ''}>
+              {t('monitor.usage.breakdown.healthyPct', { rate: okRate })}
+              {isSlowHot ? ` · ${t('monitor.usage.breakdown.slowHotspot')}` : ''}
+            </Text>
+          </VStack>
+        )
+      },
+      total: (data) =>
+        formatPercent(data.attempt_total.normal_attempt_count, data.attempt_total.attempt_count, locale),
     },
     {
       key: 'normalAttempts',
       sortKey: 'normal_attempt_count',
-      labelId: 'monitor.usage.breakdown.columns.normalAttempts',
-      cell: (row) => formatInteger(row.normal_attempt_count, locale),
+      minWidth: 78,
+      labelId: 'monitor.usage.breakdown.columns.normalShort',
+      cell: (row) => (
+        <VStack as="span" align="end" data-usage-num-cell="">
+          <Text as="span" data-usage-num={row.normal_attempt_count === 0 ? 'zero' : ''}>
+            {formatInteger(row.normal_attempt_count, locale)}
+          </Text>
+        </VStack>
+      ),
       total: (data) => formatInteger(data.attempt_total.normal_attempt_count, locale),
     },
     {
       key: 'slowAttempts',
       sortKey: 'slow_attempt_count',
-      labelId: 'monitor.usage.breakdown.columns.slowAttempts',
-      cell: (row) => formatInteger(row.slow_attempt_count, locale),
+      minWidth: 84,
+      labelId: 'monitor.usage.breakdown.columns.slowShort',
+      cell: (row) => {
+        const slowPct = row.attempt_count > 0 ? (row.slow_attempt_count / row.attempt_count) * 100 : 0
+        const isHot = slowPct >= 5
+        return (
+          <VStack as="span" align="end" data-usage-num-cell="">
+            <Text
+              as="span"
+              data-usage-num={
+                row.slow_attempt_count === 0 ? 'zero' : isHot ? 'slow-hot' : 'normal'
+              }
+            >
+              {formatInteger(row.slow_attempt_count, locale)}
+            </Text>
+            {row.slow_attempt_count > 0 && (
+              <Text as="span" data-usage-pct={isHot ? 'slow-hot' : ''}>
+                {formatPercent(row.slow_attempt_count, row.attempt_count, locale)}
+              </Text>
+            )}
+          </VStack>
+        )
+      },
       total: (data) => formatInteger(data.attempt_total.slow_attempt_count, locale),
+    },
+    {
+      key: 'attemptFailures',
+      sortKey: 'attempt_failure_count',
+      minWidth: 78,
+      labelId: 'monitor.usage.breakdown.columns.failureShort',
+      cell: (row) => (
+        <VStack as="span" align="end" data-usage-num-cell="">
+          <Text as="span" data-usage-num={row.attempt_failure_count === 0 ? 'zero' : 'fail'}>
+            {formatInteger(row.attempt_failure_count, locale)}
+          </Text>
+          {row.attempt_failure_count > 0 && (
+            <Text as="span" data-usage-pct="fail">
+              {formatPercent(row.attempt_failure_count, row.attempt_count, locale)}
+            </Text>
+          )}
+        </VStack>
+      ),
+      total: (data) => formatInteger(data.attempt_total.attempt_failure_count, locale),
     },
     {
       key: 'faultyAttempts',
       sortKey: 'faulty_attempt_count',
+      minWidth: 96,
       labelId: 'monitor.usage.breakdown.columns.faultyAttempts',
-      cell: (row) => formatInteger(row.faulty_attempt_count, locale),
+      cell: (row) => (
+        <Text as="span" data-usage-num={row.faulty_attempt_count === 0 ? 'zero' : 'fail'}>
+          {formatInteger(row.faulty_attempt_count, locale)}
+        </Text>
+      ),
       total: (data) => formatInteger(data.attempt_total.faulty_attempt_count, locale),
     },
     {
       key: 'success_rate',
+      minWidth: 92,
       labelId: 'monitor.usage.breakdown.columns.successRate',
       sortKey: 'success_rate',
       cell: (row) => successRate(row),
@@ -260,7 +414,7 @@ function useBreakdownColumns({
     },
     {
       key: 'average_duration_ms',
-      minWidth: 224,
+      minWidth: 112,
       labelId: 'monitor.usage.breakdown.columns.averageDuration',
       sortKey: 'average_duration_ms',
       cell: (row) => averageDuration(row),
@@ -268,7 +422,7 @@ function useBreakdownColumns({
     },
     {
       key: 'average_first_response_ms',
-      minWidth: 256,
+      minWidth: 112,
       labelId: 'monitor.usage.breakdown.columns.averageFirstResponse',
       sortKey: 'average_first_response_ms',
       cell: (row) => averageFirstResponse(row),
@@ -276,6 +430,7 @@ function useBreakdownColumns({
     },
     {
       key: 'cache_rate',
+      minWidth: 92,
       labelId: 'monitor.usage.breakdown.columns.cacheRate',
       sortKey: 'cache_rate',
       cell: (row) => cacheRate(row),
@@ -284,6 +439,7 @@ function useBreakdownColumns({
     {
       // aislop-ignore-next-line ai-slop/hardcoded-id -- Stable column key, not a deployment ID.
       key: 'token_efficiency',
+      minWidth: 108,
       labelId: 'monitor.usage.breakdown.columns.tokenEfficiency',
       // aislop-ignore-next-line ai-slop/hardcoded-id -- Stable sort wire value, not a deployment ID.
       sortKey: 'token_efficiency',
@@ -311,6 +467,7 @@ function useBreakdownColumns({
       ? [
           {
             key: 'thinking_tokens',
+            minWidth: 104,
             labelId: 'monitor.usage.breakdown.columns.thinkingTokens' as const,
             numeric: true,
             title: t('monitor.usage.breakdown.thinkingColumnHint'),
@@ -330,6 +487,7 @@ function useBreakdownColumns({
       : []),
     {
       key: 'total_tokens',
+      minWidth: 108,
       labelId: 'monitor.usage.columns.totalTokens',
       sortKey: 'total_tokens',
       cell: (row) => formatTokens(row.total_tokens, locale),
@@ -338,6 +496,7 @@ function useBreakdownColumns({
     },
     {
       key: 'estimated_cost_nano_usd',
+      minWidth: 120,
       labelId: 'monitor.usage.columns.estimatedCost',
       sortKey: 'estimated_cost_nano_usd',
       cell: (row) => (
@@ -366,11 +525,6 @@ function useBreakdownColumns({
   return { visibleColumns, rowKey }
 }
 
-/**
- * Paginated, sortable breakdown table — classic UsageBreakdownTable.vue with
- * DataTable (editorial) + PaginationBar. Emits become `onPage`, `onPageSize`,
- * `onSort` props.
- */
 export function UsageBreakdownTable({
   breakdown,
   fromMS,
@@ -399,6 +553,8 @@ export function UsageBreakdownTable({
   onSort: (sort: UsageBreakdownSort, direction: UsageBreakdownSortDirection) => void
 }) {
   const t = useT()
+  const intl = useIntl()
+  const locale = intl.locale
   const { visibleColumns, rowKey } = useBreakdownColumns({
     breakdown,
     fromMS,
@@ -417,8 +573,15 @@ export function UsageBreakdownTable({
     if (pageSize === 20 || pageSize === 50 || pageSize === 100) onPageSize(pageSize)
   }
 
+  const attemptTotal = breakdown.attempt_total
+  const normalRate = formatPercent(
+    attemptTotal.normal_attempt_count,
+    attemptTotal.attempt_count,
+    locale,
+  )
+
   return (
-    <>
+    <VStack gap={2} data-usage-breakdown-shell="">
       <UsageTable
         caption={t('monitor.usage.breakdown.caption')}
         rows={breakdown.rows}
@@ -428,8 +591,53 @@ export function UsageBreakdownTable({
         sortDirection={sortDirection}
         onSort={onSort}
       />
-      {/* PaginationBar port: compact variant renders the same prev/next +
-          "N / M" arrangement; pageSizeOptions supplies the 20/50/100 picker. */}
+      <HStack
+        align="center"
+        justify="between"
+        wrap="wrap"
+        gap={3}
+        data-usage-summary-strip=""
+      >
+        <Text as="span" type="supporting" weight="semibold">
+          {t('monitor.usage.breakdown.totalSummary', {
+            count: formatInteger(breakdown.rows.length, locale),
+          })}
+        </Text>
+        <HStack align="center" gap={4} wrap="wrap" data-usage-summary-metrics="">
+          <HStack align="center" gap={1}>
+            <Text as="span" type="supporting" color="secondary">
+              {t('monitor.usage.breakdown.columns.attempts')}
+            </Text>
+            <Text as="span" data-usage-sum-val="">
+              {formatInteger(attemptTotal.attempt_count, locale)}
+            </Text>
+          </HStack>
+          <HStack align="center" gap={1}>
+            <Text as="span" type="supporting" color="secondary">
+              {t('monitor.usage.breakdown.columns.normalShort')}
+            </Text>
+            <Text as="span" data-usage-sum-val="ok">
+              {normalRate}
+            </Text>
+          </HStack>
+          <HStack align="center" gap={1}>
+            <Text as="span" type="supporting" color="secondary">
+              {t('monitor.usage.breakdown.columns.slowShort')}
+            </Text>
+            <Text as="span" data-usage-sum-val={attemptTotal.slow_attempt_count > 0 ? 'slow' : ''}>
+              {formatInteger(attemptTotal.slow_attempt_count, locale)}
+            </Text>
+          </HStack>
+          <HStack align="center" gap={1}>
+            <Text as="span" type="supporting" color="secondary">
+              {t('monitor.usage.breakdown.columns.failureShort')}
+            </Text>
+            <Text as="span" data-usage-sum-val={attemptTotal.attempt_failure_count > 0 ? 'fail' : ''}>
+              {formatInteger(attemptTotal.attempt_failure_count, locale)}
+            </Text>
+          </HStack>
+        </HStack>
+      </HStack>
       <Pagination
         page={breakdown.pagination.page}
         totalItems={breakdown.pagination.total_items}
@@ -443,6 +651,6 @@ export function UsageBreakdownTable({
         label={t('common.pagination.label')}
         data-testid="pagination-bar"
       />
-    </>
+    </VStack>
   )
 }

@@ -22,6 +22,9 @@ export interface LogRowContext {
   groupProviderUrls: Record<number, string>
   groupsLoaded: boolean
   channelsByID: Record<string, ChannelDto>
+  isAccessKey: boolean
+  maxDurationMs: number
+  onHoverAffinityKey: (affinityKey: string | null) => void
   onFilterGroup: (groupId: number) => void
   onFilterCredential: (credentialId: number) => void
   onFilterClientModel: (clientModel: string) => void
