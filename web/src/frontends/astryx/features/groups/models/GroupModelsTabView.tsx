@@ -1,5 +1,4 @@
-import { AlertDialog, Button, EmptyState, Skeleton, Tooltip, Icon, Heading, VStack, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { AlertDialog, Button, Divider, EmptyState, HStack, Skeleton, Tooltip, Icon, Heading, VStack, Text } from '@astryxdesign/core'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import type { ComponentProps, ReactNode, Ref } from 'react'
@@ -22,7 +21,6 @@ import { ModelDiscoveryDrawer } from '../../models/ModelDiscoveryDrawer'
 import type { ModelAliasEditorHandle } from '../../models/ModelAliasEditor'
 import { GroupModelSyncDialog } from './GroupModelSyncDialog'
 import { GroupModelTable } from './GroupModelTable'
-import { styles } from './group-models-tab.styles'
 import { useT } from '../../../app/i18n'
 
 export interface GroupModelsTabViewProps {
@@ -108,30 +106,33 @@ export interface GroupModelsTabViewProps {
 function ModelsHeader(props: GroupModelsTabViewProps) {
   const { t, query, pending, operationBlocked, supportsModelDiscovery } = props
   return (
-    <VStack as="header" xstyle={styles.header}>
-      <Heading level={2} id="group-models-heading" xstyle={styles.heading}>
-        {t('group.modelEditor.title')}
-      </Heading>
-      <Text as="div" type="inherit" display="block" xstyle={styles.headerActions}>
-        {supportsModelDiscovery && (
+    <VStack as="header" gap={3}>
+      <HStack wrap="wrap" align="center" justify="between" gap={3}>
+        <Heading level={2} id="group-models-heading">
+          {t('group.modelEditor.title')}
+        </Heading>
+        <HStack wrap="wrap" gap={2}>
+          {supportsModelDiscovery && (
+            <Button
+              variant="secondary"
+              size="sm"
+              isLoading={pending === 'discover'}
+              isDisabled={!query.data || operationBlocked}
+              onClick={props.onRequestDiscovery}
+              icon={<Icon icon={RefreshCw} size="sm" />}
+              label={t('group.modelEditor.discover')}
+            />
+          )}
           <Button
-            variant="secondary"
             size="sm"
-            isLoading={pending === 'discover'}
             isDisabled={!query.data || operationBlocked}
-            onClick={props.onRequestDiscovery}
-            icon={<Icon icon={RefreshCw} size="sm" />}
-            label={t('group.modelEditor.discover')}
+            onClick={props.onAddManual}
+            icon={<Icon icon={Plus} size="sm" />}
+            label={t('group.modelEditor.add')}
           />
-        )}
-        <Button
-          size="sm"
-          isDisabled={!query.data || operationBlocked}
-          onClick={props.onAddManual}
-          icon={<Icon icon={Plus} size="sm" />}
-          label={t('group.modelEditor.add')}
-        />
-      </Text>
+        </HStack>
+      </HStack>
+      <Divider />
     </VStack>
   )
 }
@@ -208,7 +209,7 @@ function ModelStatusNote({
 export function GroupModelsTabView(props: GroupModelsTabViewProps) {
   const { t, query, initialLoading, queryRefreshing, recovery, unsavedChangesDialog } = props
   return (
-    <section {...stylex.props(styles.root)} aria-labelledby="group-models-heading">
+    <VStack as="section" gap={3} aria-labelledby="group-models-heading">
       <ModelsHeader {...props} />
       {recovery !== null && (
         <RecoveryAlert
@@ -220,30 +221,22 @@ export function GroupModelsTabView(props: GroupModelsTabViewProps) {
       )}
 
       {queryRefreshing && (
-        <Text as="div" type="inherit" display="block"
-          role="status"
-          aria-label={t('group.modelEditor.loading')}
-          xstyle={styles.refreshing}
-        >
+        <HStack justify="end" role="status" aria-label={t('group.modelEditor.loading')}>
           <Icon icon={RefreshCw} size="xsm" />
-        </Text>
+        </HStack>
       )}
 
       {(query.isPending && !query.data) || initialLoading ? (
-        <Text as="div" type="inherit" display="block"
-          role="status"
-          aria-label={t('group.modelEditor.loading')}
-          xstyle={styles.skeleton}
-        >
+        <VStack gap={0.5} role="status" aria-label={t('group.modelEditor.loading')}>
           <Skeleton height={58} radius={2} />
           <Skeleton height={58} radius={2} />
           <Skeleton height={58} radius={2} />
           <Skeleton height={58} radius={2} />
           <Skeleton height={58} radius={2} />
           <Skeleton height={58} radius={2} />
-        </Text>
+        </VStack>
       ) : query.isError && !query.data ? (
-        <Text as="div" type="inherit" display="block" role="alert">
+        <VStack role="alert">
           <EmptyState
             title={t('group.modelEditor.loadFailed')}
             icon={<Icon icon={TriangleAlert} size="md" />}
@@ -256,7 +249,7 @@ export function GroupModelsTabView(props: GroupModelsTabViewProps) {
               />
             }
           />
-        </Text>
+        </VStack>
       ) : query.data ? (
         <>
           <GroupModelsTabContent {...props} />
@@ -264,7 +257,7 @@ export function GroupModelsTabView(props: GroupModelsTabViewProps) {
       ) : null}
 
       {unsavedChangesDialog}
-    </section>
+    </VStack>
   )
 }
 

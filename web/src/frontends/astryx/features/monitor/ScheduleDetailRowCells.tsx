@@ -1,9 +1,7 @@
-import * as stylex from '@stylexjs/stylex'
 import type { JSX } from 'react'
-import { styles } from './parts/schedulePanelDetailStyles'
-import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
-import { Button, Selector, Stack, Text } from '@astryxdesign/core'
+import { Badge, Button, HStack, ProgressBar, Selector, Text, VStack } from '@astryxdesign/core'
 import { TableCell } from '@astryxdesign/core/Table'
+import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
 import { RouteLink } from '../../app/route-link'
 import { ScheduleNumberInput } from './ScheduleNumberInput'
 import { FIELD_BOUNDS, ROW_NUMBER_FIELDS, fieldKey, groupDetailHref } from './schedule-detail-model'
@@ -29,10 +27,8 @@ export function ScheduleIdentityCell({
   detail: NonNullable<SchedulePanelDetailViewProps['detail']>
 }): JSX.Element {
   return (
-    <TableCell xstyle={[styles.cell, styles.identity]}>
-      <strong
-        {...stylex.props(styles.cellStrong, (!group.enabled || !enabled) && styles.disabledContent)}
-      >
+    <TableCell>
+      <VStack gap={0.5} align="start">
         <Button
           type="button"
           variant="ghost"
@@ -40,32 +36,32 @@ export function ScheduleIdentityCell({
           label={entry.model_id}
           aria-label={rowLabel}
           aria-pressed={selectedRow === rowKeyValue}
-          xstyle={styles.selectRow}
           onClick={(event) => {
             event.stopPropagation()
             onRowChange(rowKeyValue)
           }}
         />
-      </strong>
-      <RouteLink
-        to={groupDetailHref(group.group_id)}
-        {...stylex.props(styles.groupLink)}
-        onClick={(event) => event.stopPropagation()}
-      >
-        {group.group_name}
-      </RouteLink>
-      {entry.alias !== '' &&
-        entry.alias !== detail.external_model &&
-        entry.alias !== entry.model_id && (
-          <Text as="span" type="inherit" xstyle={styles.cellSmall}>
-            {entry.alias}
+        <RouteLink
+          to={groupDetailHref(group.group_id)}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <Text type="supporting" color={!group.enabled || !enabled ? 'disabled' : 'secondary'}>
+            {group.group_name}
+          </Text>
+        </RouteLink>
+        {entry.alias !== '' &&
+          entry.alias !== detail.external_model &&
+          entry.alias !== entry.model_id && (
+            <Text type="supporting" color="secondary">
+              {entry.alias}
+            </Text>
+          )}
+        {derived && (
+          <Text type="supporting" color="secondary">
+            {text('derivedReadOnly')}
           </Text>
         )}
-      {derived && (
-        <Text as="span" type="inherit" xstyle={styles.cellSmall}>
-          {text('derivedReadOnly')}
-        </Text>
-      )}
+      </VStack>
     </TableCell>
   )
 }
@@ -85,64 +81,60 @@ export function ScheduleStatusCell({
   eligibility: string | null
   labels: Partial<SchedulePanelDetailViewProps['labels']>
 }): JSX.Element {
+  const badgeVariant =
+    reason === 'group_disabled' || (reason === 'entry_disabled' && !enabled)
+      ? 'neutral'
+      : (reason === null || reason === 'tier_demoted') && entry.routable
+        ? 'success'
+        : 'warning'
+
   return (
-    <TableCell xstyle={[styles.cell, styles.statusCell]}>
-      {eligibility !== null && (
-        <Text
-          as="span"
-          type="inherit"
-          xstyle={[
-            styles.eligibility,
-            reason === 'group_disabled' || (reason === 'entry_disabled' && !enabled)
-              ? styles.statusDisabled
-              : (reason === null || reason === 'tier_demoted') && entry.routable
-                ? styles.statusAvailable
-                : styles.statusWarningBadge,
-          ]}
-        >
-          {eligibility}
-        </Text>
-      )}
-      {entry.runtime.state !== 'available' && (
-        <Text as="span" type="inherit" xstyle={[styles.cellSmall, styles.statusAttention]}>
-          {t('monitor.schedule.detail.entryHealth')}:{' '}
-          {entry.runtime.state === 'cooldown' ? text('cooldown') : text('blacklisted')}
-        </Text>
-      )}
-      {eligibility === null &&
-        entry.runtime.state === 'available' &&
-        entry.runtime.failure_count === 0 &&
-        '—'}
-      {entry.runtime.failure_count > 0 && (
-        <Text as="span" type="inherit" xstyle={styles.cellSmall}>
-          {entry.runtime.failure_count} {text('failures')}
-        </Text>
-      )}
-      {(entry.effective_weight !== entry.weight ||
-        entry.effective_concurrency_limit !== entry.concurrency_limit) && (
-        <Text as="span" type="inherit" xstyle={styles.cellSmall}>
-          {labels.effectiveWeight ?? 'Effective weight'}: {entry.effective_weight}
-        </Text>
-      )}
-      {entry.effective_concurrency_limit !== entry.concurrency_limit && (
-        <Text as="span" type="inherit" xstyle={styles.cellSmall}>
-          {labels.effectiveConcurrencyLimit ?? 'Effective concurrency limit'}:{' '}
-          {entry.effective_concurrency_limit}
-        </Text>
-      )}
-      {entry.recovery_state !== 4 && (
-        <Text as="span" type="inherit" xstyle={styles.cellSmall}>
-          {labels.recoveryState ?? 'Recovery state'}:{' '}
-          {labels.recoveryPhases?.[entry.recovery_state] ?? entry.recovery_state}
-          {` · ${entry.recovery_cycle} · ${entry.recovery_occupancy}`}
-        </Text>
-      )}
+    <TableCell>
+      <VStack gap={0.5} align="start">
+        {eligibility !== null && <Badge variant={badgeVariant} label={eligibility} />}
+        {entry.runtime.state !== 'available' && (
+          <Text type="supporting" color="accent">
+            {t('monitor.schedule.detail.entryHealth')}:{' '}
+            {entry.runtime.state === 'cooldown' ? text('cooldown') : text('blacklisted')}
+          </Text>
+        )}
+        {eligibility === null &&
+          entry.runtime.state === 'available' &&
+          entry.runtime.failure_count === 0 && (
+            <Text type="supporting" color="secondary">
+              —
+            </Text>
+          )}
+        {entry.runtime.failure_count > 0 && (
+          <Text type="supporting" color="secondary">
+            {entry.runtime.failure_count} {text('failures')}
+          </Text>
+        )}
+        {(entry.effective_weight !== entry.weight ||
+          entry.effective_concurrency_limit !== entry.concurrency_limit) && (
+          <Text type="supporting" color="secondary">
+            {labels.effectiveWeight ?? 'Effective weight'}: {entry.effective_weight}
+          </Text>
+        )}
+        {entry.effective_concurrency_limit !== entry.concurrency_limit && (
+          <Text type="supporting" color="secondary">
+            {labels.effectiveConcurrencyLimit ?? 'Effective concurrency limit'}:{' '}
+            {entry.effective_concurrency_limit}
+          </Text>
+        )}
+        {entry.recovery_state !== 4 && (
+          <Text type="supporting" color="secondary">
+            {labels.recoveryState ?? 'Recovery state'}:{' '}
+            {labels.recoveryPhases?.[entry.recovery_state] ?? entry.recovery_state}
+            {` · ${entry.recovery_cycle} · ${entry.recovery_occupancy}`}
+          </Text>
+        )}
+      </VStack>
     </TableCell>
   )
 }
 
 export function ScheduleMetricsCell({
-  text,
   formatCount,
   formatRate,
   group,
@@ -150,19 +142,15 @@ export function ScheduleMetricsCell({
   group: SchedulePanelDetailViewProps['rows'][number]['group']
 }): JSX.Element {
   return (
-    <TableCell xstyle={[styles.cell, styles.metrics]}>
-      <Text as="span" type="inherit" xstyle={styles.metricValue}>
-        <Text as="span" type="inherit" xstyle={styles.metricLabel}>
-          {text('calls24h')}
+    <TableCell>
+      <VStack gap={0.5} align="start">
+        <Text type="supporting">
+          {formatCount(group.request_count)}
         </Text>
-        {formatCount(group.request_count)}
-      </Text>
-      <Text as="span" type="inherit" xstyle={[styles.metricValue, styles.metricRate]}>
-        <Text as="span" type="inherit" xstyle={styles.metricLabel}>
-          {text('successRate24h')}
+        <Text type="supporting" color="secondary">
+          {group.request_count === 0 ? '—' : formatRate(group.success_rate)}
         </Text>
-        {group.request_count === 0 ? '—' : formatRate(group.success_rate)}
-      </Text>
+      </VStack>
     </TableCell>
   )
 }
@@ -199,19 +187,11 @@ export function ScheduleSettingsCell({
   rowLabel: string
 }): JSX.Element {
   return (
-    <TableCell
-      data-schedule-settings
-      xstyle={[styles.cell, styles.settings]}
-      onClick={(event) => event.stopPropagation()}
-    >
-      {/* Priority then weight: one definition so the visible
-                            bounds and the accessible names cannot drift apart. */}
-      {ROW_NUMBER_FIELDS.map((field) => (
-        <Stack key={field} xstyle={styles.controlGroup}>
-          <Text as="span" type="inherit" aria-hidden xstyle={styles.controlLabel}>
-            {text(field)}
-          </Text>
+    <TableCell data-schedule-settings onClick={(event) => event.stopPropagation()}>
+      <HStack gap={2} align="center" wrap="wrap">
+        {ROW_NUMBER_FIELDS.map((field) => (
           <ScheduleNumberInput
+            key={field}
             id={`${field}-${index}`}
             compact
             label={`${text(field)} ${rowLabel}`}
@@ -223,24 +203,17 @@ export function ScheduleSettingsCell({
             disabled={pending || derived}
             onChange={(value) => setInput(group.group_id, entry, field, value)}
           />
-        </Stack>
-      ))}
-      <Stack xstyle={styles.controlGroup}>
-        <Text as="span" type="inherit" aria-hidden xstyle={styles.controlLabel}>
-          {text('reasoning')}
-        </Text>
+        ))}
         <Selector
           label={`${text('reasoning')} ${rowLabel}`}
           isLabelHidden
           size="sm"
-          width="100%"
-          controlXstyle={styles.selector}
           value={entryReasoningValue(group.group_id, entry)}
           options={reasoningOptionsFor(group, entry)}
           isDisabled={pending || derived}
           onChange={(value) => setEntryReasoning(group.group_id, entry, value)}
         />
-      </Stack>
+      </HStack>
     </TableCell>
   )
 }
@@ -255,31 +228,23 @@ export function ScheduleShareCell({
   enabled: boolean
   displayedShare: string
 }): JSX.Element {
+  const sharePercent = Math.min(100, Math.max(0, Number(displayedShare)))
   return (
-    <TableCell
-      xstyle={[
-        styles.cell,
-        styles.cellShare,
-        (!group.enabled || !enabled) && styles.disabledContent,
-      ]}
-    >
-      <Text as="span" type="inherit" xstyle={styles.shareLabel}>
-        {text('share')}{' '}
-      </Text>
-      {`${displayedShare}%`}
-      <Text
-        as="div"
-        type="inherit"
-        display="block"
-        data-share-track
-        aria-hidden="true"
-        xstyle={styles.shareTrack}
-      >
-        <Stack
-          data-share-fill
-          xstyle={styles.shareFill(`${Math.min(100, Math.max(0, Number(displayedShare)))}%`)}
+    <TableCell>
+      <VStack gap={1} align="start">
+        <Text
+          type="supporting"
+         
+          color={!group.enabled || !enabled ? 'disabled' : 'primary'}
+        >
+          {`${displayedShare}%`}
+        </Text>
+        <ProgressBar
+          value={sharePercent}
+          max={100}
+          label={text('share')}
         />
-      </Text>
+      </VStack>
     </TableCell>
   )
 }

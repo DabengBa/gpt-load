@@ -8,7 +8,6 @@ import type { RequestLogItemDto } from '@shared/control/resources/request-logs'
 import type { MessageId } from '@shared/i18n/message-ids'
 
 import { useT } from '../../app/i18n'
-import { styles } from './logs-table.styles'
 import {
   ActionCell,
   AffinityKeyCell,
@@ -134,20 +133,13 @@ export function LogsTable(props: LogsTableProps) {
           ...scrollProps.htmlProps,
           'data-testid': 'logs-list',
         } as typeof scrollProps.htmlProps,
-        xstyle: [...scrollProps.xstyle, styles.scrollWrapper],
       }),
       transformTable: (tableProps) => ({
         ...tableProps,
         htmlProps: {
           ...tableProps.htmlProps,
-          'data-app-table': '',
           'aria-rowcount': logs.length + 1,
         } as typeof tableProps.htmlProps,
-        xstyle: [
-          ...tableProps.xstyle,
-          styles.tableSurface,
-          isAccessKey ? styles.tableSurfaceScoped : styles.tableSurfaceAdmin,
-        ],
       }),
       transformHeaderRow: (rowProps) => ({
         ...rowProps,
@@ -155,7 +147,6 @@ export function LogsTable(props: LogsTableProps) {
           ...rowProps.htmlProps,
           'aria-rowindex': 1,
         },
-        xstyle: [...rowProps.xstyle, styles.headerRow],
       }),
       transformHeaderCell: (cellProps, column) => {
         const label = headerAriaLabels[column.key]
@@ -165,7 +156,6 @@ export function LogsTable(props: LogsTableProps) {
             ...cellProps.htmlProps,
             ...(label ? { 'aria-label': label } : undefined),
           },
-          xstyle: [...cellProps.xstyle, styles.headerCell],
         }
       },
       transformBodyRow: (rowProps, _item, index) => ({
@@ -175,7 +165,6 @@ export function LogsTable(props: LogsTableProps) {
           'data-testid': 'logs-list__record',
           'aria-rowindex': index + 2,
         } as typeof rowProps.htmlProps,
-        xstyle: [...rowProps.xstyle, styles.bodyRow],
       }),
       transformBodyCell: (cellProps, column) => {
         const testId =
@@ -190,15 +179,10 @@ export function LogsTable(props: LogsTableProps) {
             ...cellProps.htmlProps,
             ...(testId ? { 'data-testid': testId } : undefined),
           } as typeof cellProps.htmlProps,
-          xstyle: [
-            ...cellProps.xstyle,
-            styles.bodyCell,
-            column.key === 'actions' ? styles.bodyCellCardAction : undefined,
-          ],
         }
       },
     }),
-    [headerAriaLabels, isAccessKey, logs.length],
+    [headerAriaLabels, logs.length],
   )
 
   const columns: TableColumn<LogTableRow>[] = useMemo(() => {

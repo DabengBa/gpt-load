@@ -16,7 +16,6 @@ import {
 
 import { LogDetailDrawer } from './LogDetailDrawer'
 import { LogsFilterForm, type AppliedChip } from './LogsFilterForm'
-import { styles as tableStyles } from './logs-table.styles'
 import { LogsListPanel } from './logs-view-content-parts'
 
 interface LogsViewContentProps {
@@ -121,10 +120,9 @@ export function LogsViewContent({
       direction="vertical"
       width="100%"
       padding={4}
-      xstyle={tableStyles.minWidthZero}
       aria-labelledby="logs-title"
     >
-      <Stack direction="vertical" gap={3} width="100%" xstyle={tableStyles.minWidthZero} data-testid="logs-tab">
+      <Stack direction="vertical" gap={3} width="100%" data-testid="logs-tab">
         <Heading level={1} id="logs-title" data-shell-page-title>
           {t('shell.logs')}
         </Heading>

@@ -1,5 +1,14 @@
-import * as stylex from '@stylexjs/stylex'
-import { Collapsible, Pagination, VStack, Stack, Text, Tooltip } from '@astryxdesign/core'
+import {
+  Collapsible,
+  HStack,
+  Pagination,
+  ScrollableArea,
+  StatusDot,
+  Text,
+  Tooltip,
+  VisuallyHidden,
+  VStack,
+} from '@astryxdesign/core'
 import { UsageTable, type UsageColumn } from './UsageTable'
 import { useIntl } from 'react-intl'
 
@@ -18,45 +27,6 @@ import { formatEstimatedCost, formatInteger, formatPercent, formatTokens } from 
 import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
 import { CostIntegrityRowValue } from '../../components/CostIntegrityNotice'
-
-const styles = stylex.create({
-  groupLink: {
-    textDecorationLine: 'underline',
-    textUnderlineOffset: 3,
-  },
-  historySummary: { cursor: 'pointer', listStyle: 'none' },
-  srOnly: {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    padding: 0,
-    margin: -1,
-    overflow: 'hidden',
-    clipPath: 'inset(50%)',
-    whiteSpace: 'nowrap',
-    borderWidth: 0,
-  },
-  historyBars: { display: 'flex', gap: 2, alignItems: 'center', minHeight: 24 },
-  historyBar: {
-    width: 5,
-    height: 16,
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--color-border-control)',
-  },
-  historySuccess: { backgroundColor: 'var(--color-success)' },
-  historyPartial: { backgroundColor: 'var(--color-warning)' },
-  historyFailure: { backgroundColor: 'var(--color-danger)' },
-  historyList: {
-    paddingInlineStart: 16,
-    lineHeight: 1.6,
-    fontWeight: 400,
-    maxHeight: 160,
-    width: 'min(320px, calc(100vw - 80px))',
-    boxSizing: 'border-box',
-    overflowY: 'auto',
-    whiteSpace: 'normal',
-  },
-})
 
 interface BreakdownColumn extends UsageColumn<UsageBreakdownRowDto> {
   adminOnly?: boolean
@@ -185,43 +155,39 @@ function useBreakdownColumns({
             data-testid="usage-history"
             defaultIsOpen={false}
             trigger={
-              <Text as="span" type="inherit" xstyle={styles.historySummary}>
-                <Text as="span" type="inherit" xstyle={styles.srOnly}>{historyLabel}</Text>
-                <Text as="span" type="inherit" xstyle={styles.historyBars} aria-hidden="true">
-                  {buckets.map((bucket) => (
-                    <Tooltip key={bucket.start} content={bucket.label}>
-                      <Stack
-                        as="span"
-                        xstyle={[
-                          styles.historyBar,
-                          bucket.requests > 0 &&
-                            bucket.successes === bucket.requests &&
-                            styles.historySuccess,
-                          bucket.requests > 0 &&
-                            bucket.successes > 0 &&
-                            bucket.successes < bucket.requests &&
-                            styles.historyPartial,
-                          bucket.requests > 0 && bucket.successes === 0 && styles.historyFailure,
-                        ]}
-                      />
-                    </Tooltip>
-                  ))}
-                </Text>
-              </Text>
+              <HStack as="span" align="center" gap={0.5}>
+                <VisuallyHidden>{historyLabel}</VisuallyHidden>
+                <HStack as="span" align="center" gap={0.5} aria-hidden="true">
+                  {buckets.map((bucket) => {
+                    const variant =
+                      bucket.requests === 0
+                        ? 'neutral'
+                        : bucket.successes === bucket.requests
+                          ? 'success'
+                          : bucket.successes > 0
+                            ? 'warning'
+                            : 'error'
+                    return (
+                      <Tooltip key={bucket.start} content={bucket.label}>
+                        <StatusDot variant={variant} label={bucket.label} />
+                      </Tooltip>
+                    )
+                  })}
+                </HStack>
+              </HStack>
             }
           >
-            <VStack
-              as="ul"
-              xstyle={styles.historyList}
-              tabIndex={0}
-              aria-label={t('monitor.usage.breakdown.history')}
-            >
-              {[...buckets].reverse().map((bucket) => (
-                <VStack as="li" key={bucket.start}>
-                  {bucket.label}
-                </VStack>
-              ))}
-            </VStack>
+            <ScrollableArea height={160} label={t('monitor.usage.breakdown.history')}>
+              <VStack as="ul" gap={1} padding={2} aria-label={t('monitor.usage.breakdown.history')}>
+                {[...buckets].reverse().map((bucket) => (
+                  <VStack as="li" key={bucket.start}>
+                    <Text as="span" type="supporting">
+                      {bucket.label}
+                    </Text>
+                  </VStack>
+                ))}
+              </VStack>
+            </ScrollableArea>
           </Collapsible>
         )
       },
@@ -236,7 +202,7 @@ function useBreakdownColumns({
         const knownGroup = groups.find((group) => group.id === row.group_id)
         if (knownGroup === undefined || row.group_id === undefined) return groupName(row)
         return (
-          <RouteLink to={`/groups/${row.group_id}`} {...stylex.props(styles.groupLink)}>
+          <RouteLink to={`/groups/${row.group_id}`}>
             {knownGroup.name}
           </RouteLink>
         )
