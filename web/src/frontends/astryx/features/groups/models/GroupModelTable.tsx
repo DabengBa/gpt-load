@@ -1,5 +1,4 @@
-import { Button, Selector, Switch, Tooltip, Icon, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { Badge, Button, Code, HStack, Icon, Selector, Switch, Text, Tooltip } from '@astryxdesign/core'
 import { Trash2 } from 'lucide-react'
 import type { ComponentProps, Ref } from 'react'
 import type { ProtocolValue } from '@shared/control/protocols'
@@ -10,7 +9,6 @@ import { useT } from '../../../app/i18n'
 import { RouteLink } from '../../../app/route-link'
 import { stringifySharedRouteSearch } from '../../../app/search-codec'
 import { ModelAliasEditor, type ModelAliasEditorHandle } from '../../models/ModelAliasEditor'
-import { styles } from './group-models-tab.styles'
 
 type EditorProps = ComponentProps<typeof ModelAliasEditor<ModelDraftItem>>
 type RowTarget = (item: ModelDraftItem) => object | null
@@ -83,20 +81,21 @@ export function GroupModelTable({
         extraColumn={{
           label: t('group.modelEditor.testAlias'),
           render: (item) => (
-            <Text as="div" type="inherit" display="block" xstyle={styles.testAlias} data-testid="group-models__test-alias">
+            <HStack wrap="wrap" align="center" gap={1} data-testid="group-models__test-alias">
               {item.test_alias ? (
-                <code {...stylex.props(styles.testAliasCode)}>{item.test_alias}</code>
+                <Code>{item.test_alias}</Code>
               ) : (
-                <Text as="span" type="inherit" xstyle={styles.testAliasPending}>
-                  {t('group.modelEditor.testAliasPending')}
-                </Text>
+                <Badge
+                  variant="neutral"
+                  label={t('group.modelEditor.testAliasPending')}
+                />
               )}
-            </Text>
+            </HStack>
           ),
         }}
         splitRoutingColumns
         renderReasoningColumn={(item) => (
-          <Text as="div" type="inherit" display="block" xstyle={styles.reasoningCell}>
+          <HStack align="center" gap={2}>
             <Selector
               size="sm"
               variant="input"
@@ -132,63 +131,58 @@ export function GroupModelTable({
                 )
               }
             />
-            <Text as="div" type="inherit" display="block" xstyle={styles.scheduleControl}>
-              <Switch
-                id={`group-model-enabled-${groupId}-${item.key}`}
-                size="sm"
-                isLabelHidden
-                value={item.enabled ?? true}
-                isDisabled={operationBlocked}
-                label={t('group.modelEditor.enabledFor', {
-                  id: item.alias.trim() ? `${item.id} (${item.alias})` : item.id,
-                })}
-                onChange={(checked) =>
-                  updateModels(
-                    draft.map((row) => (row.key === item.key ? { ...row, enabled: checked } : row)),
-                  )
-                }
-              />
-            </Text>
-          </Text>
+            <Switch
+              id={`group-model-enabled-${groupId}-${item.key}`}
+              size="sm"
+              isLabelHidden
+              value={item.enabled ?? true}
+              isDisabled={operationBlocked}
+              label={t('group.modelEditor.enabledFor', {
+                id: item.alias.trim() ? `${item.id} (${item.alias})` : item.id,
+              })}
+              onChange={(checked) =>
+                updateModels(
+                  draft.map((row) => (row.key === item.key ? { ...row, enabled: checked } : row)),
+                )
+              }
+            />
+          </HStack>
         )}
         renderThirdColumn={(item) => (
-          <Text as="div" type="inherit" display="block" xstyle={styles.pricingCell}>
+          <HStack wrap="wrap" align="center" gap={2}>
             {item.pricing_status === 'pending' &&
             item.price_id !== undefined &&
             savedModelIDByKey.get(item.key) === item.id.trim() ? (
               <RouteLink
                 to={`${pagePath('schedule')}${stringifySharedRouteSearch({ selected_price_id: item.price_id })}`}
-                {...stylex.props(styles.pricingLink)}
               >
-                <Text as="span" type="inherit" xstyle={[styles.priceStatus, styles.priceStatusPending]}>
-                  {t('group.modelEditor.pricingStatus.pending')}
-                </Text>
+                <Badge
+                  variant="warning"
+                  label={t('group.modelEditor.pricingStatus.pending')}
+                />
               </RouteLink>
             ) : (
-              <Text as="span" type="inherit"
-                xstyle={[styles.priceStatus,
-                  item.pricing_status === 'configured'
-                    ? styles.priceStatusConfigured
-                    : styles.priceStatusPending]}
-              >
-                {t(`group.modelEditor.pricingStatus.${item.pricing_status}`)}
-              </Text>
+              <Badge
+                variant={item.pricing_status === 'configured' ? 'success' : 'warning'}
+                label={t(`group.modelEditor.pricingStatus.${item.pricing_status}`)}
+              />
             )}
             {item.circuit_breaker && (
-              <Text as="span" type="inherit" xstyle={styles.breakerSummary}>
+              <Text type="supporting" color="secondary">
                 {t('group.modelEditor.breaker')}: {item.circuit_breaker.blacklist_threshold ?? '—'}
               </Text>
             )}
-          </Text>
+          </HStack>
         )}
         renderRowActions={(item) => (
-          <Text as="div" type="inherit" display="block" xstyle={styles.pricingCell}>
+          <HStack wrap="wrap" align="center" gap={2}>
             <RouteLink
               to={scheduleHrefFor(item)}
-              {...stylex.props(styles.scheduleLink)}
               data-testid="group-models__schedule-link"
             >
-              {t('group.modelEditor.schedule')}
+              <Text type="supporting" weight="medium">
+                {t('group.modelEditor.schedule')}
+              </Text>
             </RouteLink>
             {nativeProbeProtocols.size > 0 && (
               <Selector
@@ -205,9 +199,8 @@ export function GroupModelTable({
               content={probeRowTarget(item) === null ? t('monitor.modelProbe.draftHint') : ''}
             >
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
-                xstyle={styles.rowActionButton}
                 isDisabled={probeRowTarget(item) === null || probePending}
                 onClick={() => probeRow(item)}
                 label={t('monitor.modelProbe.button')}
@@ -220,16 +213,15 @@ export function GroupModelTable({
                 }
               >
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
-                  xstyle={styles.rowActionButton}
                   isDisabled={fingerprintRowTarget(item) === null || fingerprintRunning}
                   onClick={() => fingerprintRow(item)}
                   label={t('monitor.modelFingerprint.button')}
                 />
               </Tooltip>
             )}
-          </Text>
+          </HStack>
         )}
       />
     </Text>

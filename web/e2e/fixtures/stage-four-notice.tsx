@@ -3,11 +3,11 @@ import { VStack } from '@astryxdesign/core/VStack'
 import { Theme } from '@astryxdesign/core/theme'
 import { createRoot } from 'react-dom/client'
 import { InlineNotice } from '../../src/frontends/astryx/components/InlineNotice'
-import { gptloadTheme } from '../../src/frontends/astryx/theme/gptload'
+import { defaultThemeSlug, themes } from '../../src/astryx-themes'
 import '../../src/frontends/astryx/entry.css'
 
 createRoot(document.getElementById('root')!).render(
-  <Theme theme={gptloadTheme} mode="light">
+  <Theme theme={themes[defaultThemeSlug]} mode="light">
     <VStack id="status">
       <InlineNotice tone="success" glyph="★" action={<Button label="Retry" />}>
         Saved

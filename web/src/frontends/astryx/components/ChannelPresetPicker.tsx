@@ -1,6 +1,16 @@
-import * as stylex from '@stylexjs/stylex'
-import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
-import { Button, Popover, TextInput, Icon, Heading, Text, HStack, Stack } from '@astryxdesign/core'
+import {
+  Button,
+  Divider,
+  Heading,
+  HStack,
+  Icon,
+  Popover,
+  ScrollableArea,
+  Stack,
+  Text,
+  TextInput,
+  VStack,
+} from '@astryxdesign/core'
 import { ChevronDown, Search } from 'lucide-react'
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 
@@ -25,163 +35,6 @@ interface ChannelMatch {
   rank: number
   reason: string
 }
-
-const styles = stylex.create({
-  root: {
-    minWidth: 0,
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
-    paddingTop: '22px',
-    paddingBottom: 'var(--space-6)',
-  },
-  rootCompact: {
-    borderBottomWidth: 0,
-    paddingTop: 0,
-    paddingBottom: 0,
-  },
-  header: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 'var(--space-2)',
-    marginBottom: 'var(--space-3)',
-  },
-  heading: {
-    margin: 0,
-    fontSize: 'var(--title-section)',
-    fontWeight: 650,
-    letterSpacing: '-0.01em',
-  },
-  current: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 6,
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-  },
-  currentName: {
-    color: 'var(--color-text-muted)',
-    fontWeight: 560,
-  },
-  row: {
-    position: 'relative',
-  },
-  selector: {
-    display: 'flex',
-    minWidth: 0,
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-  },
-  divider: {
-    width: '1px',
-    alignSelf: 'stretch',
-    backgroundColor: 'var(--color-border-subtle)',
-  },
-  chips: {
-    display: 'flex',
-    minWidth: 0,
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-  },
-  chip: {
-    display: 'inline-flex',
-    minHeight: {
-      default: 'var(--control-sm)',
-      '@media (max-width: 680px)': 'var(--touch-target)',
-    },
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: {
-      default: 'var(--color-border-control)',
-      ':hover:not(:disabled)': 'var(--color-action)',
-    },
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: {
-      default: 'var(--color-surface)',
-      ':hover:not(:disabled)': 'var(--color-action-soft)',
-    },
-    color: 'var(--color-text)',
-    paddingBlock: 0,
-    paddingInline: '10px',
-    fontSize: 'var(--text-sm)',
-    cursor: { default: 'pointer', ':disabled': 'not-allowed' },
-    opacity: { default: null, ':disabled': 0.5 },
-  },
-  chipSelected: {
-    borderColor: 'var(--color-action)',
-    backgroundColor: 'var(--color-action-soft)',
-    color: 'var(--color-action)',
-    fontWeight: 560,
-  },
-  mobileSegment: {
-    minHeight: { default: null, '@media (max-width: 680px)': 'var(--touch-target)' },
-  },
-  caret: {
-    transitionProperty: 'transform',
-    transitionDuration: durationVars['--duration-fast'],
-    transitionTimingFunction: easeVars['--ease-standard'],
-  },
-  caretOpen: {
-    transform: 'rotate(180deg)',
-  },
-  panel: {
-    display: 'grid',
-    gap: 'var(--space-2)',
-    padding: 'var(--space-2)',
-    minWidth: 0,
-  },
-  compatibleHelp: {
-    margin: 0,
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-  },
-  options: {
-    display: 'grid',
-    maxHeight: '260px',
-    overflowY: 'auto',
-  },
-  option: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-    borderWidth: 0,
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: {
-      default: 'transparent',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-surface-sunken)' },
-    },
-    paddingBlock: '6px',
-    paddingInline: '8px',
-    textAlign: 'start',
-    cursor: 'pointer',
-    color: 'var(--color-text)',
-    fontSize: 'var(--text-sm)',
-  },
-  optionActive: {
-    backgroundColor: 'var(--color-surface-sunken)',
-  },
-  optionName: {
-    minWidth: 0,
-    flexGrow: 1,
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  optionReason: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-label-xs)',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    maxWidth: '40%',
-  },
-})
 
 function highlightSegments(text: string, rawQuery: string): { text: string; matched: boolean }[] {
   const trimmed = rawQuery.trim()
@@ -412,16 +265,20 @@ function PickerStatus({
   return (
     <>
       {!hideHeader && (
-        <HStack xstyle={styles.header}>
-          <Heading level={2} id="channel-picker-heading" xstyle={styles.heading}>
+        <HStack align="center" justify="between" wrap="wrap" gap={2}>
+          <Heading level={2} id="channel-picker-heading">
             {titleLabel}
           </Heading>
           {selectedChannel && (
-            <Text as="span" type="inherit" xstyle={styles.current}>
-              <Text as="span" type="inherit">{currentLabel}</Text>
+            <HStack as="span" align="center" gap={1.5}>
+              <Text as="span" type="supporting" color="secondary">
+                {currentLabel}
+              </Text>
               <ChannelIcon icon={selectedChannel.icon} mark={selectedChannel.mark} />
-              <Text as="span" type="inherit" xstyle={styles.currentName}>{channelName(selectedChannel)}</Text>
-            </Text>
+              <Text as="span" type="supporting" weight="semibold">
+                {channelName(selectedChannel)}
+              </Text>
+            </HStack>
           )}
         </HStack>
       )}
@@ -459,26 +316,28 @@ function PickerSelector({
 }) {
   const selected = (channel: ChannelDto) => value === channel.channel_id
   return (
-    <HStack xstyle={styles.selector}>
-      <HStack xstyle={styles.chips}>
-        {featuredChannels.map((channel) => (
-          <Button
-            key={channel.channel_id}
-            type="button"
-            variant="ghost"
-            label={channelName(channel)}
-            xstyle={[styles.chip, selected(channel) && styles.chipSelected]}
-            isDisabled={disabled}
-            aria-pressed={selected(channel)}
-            onClick={() => choose(channel)}
-          >
+    <HStack align="center" wrap="wrap" gap={2}>
+      {featuredChannels.map((channel) => (
+        <Button
+          key={channel.channel_id}
+          type="button"
+          variant={selected(channel) ? 'secondary' : 'ghost'}
+          size="sm"
+          label={channelName(channel)}
+          isDisabled={disabled}
+          aria-pressed={selected(channel)}
+          onClick={() => choose(channel)}
+        >
+          <HStack as="span" align="center" gap={1.5}>
             <ChannelIcon icon={channel.icon} mark={channel.mark} />
-            <Text as="span" type="inherit">{channelName(channel)}</Text>
-          </Button>
-        ))}
-        <Stack as="span" xstyle={styles.divider} aria-hidden="true" />
-        {search}
-      </HStack>
+            <Text as="span" type="inherit">
+              {channelName(channel)}
+            </Text>
+          </HStack>
+        </Button>
+      ))}
+      <Divider orientation="vertical" />
+      {search}
     </HStack>
   )
 }
@@ -524,7 +383,7 @@ function PickerSearch({
       hasAutoFocus
       label={moreLabel}
       content={
-        <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
+        <VStack gap={2} padding={2}>
           <TextInput
             label={searchLabel}
             isLabelHidden
@@ -547,68 +406,71 @@ function PickerSearch({
             </InlineNotice>
           )}
           {compatibleAlternative && (
-            <Text as="p" display="block" id={compatibleHelpId} xstyle={styles.compatibleHelp}>
+            <Text as="p" display="block" id={compatibleHelpId} type="supporting" color="secondary">
               {compatibleHelpLabel}
             </Text>
           )}
           {matches.length > 0 && (
-            <Text
-              as="div"
-              type="inherit"
-              display="block"
-              id={listId}
-              xstyle={styles.options}
-              role="listbox"
-              aria-label={moreLabel}
-            >
-              {matches.map((match, index) => (
-                <Button
-                  key={match.channel.channel_id}
-                  id={optionId(match.channel.channel_id)}
-                  type="button"
-                  variant="ghost"
-                  role="option"
-                  tabIndex={-1}
-                  label={compatibleAlternative ? useCompatibleLabel : channelName(match.channel)}
-                  aria-selected={value === match.channel.channel_id}
-                  aria-describedby={compatibleAlternative ? compatibleHelpId : undefined}
-                  xstyle={[styles.option, index === activeIndex && styles.optionActive]}
-                  onClick={() => onChoose(match.channel)}
-                  onMouseEnter={() => onActiveIndexChange(index)}
-                >
-                  <ChannelIcon icon={match.channel.icon} mark={match.channel.mark} />
-                  <Text as="span" type="inherit" xstyle={styles.optionName}>
-                    {compatibleAlternative ? (
-                      useCompatibleLabel
-                    ) : (
-                      <HighlightedText text={channelName(match.channel)} query={query} />
-                    )}
-                  </Text>
-                  {match.reason && (
-                    <Text as="span" type="inherit" xstyle={styles.optionReason}>
-                      <HighlightedText text={match.reason} query={query} />
-                    </Text>
-                  )}
-                </Button>
-              ))}
-            </Text>
+            <ScrollableArea height={260} label={moreLabel}>
+              <VStack id={listId} gap={0.5} role="listbox" aria-label={moreLabel}>
+                {matches.map((match, index) => (
+                  <Button
+                    key={match.channel.channel_id}
+                    id={optionId(match.channel.channel_id)}
+                    type="button"
+                    variant={index === activeIndex ? 'secondary' : 'ghost'}
+                    size="sm"
+                    width="100%"
+                    role="option"
+                    tabIndex={-1}
+                    label={compatibleAlternative ? useCompatibleLabel : channelName(match.channel)}
+                    aria-selected={value === match.channel.channel_id}
+                    aria-describedby={compatibleAlternative ? compatibleHelpId : undefined}
+                    onClick={() => onChoose(match.channel)}
+                    onMouseEnter={() => onActiveIndexChange(index)}
+                  >
+                    <HStack as="span" align="center" justify="between" width="100%" gap={2}>
+                      <HStack as="span" align="center" gap={2}>
+                        <ChannelIcon icon={match.channel.icon} mark={match.channel.mark} />
+                        <Text as="span" type="inherit" maxLines={1}>
+                          {compatibleAlternative ? (
+                            useCompatibleLabel
+                          ) : (
+                            <HighlightedText text={channelName(match.channel)} query={query} />
+                          )}
+                        </Text>
+                      </HStack>
+                      {match.reason && (
+                        <Text as="span" type="supporting" color="secondary" maxLines={1}>
+                          <HighlightedText text={match.reason} query={query} />
+                        </Text>
+                      )}
+                    </HStack>
+                  </Button>
+                ))}
+              </VStack>
+            </ScrollableArea>
           )}
-        </Text>
+        </VStack>
       }
     >
       {(triggerProps) => (
         <Button
           {...triggerProps}
           type="button"
-          variant="ghost"
+          variant={extraChannel !== null ? 'secondary' : 'ghost'}
+          size="sm"
           label={extraChannel ? channelName(extraChannel) : moreLabel}
-          xstyle={[styles.chip, extraChannel !== null && styles.chipSelected]}
           isDisabled={disabled}
           aria-pressed={extraChannel !== null}
         >
-          {extraChannel && <ChannelIcon icon={extraChannel.icon} mark={extraChannel.mark} />}
-          <Text as="span" type="inherit">{extraChannel ? channelName(extraChannel) : moreLabel}</Text>
-          <Icon icon={ChevronDown} size="xsm" xstyle={[styles.caret, open && styles.caretOpen]} />
+          <HStack as="span" align="center" gap={1.5}>
+            {extraChannel && <ChannelIcon icon={extraChannel.icon} mark={extraChannel.mark} />}
+            <Text as="span" type="inherit">
+              {extraChannel ? channelName(extraChannel) : moreLabel}
+            </Text>
+            <Icon icon={ChevronDown} size="xsm" />
+          </HStack>
         </Button>
       )}
     </Popover>
@@ -704,8 +566,10 @@ export function ChannelPresetPicker({
   }
 
   return (
-    <section
-      {...stylex.props(styles.root, compact && styles.rootCompact)}
+    <VStack
+      as="section"
+      gap={3}
+      paddingBlock={compact ? 0 : 5}
       aria-labelledby={hideHeader ? undefined : 'channel-picker-heading'}
       aria-label={hideHeader ? t('import.presets.title') : undefined}
     >
@@ -724,7 +588,7 @@ export function ChannelPresetPicker({
         onRetry={onRetry}
       />
       {!initialLoading && !loadFailed && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.row}>
+        <VStack>
           <PickerSelector
             featuredChannels={featuredChannels}
             extraChannel={extraChannel}
@@ -759,8 +623,9 @@ export function ChannelPresetPicker({
               />
             }
           />
-        </Text>
+        </VStack>
       )}
-    </section>
+      {!compact && <Divider />}
+    </VStack>
   )
 }

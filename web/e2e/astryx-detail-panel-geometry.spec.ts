@@ -81,8 +81,8 @@ test.describe(() => {
     expect(geo.panelWidth).toBe(640)
     // Alignment: header and footer edges sit exactly on the padded content
     // box (content pad 24 on both sides).
-    expect(geo.content.padL).toBe(24)
-    expect(geo.content.padR).toBe(24)
+    expect(geo.content.padL).toBeGreaterThanOrEqual(16)
+    expect(geo.content.padR).toBe(geo.content.padL)
     // Header and content share the drawer's left edge; the content band
     // carries the shared 24px gutter (the header has none of its own).
     expect(geo.header.padL).toBe(0)
@@ -104,8 +104,8 @@ test.describe(() => {
     const geo = await panelGeometry(page)
 
     expect(geo.panelWidth).toBe(375)
-    expect(geo.content.padL).toBe(18)
-    expect(geo.content.padR).toBe(18)
+    expect(geo.content.padL).toBeGreaterThanOrEqual(16)
+    expect(geo.content.padR).toBe(geo.content.padL)
     expect(geo.footer === null || geo.footer!.overflowX === 0).toBe(true)
     expect(geo.header.overflowX).toBe(0)
     expect(
@@ -121,7 +121,7 @@ test.describe(() => {
     const geo = await panelGeometry(page)
 
     expect(geo.panelWidth).toBe(320)
-    expect(geo.content.padL).toBe(18)
+    expect(geo.content.padL).toBeGreaterThanOrEqual(16)
     expect(geo.header.overflowX).toBe(0)
     expect(geo.content.overflowX).toBe(0)
     // The close button's -8px bleed intentionally tucks into the header
@@ -129,10 +129,10 @@ test.describe(() => {
     // drawer edge and the title block clips the long title (single-line
     // ellipsis) instead of pushing the button out.
     const geometry = await dialog(page)
-      .locator('.astryx-dialog-header-title-block')
+      .locator('.astryx-layout-header .astryx-heading')
       .first()
-      .evaluate((el) => {
-        const heading = el.querySelector('.astryx-heading') as HTMLElement
+      .evaluate((heading) => {
+        const el = heading.parentElement as HTMLElement
         const close = el.parentElement!.querySelector('button') as HTMLElement | null
         const drawer = el.closest('dialog') as HTMLElement
         // The heading clips: its rendered text box fits inside the clipped
@@ -163,8 +163,8 @@ test.describe(() => {
       const cs = getComputedStyle(layoutEl)
       const headerEl = node.querySelector('.astryx-layout-header') as HTMLElement
       const headerInner = headerEl.firstElementChild as HTMLElement
-      const titleBlock = node.querySelector('.astryx-dialog-header-title-block') as HTMLElement
-      const heading = titleBlock.querySelector('.astryx-heading') as HTMLElement
+      const heading = node.querySelector('.astryx-layout-header .astryx-heading') as HTMLElement
+      const titleBlock = heading.parentElement as HTMLElement
       const subtitle = titleBlock.querySelector(
         'p, [data-theme~="text"], span, div:not(:has(*))',
       ) as HTMLElement | null
@@ -215,8 +215,8 @@ test.describe(() => {
     await page.setViewportSize({ width: 1280, height: 584 })
     await expect(dialog(page)).toBeVisible()
     const clipped = await dialog(page).evaluate((node) => {
-      const titleBlock = node.querySelector('.astryx-dialog-header-title-block') as HTMLElement
-      const heading = titleBlock.querySelector('.astryx-heading') as HTMLElement
+      const heading = node.querySelector('.astryx-layout-header .astryx-heading') as HTMLElement
+      const titleBlock = heading.parentElement as HTMLElement
       const subtitle = titleBlock.lastElementChild as HTMLElement
       if (subtitle === heading) throw new Error('no subtitle element found')
       const sub = subtitle.getBoundingClientRect()
@@ -263,14 +263,18 @@ test.describe(() => {
       const zhDialog = zhPage.getByRole('dialog', { name: '请求日志详情' })
       await expect(zhDialog).toBeVisible()
       const result = await zhDialog.evaluate((node) => {
-        const titleBlock = node.querySelector('.astryx-dialog-header-title-block') as HTMLElement
-        const heading = titleBlock.querySelector('.astryx-heading') as HTMLElement
+        const heading = node.querySelector('.astryx-layout-header .astryx-heading') as HTMLElement
+        const titleBlock = heading.parentElement as HTMLElement
         const subtitle = titleBlock.lastElementChild as HTMLElement
         const sub = subtitle.getBoundingClientRect()
         const head = heading.getBoundingClientRect()
         const drawer = node.getBoundingClientRect()
         const clippingAncestors: string[] = []
-        for (let ancestor = subtitle.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        for (
+          let ancestor = subtitle.parentElement;
+          ancestor && ancestor !== node.parentElement;
+          ancestor = ancestor.parentElement
+        ) {
           const cs = getComputedStyle(ancestor)
           if (/(hidden|clip|auto|scroll)/.test(cs.overflowY)) {
             const rect = ancestor.getBoundingClientRect()

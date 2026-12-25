@@ -1,6 +1,6 @@
 // Rebuild-diff gate for the generated Astryx theme.
 // `astryx theme build --check` compares committed artifacts against
-// src/frontends/astryx/theme/gptload.theme.ts and exits non-zero on drift.
+// src/themes/gptload/gptloadTheme.ts and exits non-zero on drift.
 // Invoked through process.execPath because the .bin shell shim does not
 // terminate reliably when spawned inside a pnpm script chain on Windows.
 import { spawnSync } from 'node:child_process'
@@ -13,15 +13,7 @@ const astryxCli = fileURLToPath(
 
 const result = spawnSync(
   process.execPath,
-  [
-    astryxCli,
-    'theme',
-    'build',
-    'src/frontends/astryx/theme/gptload.theme.ts',
-    '-o',
-    'src/frontends/astryx/theme/gptload.theme.css',
-    '--check',
-  ],
+  [astryxCli, 'theme', 'build', 'src/themes/gptload/gptloadTheme.ts', '--check'],
   { cwd: webRoot, stdio: ['ignore', 'inherit', 'inherit'] },
 )
 

@@ -1,5 +1,17 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, Icon, Heading, VStack, HStack, Stack, Text } from '@astryxdesign/core'
+import {
+  Badge,
+  Button,
+  Card,
+  Code,
+  Divider,
+  Grid,
+  Heading,
+  HStack,
+  Icon,
+  StatusDot,
+  Text,
+  VStack,
+} from '@astryxdesign/core'
 import { ChevronDown, ChevronUp, Lock, RotateCcw } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
@@ -13,111 +25,6 @@ import { useT } from '../../../app/i18n'
 import { CopyButton } from '../../../components/CopyButton'
 import { credentialStatusBadgeVariant } from '../credential-status'
 
-const narrow = '@media (max-width: 700px)'
-
-const styles = stylex.create({
-  header: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    minHeight: '56px',
-    gap: '8px 16px',
-    paddingBlock: '8px',
-  },
-  identity: { display: 'flex', minWidth: 0, alignItems: 'center', flexWrap: 'wrap', gap: '8px' },
-  heading: { margin: 0, fontSize: 'var(--text-body)', fontWeight: 650 },
-  tag: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-    minWidth: 0,
-    maxWidth: '100%',
-    borderRadius: 'var(--radius-tag)',
-    padding: '3px 8px',
-    backgroundColor: 'var(--color-neutral-bg)',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-    overflowWrap: 'anywhere',
-  },
-  status: { fontWeight: 650 },
-  success: { color: 'var(--color-success)', backgroundColor: 'var(--color-success-bg)' },
-  warning: { color: 'var(--color-warning)', backgroundColor: 'var(--color-warning-bg)' },
-  danger: { color: 'var(--color-danger)', backgroundColor: 'var(--color-danger-bg)' },
-  dot: {
-    borderRadius: 'var(--radius-full)',
-    width: '6px',
-    height: '6px',
-    flexShrink: 0,
-    backgroundColor: 'currentColor',
-  },
-  mask: { fontFamily: 'var(--font-mono)', backgroundColor: 'var(--color-surface-sunken)' },
-  muted: { color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' },
-  controls: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '8px',
-    marginInlineStart: 'auto',
-  },
-  stats: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: '12px',
-    fontVariantNumeric: 'tabular-nums',
-  },
-  stat: { display: 'inline-flex', gap: '6px', alignItems: 'baseline' },
-  divider: {
-    borderInlineStartWidth: '1px',
-    borderInlineStartStyle: 'solid',
-    borderInlineStartColor: 'var(--color-border-subtle)',
-    paddingInlineStart: '12px',
-  },
-  value: { color: 'var(--color-text)', fontWeight: 650 },
-  warningText: { color: 'var(--color-warning)' },
-  details: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'minmax(0, 3fr) minmax(0, 1.25fr) minmax(0, .8fr)',
-      [narrow]: 'minmax(0, 1fr)',
-    },
-    alignItems: 'start',
-    gap: '12px',
-    margin: 0,
-    padding: 'var(--space-3)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    fontVariantNumeric: 'tabular-nums',
-  },
-  pair: { display: 'grid', minWidth: 0, gap: '4px' },
-  detailDivider: {
-    borderInlineStartWidth: { default: '1px', [narrow]: 0 },
-    borderInlineStartStyle: 'solid',
-    borderInlineStartColor: 'var(--color-border-subtle)',
-    paddingInlineStart: { default: '12px', [narrow]: 0 },
-  },
-  detailValue: { margin: 0, minWidth: 0, overflowWrap: 'anywhere', fontSize: 'var(--text-sm)' },
-  category: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' },
-  failure: {
-    display: 'flex',
-    minWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '8px',
-    marginTop: '6px',
-    padding: '4px 8px',
-    borderRadius: 'var(--radius-control)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-  },
-  code: { minWidth: 0, fontFamily: 'var(--font-mono)', overflowWrap: 'anywhere' },
-})
 type Translate = ReturnType<typeof useT>
 type RecordIntl = ReturnType<typeof useIntl>
 
@@ -168,21 +75,17 @@ function CredentialStatusTag({
   t: Translate
 }) {
   const { status, variant } = presentation
+  const badgeVariant =
+    variant === 'success' || variant === 'warning' || variant === 'error' ? variant : 'neutral'
+  const label = status
+    ? t(`group.credentials.effective.${status}`)
+    : t('group.credentials.notConfigured')
   return (
-    <Text
-      as="span"
-      type="inherit"
-      xstyle={[
-        styles.tag,
-        styles.status,
-        variant === 'success' && styles.success,
-        variant === 'warning' && styles.warning,
-        variant === 'error' && styles.danger,
-      ]}
-    >
-      <Stack as="span" xstyle={styles.dot} aria-hidden="true" />
-      {status ? t(`group.credentials.effective.${status}`) : t('group.credentials.notConfigured')}
-    </Text>
+    <Badge
+      variant={badgeVariant}
+      icon={<StatusDot variant={badgeVariant} label={label} aria-hidden="true" />}
+      label={label}
+    />
   )
 }
 
@@ -197,25 +100,27 @@ function CredentialIdentity({
 }) {
   const { hasFailure, open, category } = presentation
   return (
-    <HStack xstyle={styles.identity}>
-      <Heading level={2} id="group-credentials-heading" xstyle={styles.heading}>
+    <HStack align="center" wrap="wrap" gap={2}>
+      <Heading level={2} id="group-credentials-heading">
         {t('group.credentials.apiKeysTitle')}
       </Heading>
       <CredentialStatusTag presentation={presentation} t={t} />
       {item ? (
         <>
-          <Text as="span" type="inherit" xstyle={[styles.tag, styles.mask]}>
-            <Icon icon={Lock} size="xsm" />
-            {item.mask || t('group.credentials.encrypted')}
-          </Text>
+          <Badge
+            variant="neutral"
+            icon={<Icon icon={Lock} size="xsm" />}
+            label={item.mask || t('group.credentials.encrypted')}
+          />
           {hasFailure && !open && (
-            <Text as="span" type="inherit" xstyle={styles.tag}>
-              {t('group.credentials.failurePreview', { category: category ?? '' })}
-            </Text>
+            <Badge
+              variant="neutral"
+              label={t('group.credentials.failurePreview', { category: category ?? '' })}
+            />
           )}
         </>
       ) : (
-        <Text as="span" type="inherit" xstyle={styles.muted}>
+        <Text as="span" type="supporting" color="secondary">
           {t('group.credentials.emptyDescription')}
         </Text>
       )}
@@ -233,25 +138,24 @@ function CredentialStats({
   t: Translate
 }) {
   return (
-    <HStack xstyle={styles.stats}>
-      <Text as="span" type="inherit" xstyle={styles.stat}>
-        <Text as="span" type="inherit" xstyle={styles.muted}>
+    <HStack align="center" wrap="wrap" gap={3}>
+      <HStack as="span" align="center" gap={1.5}>
+        <Text as="span" type="supporting" color="secondary">
           {t('group.credentials.successCount')}
         </Text>
-        <strong {...stylex.props(styles.value)}>
+        <Text as="span" weight="semibold">
           {intl.formatNumber(item.recent_success_count)}
-        </strong>
-      </Text>
-      <Text as="span" type="inherit" xstyle={[styles.stat, styles.divider]}>
-        <Text as="span" type="inherit" xstyle={styles.muted}>
+        </Text>
+      </HStack>
+      <Divider orientation="vertical" />
+      <HStack as="span" align="center" gap={1.5}>
+        <Text as="span" type="supporting" color="secondary">
           {t('group.credentials.detailsConsecutive')}
         </Text>
-        <strong
-          {...stylex.props(styles.value, item.consecutive_failure_count > 0 && styles.warningText)}
-        >
+        <Text as="span" weight="semibold" color={item.consecutive_failure_count > 0 ? 'accent' : 'primary'}>
           {intl.formatNumber(item.consecutive_failure_count)}
-        </strong>
-      </Text>
+        </Text>
+      </HStack>
     </HStack>
   )
 }
@@ -279,7 +183,7 @@ function CredentialControls({
 }) {
   const { canRestore, hasDetails, open } = presentation
   return (
-    <HStack xstyle={styles.controls}>
+    <HStack align="center" wrap="wrap" gap={2}>
       {item && <CredentialStats item={item} intl={intl} t={t} />}
       {item && canRestore && (
         <Button
@@ -319,7 +223,7 @@ function CredentialHeader({
   onRestore,
 }: CredentialHeaderProps) {
   return (
-    <VStack as="header" xstyle={styles.header}>
+    <HStack as="header" align="center" justify="between" wrap="wrap" gap={3} paddingBlock={2}>
       <CredentialIdentity item={item} presentation={presentation} t={t} />
       <CredentialControls
         item={item}
@@ -332,7 +236,7 @@ function CredentialHeader({
         onRestore={onRestore}
         t={t}
       />
-    </VStack>
+    </HStack>
   )
 }
 
@@ -347,58 +251,63 @@ interface CredentialDetailsProps {
 function CredentialDetails({ item, t, intl, presentation, detailsId }: CredentialDetailsProps) {
   const { status, category, detail, hasFailure } = presentation
   return (
-    <dl id={detailsId} {...stylex.props(styles.details)}>
-      <Stack xstyle={styles.pair}>
-        <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsFailure')}</dt>
-        <dd {...stylex.props(styles.detailValue)}>
-          <HStack xstyle={styles.category}>
-            <Text as="span" type="inherit" xstyle={[styles.tag, hasFailure && styles.warning]}>
-              {category}
-            </Text>
+    <Card variant="muted" padding={3}>
+      <Grid columns={{ minWidth: 200, max: 3 }} gap={3} id={detailsId}>
+        <VStack gap={1}>
+          <Text as="span" type="supporting" color="secondary">
+            {t('group.credentials.detailsFailure')}
+          </Text>
+          <HStack align="center" wrap="wrap" gap={2}>
+            <Badge variant={hasFailure ? 'warning' : 'neutral'} label={category ?? ''} />
             {hasFailure && item.last_status_code !== null && (
-              <Text as="span" type="inherit" xstyle={styles.muted}>
+              <Text as="span" type="supporting" color="secondary">
                 HTTP {item.last_status_code}
               </Text>
             )}
           </HStack>
           {detail && (
-            <HStack xstyle={styles.failure}>
-              <code {...stylex.props(styles.code)}>{detail}</code>
-              <CopyButton
-                value={detail}
-                label={t('common.copy')}
-                successLabel={t('common.copied')}
-                failureLabel={t('common.copyFailed')}
-              />
-            </HStack>
+            <Card padding={2}>
+              <HStack align="center" justify="between" gap={2}>
+                <Code>{detail}</Code>
+                <CopyButton
+                  value={detail}
+                  label={t('common.copy')}
+                  successLabel={t('common.copied')}
+                  failureLabel={t('common.copyFailed')}
+                />
+              </HStack>
+            </Card>
           )}
-        </dd>
-      </Stack>
-      <Stack xstyle={[styles.pair, styles.detailDivider]}>
-        <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsRecovery')}</dt>
-        <dd {...stylex.props(styles.detailValue)}>
-          {status === 'disabled'
-            ? t('group.credentials.recovery.groupDisabled')
-            : item.recovery.at_ms
-              ? t('group.credentials.recovery.at', {
-                  time: formatLocalInstant(item.recovery.at_ms, intl.locale),
-                })
-              : t(`group.credentials.recovery.${item.recovery.mode}`)}
-        </dd>
-      </Stack>
-      <Stack xstyle={[styles.pair, styles.detailDivider]}>
-        <dt {...stylex.props(styles.muted)}>{t('group.credentials.detailsConsecutive')}</dt>
-        <dd
-          {...stylex.props(
-            styles.detailValue,
-            styles.value,
-            item.consecutive_failure_count > 0 && styles.warningText,
-          )}
-        >
-          {intl.formatNumber(item.consecutive_failure_count)}
-        </dd>
-      </Stack>
-    </dl>
+        </VStack>
+        <VStack gap={1}>
+          <Text as="span" type="supporting" color="secondary">
+            {t('group.credentials.detailsRecovery')}
+          </Text>
+          <Text as="span" type="supporting">
+            {status === 'disabled'
+              ? t('group.credentials.recovery.groupDisabled')
+              : item.recovery.at_ms
+                ? t('group.credentials.recovery.at', {
+                    time: formatLocalInstant(item.recovery.at_ms, intl.locale),
+                  })
+                : t(`group.credentials.recovery.${item.recovery.mode}`)}
+          </Text>
+        </VStack>
+        <VStack gap={1}>
+          <Text as="span" type="supporting" color="secondary">
+            {t('group.credentials.detailsConsecutive')}
+          </Text>
+          <Text
+            as="span"
+            type="supporting"
+            weight="semibold"
+            color={item.consecutive_failure_count > 0 ? 'accent' : 'primary'}
+          >
+            {intl.formatNumber(item.consecutive_failure_count)}
+          </Text>
+        </VStack>
+      </Grid>
+    </Card>
   )
 }
 
@@ -419,7 +328,7 @@ export function GroupCredentialRecord({
   const [expanded, setExpanded] = useState(false)
   const presentation = deriveCredentialPresentation(item, expanded, t)
   return (
-    <>
+    <VStack gap={2}>
       <CredentialHeader
         item={item}
         t={t}
@@ -440,6 +349,6 @@ export function GroupCredentialRecord({
           detailsId={detailsId}
         />
       )}
-    </>
+    </VStack>
   )
 }

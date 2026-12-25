@@ -16,6 +16,7 @@ import {
   LayoutContent,
   LayoutFooter,
   ProgressBar,
+  ScrollableArea,
   Spinner,
   StatusDot,
   Text,
@@ -457,13 +458,12 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
           </Text>
         </HStack>
         <Divider />
-        <VStack
-          as="ol"
-          gap={2}
+        <ScrollableArea
+          label={t('monitor.modelFingerprint.candidatesTitle')}
+          height={candidates.length > 5 ? 188 : undefined}
           padding={3}
-          tabIndex={candidates.length > 5 ? 0 : undefined}
-          data-fingerprint-candidates=""
         >
+          <VStack as="ol" gap={2} data-fingerprint-candidates="">
             {candidates.map((candidate, index) => {
               const name = candidate.display_name || candidate.model
               const candidateScore = score(candidate.score)
@@ -522,7 +522,8 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
                 </VStack>
               )
             })}
-        </VStack>
+          </VStack>
+        </ScrollableArea>
       </VStack>
     </Card>
   )

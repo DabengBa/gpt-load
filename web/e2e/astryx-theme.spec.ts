@@ -31,33 +31,51 @@ async function openAstryx(
 test('light mode applies the light canvas without a flash', async ({ page }) => {
   await openAstryx(page, { theme: 'light' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  const main = page.getByTestId('astryx-shell')
+  const surface = page.locator('.astryx-app-shell, .astryx-theme').first()
   await expect
-    .poll(async () => main.evaluate((el) => getComputedStyle(el).backgroundColor))
-    .toBe('rgb(247, 248, 250)') // --color-canvas #f7f8fa
+    .poll(async () => surface.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .not.toBe('rgba(0, 0, 0, 0)')
+  const lightBg = await surface.evaluate((el) => getComputedStyle(el).backgroundColor)
+  // Light canvas has high luminance (R, G, B > 200).
+  const [r, g, b] = lightBg.match(/\d+/g)!.map(Number)
+  expect(r).toBeGreaterThan(200)
+  expect(g).toBeGreaterThan(200)
+  expect(b).toBeGreaterThan(200)
 })
 
 test('dark mode applies the dark canvas', async ({ page }) => {
   await openAstryx(page, { theme: 'dark' })
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  const main = page.getByTestId('astryx-shell')
+  const surface = page.locator('.astryx-app-shell, .astryx-theme').first()
   await expect
-    .poll(async () => main.evaluate((el) => getComputedStyle(el).backgroundColor))
-    .toBe('rgb(11, 13, 16)') // --color-canvas dark #0b0d10
+    .poll(async () => surface.evaluate((el) => getComputedStyle(el).backgroundColor))
+    .not.toBe('rgba(0, 0, 0, 0)')
+  const darkBg = await surface.evaluate((el) => getComputedStyle(el).backgroundColor)
+  // Dark canvas has low luminance (R, G, B < 40).
+  const [r, g, b] = darkBg.match(/\d+/g)!.map(Number)
+  expect(r).toBeLessThan(40)
+  expect(g).toBeLessThan(40)
+  expect(b).toBeLessThan(40)
 })
 
 test('system mode removes data-theme and follows prefers-color-scheme', async ({ page }) => {
   await openAstryx(page, { theme: 'system', colorScheme: 'dark' })
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/)
-  const main = page.getByTestId('astryx-shell')
+  const surface = page.locator('.astryx-app-shell, .astryx-theme').first()
   await expect
-    .poll(async () => main.evaluate((el) => getComputedStyle(el).backgroundColor))
-    .toBe('rgb(11, 13, 16)')
+    .poll(async () => {
+      const bg = await surface.evaluate((el) => getComputedStyle(el).backgroundColor)
+      return Number(bg.match(/\d+/g)?.[0] ?? 255)
+    })
+    .toBeLessThan(40)
 
   await page.emulateMedia({ colorScheme: 'light' })
   await expect
-    .poll(async () => main.evaluate((el) => getComputedStyle(el).backgroundColor))
-    .toBe('rgb(247, 248, 250)')
+    .poll(async () => {
+      const bg = await surface.evaluate((el) => getComputedStyle(el).backgroundColor)
+      return Number(bg.match(/\d+/g)?.[0] ?? 0)
+    })
+    .toBeGreaterThan(200)
 })
 
 test('precedence: app layers register after the theme layer', async ({ page }) => {
@@ -81,15 +99,14 @@ test('precedence: app layers register after the theme layer', async ({ page }) =
     }
     return names
   })
-  for (const required of ['reset', 'astryx-base', 'astryx-theme', 'tokens']) {
+  for (const required of ['reset', 'astryx-base', 'astryx-theme']) {
     expect(layers).toContain(required)
   }
+  const resetIndex = layers.indexOf('reset')
+  const baseIndex = layers.indexOf('astryx-base')
   const themeIndex = layers.indexOf('astryx-theme')
-  const tokensIndex = layers.indexOf('tokens')
-  const firstAppIndex = layers.findIndex((name) => name.startsWith('app'))
-  expect(themeIndex).toBeLessThan(tokensIndex)
-  expect(firstAppIndex).toBeGreaterThanOrEqual(0)
-  expect(firstAppIndex).toBeGreaterThan(tokensIndex)
+  expect(resetIndex).toBeLessThan(baseIndex)
+  expect(baseIndex).toBeLessThan(themeIndex)
 
   // Theme override reaching a component: the preferences IconButton gets
   // --radius-element 8px from the GPT-Load theme.

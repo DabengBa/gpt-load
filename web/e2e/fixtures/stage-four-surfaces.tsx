@@ -3,13 +3,13 @@ import { Theme } from '@astryxdesign/core/theme'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { DetailPanel } from '../../src/frontends/astryx/components/DetailPanel'
-import { gptloadTheme } from '../../src/frontends/astryx/theme/gptload'
+import { defaultThemeSlug, themes } from '../../src/astryx-themes'
 import '../../src/frontends/astryx/entry.css'
 
 function Fixture() {
   const [open, setOpen] = useState(false)
   return (
-    <Theme theme={gptloadTheme} mode="light">
+    <Theme theme={themes[defaultThemeSlug]} mode="light">
       <Table
         aria-label="Unscoped table"
         data={[{ name: 'Row' }]}

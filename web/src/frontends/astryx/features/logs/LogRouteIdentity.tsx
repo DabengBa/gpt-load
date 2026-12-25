@@ -8,7 +8,6 @@ import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
 import { ChannelIcon } from '../../components/ChannelIcon'
 import { deriveRouteIdentity, type RouteIdentityDerived } from './log-route-identity-model'
-import { styles as rowStyles } from './logs-table-row.styles'
 
 function groupDetailHref(id: number): string {
   return `${pagePath('groups')}/${id}`
@@ -61,7 +60,7 @@ function RouteAside({
         as="span"
         type={isCompact ? 'supporting' : 'inherit'}
         color="secondary"
-        xstyle={isCompact ? rowStyles.ellipsis : undefined}
+        maxLines={isCompact ? 1 : undefined}
       >
         {derived.channelLabel}
       </Text>
@@ -91,7 +90,6 @@ function RouteCredential({
       <Button
         variant="ghost"
         size="sm"
-        xstyle={rowStyles.inlineButton}
         data-testid="log-route-identity__credential"
         label={derived.credentialAction}
         onClick={() => {
@@ -134,7 +132,6 @@ function GroupName({
       <Button
         variant="ghost"
         size="sm"
-        xstyle={[rowStyles.inlineButton, isCompact && rowStyles.flexFill]}
         data-testid="log-route-identity__group"
         label={derived.groupAction}
         onClick={() => {
@@ -276,13 +273,15 @@ export function LogRouteIdentity({
       {isCompact ? (
         <Stack
           as="span"
-          xstyle={hasAside ? rowStyles.routeGrid : rowStyles.routeGridSolo}
+          direction="horizontal"
+          align="center"
+          gap={1.5}
           data-testid="log-route-identity"
           tabIndex={0}
           aria-label={derived.routeTooltip}
         >
           {hasAside && (
-            <Stack as="span" maxWidth={64} xstyle={rowStyles.ellipsis}>
+            <Stack as="span" maxWidth={64}>
               <RouteAside
                 derived={derived}
                 channel={channel}
@@ -291,29 +290,26 @@ export function LogRouteIdentity({
               />
             </Stack>
           )}
-          <Stack as="span" direction="horizontal" align="center" gap={1} xstyle={rowStyles.ellipsis}>
-            <GroupName
-              derived={derived}
-              groupId={groupId}
-              isCompact={isCompact}
-              onFilterGroup={onFilterGroup}
-            />
-            <GroupLink derived={derived} groupId={groupId} touchTarget={touchTarget} />
-            <ProviderLink t={t} providerUrl={providerUrl} touchTarget={touchTarget} />
-          </Stack>
-          {derived.credentialLabel !== '' && (
-            <Stack
-              as="span"
-              xstyle={hasAside ? rowStyles.routeCredentialRow : rowStyles.ellipsis}
-            >
+          <Stack as="span" direction="vertical" gap={0.5}>
+            <Stack as="span" direction="horizontal" align="center" gap={1}>
+              <GroupName
+                derived={derived}
+                groupId={groupId}
+                isCompact={isCompact}
+                onFilterGroup={onFilterGroup}
+              />
+              <GroupLink derived={derived} groupId={groupId} touchTarget={touchTarget} />
+              <ProviderLink t={t} providerUrl={providerUrl} touchTarget={touchTarget} />
+            </Stack>
+            {derived.credentialLabel !== '' && (
               <RouteCredential
                 derived={derived}
                 credentialId={credentialId}
                 isCompact={isCompact}
                 onFilterCredential={onFilterCredential}
               />
-            </Stack>
-          )}
+            )}
+          </Stack>
         </Stack>
       ) : (
         <Stack

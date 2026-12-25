@@ -1,7 +1,6 @@
-import { Table, Text } from '@astryxdesign/core'
+import { EmptyState, Table, VStack } from '@astryxdesign/core'
 import { TableBody, type TablePlugin } from '@astryxdesign/core/Table'
 import { useMemo, type JSX, type RefObject } from 'react'
-import { styles } from './parts/schedulePanelDetailStyles'
 import { rowKey } from './schedule-detail-model'
 import { ScheduleTableHeader } from './ScheduleTableHeader'
 import { ScheduleRow, type ScheduleRowProps } from './ScheduleDetailRow'
@@ -38,7 +37,6 @@ export function ScheduleDetailTable({
               }
             },
           } as typeof scrollProps.htmlProps,
-          xstyle: [...scrollProps.xstyle, styles.tableWrap],
         }
       },
     }),
@@ -46,25 +44,21 @@ export function ScheduleDetailTable({
   )
   if (rows.length === 0) {
     return (
-      <Text as="div" type="inherit" display="block" ref={scheduleTableRef} data-schedule-table-wrap="" xstyle={styles.tableWrap}>
-        <Text as="div" type="inherit" display="block" xstyle={styles.empty} role="status">
-          {text('noEntries')}
-        </Text>
-      </Text>
+      <VStack ref={scheduleTableRef} data-schedule-table-wrap="" role="status">
+        <EmptyState title={text('noEntries')} />
+      </VStack>
     )
   }
   return (
     <Table
       density="compact"
-      dividers="none"
+      dividers="rows"
       plugins={{ scrollWrapper: scrollWrapperPlugin }}
-      xstyle={[styles.table, styles.tableNative]}
-      data-app-table=""
       aria-label={text('title')}
       data-schedule-candidates=""
     >
       <ScheduleTableHeader text={text} t={t} />
-      <TableBody xstyle={styles.rowGroup}>
+      <TableBody>
         {rows.map(({ group, entry }, index) => (
           <ScheduleRow
             key={rowKey(group.group_id, entry.entry_id)}

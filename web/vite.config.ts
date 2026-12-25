@@ -24,7 +24,7 @@ export default defineConfig({
       unstable_moduleResolution: { type: 'commonJS', rootDir: webRootPath },
       // Layer order must mirror src/frontends/astryx/entry.css.
       useCSSLayers: {
-        before: ['reset', 'astryx-base', 'astryx-theme', 'tokens'],
+        before: ['reset', 'astryx-base', 'astryx-theme'],
         prefix: 'app',
       },
     }),

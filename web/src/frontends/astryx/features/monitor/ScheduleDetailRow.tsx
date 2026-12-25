@@ -1,4 +1,4 @@
-import { Text, Stack } from '@astryxdesign/core'
+import { Divider, HStack, Text } from '@astryxdesign/core'
 import { TableCell, TableRow } from '@astryxdesign/core/Table'
 import { Fragment, type JSX } from 'react'
 import { rowKey } from './schedule-detail-model'
@@ -11,7 +11,6 @@ import {
   ScheduleShareCell,
 } from './ScheduleDetailRowCells'
 import { ScheduleActionsCell } from './ScheduleDetailRowActions'
-import { styles } from './parts/schedulePanelDetailStyles'
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
 import type { ScheduleRowConfig } from './schedule-detail-row-model'
 
@@ -45,7 +44,6 @@ function scheduleRowView(
     derived,
     enabled,
     needsRecovery: entry.runtime.state !== 'available',
-    rowChanged: Object.keys(config.draftMap[rowKeyValue] ?? {}).length > 0,
     rowLabel: `${entry.model_id} · ${group.group_name}`,
     reason,
     eligibility,
@@ -93,7 +91,6 @@ export function ScheduleRow({
     derived,
     enabled,
     needsRecovery,
-    rowChanged,
     rowLabel,
     reason,
     eligibility,
@@ -104,26 +101,20 @@ export function ScheduleRow({
   return (
     <Fragment>
       {showPriority && (
-        <TableRow xstyle={[styles.priorityGroup]} data-priority-group={entry.priority}>
-          <TableCell role="rowheader" colSpan={6} xstyle={styles.priorityGroupLabel}>
-            <Text as="span" type="inherit">
-              {text('priority')} {entry.priority}
-            </Text>
-            <Stack as="span" aria-hidden="true" xstyle={styles.priorityRule}  />
+        <TableRow data-priority-group={entry.priority}>
+          <TableCell role="rowheader" colSpan={6}>
+            <HStack align="center" gap={2}>
+              <Text as="span" type="supporting" weight="semibold" color="secondary">
+                {text('priority')} {entry.priority}
+              </Text>
+              <Divider />
+            </HStack>
           </TableCell>
         </TableRow>
       )}
       <TableRow
         data-row-key={rowKeyValue}
         onClick={() => onRowChange(rowKeyValue)}
-        xstyle={[
-          styles.row,
-          selectedRow === rowKeyValue
-            ? styles.rowSelected
-            : rowChanged
-              ? styles.rowChanged
-              : styles.rowHover,
-        ]}
       >
         <ScheduleIdentityCell
           text={text}
@@ -156,7 +147,6 @@ export function ScheduleRow({
           text={text}
           invalidInputs={invalidInputs}
           pending={pending}
-
           inputValue={inputValue}
           setInput={setInput}
           entryReasoningValue={entryReasoningValue}

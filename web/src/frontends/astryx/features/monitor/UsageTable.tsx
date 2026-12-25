@@ -1,6 +1,12 @@
-import { Button, Table, type TableColumn, Text } from '@astryxdesign/core'
+import {
+  Button,
+  Table,
+  Text,
+  VisuallyHidden,
+  useTableStickyColumns,
+  type TableColumn,
+} from '@astryxdesign/core'
 import type { TablePlugin } from '@astryxdesign/core/Table'
-import * as stylex from '@stylexjs/stylex'
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import type {
   UsageBreakdownSort,
@@ -13,140 +19,6 @@ type WrappedRow<Row> = {
   id: string
   __row: Row
 } & Record<string, unknown>
-
-const styles = stylex.create({
-  // DataTable port (appearance="editorial"): a horizontal-scroll container
-  // that gains tabindex/label/hint wiring only while it overflows.
-  container: {
-    maxWidth: '100%',
-    overflowX: 'auto',
-    overscrollBehaviorInline: 'contain',
-  },
-  table: {
-    // Intrinsic columns keep translated labels and the active sort arrow intact;
-    // the surrounding region scrolls instead of squeezing a wide report.
-    width: 'max-content',
-    minWidth: '100%',
-    borderCollapse: 'collapse',
-    fontSize: 'var(--text-button)',
-    backgroundColor: 'var(--color-surface)',
-  },
-  srOnly: {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
-    whiteSpace: 'nowrap',
-  },
-  headerRow: {
-    backgroundColor: 'var(--color-surface-sunken)',
-  },
-  headCell: {
-    backgroundColor: 'var(--color-surface-sunken)',
-    color: 'var(--color-text-secondary)',
-    fontFamily: 'var(--font-family-body)',
-    fontSize: 'var(--text-label-size)',
-    fontWeight: 'var(--font-weight-semibold)',
-    letterSpacing: 'normal',
-    textTransform: 'none',
-    paddingTop: 8,
-    paddingBottom: 8,
-    paddingInlineStart: 0,
-    paddingInlineEnd: 12,
-    borderBottomWidth: 1,
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border)',
-    lineHeight: 1.3,
-    textAlign: 'left',
-    verticalAlign: 'middle',
-    whiteSpace: 'nowrap',
-  },
-  numericHeadCell: {
-    textAlign: 'right',
-    paddingInlineStart: 12,
-    paddingInlineEnd: 12,
-  },
-  bodyRow: {
-    backgroundColor: 'var(--color-surface)',
-  },
-  cell: {
-    backgroundColor: 'inherit',
-    paddingTop: 10,
-    paddingBottom: 10,
-    paddingInlineStart: 0,
-    paddingInlineEnd: 12,
-    borderBottomWidth: 1,
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
-    lineHeight: 1.3,
-    textAlign: 'left',
-    verticalAlign: 'middle',
-    whiteSpace: 'nowrap',
-  },
-  numericCell: {
-    textAlign: 'right',
-    fontVariantNumeric: 'tabular-nums',
-    paddingInlineStart: 12,
-    paddingInlineEnd: 12,
-  },
-  primaryNumericCell: {
-    fontWeight: 620,
-  },
-  // Editorial tables keep the outermost column flush with the container edge:
-  // classic does it with :first-child/:last-child padding overrides, which
-  // StyleX disallows, so first/last columns apply these by index.
-  pinned: {
-    position: 'sticky',
-    insetInlineStart: 0,
-    zIndex: 1,
-    maxWidth: 'min(240px, 38vw)',
-    overflowWrap: 'anywhere',
-    whiteSpace: 'normal',
-  },
-  cellFirst: {
-    paddingInlineStart: 0,
-  },
-  cellLast: {
-    paddingInlineEnd: 0,
-  },
-  cellNoBorder: {
-    borderBottomWidth: 0,
-  },
-  sort: {
-    borderWidth: 0,
-    // The astryx reset already applies `font: inherit` + `color: inherit` +
-    // zero margin/padding to buttons (classic set font/padding manually).
-    backgroundColor: 'transparent',
-    cursor: 'pointer',
-    letterSpacing: 'inherit',
-    textAlign: 'inherit',
-    textTransform: 'inherit',
-    fontVariantNumeric: 'tabular-nums',
-    color: {
-      default: 'inherit',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-text)' },
-      ':focus-visible': 'var(--color-text)',
-    },
-    textDecorationLine: {
-      default: 'none',
-      '@media (hover: hover)': { default: null, ':hover': 'underline' },
-      ':focus-visible': 'underline',
-    },
-    textUnderlineOffset: {
-      default: 3,
-      '@media (hover: hover)': { default: null, ':hover': 3 },
-      ':focus-visible': 3,
-    },
-  },
-  identity: {
-    maxWidth: 230,
-    overflow: 'hidden',
-    fontWeight: 620,
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-})
 
 export interface UsageColumn<Row> {
   key: string
@@ -177,7 +49,6 @@ export function UsageTable<Row>({
   onSort: (key: UsageBreakdownSort, direction: UsageBreakdownSortDirection) => void
 }) {
   const t = useT()
-  const lastColumnIndex = visibleColumns.length - 1
 
   const setSort = useCallback(
     (key: UsageBreakdownSort): void => {
@@ -200,8 +71,6 @@ export function UsageTable<Row>({
     [sort, sortDirection],
   )
 
-  // DataTable overflow wiring: observe Table's scrollWrapper and inner table
-  // (via ResizeObserver) plus window resize.
   const [scrollNode, setScrollNode] = useState<HTMLDivElement | null>(null)
   const [overflowing, setOverflowing] = useState(false)
   useEffect(() => {
@@ -232,10 +101,9 @@ export function UsageTable<Row>({
   )
 
   const columnMetaByKey = useMemo(() => {
-    const map = new Map<string, { col: UsageColumn<Row>; index: number; isNumeric: boolean }>()
-    visibleColumns.forEach((col, index) => {
-      const isNumeric = col.numeric ?? (col.key !== 'model' && col.key !== 'group')
-      map.set(col.key, { col, index, isNumeric })
+    const map = new Map<string, UsageColumn<Row>>()
+    visibleColumns.forEach((col) => {
+      map.set(col.key, col)
     })
     return map
   }, [visibleColumns])
@@ -244,8 +112,10 @@ export function UsageTable<Row>({
     () =>
       visibleColumns.map((column) => {
         const sortKey = column.sortKey
+        const isNumeric = column.numeric ?? (column.key !== 'model' && column.key !== 'group')
         return {
           key: column.key,
+          align: isNumeric ? 'end' : 'start',
           header:
             sortKey !== undefined ? (
               <Button
@@ -255,24 +125,37 @@ export function UsageTable<Row>({
                 label={t(column.labelId)}
                 endContent={
                   sort === sortKey ? (
-                    <Text as="span" type="inherit" aria-hidden="true">{sortDirection === 'desc' ? ' ↓' : ' ↑'}</Text>
+                    <Text as="span" type="inherit" aria-hidden="true">
+                      {sortDirection === 'desc' ? ' ↓' : ' ↑'}
+                    </Text>
                   ) : undefined
                 }
-                xstyle={styles.sort}
                 onClick={() => setSort(sortKey)}
               />
             ) : (
               t(column.labelId)
             ),
-          renderCell: (item) => column.cell(item.__row),
+          renderCell: (item) => {
+            const value = column.cell(item.__row)
+            if (column.identity === true || column.primary === true) {
+              return (
+                <Text as="span" weight="semibold" maxLines={column.identity ? 1 : undefined}>
+                  {value}
+                </Text>
+              )
+            }
+            return value
+          },
         }
       }),
     [setSort, sort, sortDirection, t, visibleColumns],
   )
 
-  const lastRowIndex = wrappedRows.length - 1
+  const stickyColumns = useTableStickyColumns<WrappedRow<Row>>({
+    startKeys: visibleColumns.some((c) => c.key === 'client_model') ? ['client_model'] : [],
+  })
 
-  const appearance = useMemo<TablePlugin<WrappedRow<Row>>>(
+  const a11yPlugin = useMemo<TablePlugin<WrappedRow<Row>>>(
     () => ({
       rowModel: 'flat',
       transformScrollWrapper: (scrollProps) => {
@@ -294,25 +177,11 @@ export function UsageTable<Row>({
             'aria-label': overflowing ? caption : undefined,
             'aria-describedby': overflowing && scrollHint !== '' ? scrollHintId : undefined,
           } as typeof scrollProps.htmlProps,
-          xstyle: [...scrollProps.xstyle, styles.container],
         }
       },
-      transformTable: (tableProps) => ({
-        ...tableProps,
-        htmlProps: {
-          ...tableProps.htmlProps,
-          'data-app-table': '',
-        } as typeof tableProps.htmlProps,
-        xstyle: [...tableProps.xstyle, styles.table],
-      }),
-      transformHeaderRow: (rowProps) => ({
-        ...rowProps,
-        xstyle: [...rowProps.xstyle, styles.headerRow],
-      }),
       transformHeaderCell: (cellProps, column) => {
-        const meta = columnMetaByKey.get(column.key)
-        if (!meta) return cellProps
-        const { col, index, isNumeric } = meta
+        const col = columnMetaByKey.get(column.key)
+        if (!col) return cellProps
         return {
           ...cellProps,
           htmlProps: {
@@ -321,52 +190,10 @@ export function UsageTable<Row>({
             ...(col.sortKey !== undefined ? { 'aria-sort': ariaSort(col.sortKey) } : undefined),
             ...(col.title !== undefined ? { title: col.title } : undefined),
           },
-          xstyle: [
-            ...cellProps.xstyle,
-            styles.headCell,
-            col.key === 'client_model' ? styles.pinned : undefined,
-            isNumeric ? styles.numericHeadCell : undefined,
-            !isNumeric && index === 0 ? styles.cellFirst : undefined,
-            !isNumeric && index === lastColumnIndex ? styles.cellLast : undefined,
-          ],
-        }
-      },
-      transformBodyRow: (rowProps) => ({
-        ...rowProps,
-        xstyle: [...rowProps.xstyle, styles.bodyRow],
-      }),
-      transformBodyCell: (cellProps, column, item) => {
-        const meta = columnMetaByKey.get(column.key)
-        if (!meta) return cellProps
-        const { col, index, isNumeric } = meta
-        const isLastRow = wrappedRows[lastRowIndex]?.id === item.id
-        return {
-          ...cellProps,
-          xstyle: [
-            ...cellProps.xstyle,
-            styles.cell,
-            col.identity === true ? styles.identity : undefined,
-            col.key === 'client_model' ? styles.pinned : undefined,
-            isNumeric ? styles.numericCell : undefined,
-            col.primary === true ? styles.primaryNumericCell : undefined,
-            !isNumeric && index === 0 ? styles.cellFirst : undefined,
-            !isNumeric && index === lastColumnIndex ? styles.cellLast : undefined,
-            isLastRow ? styles.cellNoBorder : undefined,
-          ],
         }
       },
     }),
-    [
-      ariaSort,
-      caption,
-      columnMetaByKey,
-      lastColumnIndex,
-      lastRowIndex,
-      overflowing,
-      scrollHint,
-      scrollHintId,
-      wrappedRows,
-    ],
+    [ariaSort, caption, columnMetaByKey, overflowing, scrollHint, scrollHintId],
   )
 
   return (
@@ -376,12 +203,11 @@ export function UsageTable<Row>({
         columns={tableColumns}
         density="compact"
         dividers="rows"
+        hasHover
         aria-label={caption}
-        plugins={{ appearance }}
+        plugins={{ stickyColumns, a11yPlugin }}
       />
-      <Text as="span" type="inherit" id={scrollHintId} xstyle={styles.srOnly}>
-        {scrollHint}
-      </Text>
+      <VisuallyHidden id={scrollHintId}>{scrollHint}</VisuallyHidden>
     </>
   )
 }

@@ -1,6 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { AlertDialog, Button, Icon, Heading, VStack, Text } from '@astryxdesign/core'
-import { TriangleAlert } from 'lucide-react'
+import { AlertDialog, Banner, Button, Heading, HStack, Text, VisuallyHidden, VStack } from '@astryxdesign/core'
 import type { JSX } from 'react'
 import { StickySaveBar } from '../../components/StickySaveBar'
 import { ModelProbeScopeDialog } from '../models/ModelProbeScopeDialog'
@@ -8,9 +6,9 @@ import { ScheduleFeedback } from './ScheduleFeedback'
 import { contextKey } from './schedule-write-target'
 import { ScheduleDetailTable } from './ScheduleDetailTable'
 import { scheduleRowConfig } from './schedule-detail-row-model'
-import { styles } from './parts/schedulePanelDetailStyles'
 
 import type { SchedulePanelDetailViewProps } from './SchedulePanelDetailView'
+
 export function SchedulePanelDetailSections(props: SchedulePanelDetailViewProps): JSX.Element {
   const {
     t,
@@ -46,10 +44,12 @@ export function SchedulePanelDetailSections(props: SchedulePanelDetailViewProps)
   } = props
   const config = detail === undefined ? undefined : scheduleRowConfig(props, detail)
   return (
-    <section {...stylex.props(styles.detail)} aria-labelledby="schedule-detail-title">
-      <Heading level={2} id="schedule-detail-title" xstyle={styles.srOnly}>
-        {text('title')}
-      </Heading>
+    <VStack as="section" gap={3} aria-labelledby="schedule-detail-title">
+      <VisuallyHidden>
+        <Heading level={2} id="schedule-detail-title">
+          {text('title')}
+        </Heading>
+      </VisuallyHidden>
       <ScheduleDetailHeader
         t={t}
         text={text}
@@ -124,7 +124,7 @@ export function SchedulePanelDetailSections(props: SchedulePanelDetailViewProps)
         onOpenChange={handleSingleProbeOpen}
         onAction={confirmSingleProbe}
       />
-    </section>
+    </VStack>
   )
 }
 
@@ -140,6 +140,7 @@ function ScheduleDetailFeedback({
   SchedulePanelDetailViewProps,
   't' | 'text' | 'stale' | 'saveError' | 'writeBlocks' | 'onRefresh'
 > & { detail: NonNullable<SchedulePanelDetailViewProps['detail']> }): JSX.Element {
+  const unknownWrite = writeBlocks.get(contextKey(detail))?.kind === 'unknown'
   return (
     <>
       {stale && (
@@ -158,33 +159,20 @@ function ScheduleDetailFeedback({
           onRetry={onRefresh}
         />
       )}
-      {(saveError !== '' || writeBlocks.get(contextKey(detail))?.kind === 'unknown') && (
-        <Text as="div" type="inherit" display="block"
-          xstyle={styles.inlineDanger}
-          role="alert"
-          aria-live="assertive"
-          aria-atomic="true"
+      {(saveError !== '' || unknownWrite) && (
+        <Banner
+          status="error"
+          title={unknownWrite ? t('monitor.schedule.detail.writeResultUnknown') : saveError}
         >
-          <Text as="span" type="inherit" xstyle={styles.inlineGlyph} aria-hidden="true">
-            <Icon icon={TriangleAlert} size="sm" />
-          </Text>
-          <Text as="span" type="inherit" xstyle={styles.inlineMessage}>
-            {writeBlocks.get(contextKey(detail))?.kind === 'unknown'
-              ? t('monitor.schedule.detail.writeResultUnknown')
-              : saveError}
-          </Text>
-          {writeBlocks.get(contextKey(detail))?.kind !== 'unknown' && (
-            <Text as="div" type="inherit" display="block" xstyle={styles.inlineAction}>
-              <Button
-                variant="ghost"
-                size="sm"
-                xstyle={styles.linkButton}
-                label={text('refreshToResolve')}
-                onClick={onRefresh}
-              />
-            </Text>
+          {!unknownWrite && (
+            <Button
+              variant="ghost"
+              size="sm"
+              label={text('refreshToResolve')}
+              onClick={onRefresh}
+            />
           )}
-        </Text>
+        </Banner>
       )}
     </>
   )
@@ -301,16 +289,19 @@ function ScheduleDetailHeader({
   | 'probeVisibleRows'
 >): JSX.Element {
   return (
-    <VStack as="header" xstyle={styles.header}>
+    <HStack as="header" wrap="wrap" align="center" justify="between" gap={3}>
       {contextControl}
-      <Text as="div" type="inherit" display="block" xstyle={styles.headerActions}>
-        {observedLabel !== '' && <Text as="span" type="inherit" xstyle={styles.observed}>{observedLabel}</Text>}
+      <HStack wrap="wrap" align="center" gap={2}>
+        {observedLabel !== '' && (
+          <Text type="supporting" color="secondary">
+            {observedLabel}
+          </Text>
+        )}
         {error === '' && (
           <Button
             label={text('refresh')}
             variant="secondary"
             size="sm"
-            xstyle={styles.rowAction}
             isDisabled={pending || loading}
             onClick={onRefresh}
           />
@@ -319,14 +310,13 @@ function ScheduleDetailHeader({
           <Button
             variant="secondary"
             size="sm"
-            xstyle={styles.rowAction}
             isDisabled={pending}
             tooltip={t('monitor.modelProbe.description')}
             label={t('monitor.modelProbe.batch', { count: probeScopes.all.length })}
             onClick={probeVisibleRows}
           />
         )}
-      </Text>
-    </VStack>
+      </HStack>
+    </HStack>
   )
 }

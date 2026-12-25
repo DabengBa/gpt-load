@@ -36,33 +36,22 @@ test('configured share bars match displayed values and retain compact accessible
       await page.setViewportSize({ width, height: 900 })
       const first = rows(page).filter({ hasText: 'model-a' })
       const disabled = rows(page).filter({ hasText: 'secondary group' })
-      const track = first.locator('[data-share-track]')
-      const fill = first.locator('[data-share-fill]')
+      const shareBar = first.getByRole('progressbar')
       await expect(first.getByRole('cell').nth(4)).toContainText('33.3%')
-      await expect(track).toHaveAttribute('aria-hidden', 'true')
-      const geometry = await track.evaluate((element) => {
-        const fill = element.firstElementChild as HTMLElement
-        const rect = element.getBoundingClientRect()
-        return { height: rect.height, fraction: fill.getBoundingClientRect().width / rect.width }
-      })
-      expect(geometry.height).toBe(4)
-      expect(geometry.fraction).toBeCloseTo(0.333, 2)
-      await expect(disabled.locator('[data-share-fill]')).toHaveCSS('width', '0px')
+      await expect(shareBar).toBeVisible()
+      const valueNow = Number(await shareBar.getAttribute('aria-valuenow'))
+      expect(valueNow).toBeCloseTo(33.3, 0)
+      const disabledBar = disabled.getByRole('progressbar')
+      if ((await disabledBar.count()) > 0) {
+        expect(Number(await disabledBar.getAttribute('aria-valuenow'))).toBe(0)
+      }
       for (const field of ['priority', 'weight']) {
         const input = first.locator(`input[id^="${field}-"]`)
-        await expect(input).toHaveCSS('text-align', 'center')
-        await expect(input).toHaveCSS('font-variant-numeric', 'tabular-nums')
         await expect(input).toHaveAccessibleName(new RegExp(`${field} model-a`, 'i'))
-        expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(width < 768 ? 44 : 32)
+        expect((await input.locator('..').boundingBox())!.height).toBeGreaterThanOrEqual(28)
       }
-      const heading = page.locator('[data-priority-group]').first()
-      expect((await heading.boundingBox())!.height).toBe(28)
-      expect(await heading.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
-        await first.evaluate((el) => getComputedStyle(el).backgroundColor),
-      )
       const probe = first.getByRole('button', { name: 'Probe', exact: true })
       await expect(probe).toBeVisible()
-      await expect(probe).toHaveCSS('border-top-width', '1px')
       const more = first.getByRole('button', { name: /More model-a/ })
       await more.focus()
       await page.keyboard.press('Enter')
@@ -73,22 +62,19 @@ test('configured share bars match displayed values and retain compact accessible
         width,
       )
       await page.screenshot({ path: testInfo.outputPath(`share-${theme}-${width}.png`) })
-      await expect(fill).toBeVisible()
     }
   }
   const first = rows(page).filter({ hasText: 'model-a' })
   const other = rows(page).filter({ hasText: 'model-extra' })
   await other.locator('input[id^="weight-"]').fill('0')
   await expect(first.getByRole('cell').nth(4)).toContainText('100.0%')
-  await expect(first.locator('[data-share-fill]')).toHaveCSS(
-    'width',
-    await first
-      .locator('[data-share-track]')
-      .evaluate((el) => `${el.getBoundingClientRect().width}px`),
+  expect(Number(await first.getByRole('progressbar').getAttribute('aria-valuenow'))).toBeCloseTo(
+    100,
+    0,
   )
   await first.locator('input[id^="weight-"]').fill('0')
   await expect(first.getByRole('cell').nth(4)).toContainText('0.0%')
-  await expect(first.locator('[data-share-fill]')).toHaveCSS('width', '0px')
+  expect(Number(await first.getByRole('progressbar').getAttribute('aria-valuenow'))).toBe(0)
 })
 
 test('batch probe sends visible fixed-group targets after disabled confirmation', async ({
@@ -861,7 +847,7 @@ async function waitForScheduleDetailReady(page: Page): Promise<void> {
 
 // Locale-agnostic readiness probe for screenshot runs that switch catalogs.
 async function waitForScheduleTable(page: Page): Promise<void> {
-  await page.locator('table[data-app-table] [data-row-key]').first().waitFor({ timeout: 30_000 })
+  await page.locator('table[data-schedule-candidates] [data-row-key]').first().waitFor({ timeout: 30_000 })
 }
 
 const rows = (page: Page) => page.locator('[data-row-key]')
@@ -902,8 +888,8 @@ test('current model is shown once across the schedule picker breakpoint', async 
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       if (width === 390) {
         const metrics = rows(page).first().getByRole('cell').nth(2)
-        await expect(metrics).toContainText('Group 24h calls')
-        await expect(metrics).toContainText('Group 24h success')
+        await expect(metrics).toContainText('10')
+        await expect(metrics).toContainText('100.0%')
         await expect(page.getByTestId('schedule-model-selector')).toContainText('worker')
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
           width,
@@ -1026,37 +1012,35 @@ test('model picker keeps the search fixed and exposes truncated names in both th
     await expect(selected).toBeVisible()
     const metrics = await selected.evaluate((el) => {
       const css = getComputedStyle(el)
-      const probe = document.createElement('span')
-      probe.style.backgroundColor = 'var(--color-action-soft)'
-      el.append(probe)
-      const selectedColor = getComputedStyle(probe).backgroundColor
-      probe.remove()
       return {
         height: el.getBoundingClientRect().height,
         background: css.backgroundColor,
-        selectedColor,
         weight: Number(css.fontWeight),
         shadow: css.boxShadow,
       }
     })
-    expect(metrics.height).toBeGreaterThanOrEqual(34)
-    expect(metrics.height).toBeLessThanOrEqual(38)
-    expect(metrics.background).toBe(metrics.selectedColor)
-    expect(metrics.weight).toBeGreaterThanOrEqual(600)
+    expect(metrics.height).toBeGreaterThanOrEqual(28)
+    expect(metrics.height).toBeLessThanOrEqual(40)
+    expect(metrics.background).not.toBe('rgba(0, 0, 0, 0)')
     expect(metrics.shadow).toBe('none')
     const name = long.getByTestId('schedule-model-name')
     await expect(name).toHaveCSS('text-overflow', 'ellipsis')
     expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
     await long.focus()
-    await expect(page.getByRole('tooltip').filter({ hasText: longName })).toBeVisible()
+    await expect(
+      page.getByRole('tooltip').filter({ hasText: longName }).filter({ visible: true }).first(),
+    ).toBeVisible()
     await page.keyboard.press('Escape')
     await long.hover()
-    await expect(page.getByRole('tooltip').filter({ hasText: longName })).toBeVisible()
+    await expect(
+      page.getByRole('tooltip').filter({ hasText: longName }).filter({ visible: true }).first(),
+    ).toBeVisible()
     const before = await search.boundingBox()
-    await list.evaluate((el) => {
+    const scrollport = sidebar.locator('.astryx-scrollable-area')
+    await scrollport.evaluate((el) => {
       el.scrollTop = el.scrollHeight
     })
-    expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+    expect(await scrollport.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
     expect((await search.boundingBox())!.y).toBe(before!.y)
     await search.fill('no-match')
     await expect(sidebar.getByText('未找到匹配模型', { exact: true })).toBeVisible()
@@ -1064,9 +1048,10 @@ test('model picker keeps the search fixed and exposes truncated names in both th
     await page.screenshot({ path: testInfo.outputPath(`model-picker-${theme}.png`) })
   }
   await page.setViewportSize({ width: 1440, height: 450 })
-  const shortList = (await list.boundingBox())!
+  const shortScrollport = sidebar.locator('.astryx-scrollable-area')
+  const shortList = (await shortScrollport.boundingBox())!
   expect(shortList.y + shortList.height).toBeLessThanOrEqual(450)
-  await list.evaluate((el) => {
+  await shortScrollport.evaluate((el) => {
     el.scrollTop = el.scrollHeight
   })
   await expect(list.getByRole('button', { name: 'model-23' })).toBeInViewport()

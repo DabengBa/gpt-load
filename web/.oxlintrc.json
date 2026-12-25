@@ -6,11 +6,11 @@
   },
   "ignorePatterns": [
     "node_modules/**",
-    "src/frontends/astryx/theme/gptload.js",
-    "src/frontends/astryx/theme/gptload.d.ts",
-    "src/frontends/astryx/theme/gptload.theme.css",
-    "src/frontends/astryx/theme/gptload.theme.css.d.ts",
-    "src/frontends/astryx/theme/gptload.variants.d.ts"
+    "src/themes/gptload/gptload.js",
+    "src/themes/gptload/gptload.d.ts",
+    "src/themes/gptload/gptload.css",
+    "src/themes/gptload/gptload.css.d.ts",
+    "src/themes/gptload/gptload.variants.d.ts"
   ],
   "rules": {
     "eslint/no-array-constructor": "error",
