@@ -1,4 +1,4 @@
-import { Text } from '@astryxdesign/core'
+import { Stack } from '@astryxdesign/core'
 
 import type { ExistingGroupImportDraft } from '@shared/domain/import/model-draft'
 import {
@@ -14,8 +14,6 @@ import {
 import { useExistingGroupImportState } from './parts/useExistingGroupImportState'
 import { useExistingGroupImportActions } from './parts/useExistingGroupImportActions'
 
-import { styles } from './parts/existingGroupImportStyles'
-
 /**
  * Configure an empty group. The stable operation survives mode switches and page
  * remounts; the URL carries `mode=existing&group_id=N`.
@@ -29,7 +27,7 @@ export function ExistingGroupImport({
   const actions = useExistingGroupImportActions(model)
   const contentModel = { ...model, ...actions }
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.root}>
+    <Stack direction="vertical" gap={4}>
       <ExistingGroupOperationNotice
         noticeKey={model.operationNoticeKey}
         resourceIdentity={model.operationResourceIdentity}
@@ -77,6 +75,6 @@ export function ExistingGroupImport({
         />
       )}
       {model.unsavedChanges.dialog}
-    </Text>
+    </Stack>
   )
 }

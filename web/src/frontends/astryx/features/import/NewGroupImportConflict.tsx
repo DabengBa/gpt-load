@@ -1,6 +1,16 @@
-import { Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, Text } from '@astryxdesign/core'
+import {
+  Button,
+  Card,
+  Dialog,
+  DialogHeader,
+  Layout,
+  LayoutContent,
+  LayoutFooter,
+  Stack,
+  StackItem,
+  Text,
+} from '@astryxdesign/core'
 import type { useNewGroupImport } from './NewGroupImport'
-import { styles } from './newGroupImportStyles'
 
 type ConflictProps = Pick<
   ReturnType<typeof useNewGroupImport>,
@@ -37,25 +47,29 @@ export function NewGroupImportConflict({
         }
         content={
           <LayoutContent>
-            <Text as="div" type="inherit" display="block" xstyle={styles.conflictGroups}>
+            <Stack direction="vertical" gap={2}>
               {conflict?.groups.map((group) => (
-                <Text as="div" type="inherit" display="block" key={group.id} xstyle={styles.conflictGroup}>
-                  <Text as="div" type="inherit" display="block">
-                    <strong>{`#${group.id} · ${group.name}`}</strong>
-                    <Text as="span" type="inherit" xstyle={styles.conflictHelp}>
-                      {t('import.conflict.manageHelp')}
-                    </Text>
-                  </Text>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    isDisabled={mutationPending}
-                    label={t('import.conflict.manage')}
-                    onClick={() => void manageGroup(group.id)}
-                  />
-                </Text>
+                <Card key={group.id} padding={3}>
+                  <Stack direction="horizontal" align="center" justify="between" gap={3} wrap="wrap">
+                    <StackItem size="fill">
+                      <Stack direction="vertical" gap={1}>
+                        <strong>{`#${group.id} · ${group.name}`}</strong>
+                        <Text as="span" type="supporting" color="secondary">
+                          {t('import.conflict.manageHelp')}
+                        </Text>
+                      </Stack>
+                    </StackItem>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      isDisabled={mutationPending}
+                      label={t('import.conflict.manage')}
+                      onClick={() => void manageGroup(group.id)}
+                    />
+                  </Stack>
+                </Card>
               ))}
-            </Text>
+            </Stack>
           </LayoutContent>
         }
         footer={

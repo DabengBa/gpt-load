@@ -1,8 +1,18 @@
 import type { ComponentProps, ReactNode } from 'react'
-import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { Button, EmptyState, Skeleton, Icon, Heading, Text } from '@astryxdesign/core'
+import {
+  Banner,
+  Button,
+  EmptyState,
+  Grid,
+  Heading,
+  Icon,
+  Skeleton,
+  Stack,
+  Text,
+  VisuallyHidden,
+} from '@astryxdesign/core'
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
@@ -22,6 +32,7 @@ import {
 import { useStableLoading } from '../../app/collection-loading'
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
+import { useMediaQuery } from '../../app/use-media-query'
 import { ContentPanel } from '../../components/ContentPanel'
 import { useHomeStatistics } from './use-home-statistics'
 import { CurrentAccessKeyCard } from './CurrentAccessKeyCard'
@@ -30,79 +41,6 @@ import { HomeAttention } from './HomeAttention'
 import { HomeSpend } from './HomeSpend'
 import { HomeSummary } from './HomeSummary'
 import { HomeWelcome } from './HomeWelcome'
-
-const narrow = '@media (max-width: 860px)'
-const stacked = '@media (max-width: 1200px)'
-
-const styles = stylex.create({
-  page: {
-    width: '100%',
-    paddingBlock: 12,
-    paddingInline: { default: 16, [narrow]: 12 },
-  },
-  pageInner: {
-    width: '100%',
-  },
-  sheet: {
-    position: 'relative',
-    display: 'grid',
-    minWidth: 0,
-    gap: 12,
-  },
-  workspace: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'minmax(0, 1.7fr) minmax(360px, 1fr)',
-      [stacked]: 'minmax(0, 1fr)',
-    },
-    alignItems: 'start',
-    gap: 20,
-    marginTop: 20,
-    minWidth: 0,
-  },
-  workspaceColumn: {
-    minWidth: 0,
-  },
-  refreshing: {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    overflow: 'hidden',
-    clip: 'rect(0 0 0 0)',
-    whiteSpace: 'nowrap',
-  },
-  error: {
-    display: 'grid',
-    gap: 12,
-  },
-  title: {
-    margin: 0,
-    fontFamily: 'var(--font-serif)',
-    fontSize: 'var(--title-panel)',
-    fontWeight: 500,
-  },
-  skeletonBlock: {
-    display: 'grid',
-    gap: 'var(--space-4)',
-  },
-  banner: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-3)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderRadius: 'var(--radius-tag)',
-    paddingTop: 'var(--space-2-5)',
-    paddingBottom: 'var(--space-2-5)',
-    paddingInline: 'var(--space-3)',
-    fontSize: 'var(--text-sm)',
-  },
-  bannerWarning: {
-    borderColor: 'color-mix(in srgb, var(--color-warning) 36%, var(--color-border-subtle))',
-    backgroundColor: 'var(--color-warning-bg)',
-    color: 'var(--color-warning)',
-  },
-})
 
 function useHomeViewData() {
   const t = useT()
@@ -233,11 +171,11 @@ export function HomeView() {
     content = <HomeLoading t={t} />
   } else if (baseQuery.isError && !base) {
     content = (
-      <section {...stylex.props(styles.error)} aria-labelledby="home-title">
-        <Heading level={1} id="home-title" data-shell-page-title xstyle={styles.title}>
+      <Stack as="section" direction="vertical" gap={3} aria-labelledby="home-title">
+        <Heading level={1} id="home-title" data-shell-page-title>
           {t('home.ledger.title')}
         </Heading>
-        <Text as="div" type="inherit" display="block" role="alert">
+        <Stack direction="vertical" role="alert">
           <EmptyState
             title={t('home.ledger.baseError')}
             icon={<Icon icon={TriangleAlert} size="md" />}
@@ -245,8 +183,8 @@ export function HomeView() {
               <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retryBase} />
             }
           />
-        </Text>
-      </section>
+        </Stack>
+      </Stack>
     )
   } else if (welcomeMode && base) {
     content = <HomeWelcome base={base} update={releaseUpdate} />
@@ -254,11 +192,14 @@ export function HomeView() {
     content = (
       <>
         {baseQuery.isError && (
-          <Text as="div" type="inherit" display="block" xstyle={[styles.banner, styles.bannerWarning]} role="status">
-            <Icon icon={TriangleAlert} size="xsm" />
-            <Text as="span" type="inherit">{t('home.ledger.baseError')}</Text>
-            <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retryBase} />
-          </Text>
+          <Banner
+            status="warning"
+            role="status"
+            title={t('home.ledger.baseError')}
+            endContent={
+              <Button variant="secondary" size="sm" label={t('common.retry')} onClick={retryBase} />
+            }
+          />
         )}
         <HomeSummary
           base={base}
@@ -287,31 +228,27 @@ export function HomeView() {
   }
 
   return (
-    <section {...stylex.props(styles.page)} aria-labelledby="home-title">
-      <Text as="div" type="inherit" display="block" xstyle={styles.pageInner}>
-        <Text as="div" type="inherit" display="block" xstyle={styles.sheet} aria-busy={baseRefreshing || undefined}>
-          <Text as="span" type="inherit" aria-live="polite" xstyle={styles.refreshing}>
+    <Stack as="section" direction="vertical" gap={4} padding={4} aria-labelledby="home-title">
+      <Stack direction="vertical" gap={4} aria-busy={baseRefreshing || undefined}>
+        <VisuallyHidden>
+          <Text as="span" type="inherit" aria-live="polite">
             {homeRefreshing ? t('home.ledger.loading') : ''}
           </Text>
-          {content}
-        </Text>
-      </Text>
-    </section>
+        </VisuallyHidden>
+        {content}
+      </Stack>
+    </Stack>
   )
 }
 
 function HomeLoading({ t }: { t: ReturnType<typeof useT> }) {
   return (
-    <Text as="div" type="inherit" display="block"
-      xstyle={styles.skeletonBlock}
-      role="status"
-      aria-label={t('home.ledger.loading')}
-    >
+    <Stack direction="vertical" gap={4} role="status" aria-label={t('home.ledger.loading')}>
       <Skeleton height={40} radius={2} />
       <Skeleton height={16} radius={2} />
       <Skeleton height={120} radius={2} />
       <Skeleton height={200} radius={2} />
-    </Text>
+    </Stack>
   )
 }
 
@@ -327,27 +264,24 @@ function HomeWorkspace({
   loading,
 }: ComponentProps<typeof GatewayConnection> &
   Pick<ComponentProps<typeof HomeSpend>, 'snapshot' | 'loading'>) {
+  const stacked = useMediaQuery('(max-width: 1200px)')
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.workspace}>
-      <Text as="div" type="inherit" display="block" xstyle={styles.workspaceColumn}>
-        <ContentPanel>
-          <GatewayConnection
-            accessKeys={accessKeys}
-            selectedAccessKeyID={selectedAccessKeyID}
-            clientID={clientID}
-            credential={credential}
-            selfScoped={selfScoped}
-            onAccessKeyChange={onAccessKeyChange}
-            onClientChange={onClientChange}
-          />
-        </ContentPanel>
-      </Text>
-      <Text as="div" type="inherit" display="block" xstyle={styles.workspaceColumn}>
-        <ContentPanel>
-          <HomeSpend snapshot={snapshot} loading={loading} selfScoped={selfScoped} />
-        </ContentPanel>
-      </Text>
-    </Text>
+    <Grid columns={stacked ? 1 : 2} gap={5} align="start">
+      <ContentPanel>
+        <GatewayConnection
+          accessKeys={accessKeys}
+          selectedAccessKeyID={selectedAccessKeyID}
+          clientID={clientID}
+          credential={credential}
+          selfScoped={selfScoped}
+          onAccessKeyChange={onAccessKeyChange}
+          onClientChange={onClientChange}
+        />
+      </ContentPanel>
+      <ContentPanel>
+        <HomeSpend snapshot={snapshot} loading={loading} selfScoped={selfScoped} />
+      </ContentPanel>
+    </Grid>
   )
 }
 

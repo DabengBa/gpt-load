@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { AlertDialog, Text } from '@astryxdesign/core'
+import { AlertDialog, Banner, Stack, Text } from '@astryxdesign/core'
 import type { HomeBaseDto } from '@shared/control/resources/home'
 import type { GatewayActionTarget } from '@shared/controllers/gateway-actions'
 import { type CCSwitchTargetID, type GatewayClientID } from '@shared/domain/home/gateway-clients'
@@ -7,7 +6,6 @@ import { pagePath } from '@shared/routing/page-routes'
 import type { useT } from '../../../app/i18n'
 import { RouteLink } from '../../../app/route-link'
 import { HomeSectionHeading } from '../home-chrome'
-import { styles } from './gatewayConnectionStyles'
 import { GatewayConnectionPanel } from './gatewayConnectionPanel'
 
 type ClientField = { id: 'baseUrl' | 'apiKey'; value: string; secret?: boolean }
@@ -67,29 +65,24 @@ export function GatewayConnectionView(props: GatewayConnectionViewProps) {
     copyFallbackDialog,
   } = props
   return (
-    <section aria-labelledby="gateway-connection-title">
+    <Stack as="section" direction="vertical" gap={3} aria-labelledby="gateway-connection-title">
       <HomeSectionHeading id="gateway-connection-title" title={t('home.ledger.connection.title')} />
       {selectedKey === null ? (
-        <Text as="div" type="inherit" display="block" xstyle={styles.empty}>
-          <Text as="p" display="block" xstyle={styles.emptyText}>
+        <Stack direction="horizontal" align="center" gap={3} wrap="wrap">
+          <Text as="p" type="body" color="secondary" display="block">
             {t('home.ledger.connection.noAccessKey')}
           </Text>
           {!props.selfScoped && (
-            <RouteLink
-              to={`${pagePath('settings')}?section=credentials`}
-              {...stylex.props(styles.createLink)}
-            >
+            <RouteLink to={`${pagePath('settings')}?section=credentials`}>
               {t('home.ledger.connection.createAccessKey')}
             </RouteLink>
           )}
-        </Text>
+        </Stack>
       ) : (
         <GatewayConnectionPanel {...props} />
       )}
       {feedbackMessage !== null && (
-        <Text as="p" display="block" xstyle={styles.feedback} role="status">
-          {feedbackMessage}
-        </Text>
+        <Banner status="info" role="status" title={feedbackMessage} />
       )}
       {copyFallbackDialog}
       <AlertDialog
@@ -111,6 +104,6 @@ export function GatewayConnectionView(props: GatewayConnectionViewProps) {
         isActionLoading={actionBusy}
         onAction={onQuickImport}
       />
-    </section>
+    </Stack>
   )
 }

@@ -1,5 +1,14 @@
-import * as stylex from '@stylexjs/stylex'
-import { Button, EmptyState, Skeleton, Icon, Heading, Spinner, Text, Stack } from '@astryxdesign/core'
+import {
+  Banner,
+  Button,
+  EmptyState,
+  Heading,
+  Icon,
+  Skeleton,
+  Spinner,
+  Stack,
+  Text,
+} from '@astryxdesign/core'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { TriangleAlert } from 'lucide-react'
@@ -39,146 +48,31 @@ const idleEditorState: GroupEditorState = {
   saved: false,
 }
 
-const styles = stylex.create({
-  page: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr)',
-    width: '100%',
-    minWidth: 0,
-    marginInline: 'auto',
-    alignContent: 'start',
-    gap: 'var(--space-4)',
-    paddingTop: 'var(--stage-padding-top)',
-    paddingBottom: {
-      default: 'var(--stage-padding-bottom)',
-    },
-    paddingInline: {
-      default: 'var(--stage-padding-inline)',
-      '@media (max-width: 680px)': 'var(--stage-padding-inline-compact)',
-    },
-  },
-  invalid: {
-    display: 'grid',
-    maxWidth: '640px',
-    gap: 'var(--space-3)',
-  },
-  invalidHeading: {
-    margin: 0,
-  },
-  invalidText: {
-    margin: 0,
-    color: 'var(--color-text-muted)',
-  },
-  credentials: {
-    display: 'grid',
-    gridTemplateColumns: {
-      default: 'auto minmax(0, 1fr)',
-      '@media (max-width: 640px)': 'minmax(0, 1fr)',
-    },
-    alignItems: 'center',
-    columnGap: 'var(--space-3)',
-    rowGap: '8px',
-    borderTopWidth: '1px',
-    borderTopStyle: 'solid',
-    borderTopColor: 'var(--color-border-subtle)',
-    paddingTop: 'var(--space-2)',
-    paddingBottom: 'var(--space-2)',
-  },
-  credentialList: {
-    display: 'grid',
-    minWidth: 0,
-    gridColumn: { default: '2', '@media (max-width: 640px)': '1' },
-    gap: 6,
-  },
-  credentialRow: {
-    display: 'flex',
-    minWidth: 0,
-    alignItems: 'flex-end',
-    gap: 'var(--space-3)',
-    flexWrap: { default: 'nowrap', '@media (max-width: 520px)': 'wrap' },
-  },
-  credentialField: {
-    display: 'grid',
-    minWidth: 0,
-    flexGrow: 1,
-    gap: 4,
-  },
-  credentialFieldLabel: {
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-  },
-  credentialFieldInput: {
-    width: '100%',
-    minHeight: 'var(--control-md)',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-control)',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    paddingTop: 0,
-    paddingBottom: 0,
-    paddingInline: 'var(--space-3)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'inherit',
-  },
-  credentialRowEnd: {
-    flexShrink: 0,
-    marginBottom: '1px',
-  },
-  credentialHeading: {
-    margin: 0,
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--title-section)',
-    fontWeight: 650,
-  },
-  empty: {
-    gridColumn: { default: '2', '@media (max-width: 640px)': '1' },
-    margin: 0,
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-  },
-  staleBanner: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--space-2)',
-    color: 'var(--color-warning)',
-    fontSize: 'var(--text-sm)',
-  },
-  advancedPanel: {
-    display: { default: 'block', ':has(#group-settings-advanced-target:empty)': 'none' },
-  },
-
-  refreshing: {
-    color: 'var(--color-text-faint)',
-  },
-})
-
 function InvalidGroupIdView({ t }: { t: ReturnType<typeof useT> }) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.invalid} role="alert">
-      <Heading level={1} id="group-detail-title" xstyle={styles.invalidHeading}>
+    <Stack direction="vertical" gap={3} role="alert">
+      <Heading level={1} id="group-detail-title">
         {t('group.invalidTitle')}
       </Heading>
-      <Text as="p" display="block" xstyle={styles.invalidText}>
+      <Text as="p" type="body" color="secondary" display="block">
         {t('group.invalidDescription')}
       </Text>
       <RouteLink to={pagePath('groups')}>{t('group.backToGroups')}</RouteLink>
-    </Text>
+    </Stack>
   )
 }
 
 function SummaryRefreshing({ t }: { t: ReturnType<typeof useT> }) {
   return (
-    <Text as="div" type="inherit" display="block" role="status" aria-label={t('group.loading')} xstyle={styles.refreshing}>
+    <Stack direction="horizontal" align="center" role="status" aria-label={t('group.loading')}>
       <Spinner size="sm" />
-    </Text>
+    </Stack>
   )
 }
 
 function GroupLoadError({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry: () => void }) {
   return (
-    <Text as="div" type="inherit" display="block" role="alert">
+    <Stack direction="vertical" role="alert">
       <EmptyState
         title={t('group.loadFailed')}
         icon={<Icon icon={TriangleAlert} size="md" />}
@@ -186,17 +80,20 @@ function GroupLoadError({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry: (
           <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
         }
       />
-    </Text>
+    </Stack>
   )
 }
 
 function GroupStaleBanner({ t, onRetry }: { t: ReturnType<typeof useT>; onRetry: () => void }) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.staleBanner} role="status">
-      <Icon icon={TriangleAlert} size="xsm" />
-      <Text as="span" type="inherit">{t('group.stale')}</Text>
-      <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
-    </Text>
+    <Banner
+      status="warning"
+      role="status"
+      title={t('group.stale')}
+      endContent={
+        <Button variant="secondary" size="sm" label={t('common.retry')} onClick={onRetry} />
+      }
+    />
   )
 }
 
@@ -219,9 +116,9 @@ function SummaryBody({
 }) {
   if (summaryQuery.isPending || initialLoading) {
     return (
-      <Text as="div" type="inherit" display="block" role="status" aria-label={t('group.loading')}>
+      <Stack direction="vertical" role="status" aria-label={t('group.loading')}>
         <Skeleton height={220} radius={2} />
-      </Text>
+      </Stack>
     )
   }
   if (summaryQuery.isError && !summaryQuery.data) {
@@ -257,6 +154,7 @@ interface DetailPanelsProps {
   channelId: string
   scheduleChannelId: string
   enabled: boolean
+  hasSettingsData: boolean
   settingsState: GroupEditorState
   modelsState: GroupEditorState
   deletePending: boolean
@@ -275,6 +173,7 @@ function DetailPanels({
   channelId,
   scheduleChannelId,
   enabled,
+  hasSettingsData,
   settingsState,
   modelsState,
   deletePending,
@@ -331,11 +230,9 @@ function DetailPanels({
       </ContentPanel>
       {/* Unified-mode portal target: GroupSettingsTab portals its advanced
           section here via createPortal. Contractual id. */}
-      <Text as="div" type="inherit" display="block" xstyle={styles.advancedPanel}>
-        <ContentPanel>
-          <Stack id="group-settings-advanced-target" />
-        </ContentPanel>
-      </Text>
+      <ContentPanel hidden={!hasSettingsData}>
+        <Stack id="group-settings-advanced-target" />
+      </ContentPanel>
       <GroupUnifiedSaveBar
         groupId={groupId}
         settingsState={settingsState}
@@ -383,9 +280,9 @@ export function GroupDetailView() {
 
   if (groupId === undefined) {
     return (
-      <section {...stylex.props(styles.page)} aria-labelledby="group-detail-title">
+      <Stack as="section" direction="vertical" gap={4} padding={4} aria-labelledby="group-detail-title">
         <InvalidGroupIdView t={t} />
-      </section>
+      </Stack>
     )
   }
 
@@ -397,6 +294,7 @@ export function GroupDetailView() {
       channelId={summary.channel_id}
       scheduleChannelId={settingsState.channelId ?? summary.channel_id}
       enabled={settingsQuery.data?.enabled ?? true}
+      hasSettingsData={settingsQuery.data !== undefined}
       settingsState={settingsState}
       modelsState={modelsState}
       deletePending={deletePending}
@@ -410,7 +308,7 @@ export function GroupDetailView() {
     />
   ) : null
   return (
-    <section {...stylex.props(styles.page)} aria-labelledby="group-detail-title">
+    <Stack as="section" direction="vertical" gap={4} padding={4} aria-labelledby="group-detail-title">
       {summaryRefreshing(summaryQuery) && <SummaryRefreshing t={t} />}
       <SummaryBody
         summaryQuery={summaryQuery}
@@ -418,6 +316,6 @@ export function GroupDetailView() {
         t={t}
         panels={panels}
       />
-    </section>
+    </Stack>
   )
 }

@@ -1,9 +1,4 @@
-import { Text } from '@astryxdesign/core'
-import { Heading } from '@astryxdesign/core/Heading'
-import { Icon } from '@astryxdesign/core/Icon'
-import { durationVars, easeVars } from '@astryxdesign/core/theme/tokens.stylex'
-import * as stylex from '@stylexjs/stylex'
-import { CircleAlert } from 'lucide-react'
+import { Banner, Heading, Stack, Text, VisuallyHidden } from '@astryxdesign/core'
 
 import type { RuntimeHealthDto } from '@shared/control/resources/health'
 import {
@@ -19,72 +14,6 @@ import { pagePath } from '@shared/routing/page-routes'
 import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
 import { RelativeInstant } from '../../components/RelativeInstant'
-
-const styles = stylex.create({
-  section: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 6,
-    paddingTop: 14,
-  },
-  srOnly: {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    overflow: 'hidden',
-    clipPath: 'inset(50%)',
-    whiteSpace: 'nowrap',
-  },
-  row: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 9,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'transparent',
-    borderRadius: 'var(--radius-control)',
-    paddingTop: 8,
-    paddingBottom: 8,
-    paddingInline: 11,
-    fontSize: 'var(--text-meta)',
-    color: 'inherit',
-    textDecoration: 'none',
-    transitionProperty: 'border-color, background-color',
-    transitionDuration: durationVars['--duration-fast'],
-    transitionTimingFunction: easeVars['--ease-standard'],
-  },
-  rowDanger: {
-    borderColor: {
-      default: 'color-mix(in srgb, var(--color-danger) 30%, var(--color-border-subtle))',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-danger)' },
-    },
-    backgroundColor: 'var(--color-danger-bg)',
-    color: 'var(--color-danger)',
-  },
-  rowWarning: {
-    borderColor: {
-      default: 'color-mix(in srgb, var(--color-warning) 36%, var(--color-border-subtle))',
-      ':hover': 'var(--color-warning)',
-    },
-    backgroundColor: 'var(--color-warning-bg)',
-    color: 'var(--color-warning)',
-  },
-  icon: {
-    flex: 'none',
-  },
-  detail: {
-    display: 'inline-flex',
-    alignItems: 'baseline',
-    flexWrap: 'wrap',
-    gap: 5,
-    minWidth: 0,
-  },
-  go: {
-    marginLeft: 'auto',
-    fontWeight: 650,
-    whiteSpace: 'nowrap',
-  },
-})
 
 function itemHref(item: AttentionItem): string {
   return `${pagePath('groups')}/${item.groupID}?tab=credentials`
@@ -129,67 +58,77 @@ export function HomeAttention({ health }: { health: RuntimeHealthDto | null }) {
   const total = attentionTotal(items)
 
   return (
-    <section {...stylex.props(styles.section)} aria-labelledby="home-attention-title">
-      <Heading level={2} id="home-attention-title" xstyle={styles.srOnly}>
-        {t('home.ledger.attention.title')}
-      </Heading>
+    <Stack as="section" direction="vertical" gap={2} aria-labelledby="home-attention-title">
+      <VisuallyHidden>
+        <Heading level={2} id="home-attention-title">
+          {t('home.ledger.attention.title')}
+        </Heading>
+      </VisuallyHidden>
       {runtimeItems.map((item) => (
-        <RouteLink
+        <Banner
           key={`runtime-${item.kind}`}
-          to={runtimeItemHref(item)}
-          {...stylex.props(
-            styles.row,
-            item.tone === 'warning' ? styles.rowWarning : styles.rowDanger,
-          )}
-        >
-          <Icon icon={CircleAlert} xstyle={styles.icon} size="sm" />
-          <Text as="span" type="inherit">{runtimeItemText(t, item)}</Text>
-          <Text as="span" type="inherit" xstyle={styles.go} aria-hidden="true">
-            {t('home.ledger.attention.inspect')} →
-          </Text>
-        </RouteLink>
+          status={item.tone === 'warning' ? 'warning' : 'error'}
+          title={<RouteLink to={runtimeItemHref(item)}>{runtimeItemText(t, item)}</RouteLink>}
+          endContent={
+            <RouteLink to={runtimeItemHref(item)} aria-hidden="true" tabIndex={-1}>
+              {t('home.ledger.attention.inspect')} →
+            </RouteLink>
+          }
+        />
       ))}
       {overflowing ? (
-        <RouteLink to={pagePath('groups')} {...stylex.props(styles.row, styles.rowDanger)}>
-          <Icon icon={CircleAlert} xstyle={styles.icon} size="sm" />
-          <Text as="span" type="inherit">{t('home.ledger.attention.summary', { count: total })}</Text>
-          <Text as="span" type="inherit" xstyle={styles.go} aria-hidden="true">
-            {t('home.ledger.attention.action')} →
-          </Text>
-        </RouteLink>
+        <Banner
+          status="error"
+          title={
+            <RouteLink to={pagePath('groups')}>
+              {t('home.ledger.attention.summary', { count: total })}
+            </RouteLink>
+          }
+          endContent={
+            <RouteLink to={pagePath('groups')} aria-hidden="true" tabIndex={-1}>
+              {t('home.ledger.attention.action')} →
+            </RouteLink>
+          }
+        />
       ) : (
         items.map((item) => (
-          <RouteLink
+          <Banner
             key={`${item.kind}-${item.groupID}`}
-            to={itemHref(item)}
-            {...stylex.props(styles.row, styles.rowDanger)}
-          >
-            <Icon icon={CircleAlert} xstyle={styles.icon} size="sm" />
-            {item.kind === 'blacklisted' && (
-              <Text as="span" type="inherit">
-                {t('home.ledger.attention.blacklisted', {
-                  group: item.groupName,
-                  count: item.value,
-                })}
-              </Text>
-            )}
-            {item.kind === 'billing' && (
-              <Text as="span" type="inherit" xstyle={styles.detail}>
-                {t('home.ledger.attention.billing', {
-                  group: item.groupName,
-                  count: item.value,
-                })}
-                {item.cooldownUntilMS !== undefined && (
-                  <RelativeInstant instant={item.cooldownUntilMS} emptyLabel="" />
+            status="error"
+            title={
+              <RouteLink to={itemHref(item)}>
+                {item.kind === 'blacklisted' && (
+                  <Text as="span" type="inherit">
+                    {t('home.ledger.attention.blacklisted', {
+                      group: item.groupName,
+                      count: item.value,
+                    })}
+                  </Text>
                 )}
-              </Text>
-            )}
-            <Text as="span" type="inherit" xstyle={styles.go} aria-hidden="true">
-              {t('home.ledger.attention.action')} →
-            </Text>
-          </RouteLink>
+                {item.kind === 'billing' && (
+                  <Text as="span" type="inherit">
+                    {t('home.ledger.attention.billing', {
+                      group: item.groupName,
+                      count: item.value,
+                    })}
+                    {item.cooldownUntilMS !== undefined && (
+                      <>
+                        {' '}
+                        <RelativeInstant instant={item.cooldownUntilMS} emptyLabel="" />
+                      </>
+                    )}
+                  </Text>
+                )}
+              </RouteLink>
+            }
+            endContent={
+              <RouteLink to={itemHref(item)} aria-hidden="true" tabIndex={-1}>
+                {t('home.ledger.attention.action')} →
+              </RouteLink>
+            }
+          />
         ))
       )}
-    </section>
+    </Stack>
   )
 }

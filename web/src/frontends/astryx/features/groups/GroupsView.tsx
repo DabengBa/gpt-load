@@ -1,5 +1,4 @@
-import { Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { Stack } from '@astryxdesign/core'
 
 import type { MessageId } from '@shared/i18n/message-ids'
 
@@ -89,7 +88,7 @@ function CollectionContent({
 }: CollectionContentProps) {
   const retry = () => void collection.groupsQuery.refetch()
   return (
-    <>
+    <Stack direction="vertical" gap={3}>
       <CollectionBody
         collection={collection}
         data={data}
@@ -118,7 +117,7 @@ function CollectionContent({
           onCopy={collection.copyGroupRecord}
         />
       ) : null}
-    </>
+    </Stack>
   )
 }
 
@@ -143,13 +142,10 @@ export function GroupsView() {
   }))
 
   return (
-    <section {...stylex.props(styles.page)} aria-labelledby="groups-title">
-      <Text as="div" type="inherit" display="block" xstyle={styles.pageInner}>
-        <Text as="div" type="inherit" display="block"
-          xstyle={styles.collection}
-          aria-busy={collection.collectionBusy || undefined}
-        >
-          <ContentPanel>
+    <Stack as="section" direction="vertical" gap={3} padding={4} aria-labelledby="groups-title">
+      <Stack direction="vertical" aria-busy={collection.collectionBusy || undefined}>
+        <ContentPanel>
+          <Stack direction="vertical" gap={3}>
             <GroupCollectionHeader
               refreshing={collection.groupsQuery.isFetching}
               refreshingLabel={
@@ -177,29 +173,9 @@ export function GroupsView() {
                 showNoResults={showNoResults}
               />
             ) : null}
-          </ContentPanel>
-        </Text>
-      </Text>
-    </section>
+          </Stack>
+        </ContentPanel>
+      </Stack>
+    </Stack>
   )
 }
-
-const styles = stylex.create({
-  page: {
-    width: '100%',
-    paddingTop: 'var(--stage-padding-top)',
-    paddingBottom: 'var(--stage-padding-bottom)',
-    paddingInline: {
-      default: 'var(--stage-padding-inline)',
-      '@media (max-width: 680px)': 'var(--stage-padding-inline-compact)',
-    },
-  },
-  pageInner: {
-    width: '100%',
-    marginInline: 'auto',
-  },
-  collection: {
-    position: 'relative',
-    minWidth: 0,
-  },
-})

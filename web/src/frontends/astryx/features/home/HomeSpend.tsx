@@ -1,6 +1,13 @@
-import * as stylex from '@stylexjs/stylex'
-import { Skeleton, Table, type TableColumn, Text, Tooltip } from '@astryxdesign/core'
-import type { TablePlugin } from '@astryxdesign/core/Table'
+import {
+  Code,
+  Heading,
+  Skeleton,
+  Stack,
+  Table,
+  type TableColumn,
+  Text,
+  Tooltip,
+} from '@astryxdesign/core'
 import { useMemo, type ReactNode } from 'react'
 import { useIntl } from 'react-intl'
 
@@ -14,8 +21,6 @@ import { useMediaQuery } from '../../app/use-media-query'
 import { CostIntegrityNotice } from '../../components/CostIntegrityNotice'
 import { HomeSectionHeading } from './home-chrome'
 
-const NARROW = '@media (max-width: 560px)'
-
 type SpendRow = {
   model: string
   request_count: number
@@ -23,91 +28,6 @@ type SpendRow = {
   estimated_cost_nano_usd: number | string
   __skeletonIndex?: number
 } & Record<string, unknown>
-
-const styles = stylex.create({
-  section: {
-    paddingBottom: 4,
-  },
-  link: {
-    color: 'var(--color-action)',
-    fontSize: 'var(--text-meta)',
-    fontWeight: 600,
-    whiteSpace: 'nowrap',
-    textDecoration: {
-      default: 'none',
-      '@media (hover: hover)': { default: null, ':hover': 'underline' },
-    },
-  },
-  value: {
-    margin: '10px 0 16px',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--stat-value)',
-    fontWeight: 550,
-    lineHeight: 1.05,
-    letterSpacing: '-0.03em',
-    fontVariantNumeric: 'tabular-nums',
-  },
-  valueSkeleton: {
-    marginTop: 10,
-    marginBottom: 18,
-  },
-  noticeWrap: {
-    marginBottom: 14,
-  },
-  tableWrap: {
-    overflowX: 'auto',
-  },
-  tableSurface: {
-    width: '100%',
-    fontSize: 'var(--text-sm)',
-  },
-  headCell: {
-    paddingTop: 7,
-    paddingBottom: 7,
-    paddingInline: 0,
-    whiteSpace: 'nowrap',
-  },
-  cell: {
-    paddingTop: 7,
-    paddingBottom: 7,
-    paddingInline: 0,
-    color: 'var(--color-text)',
-    verticalAlign: 'middle',
-  },
-  number: {
-    fontFamily: 'var(--font-mono)',
-    fontVariantNumeric: 'tabular-nums',
-    textAlign: 'right',
-    whiteSpace: 'nowrap',
-  },
-  model: {
-    color: 'var(--color-text-muted)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-sm)',
-    maxWidth: {
-      default: 'none',
-      [NARROW]: '38vw',
-    },
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  modelLink: {
-    color: {
-      default: 'inherit',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-action)' },
-    },
-    textDecoration: {
-      default: 'none',
-      '@media (hover: hover)': { default: null, ':hover': 'underline' },
-    },
-  },
-  empty: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-    paddingBlock: 'var(--space-3)',
-  },
-})
 
 function modelUsageHref(model: string): string {
   const base = `${pagePath('monitor')}?range=30d`
@@ -122,13 +42,6 @@ const skeletonRows: SpendRow[] = [0, 1, 2, 3, 4].map((index) => ({
   estimated_cost_nano_usd: '0',
   __skeletonIndex: index,
 }))
-
-const spendAppearance: TablePlugin<SpendRow> = {
-  rowModel: 'flat',
-  transformTable: (props) => ({ ...props, xstyle: [...props.xstyle, styles.tableSurface] }),
-  transformHeaderCell: (props) => ({ ...props, xstyle: [...props.xstyle, styles.headCell] }),
-  transformBodyCell: (props) => ({ ...props, xstyle: [...props.xstyle, styles.cell] }),
-}
 
 export function HomeSpend({
   snapshot,
@@ -162,15 +75,12 @@ export function HomeSpend({
           row.__skeletonIndex !== undefined ? (
             <Skeleton height={12} width={skeletonWidths[0]} />
           ) : (
-            <Text as="span" type="inherit" xstyle={styles.model}>
-              <RouteLink
-                to={modelUsageHref(row.model)}
-                aria-label={t('home.ledger.spend.viewModel', { model: modelName(row.model) })}
-                {...stylex.props(styles.modelLink)}
-              >
-                {modelName(row.model)}
-              </RouteLink>
-            </Text>
+            <RouteLink
+              to={modelUsageHref(row.model)}
+              aria-label={t('home.ledger.spend.viewModel', { model: modelName(row.model) })}
+            >
+              <Code>{modelName(row.model)}</Code>
+            </RouteLink>
           ),
       },
       {
@@ -181,7 +91,7 @@ export function HomeSpend({
           row.__skeletonIndex !== undefined ? (
             <Skeleton height={12} width={skeletonWidths[1]} />
           ) : (
-            <Text as="span" type="inherit" xstyle={styles.number}>
+            <Text as="span" type="supporting" textWrap="nowrap">
               {formatInteger(row.request_count, intl.locale)}
             </Text>
           ),
@@ -201,7 +111,7 @@ export function HomeSpend({
           })
           return (
             <Tooltip content={exactTokens}>
-              <Text as="span" type="inherit" xstyle={styles.number} aria-label={exactTokens}>
+              <Text as="span" type="supporting" textWrap="nowrap" aria-label={exactTokens}>
                 {formatTokens(row.total_tokens, intl.locale)}
               </Text>
             </Tooltip>
@@ -217,7 +127,7 @@ export function HomeSpend({
         row.__skeletonIndex !== undefined ? (
           <Skeleton height={12} width={skeletonWidths[3]} />
         ) : (
-          <Text as="span" type="inherit" xstyle={styles.number}>
+          <Text as="span" type="supporting" textWrap="nowrap">
             {formatEstimatedCost(String(row.estimated_cost_nano_usd), intl.locale)}
           </Text>
         ),
@@ -226,41 +136,35 @@ export function HomeSpend({
   }, [intl, narrow, t])
 
   return (
-    <section {...stylex.props(styles.section)} aria-labelledby="home-spend-title">
+    <Stack as="section" direction="vertical" gap={3} aria-labelledby="home-spend-title">
       <HomeSectionHeading
         id="home-spend-title"
         title={t('home.ledger.spend.title')}
         actions={
-          <RouteLink to={`${pagePath('monitor')}?range=30d`} {...stylex.props(styles.link)}>
+          <RouteLink to={`${pagePath('monitor')}?range=30d`}>
             {t('home.ledger.spend.viewDetail')}
           </RouteLink>
         }
       />
 
       {loading ? (
-        <Text as="div" type="inherit" display="block" xstyle={styles.valueSkeleton}>
-          <Skeleton width={140} height={36} />
-        </Text>
+        <Skeleton width={140} height={36} />
       ) : (
-        <>
-          <Text as="p" display="block" xstyle={styles.value}>
-            {totalCost}
-          </Text>
+        <Stack direction="vertical" gap={2}>
+          <Heading level={3}>{totalCost}</Heading>
           {snapshot !== null && (
-            <Text as="div" type="inherit" display="block" xstyle={styles.noticeWrap}>
-              <CostIntegrityNotice
-                counts={snapshot.summary}
-                baseFilters={{ from_ms: snapshot.from_ms, to_ms: snapshot.to_ms }}
-                selfScoped={selfScoped}
-              />
-            </Text>
+            <CostIntegrityNotice
+              counts={snapshot.summary}
+              baseFilters={{ from_ms: snapshot.from_ms, to_ms: snapshot.to_ms }}
+              selfScoped={selfScoped}
+            />
           )}
-        </>
+        </Stack>
       )}
 
-      <Text as="div" type="inherit" display="block" xstyle={styles.tableWrap} aria-busy={loading ? 'true' : undefined}>
+      <Stack direction="vertical" aria-busy={loading ? 'true' : undefined}>
         {!loading && rows.length === 0 ? (
-          <Text as="p" display="block" xstyle={styles.empty}>
+          <Text as="p" type="supporting" color="secondary" display="block">
             {t('home.ledger.spend.empty')}
           </Text>
         ) : (
@@ -270,10 +174,9 @@ export function HomeSpend({
             density="compact"
             dividers="rows"
             aria-label={t('home.ledger.spend.caption')}
-            plugins={{ appearance: spendAppearance }}
           />
         )}
-      </Text>
-    </section>
+      </Stack>
+    </Stack>
   )
 }

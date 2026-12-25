@@ -1,7 +1,14 @@
-import { Button, IconButton, Icon, Stack, Text } from '@astryxdesign/core'
-import { Popover } from '@astryxdesign/core/Popover'
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import * as stylex from '@stylexjs/stylex'
+import {
+  Button,
+  Divider,
+  Icon,
+  IconButton,
+  Popover,
+  SegmentedControl,
+  SegmentedControlItem,
+  Stack,
+  Text,
+} from '@astryxdesign/core'
 import { useRouter } from '@tanstack/react-router'
 import { LogOut, Menu, Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -12,46 +19,8 @@ import type { MessageId } from '@shared/i18n/message-ids'
 
 import { useT } from '../i18n'
 import { useAppServices } from '../services'
+import { useMediaQuery } from '../use-media-query'
 import { useThemePreference } from '../../theme/theme-preference'
-
-const styles = stylex.create({
-  panel: {
-    display: 'grid',
-    width: '100%',
-    gap: '10px',
-    minWidth: '216px',
-  },
-  group: {
-    display: 'grid',
-    gap: '6px',
-    minWidth: 0,
-  },
-  label: {
-    color: 'var(--color-text-secondary)',
-    fontSize: 'var(--text-supporting-size)',
-    fontWeight: 400,
-    letterSpacing: '0.06em',
-    textTransform: 'uppercase',
-  },
-  segments: {
-    alignSelf: 'stretch',
-    width: '100%',
-  },
-  divider: {
-    height: '1px',
-    margin: '0 -10px',
-    backgroundColor: 'var(--color-border-subtle)',
-  },
-  action: {
-    justifyContent: 'flex-start',
-    width: '100%',
-    minHeight: 'var(--control-md)',
-    paddingInline: 'var(--space-3)',
-  },
-  mobileNav: {
-    display: { default: 'none', '@media (max-width: 860px)': 'block' },
-  },
-})
 
 interface SegmentOption<T extends string> {
   value: T
@@ -74,11 +43,12 @@ function Segments<T extends string>({
 }) {
   const t = useT()
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.group}>
-      <Text as="span" type="inherit" xstyle={styles.label}>{label}</Text>
+    <Stack direction="vertical" gap={1}>
+      <Text as="span" type="supporting" color="secondary">
+        {label}
+      </Text>
       <SegmentedControl
         data-name={name}
-        xstyle={styles.segments}
         label={label}
         value={value}
         size="sm"
@@ -96,7 +66,7 @@ function Segments<T extends string>({
           />
         ))}
       </SegmentedControl>
-    </Text>
+    </Stack>
   )
 }
 
@@ -124,15 +94,14 @@ function PreferencesPanel({
   const services = useAppServices()
   const [theme, setTheme] = useThemePreference()
   const locale = useSyncExternalStore(services.i18n.subscribe, services.i18n.getSnapshot).locale
+  const narrow = useMediaQuery('(max-width: 860px)')
 
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.panel}>
-      {mobileNav !== undefined && (
+    <Stack direction="vertical" gap={3}>
+      {narrow && mobileNav !== undefined && (
         <>
-          <Text as="div" type="inherit" display="block" xstyle={styles.mobileNav}>{mobileNav}</Text>
-          <Text as="div" type="inherit" display="block" xstyle={styles.mobileNav} role="separator">
-            <Stack xstyle={styles.divider} />
-          </Text>
+          {mobileNav}
+          <Divider />
         </>
       )}
       <Segments
@@ -151,10 +120,9 @@ function PreferencesPanel({
           if (supportedLocales.includes(next)) void services.i18n.setLocale(next)
         }}
       />
-      {showSignOut && <Stack xstyle={styles.divider} />}
+      {showSignOut && <Divider />}
       {showSignOut && (
         <Button
-          {...stylex.props(styles.action)}
           type="button"
           variant="ghost"
           size="sm"
@@ -163,7 +131,7 @@ function PreferencesPanel({
           onClick={onSignOut}
         />
       )}
-    </Text>
+    </Stack>
   )
 }
 

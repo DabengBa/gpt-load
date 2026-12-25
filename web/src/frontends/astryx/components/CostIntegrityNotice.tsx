@@ -1,6 +1,4 @@
-import { Text } from '@astryxdesign/core'
-import { Icon } from '@astryxdesign/core/Icon'
-import * as stylex from '@stylexjs/stylex'
+import { Banner, Icon, Stack, Text } from '@astryxdesign/core'
 import { TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -15,60 +13,6 @@ import {
 
 import { useT } from '../app/i18n'
 import { RouteLink } from '../app/route-link'
-
-const styles = stylex.create({
-  strip: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 'var(--space-1-5) var(--space-2)',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--color-warning) 35%, var(--color-border-subtle))',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-warning-bg)',
-    paddingBlock: 'var(--space-1-5)',
-    paddingInline: 'var(--space-2-5)',
-    fontSize: 'var(--text-label-xs)',
-    color: 'var(--color-warning)',
-  },
-  icon: {
-    flex: 'none',
-  },
-  label: {
-    color: 'var(--color-text-muted)',
-  },
-  links: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 'var(--space-1-5) var(--space-2-5)',
-  },
-  chip: {
-    color: 'var(--color-warning)',
-    fontWeight: 600,
-    fontVariantNumeric: 'tabular-nums',
-    whiteSpace: 'nowrap',
-    textDecorationLine: { default: 'underline', ':hover': 'underline' },
-    textUnderlineOffset: 2,
-  },
-  rowWrap: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 'var(--space-1-5)',
-  },
-  rowMarker: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 'var(--space-0-75)',
-    color: 'var(--color-warning)',
-    fontSize: 'var(--text-label-xs)',
-    fontWeight: 600,
-    whiteSpace: 'nowrap',
-    textDecorationLine: { default: 'none', ':hover': 'underline' },
-  },
-})
 
 const integrityOrder: readonly {
   kind: CostIntegrityKind
@@ -125,30 +69,35 @@ export function CostIntegrityNotice({
   if (items.length === 0) return null
 
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.strip} role="status" data-testid="cost-integrity-notice">
-      <Icon icon={TriangleAlert} size="xsm" xstyle={styles.icon} />
-      <Text as="span" type="inherit" xstyle={styles.label}>{t('home.ledger.costIntegrity.summary')}</Text>
-      <Text as="span" type="inherit" xstyle={styles.links}>
-        {items.map((entry) => {
-          const text = t(entry.labelKey, {
-            count: formatInteger(counts[entry.field], intl.locale),
-          })
-          return (
-            <RouteLink
-              key={entry.kind}
-              to={buildLogsFilterHref(
-                { ...baseFilters, ...costIntegrityLogFilterPatch(entry.kind) },
-                selfScoped,
-              )}
-              aria-label={t('home.ledger.costIntegrity.viewLogs', { label: text })}
-              {...stylex.props(styles.chip)}
-            >
-              {text}
-            </RouteLink>
-          )
-        })}
-      </Text>
-    </Text>
+    <Banner
+      status="warning"
+      role="status"
+      data-testid="cost-integrity-notice"
+      title={
+        <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
+          <Text as="span" type="supporting" color="secondary">
+            {t('home.ledger.costIntegrity.summary')}
+          </Text>
+          {items.map((entry) => {
+            const text = t(entry.labelKey, {
+              count: formatInteger(counts[entry.field], intl.locale),
+            })
+            return (
+              <RouteLink
+                key={entry.kind}
+                to={buildLogsFilterHref(
+                  { ...baseFilters, ...costIntegrityLogFilterPatch(entry.kind) },
+                  selfScoped,
+                )}
+                aria-label={t('home.ledger.costIntegrity.viewLogs', { label: text })}
+              >
+                {text}
+              </RouteLink>
+            )
+          })}
+        </Stack>
+      }
+    />
   )
 }
 
@@ -187,14 +136,18 @@ export function CostIntegrityRowValue({
   )
 
   return (
-    <Text as="span" type="inherit" xstyle={styles.rowWrap}>
+    <Stack as="span" direction="horizontal" align="center" justify="end" gap={1}>
       <Text as="span" type="inherit">
         {completelyUnpricedOrMissing ? t('home.ledger.costIntegrity.unavailable') : formattedCost}
       </Text>
-      <RouteLink to={href} title={hint} aria-label={hint} {...stylex.props(styles.rowMarker)}>
-        <Icon icon={TriangleAlert} size="xsm" />
-        <Text as="span" type="inherit">{formatInteger(counts[primary.field], intl.locale)}</Text>
+      <RouteLink to={href} title={hint} aria-label={hint}>
+        <Stack as="span" direction="horizontal" align="center" gap={1}>
+          <Icon icon={TriangleAlert} size="xsm" />
+          <Text as="span" type="supporting" textWrap="nowrap">
+            {formatInteger(counts[primary.field], intl.locale)}
+          </Text>
+        </Stack>
       </RouteLink>
-    </Text>
+    </Stack>
   )
 }

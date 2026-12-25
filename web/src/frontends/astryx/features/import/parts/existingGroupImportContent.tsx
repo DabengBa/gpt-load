@@ -4,7 +4,6 @@ import { pagePath } from '@shared/routing/page-routes'
 
 import { InlineNotice } from '../../../components/InlineNotice'
 import { groupSelectOptions, selectorPlaceholder } from './existingGroupImportModel'
-import { styles } from './existingGroupImportStyles'
 import {
   ExistingGroupCredentialsSection,
   ExistingGroupMeta,
@@ -72,18 +71,22 @@ function ExistingGroupMetaPanel({ model }: { model: Model }) {
 function ExistingGroupMissingNotice({ model }: { model: Model }) {
   const { t } = model
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.missingGroup}>
-      <InlineNotice tone="danger">
-        {t('import.existing.groupNotFound', { id: model.targetGroupID ?? 0 })}
-      </InlineNotice>
-    </Text>
+    <InlineNotice tone="danger">
+      {t('import.existing.groupNotFound', { id: model.targetGroupID ?? 0 })}
+    </InlineNotice>
   )
 }
 
 function ExistingGroupSummaryState({ model }: { model: Model }) {
   const { t, selectedGroup, summaryQuery } = model
   if (!selectedGroup || (!summaryQuery.isPending && !summaryQuery.isError)) return null
-  if (summaryQuery.isPending) return <Text as="div" type="inherit" display="block" role="status">{t('group.loading')}</Text>
+  if (summaryQuery.isPending) {
+    return (
+      <Text as="div" type="supporting" color="secondary" display="block" role="status">
+        {t('group.loading')}
+      </Text>
+    )
+  }
   return (
     <ExistingGroupQueryError
       message={t('group.loadFailed')}

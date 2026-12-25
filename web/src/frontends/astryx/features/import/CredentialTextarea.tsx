@@ -1,5 +1,4 @@
-import * as stylex from '@stylexjs/stylex'
-import { TextArea, Heading, VStack, Text } from '@astryxdesign/core'
+import { Divider, Heading, Stack, Text, TextArea } from '@astryxdesign/core'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
 import type { MessageId } from '@shared/i18n/message-ids'
@@ -8,85 +7,6 @@ import { readSingleCredential } from './single-credential-input'
 import { useT, type TValues } from '../../app/i18n'
 import { InlineNotice } from '../../components/InlineNotice'
 import { monoInputStyle } from '../../components/mono-input-style'
-
-const styles = stylex.create({
-  entry: {
-    display: 'grid',
-    gap: 0,
-    minWidth: 0,
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: 'var(--color-border-subtle)',
-    paddingTop: '22px',
-    paddingBottom: 'var(--space-6)',
-  },
-  entryCompact: {
-    borderBottomWidth: 0,
-    paddingTop: 0,
-    paddingBottom: 0,
-  },
-  header: {
-    marginBottom: 'var(--space-3)',
-  },
-  heading: {
-    margin: 0,
-    fontSize: 'var(--title-section)',
-    fontWeight: 650,
-    letterSpacing: '-0.01em',
-  },
-  headerDescription: {
-    margin: 0,
-    marginTop: '3px',
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-  },
-  control: {
-    minHeight: '80px',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-meta)',
-    lineHeight: 1.65,
-  },
-  controlSingleLine: {
-    minHeight: '44px',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-meta)',
-    lineHeight: '24px',
-  },
-  counters: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: '8px',
-    minHeight: '27px',
-    marginTop: '14px',
-  },
-  countersEmpty: {
-    color: 'var(--color-text-faint)',
-    fontSize: 'var(--text-sm)',
-  },
-  pill: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '5px',
-    borderRadius: 'var(--radius-control)',
-    backgroundColor: 'var(--color-surface-sunken)',
-    paddingBlock: '4px',
-    paddingInline: '10px',
-    color: 'var(--color-text-muted)',
-    fontSize: 'var(--text-sm)',
-  },
-  pillValue: {
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-meta)',
-    fontWeight: 640,
-  },
-  format: {
-    marginTop: '12px',
-  },
-  warning: {
-    marginTop: '14px',
-  },
-})
 
 export interface CredentialTextareaProps {
   value: string
@@ -122,9 +42,6 @@ export function CredentialTextarea({
   const fieldSummary =
     channel?.credential_fields.map(({ label: fieldLabel }) => fieldLabel).join(' · ') ?? ''
   const error = inputError && inputError !== 'required' ? t(`import.credentials.${inputError}`) : ''
-  // Only the metrics worth a second look become pills; a likely-AccessKey
-  // count already gets its own warning banner below, so it is not repeated
-  // here.
 
   return (
     <CredentialTextareaView
@@ -217,8 +134,11 @@ function CredentialTextareaView({
   onChange: (value: string) => void
 }) {
   return (
-    <section
-      {...stylex.props(styles.entry, compact && styles.entryCompact)}
+    <Stack
+      as="section"
+      direction="vertical"
+      gap={3}
+      paddingBlock={compact ? 0 : 4}
       aria-labelledby={hideHeader ? undefined : 'channel-credentials-heading'}
       aria-label={hideHeader ? title : undefined}
     >
@@ -231,7 +151,6 @@ function CredentialTextareaView({
       )}
 
       <CredentialTextareaControlSection
-        structured={structured}
         label={label}
         placeholder={placeholder}
         storageDescription={storageDescription}
@@ -245,21 +164,19 @@ function CredentialTextareaView({
       />
 
       {structured && fieldSummary && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.format}>
-          <InlineNotice tone="neutral" appearance="hint">
-            {t('import.credentials.structuredHint', { fields: fieldSummary })}
-          </InlineNotice>
-        </Text>
+        <InlineNotice tone="neutral" appearance="hint">
+          {t('import.credentials.structuredHint', { fields: fieldSummary })}
+        </InlineNotice>
       )}
 
       {credential !== null && /^sk-gl-/iu.test(credential) && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.warning}>
-          <InlineNotice tone="warning" appearance="hint">
-            {t('import.credentials.accessKeyWarning', { count: 1 })}
-          </InlineNotice>
-        </Text>
+        <InlineNotice tone="warning" appearance="hint">
+          {t('import.credentials.accessKeyWarning', { count: 1 })}
+        </InlineNotice>
       )}
-    </section>
+
+      {!compact && <Divider />}
+    </Stack>
   )
 }
 
@@ -273,21 +190,20 @@ function CredentialTextareaHeader({
   show: boolean
 }) {
   return (
-    <VStack as="header" xstyle={styles.header}>
-      <Heading level={2} id="channel-credentials-heading" xstyle={styles.heading}>
+    <Stack as="header" direction="vertical" gap={1}>
+      <Heading level={2} id="channel-credentials-heading">
         {title}
       </Heading>
       {show && (
-        <Text as="p" display="block" xstyle={styles.headerDescription}>
+        <Text as="p" type="supporting" color="secondary" display="block">
           {description}
         </Text>
       )}
-    </VStack>
+    </Stack>
   )
 }
 
 function CredentialTextareaControlSection({
-  structured,
   label,
   placeholder,
   storageDescription,
@@ -299,7 +215,6 @@ function CredentialTextareaControlSection({
   rows,
   onChange,
 }: {
-  structured: boolean
   label: string
   placeholder: string
   storageDescription?: string
@@ -329,7 +244,6 @@ function CredentialTextareaControlSection({
       hasSpellCheck={false}
       placeholder={placeholder}
       width="100%"
-      controlXstyle={structured ? styles.control : styles.controlSingleLine}
       controlStyle={monoInputStyle}
       onChange={(next) => onChange(next)}
     />

@@ -1,8 +1,19 @@
-import { Badge, Button, EmptyState, Selector, Skeleton, TextInput, Icon, Heading, VStack, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import {
+  Badge,
+  Banner,
+  Button,
+  EmptyState,
+  Grid,
+  Heading,
+  Icon,
+  Selector,
+  Skeleton,
+  Stack,
+  TextInput,
+} from '@astryxdesign/core'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Search, TriangleAlert } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 
@@ -19,7 +30,6 @@ import {
   announcementSourceSites,
 } from './announcementPartsModel'
 import { AnnouncementItemList, SourceStatusList } from './announcementParts'
-import { styles } from './announcementsStyles'
 
 export function AnnouncementsView() {
   const t = useT()
@@ -56,99 +66,105 @@ export function AnnouncementsView() {
   const siteOptions = announcementSiteOptions(sites, sourceSites, site, t)
   const items = [...(query.data?.items ?? [])].sort(announcementItemSort)
   return (
-    <section {...stylex.props(styles.page)} aria-labelledby="announcements-title">
-      <VStack as="header" xstyle={styles.heading}>
-        <Heading level={1} id="announcements-title" data-shell-page-title xstyle={styles.title}>
+    <Stack as="section" direction="vertical" gap={3} padding={4} aria-labelledby="announcements-title">
+      <Stack as="header" direction="horizontal" align="center" gap={2}>
+        <Heading level={1} id="announcements-title" data-shell-page-title>
           {t('nav.announcements')}
         </Heading>
         {query.data && !query.isPlaceholderData && (
           <Badge variant="neutral" label={intl.formatNumber(items.length)} />
         )}
-      </VStack>
+      </Stack>
       <ContentPanel>
-        <Text as="div" type="inherit" display="block" xstyle={styles.toolbar}>
-          <Selector
-            size="sm"
-            variant="input"
-            label={t('announcements.site')}
-            isLabelHidden
-            options={siteOptions}
-            value={site}
-            onChange={(value) => {
-              setSite(value)
-              const url = new URL(window.location.href)
-              if (value) url.searchParams.set('site', value)
-              else url.searchParams.delete('site')
-              window.history.replaceState(window.history.state, '', url)
-            }}
-          />
-          <TextInput
-            size="sm"
-            label={t('announcements.search')}
-            isLabelHidden
-            placeholder={t('announcements.searchPlaceholder')}
-            startIcon={<Icon icon={Search} size="sm" />}
-            value={q}
-            onChange={setQ}
-          />
-        </Text>
-        {query.isPending || query.isPlaceholderData ? (
-          <Text as="div" type="inherit" display="block"
-            xstyle={styles.loading}
-            role="status"
-            aria-label={t('common.asyncLoading')}
-          >
-            <Skeleton height={80} radius={2} />
-            <Skeleton height={80} radius={2} />
-          </Text>
-        ) : query.isError && !query.data ? (
-          <EmptyState
-            title={t('announcements.error')}
-            description={t('groups.collection.errorDescription')}
-            headingLevel={2}
-            actions={
-              <Button
-                size="sm"
-                variant="secondary"
-                label={t('announcements.retry')}
-                onClick={() => void query.refetch()}
-              />
-            }
-          />
-        ) : (
-          <>
-            {query.isError && (
-              <Text as="div" type="inherit" display="block" xstyle={styles.stale} role="status">
-                <Icon icon={TriangleAlert} size="sm" />
-                {t('groups.collection.stale')}{' '}
+        <Stack direction="vertical" gap={3}>
+          <Grid columns={{ minWidth: 220 }} gap={2}>
+            <Selector
+              size="sm"
+              variant="input"
+              label={t('announcements.site')}
+              isLabelHidden
+              options={siteOptions}
+              value={site}
+              onChange={(value) => {
+                setSite(value)
+                const url = new URL(window.location.href)
+                if (value) url.searchParams.set('site', value)
+                else url.searchParams.delete('site')
+                window.history.replaceState(window.history.state, '', url)
+              }}
+            />
+            <TextInput
+              size="sm"
+              label={t('announcements.search')}
+              isLabelHidden
+              placeholder={t('announcements.searchPlaceholder')}
+              startIcon={<Icon icon={Search} size="sm" />}
+              value={q}
+              onChange={setQ}
+            />
+          </Grid>
+          {query.isPending || query.isPlaceholderData ? (
+            <Stack
+              direction="vertical"
+              gap={2}
+              role="status"
+              aria-label={t('common.asyncLoading')}
+            >
+              <Skeleton height={80} radius={2} />
+              <Skeleton height={80} radius={2} />
+            </Stack>
+          ) : query.isError && !query.data ? (
+            <EmptyState
+              title={t('announcements.error')}
+              description={t('groups.collection.errorDescription')}
+              headingLevel={2}
+              actions={
                 <Button
                   size="sm"
                   variant="secondary"
                   label={t('announcements.retry')}
                   onClick={() => void query.refetch()}
                 />
-              </Text>
-            )}
-            <SourceStatusList
-              sources={sources}
-              site={site}
-              retryPending={retry.isPending}
-              onRetry={(id) => retry.mutate(id)}
-              t={t}
+              }
             />
-            <AnnouncementItemList
-              items={items}
-              q={q}
-              site={site}
-              setQ={setQ}
-              setSite={setSite}
-              onGroupClick={(id) => void navigate({ to: groupDetailHref(id) })}
-              intl={intl}
-              t={t}
-            />
-          </>
-        )}
+          ) : (
+            <Stack direction="vertical" gap={3}>
+              {query.isError && (
+                <Banner
+                  status="warning"
+                  role="status"
+                  title={t('groups.collection.stale')}
+                  endContent={
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      label={t('announcements.retry')}
+                      onClick={() => void query.refetch()}
+                    />
+                  }
+                />
+              )}
+              <SourceStatusList
+                sources={sources}
+                site={site}
+                retryPending={retry.isPending}
+                onRetry={(id) => retry.mutate(id)}
+                t={t}
+              />
+              <AnnouncementItemList
+                items={items}
+                q={q}
+                site={site}
+                setQ={setQ}
+                setSite={setSite}
+                onGroupClick={(id) => void navigate({ to: groupDetailHref(id) })}
+                intl={intl}
+                t={t}
+              />
+            </Stack>
+          )}
+        </Stack>
       </ContentPanel>
-    </section>
+    </Stack>
   )
 }
