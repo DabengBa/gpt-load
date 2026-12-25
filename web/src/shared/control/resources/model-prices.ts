@@ -353,12 +353,13 @@ export async function listModelPrices(
   const record = projectRecord(
     await client.request(`/api/model-prices?${params.toString()}`, { method: 'GET', signal }),
   )
+  const pagination = projectRecord(record.pagination)
   return {
     items: projectArray(record.items, projectModelPrice),
-    page: projectSafeInteger(record.page, { minimum: 1 }),
-    page_size: projectSafeInteger(record.page_size, { minimum: 1 }),
-    total_items: projectSafeInteger(record.total_items, { minimum: 0 }),
-    total_pages: projectSafeInteger(record.total_pages, { minimum: 0 }),
+    page: projectSafeInteger(pagination.page, { minimum: 1 }),
+    page_size: projectSafeInteger(pagination.page_size, { minimum: 1 }),
+    total_items: projectSafeInteger(pagination.total_items, { minimum: 0 }),
+    total_pages: projectSafeInteger(pagination.total_pages, { minimum: 0 }),
   }
 }
 

@@ -32,6 +32,7 @@ export function GroupCollectionSummary({
     <Grid
       columns={{ minWidth: 120 }}
       gap={1}
+      role="region"
       aria-label={t('groups.collection.summary.region')}
     >
       {items.map((item) => {

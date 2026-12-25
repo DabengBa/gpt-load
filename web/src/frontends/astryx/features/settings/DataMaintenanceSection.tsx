@@ -1,5 +1,5 @@
 import { Switch } from '@astryxdesign/core'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useIntl } from 'react-intl'
 
 import { SettingRow } from '../../components/setting-chrome'
@@ -19,18 +19,12 @@ export function DataMaintenanceSection(props: SettingsSectionProps) {
   const tools = useSettingTools(props)
   const { locale } = useIntl()
 
-  // Local string buffer like classic's `retentionInput`: keeps the user's raw
-  // keystrokes (e.g. "1e5") instead of echoing back the parsed number.
-  const [retentionInput, setRetentionInput] = useState(() =>
-    String(draft.values.request_log_retention_days),
-  )
-  const lastPublishedRetention = useRef<number | undefined>(undefined)
+  // Echo raw input (including incomplete numbers) only while it represents the draft.
+  const [rawRetention, setRawRetention] = useState('')
   const draftRetention = draft.values.request_log_retention_days
-  useEffect(() => {
-    if (!Object.is(draftRetention, lastPublishedRetention.current)) {
-      setRetentionInput(String(draftRetention))
-    }
-  }, [draftRetention])
+  const retentionInput = Object.is(tools.parseCount(rawRetention), draftRetention)
+    ? rawRetention
+    : String(draftRetention)
 
   const retentionOwned = draft.overrides.has(retentionKey)
   const retentionPendingRestore = !retentionOwned && base.settings.overrides.includes(retentionKey)
@@ -45,9 +39,8 @@ export function DataMaintenanceSection(props: SettingsSectionProps) {
       })
 
   const setRetentionValue = (value: string): void => {
-    setRetentionInput(value)
+    setRawRetention(value)
     const parsed = tools.parseCount(value)
-    lastPublishedRetention.current = parsed
     tools.update(retentionKey, (next) => {
       next.values.request_log_retention_days = parsed
     })

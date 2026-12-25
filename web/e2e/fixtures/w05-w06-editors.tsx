@@ -11,7 +11,7 @@ import { CredentialTextarea } from '../../src/frontends/astryx/features/import/C
 import { defaultThemeSlug, themes } from '../../src/astryx-themes'
 import type { ChannelDto } from '../../src/shared/control/resources/channels'
 import type { HeaderRulesDto } from '../../src/shared/control/types'
-import '../../src/frontends/astryx/entry.css'
+import '../../src/frontends/astryx/core.css'
 
 function channel(
   overrides: Partial<ChannelDto> & Pick<ChannelDto, 'channel_id' | 'name'>,

@@ -32,7 +32,6 @@ import {
 import { useStableLoading } from '../../app/collection-loading'
 import { useT } from '../../app/i18n'
 import { useAppServices } from '../../app/services'
-import { useMediaQuery } from '../../app/use-media-query'
 import { ContentPanel } from '../../components/ContentPanel'
 import { useHomeStatistics } from './use-home-statistics'
 import { CurrentAccessKeyCard } from './CurrentAccessKeyCard'
@@ -264,9 +263,8 @@ function HomeWorkspace({
   loading,
 }: ComponentProps<typeof GatewayConnection> &
   Pick<ComponentProps<typeof HomeSpend>, 'snapshot' | 'loading'>) {
-  const stacked = useMediaQuery('(max-width: 1200px)')
   return (
-    <Grid columns={stacked ? 1 : 2} gap={5} align="start">
+    <Grid columns={{ minWidth: 520, max: 2, repeat: 'fit' }} gap={5} align="start">
       <ContentPanel>
         <GatewayConnection
           accessKeys={accessKeys}

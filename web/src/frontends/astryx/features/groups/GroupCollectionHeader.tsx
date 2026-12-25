@@ -2,6 +2,7 @@ import { Heading, Icon, IconButton, Stack, StackItem, Text, VisuallyHidden } fro
 import { RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { useMediaQuery } from '../../app/use-media-query'
 import { useT } from '../../app/i18n'
 
 /** Page heading and collection refresh action. */
@@ -17,6 +18,7 @@ export function GroupCollectionHeader({
   children?: ReactNode
 }) {
   const t = useT()
+  const narrow = useMediaQuery('(max-width: 680px)')
 
   return (
     <>
@@ -31,7 +33,7 @@ export function GroupCollectionHeader({
         <Heading level={1} id="groups-title">
           {t('groups.title')}
         </Heading>
-        {children && <StackItem size="fill">{children}</StackItem>}
+        {!narrow && children && <StackItem size="fill">{children}</StackItem>}
         <IconButton
           variant="ghost"
           size="sm"
@@ -41,6 +43,7 @@ export function GroupCollectionHeader({
           onClick={onRefresh}
         />
       </Stack>
+      {narrow && children}
       <VisuallyHidden>
         <Text as="span" type="inherit" aria-live="polite">
           {refreshingLabel}

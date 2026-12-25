@@ -4,7 +4,7 @@ import { Theme } from '@astryxdesign/core/theme'
 import { createRoot } from 'react-dom/client'
 import { InlineNotice } from '../../src/frontends/astryx/components/InlineNotice'
 import { defaultThemeSlug, themes } from '../../src/astryx-themes'
-import '../../src/frontends/astryx/entry.css'
+import '../../src/frontends/astryx/core.css'
 
 createRoot(document.getElementById('root')!).render(
   <Theme theme={themes[defaultThemeSlug]} mode="light">

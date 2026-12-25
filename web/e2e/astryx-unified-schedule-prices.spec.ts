@@ -645,3 +645,22 @@ test('price tools drawer swaps tabs with ViewSwap and respects prefers-reduced-m
   )
   expect(countReduced).toBe(0)
 })
+
+test('model price search can retry an unavailable list and show saved prices', async ({ page }) => {
+  await mockPriceJourney(page)
+  let available = false
+  await page.route('**/api/model-prices?**', async (route) => {
+    if (!available) return route.fulfill({ status: 503, json: { code: 503, message: 'offline' } })
+    await route.fulfill({ json: { code: 0, message: 'ok', data: {
+      items: [basePrice()], pagination: { page: 1, page_size: 50, total_items: 1, total_pages: 1 },
+    } } })
+  })
+  await page.goto('/schedule')
+  await page.getByRole('button', { name: 'Price search & rules' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Price search & wildcard rules' })
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  available = true
+  await dialog.getByRole('button', { name: 'Retry' }).click({ timeout: 3000 })
+  await expect(dialog.getByText('gpt-4o-upstream')).toBeVisible()
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+})

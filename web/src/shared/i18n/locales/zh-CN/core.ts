@@ -173,7 +173,7 @@ export default {
     localeEn: 'English',
     localeZhShort: '中文',
     localeEnShort: 'EN',
-    themeSystem: '跟随系统',
+    themeSystem: '系统',
     themeLight: '浅色',
     themeDark: '深色',
     useSystemTheme: '使用系统主题',

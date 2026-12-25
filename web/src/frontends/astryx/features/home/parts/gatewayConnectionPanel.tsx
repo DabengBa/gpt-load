@@ -183,7 +183,7 @@ function GatewayGuide(props: GatewayConnectionViewProps) {
     onCopyField,
   } = props
   return (
-    <Grid columns={{ minWidth: 260 }} gap={4} align="start">
+    <Grid columns={{ minWidth: 232, max: 2 }} gap={4} align="start">
       {currentClient.configKind === 'snippet' ? (
         <Stack direction="vertical" gap={2}>
           <Stack direction="horizontal" align="center" justify="between" gap={2}>
@@ -214,8 +214,8 @@ function GatewayGuide(props: GatewayConnectionViewProps) {
           <CodeBlock
             code={maskedSnippet}
             language="json"
-            title={configurationLanguage}
             hasLanguageLabel={false}
+            hasCopyButton={false}
             container="section"
             width="100%"
             isWrapped

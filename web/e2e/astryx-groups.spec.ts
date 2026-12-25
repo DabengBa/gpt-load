@@ -336,14 +336,17 @@ test('group collection header and pinned cells retain app painting', async ({ pa
   const row = table.getByRole('row').nth(1)
   const pinned = row.getByRole('cell').first()
   await expect(pinned).toHaveCSS('position', 'sticky')
-  const surface = await table.evaluate((el) => getComputedStyle(el).backgroundColor)
-  const sunken = await header.evaluate((el) => getComputedStyle(el).backgroundColor)
-  expect(sunken).not.toBe(surface)
+  const surface = await header.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(surface).not.toBe('rgba(0, 0, 0, 0)')
   await expect(header).toHaveCSS('border-bottom-width', '1px')
   await expect(header).toHaveCSS('font-weight', '600')
   await expect(pinned).toHaveCSS('background-color', surface)
+  // Astryx paints the hover overlay above the opaque sticky cell.
   await row.getByRole('cell').nth(1).hover()
-  await expect(pinned).toHaveCSS('background-color', sunken)
+  await expect(row).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect.poll(() => pinned.evaluate((el) =>
+    getComputedStyle(el, '::before').backgroundColor === getComputedStyle(el.parentElement!).backgroundColor,
+  )).toBe(true)
 })
 
 test('group table centers single-line headers beside a wrapped header', async ({ page }) => {
@@ -1039,4 +1042,17 @@ test('access keys cannot reach groups or import credentials', async ({ page }) =
   await expect(page).not.toHaveURL(/\/groups/)
   await expect(page.getByRole('link', { name: 'Import credentials', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Import channel credentials' })).toHaveCount(0)
+})
+
+test('desktop group metrics fit beside pinned actions', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockCollection(page, makeGroups(3))
+  await page.goto('/groups')
+  const row = collectionTable(page).getByRole('row').nth(1)
+  await expect(row).toBeVisible()
+  // All eight columns should fit beside the pinned actions on a desktop.
+  await expect.poll(() => row.evaluate((el) => {
+    const cells = el.querySelectorAll('td')
+    return cells[6].getBoundingClientRect().right <= cells[7].getBoundingClientRect().left + 1
+  })).toBe(true)
 })

@@ -138,3 +138,17 @@ test('classic density: compact control height and body text', async ({ page }) =
   expect(motion.fast).toBe('105ms')
   expect(motion.entrance).toBe('cubic-bezier(0, 0, 0.2, 1)')
 })
+
+test('mobile theme choices fit the menu without clipping their labels', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await openAstryx(page)
+  await page.getByTestId('preferences-trigger').click()
+  const choices = page.getByRole('radio')
+  await expect(choices.first()).toBeVisible()
+  const clipped = await choices.evaluateAll((items) =>
+    items.filter((item) => Array.from(item.querySelectorAll('*')).some(
+      (el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1,
+    )).map((item) => item.textContent),
+  )
+  expect(clipped).toEqual([])
+})

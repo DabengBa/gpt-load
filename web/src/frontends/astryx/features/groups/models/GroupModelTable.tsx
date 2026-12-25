@@ -81,7 +81,7 @@ export function GroupModelTable({
         extraColumn={{
           label: t('group.modelEditor.testAlias'),
           render: (item) => (
-            <HStack wrap="wrap" align="center" gap={1} data-testid="group-models__test-alias">
+            <HStack width={96} align="center" gap={1} data-testid="group-models__test-alias">
               {item.test_alias ? (
                 <Code>{item.test_alias}</Code>
               ) : (
@@ -99,7 +99,7 @@ export function GroupModelTable({
             <Selector
               size="sm"
               variant="input"
-              width="100%"
+              width={118}
               label={t('group.modelEditor.reasoningFor', {
                 id: item.alias.trim() ? `${item.id} (${item.alias})` : item.id,
               })}
@@ -175,7 +175,7 @@ export function GroupModelTable({
           </HStack>
         )}
         renderRowActions={(item) => (
-          <HStack wrap="wrap" align="center" gap={2}>
+          <HStack width={180} wrap="wrap" align="center" gap={2}>
             <RouteLink
               to={scheduleHrefFor(item)}
               data-testid="group-models__schedule-link"

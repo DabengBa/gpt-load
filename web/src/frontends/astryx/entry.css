@@ -1,6 +1,15 @@
-/* Astryx setup stylesheet — loads Core reset and component styles only.
- * The GPT-Load theme stylesheet is imported via the CLI-managed `src/astryx-themes.ts`. */
-@layer reset, astryx-base, astryx-theme;
+@layer app.base {
+  /* Commit the new page atomically instead of cross-fading two readable documents. */
+  :root:active-view-transition-type(route-change)::view-transition-old(root) {
+    display: none;
+  }
 
-@import '@astryxdesign/core/reset.css';
-@import '@astryxdesign/core/astryx.css';
+  :root:active-view-transition-type(route-change)::view-transition-new(root) {
+    animation: none;
+  }
+
+  :root:active-view-transition-type(route-change)::view-transition-group(root) {
+    animation-duration: var(--duration-fast);
+    animation-timing-function: var(--ease-move);
+  }
+}

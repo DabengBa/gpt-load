@@ -1,6 +1,6 @@
-import { createGatewayActionsController } from '@shared/controllers/gateway-actions'
+import type { createGatewayActionsController } from '@shared/controllers/gateway-actions'
 import type { MessageId } from '@shared/i18n/message-ids'
-import { useT } from '../../../app/i18n'
+import type { useT } from '../../../app/i18n'
 
 export function gatewayFeedbackMessage(
   visibleFeedback: ReturnType<
@@ -8,9 +8,9 @@ export function gatewayFeedbackMessage(
   >['feedback'],
   quickImportClientLabel: string,
   t: ReturnType<typeof useT>,
-): string {
+): string | null {
   const current = visibleFeedback
-  if (!current) return ''
+  if (!current) return null
   if (current.target === 'key') {
     return t(
       current.kind === 'success'

@@ -119,6 +119,7 @@ function useBreakdownColumns({
     },
     {
       key: 'history',
+      minWidth: 280,
       labelId: 'monitor.usage.breakdown.columns.history',
       numeric: false,
       cell: (row) => {
@@ -157,7 +158,7 @@ function useBreakdownColumns({
             trigger={
               <HStack as="span" align="center" gap={0.5}>
                 <VisuallyHidden>{historyLabel}</VisuallyHidden>
-                <HStack as="span" align="center" gap={0.5} aria-hidden="true">
+                <HStack as="span" align="center" gap={0.5} wrap="wrap" aria-hidden="true">
                   {buckets.map((bucket) => {
                     const variant =
                       bucket.requests === 0
@@ -259,6 +260,7 @@ function useBreakdownColumns({
     },
     {
       key: 'average_duration_ms',
+      minWidth: 224,
       labelId: 'monitor.usage.breakdown.columns.averageDuration',
       sortKey: 'average_duration_ms',
       cell: (row) => averageDuration(row),
@@ -266,6 +268,7 @@ function useBreakdownColumns({
     },
     {
       key: 'average_first_response_ms',
+      minWidth: 256,
       labelId: 'monitor.usage.breakdown.columns.averageFirstResponse',
       sortKey: 'average_first_response_ms',
       cell: (row) => averageFirstResponse(row),

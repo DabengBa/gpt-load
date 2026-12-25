@@ -8,7 +8,7 @@ import type { ComponentProps, ReactNode } from 'react'
 
 import { getBrowserLocale } from '@shared/preferences/locale'
 
-import './entry.css'
+import './core.css'
 import { AppI18nProviders } from './app/i18n'
 import { createAppI18n, type AppI18n } from './app/i18n-store'
 import { createAppRouter, type AppRouter } from './app/router'

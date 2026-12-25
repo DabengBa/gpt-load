@@ -81,7 +81,7 @@ export function ModelPriceToolsDrawer({
   const [priceSearch, setPriceSearch] = useState('')
   const [priceStatus, setPriceStatus] = useState<'all' | 'pending' | 'configured'>('all')
   const [priceItems, setPriceItems] = useState<ModelPriceDto[]>([])
-  const [priceLoading, setPriceLoading] = useState(false)
+  const [priceLoading, setPriceLoading] = useState(true)
   const [priceError, setPriceError] = useState('')
 
   // Rules state
@@ -143,6 +143,7 @@ export function ModelPriceToolsDrawer({
         })
         .catch(() => {
           if (!controller.signal.aborted) {
+            setPriceItems([])
             setPriceError(t('modelPrices.search.failed'))
             setPriceLoading(false)
           }
@@ -152,7 +153,7 @@ export function ModelPriceToolsDrawer({
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [apiClient, isOpen, priceSearch, priceStatus, t, tab])
+  }, [apiClient, isOpen, priceSearch, priceStatus, reloadToken, t, tab])
 
   useEffect(() => {
     if (!isOpen || tab !== 'rules') return
@@ -333,9 +334,12 @@ export function ModelPriceToolsDrawer({
                 </Text>
               )}
               {priceError !== '' && (
-                <Text as="p" display="block" type="supporting" color="primary" role="alert">
-                  {priceError}
-                </Text>
+                <Stack direction="horizontal" align="center" gap={2}>
+                  <Text as="p" type="supporting" color="primary" role="alert">
+                    {priceError}
+                  </Text>
+                  <Button size="sm" label={t('common.retry')} onClick={() => setReloadToken((n) => n + 1)} />
+                </Stack>
               )}
               {!priceLoading && priceError === '' && priceItems.length === 0 && (
                 <EmptyState title={t('modelPrices.search.empty')} />

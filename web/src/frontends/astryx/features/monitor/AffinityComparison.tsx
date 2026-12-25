@@ -140,6 +140,7 @@ export function AffinityComparison({
     },
     {
       key: 'mode',
+      minWidth: 280,
       labelId: 'monitor.usage.affinity.mode',
       numeric: false,
       cell: (r) =>

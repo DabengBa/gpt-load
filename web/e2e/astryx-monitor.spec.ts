@@ -992,6 +992,19 @@ test('monitor populated content stays within responsive page bounds', async ({
         Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
       ),
     ).toBeLessThanOrEqual(width)
+    const clippedHeadings = await page.getByRole('columnheader').evaluateAll((headers) =>
+      headers.filter((header) => Array.from(header.querySelectorAll('*')).some(
+        (el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 &&
+          getComputedStyle(el).textOverflow === 'ellipsis',
+      )).map((header) => header.textContent),
+    )
+    expect(clippedHeadings).toEqual([])
+    if (width === 390) {
+      const cost = page.getByRole('columnheader').last()
+      await cost.scrollIntoViewIfNeeded()
+      await expect(cost.getByRole('button')).toBeInViewport({ ratio: 1 })
+      await cost.getByRole('button').click({ trial: true, timeout: 3000 })
+    }
     await page.screenshot({
       path: testInfo.outputPath('monitor-' + width + '.png'),
       fullPage: true,

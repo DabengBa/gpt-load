@@ -99,6 +99,7 @@ export function GroupCollectionTable({
   const t = useT()
   const intl = useIntl()
   const navigate = useNavigate()
+  const showScrollHint = useMediaQuery('(max-width: 1360px)')
   const narrowViewport = useMediaQuery('(max-width: 680px)')
 
   function channelName(channelID: string): string {
@@ -122,7 +123,7 @@ export function GroupCollectionTable({
       {
         key: 'group',
         header: t('groups.collection.columns.group'),
-        width: narrowViewport ? pixel(120) : proportional(1.3),
+        width: narrowViewport ? pixel(120) : proportional(1.3, { minWidth: 120 }),
         renderCell: (group): ReactNode => (
           <RouteLink
             to={groupDetailHref(group.id)}
@@ -140,7 +141,7 @@ export function GroupCollectionTable({
       {
         key: 'status',
         header: t('groups.collection.columns.status'),
-        width: pixel(180),
+        width: pixel(146),
         renderCell: (group): ReactNode => (
           <HStack as="span" align="center" gap={2}>
             <Switch
@@ -160,7 +161,7 @@ export function GroupCollectionTable({
       {
         key: 'channel',
         header: t('groups.collection.columns.channel'),
-        width: proportional(1.4),
+        width: proportional(1.5, { minWidth: 168 }),
         renderCell: (group): ReactNode => {
           const channel = channelsByID[group.channel_id]
           return (
@@ -193,7 +194,7 @@ export function GroupCollectionTable({
       {
         key: 'site-balance',
         header: t('groups.collection.siteBalance'),
-        width: pixel(170),
+        width: pixel(112),
         renderCell: (group): ReactNode => {
           const site = group.site_info
           if (!site) return '—'
@@ -226,7 +227,7 @@ export function GroupCollectionTable({
       {
         key: 'site-ratio',
         header: t('groups.collection.siteRatio'),
-        width: pixel(160),
+        width: pixel(144),
         renderCell: (group): ReactNode => {
           const site = group.site_info
           if (!site) return '—'
@@ -258,7 +259,7 @@ export function GroupCollectionTable({
             </Text>
           </Tooltip>
         ),
-        width: pixel(130),
+        width: pixel(88),
         align: 'end',
         renderCell: (group): ReactNode => (
           <HStack as="span" align="center" justify="end" gap={0.5}>
@@ -282,7 +283,7 @@ export function GroupCollectionTable({
       {
         key: 'credentialHealth',
         header: t('groups.collection.columns.credentialHealth'),
-        width: proportional(narrowViewport ? 1.2 : 1),
+        width: proportional(1, { minWidth: 112 }),
         renderCell: (group): ReactNode => {
           const label =
             group.credential_configured && group.credential_status !== null
@@ -305,7 +306,7 @@ export function GroupCollectionTable({
       {
         key: 'actions',
         header: t('groups.collection.columns.actions'),
-        width: pixel(narrowViewport ? 260 : 212),
+        width: pixel(narrowViewport ? 232 : 168),
         align: 'end',
         renderCell: (group): ReactNode => (
           <HStack as="span" align="center" justify="end" gap={1}>
@@ -358,7 +359,7 @@ export function GroupCollectionTable({
 
   return (
     <VStack gap={1} paddingBlockStart={1}>
-      {narrowViewport && (
+      {showScrollHint && (
         <HStack align="center" gap={1.5}>
           <Icon icon={MoveHorizontal} size="sm" />
           <Text as="span" type="supporting" color="secondary">

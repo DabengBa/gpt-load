@@ -179,7 +179,7 @@ export default {
     localeEn: 'English',
     localeZhShort: '中文',
     localeEnShort: 'EN',
-    themeSystem: 'Use system theme',
+    themeSystem: 'System',
     themeLight: 'Light',
     themeDark: 'Dark',
     useSystemTheme: 'Use system theme',
