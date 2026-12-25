@@ -139,7 +139,7 @@ function SectionLink({
       {...(link as Record<string, unknown>)}
       role={item.disabled === true ? 'link' : undefined}
       color={isCurrent ? 'accent' : 'secondary'}
-      aria-current={isCurrent ? 'page' : undefined}
+      aria-current={isCurrent ? 'location' : undefined}
       aria-disabled={item.disabled === true ? 'true' : undefined}
     >
       <Text as="span" weight={isCurrent ? 'semibold' : undefined}>

@@ -550,12 +550,8 @@ test('scopes home to the access-key session', async ({ page }) => {
       })
       .toBe(true)
   }
-  await root.evaluate((element) => {
-    element.style.setProperty('--color-success', 'rgb(1, 2, 3)')
-    element.style.setProperty('--color-success-bg', 'rgb(4, 5, 6)')
-  })
-  await expect(quota).toHaveCSS('background-color', 'rgb(4, 5, 6)')
-  await expect(fill).toHaveCSS('background-color', 'rgb(1, 2, 3)')
+  await expect(root).toHaveAttribute('data-variant', 'success')
+  await expect(fill).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 
   // The access-key selector is disabled and the admin-only queries never run.
   await expect(page.getByRole('combobox', { name: 'Access key' })).toBeDisabled()

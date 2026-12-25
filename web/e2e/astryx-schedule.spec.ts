@@ -1036,10 +1036,11 @@ test('model picker keeps the search fixed and exposes truncated names in both th
       page.getByRole('tooltip').filter({ hasText: longName }).filter({ visible: true }).first(),
     ).toBeVisible()
     const before = await search.boundingBox()
-    await list.evaluate((el) => {
+    const scrollport = sidebar.locator('.astryx-scrollable-area')
+    await scrollport.evaluate((el) => {
       el.scrollTop = el.scrollHeight
     })
-    expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+    expect(await scrollport.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
     expect((await search.boundingBox())!.y).toBe(before!.y)
     await search.fill('no-match')
     await expect(sidebar.getByText('未找到匹配模型', { exact: true })).toBeVisible()
@@ -1047,9 +1048,10 @@ test('model picker keeps the search fixed and exposes truncated names in both th
     await page.screenshot({ path: testInfo.outputPath(`model-picker-${theme}.png`) })
   }
   await page.setViewportSize({ width: 1440, height: 450 })
-  const shortList = (await list.boundingBox())!
+  const shortScrollport = sidebar.locator('.astryx-scrollable-area')
+  const shortList = (await shortScrollport.boundingBox())!
   expect(shortList.y + shortList.height).toBeLessThanOrEqual(450)
-  await list.evaluate((el) => {
+  await shortScrollport.evaluate((el) => {
     el.scrollTop = el.scrollHeight
   })
   await expect(list.getByRole('button', { name: 'model-23' })).toBeInViewport()

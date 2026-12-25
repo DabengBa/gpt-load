@@ -81,7 +81,7 @@ function ModelList({
         startIcon={<Icon icon={Search} size="sm" />}
       />
       <ScrollableArea
-        height={compact ? 320 : 520}
+        height={compact ? 'min(320px, calc(100vh - 180px))' : 'min(520px, calc(100vh - 200px))'}
         label={labels.selectModel ?? labels.model ?? ''}
       >
         <Stack

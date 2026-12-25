@@ -1,6 +1,7 @@
 import {
   Collapsible,
   HStack,
+  Link,
   Pagination,
   ScrollableArea,
   StatusDot,
@@ -25,7 +26,6 @@ import {
 import { formatEstimatedCost, formatInteger, formatPercent, formatTokens } from '@shared/lib/format'
 
 import { useT } from '../../app/i18n'
-import { RouteLink } from '../../app/route-link'
 import { CostIntegrityRowValue } from '../../components/CostIntegrityNotice'
 
 interface BreakdownColumn extends UsageColumn<UsageBreakdownRowDto> {
@@ -177,7 +177,11 @@ function useBreakdownColumns({
               </HStack>
             }
           >
-            <ScrollableArea height={160} label={t('monitor.usage.breakdown.history')}>
+            <ScrollableArea
+              height={160}
+              width="min(180px, calc(100vw - 140px))"
+              label={t('monitor.usage.breakdown.history')}
+            >
               <VStack as="ul" gap={1} padding={2} aria-label={t('monitor.usage.breakdown.history')}>
                 {[...buckets].reverse().map((bucket) => (
                   <VStack as="li" key={bucket.start}>
@@ -202,9 +206,9 @@ function useBreakdownColumns({
         const knownGroup = groups.find((group) => group.id === row.group_id)
         if (knownGroup === undefined || row.group_id === undefined) return groupName(row)
         return (
-          <RouteLink to={`/groups/${row.group_id}`}>
+          <Link href={`/groups/${row.group_id}`}>
             {knownGroup.name}
-          </RouteLink>
+          </Link>
         )
       },
       total: () => '—',
