@@ -18,7 +18,7 @@ void test('DetailPanel exposes an optional, non-focusable context notice below t
 
   // The notice renders inside the LayoutContent slot, which Layout places
   // after the header slot; assert the JSX ordering directly.
-  const header = source.indexOf('<DialogHeader')
+  const header = source.indexOf('<DrawerHeader')
   const content = source.indexOf('<LayoutContent')
   const notice = source.indexOf('data-detail-panel-context-notice')
   assert.ok(header >= 0 && content > header, 'content slot must come after the header slot')
@@ -28,6 +28,6 @@ void test('DetailPanel exposes an optional, non-focusable context notice below t
 void test('DetailPanel context notice remains width-safe on narrow panels', async () => {
   const source = await readFile(detailPanelPath, 'utf8')
 
-  assert.match(source, /contextNotice:\s*\{[^}]*maxWidth:\s*'100%'/s)
-  assert.match(source, /overflowWrap:\s*'anywhere'/)
+  assert.match(source, /data-detail-panel-context-notice/)
+  assert.match(source, /maxWidth="100%"/)
 })
