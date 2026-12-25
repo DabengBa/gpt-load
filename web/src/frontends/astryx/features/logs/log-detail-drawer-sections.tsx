@@ -1,17 +1,23 @@
-import * as stylex from '@stylexjs/stylex'
 import {
   Badge,
+  Banner,
   Button,
+  Card,
+  Code,
   Collapsible,
-  Skeleton,
-  Icon,
+  Divider,
+  Grid,
   Heading,
-  VStack,
   HStack,
+  Icon,
+  Skeleton,
   Stack,
   Text,
+  Tooltip,
+  VisuallyHidden,
+  VStack,
 } from '@astryxdesign/core'
-import { RefreshCw, TriangleAlert } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
 import type {
@@ -25,8 +31,7 @@ import { CopyButton } from '../../components/CopyButton'
 import { AttemptChain } from './log-detail-attempts'
 import { PricingModeIndicator } from './PricingModeIndicator'
 import { LogRouteIdentity } from './LogRouteIdentity'
-import { badgeIcons, badgeVariants, styles } from './log-detail-drawer.styles'
-import { statusTone } from './log-detail-drawer-model'
+import { badgeIcons, badgeVariants, statusTone } from './log-detail-drawer-model'
 import { CredentialCopyChip, LogInstant, OverflowTip } from './log-detail-drawer-parts'
 import type { LogDetailCost } from './log-detail-cost'
 import type { LogDetailLabels } from './log-detail-labels'
@@ -36,77 +41,77 @@ type T = (id: MessageId, values?: Record<string, string | number>) => string
 
 export function DrawerSkeleton({ initialLoading, t }: { initialLoading: boolean; t: T }) {
   return (
-    <section
+    <VStack
+      as="section"
       data-testid="skeleton-surface"
       data-variant="detail"
-      {...stylex.props(styles.skeletonSurface, !initialLoading && styles.skeletonConcealed)}
+      gap={4}
+      paddingBlock={4}
       role={initialLoading ? 'status' : undefined}
       aria-label={initialLoading ? t('monitor.logs.drawer.loading') : undefined}
       aria-busy={initialLoading ? true : undefined}
       aria-hidden={initialLoading ? undefined : true}
+      hidden={!initialLoading}
     >
-      <Text as="span" type="inherit" xstyle={styles.srOnly}>
-        {t('monitor.logs.drawer.loading')}
-      </Text>
+      <VisuallyHidden>{t('monitor.logs.drawer.loading')}</VisuallyHidden>
       <Skeleton width="46%" height={32} radius={2} aria-hidden="true" />
       <Skeleton height={72} radius={2} aria-hidden="true" />
       <Skeleton height={50} radius={2} aria-hidden="true" />
       <Skeleton height={132} radius={2} aria-hidden="true" />
       <Skeleton height={132} radius={2} aria-hidden="true" />
       <Skeleton height={132} radius={2} aria-hidden="true" />
-    </section>
+    </VStack>
   )
 }
 
 export function DrawerError({ t, onRetry }: { t: T; onRetry: () => void }) {
   return (
-    <HStack role="alert" xstyle={[styles.queryFeedback, styles.queryFeedbackError]}>
-      <Icon icon={TriangleAlert} size="md" />
-      <Text as="span" type="inherit" xstyle={styles.queryFeedbackText}>
-        {t('monitor.logs.drawer.loadFailed')}
-      </Text>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        xstyle={styles.queryFeedbackRetry}
-        label={t('common.retry')}
-        icon={<Icon icon={RefreshCw} size="sm" />}
-        onClick={onRetry}
+    <Stack role="alert" paddingBlock={4}>
+      <Banner
+        status="error"
+        title={t('monitor.logs.drawer.loadFailed')}
+        endContent={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            label={t('common.retry')}
+            icon={<Icon icon={RefreshCw} size="sm" />}
+            onClick={onRetry}
+          />
+        }
       />
-    </HStack>
+    </Stack>
   )
 }
 
 export function DrawerHeader({ log, t }: { log: RequestLogDetailDto; t: T }) {
   return (
-    <VStack as="header" xstyle={styles.summary}>
-      <Badge
-        variant={badgeVariants[statusTone(log.status)]}
-        icon={(() => {
-          const StatusIcon = badgeIcons[statusTone(log.status)]
-          return <StatusIcon size={12} aria-hidden="true" />
-        })()}
-        label={`${t(`monitor.logs.status.${log.status}` as MessageId)}${
-          log.status !== 'success' && log.status_code ? ` · ${log.status_code}` : ''
-        }`}
-        xstyle={styles.badge}
-      />
-      <Text as="span" type="inherit" xstyle={styles.time}>
-        <LogInstant instant={log.completed_at_ms} />
-      </Text>
-      <Text as="span" type="inherit" xstyle={styles.requestId}>
-        <OverflowTip content={log.request_id} xstyle={styles.requestIdCode}>
-          {log.request_id}
-        </OverflowTip>
+    <VStack as="header" gap={2} paddingBlock={4}>
+      <HStack align="center" justify="between" wrap="wrap" gap={2}>
+        <Badge
+          variant={badgeVariants[statusTone(log.status)]}
+          icon={(() => {
+            const StatusIcon = badgeIcons[statusTone(log.status)]
+            return <StatusIcon size={12} aria-hidden="true" />
+          })()}
+          label={`${t(`monitor.logs.status.${log.status}` as MessageId)}${
+            log.status !== 'success' && log.status_code ? ` · ${log.status_code}` : ''
+          }`}
+        />
+        <Text as="span" type="code" color="secondary">
+          <LogInstant instant={log.completed_at_ms} />
+        </Text>
+      </HStack>
+      <HStack align="center" gap={1.5} wrap="wrap">
+        <OverflowTip content={log.request_id}>{log.request_id}</OverflowTip>
         <CopyButton
           value={log.request_id}
           label={t('monitor.logs.drawer.copyRequestId')}
           successLabel={t('common.copied')}
           failureLabel={t('common.copyFailed')}
-          xstyle={styles.requestIdCopy}
         />
-      </Text>
+      </HStack>
     </VStack>
   )
 }
@@ -161,6 +166,7 @@ export interface DrawerFinalProps {
   finalAttempt: RequestLogAttemptDto | null
   labels: LogDetailLabels
 }
+
 function DrawerFinalRoute({
   log,
   open,
@@ -187,9 +193,11 @@ function DrawerFinalRoute({
   resolveCredentialCopyValue: () => Promise<string>
 }) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={[styles.gridCell, styles.wide]}>
-      <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.routeIdentity')}</dt>
-      <dd {...stylex.props(styles.description, styles.route)}>
+    <VStack gap={0.5}>
+      <Text as="span" type="label" color="secondary">
+        {t('monitor.logs.drawer.routeIdentity')}
+      </Text>
+      <HStack align="center" wrap="wrap" gap={1.5}>
         <LogRouteIdentity
           groupId={log.group_id}
           groupName={finalGroupName}
@@ -211,11 +219,10 @@ function DrawerFinalRoute({
             successLabel={t('common.copied')}
             failureLabel={t('common.copyFailed')}
             resolveValue={revealsCredential ? resolveCredentialCopyValue : undefined}
-            xstyle={styles.routeCopyChip}
           />
         )}
-      </dd>
-    </Text>
+      </HStack>
+    </VStack>
   )
 }
 
@@ -237,21 +244,29 @@ function DrawerFinalModel({
     finalAttempt?.route_mode ?? null,
   )
   return (
-    <>
-      <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-        <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.upstreamProtocol')}</dt>
-        <dd {...stylex.props(styles.description)}>
+    <Grid columns={{ minWidth: 180, max: 2 }} gap={3}>
+      <VStack gap={0.5}>
+        <Text as="span" type="label" color="secondary">
+          {t('monitor.logs.drawer.upstreamProtocol')}
+        </Text>
+        <Text as="span" type="supporting">
           {upstreamProtocolLabel(log.upstream_protocol)}
-        </dd>
-      </Text>
-      <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-        <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.upstreamModel')}</dt>
-        <dd {...stylex.props(styles.description)}>
-          <code>{log.upstream_model ?? '—'}</code>
-          {reasoning !== '' && <small {...stylex.props(styles.reasoning)}>{reasoning}</small>}
-        </dd>
-      </Text>
-    </>
+        </Text>
+      </VStack>
+      <VStack gap={0.5}>
+        <Text as="span" type="label" color="secondary">
+          {t('monitor.logs.drawer.upstreamModel')}
+        </Text>
+        <HStack align="center" gap={1.5} wrap="wrap">
+          <Code>{log.upstream_model ?? '—'}</Code>
+          {reasoning !== '' && (
+            <Text as="span" type="label" color="secondary">
+              {reasoning}
+            </Text>
+          )}
+        </HStack>
+      </VStack>
+    </Grid>
   )
 }
 
@@ -260,40 +275,43 @@ function DrawerFinalObservation({ log, t }: { log: RequestLogDetailDto; t: T }) 
   const mismatch = log.model_consistency === 'mismatch'
   const tone = mismatch ? 'warning' : 'neutral'
   return (
-    <Stack xstyle={[styles.modelObservation, mismatch && styles.modelObservationMismatch]}>
-      <HStack xstyle={styles.modelObservationHeading}>
-        <strong>{t('monitor.logs.drawer.modelObservation')}</strong>
-        <Badge
-          variant={badgeVariants[tone]}
-          icon={(() => {
-            const ObservationIcon = badgeIcons[tone]
-            return <ObservationIcon size={12} aria-hidden="true" />
-          })()}
-          label={t(
-            mismatch
-              ? 'monitor.logs.modelConsistency.mismatchLabel'
-              : 'monitor.logs.modelConsistency.unknownLabel',
-          )}
-          xstyle={styles.badge}
-        />
-      </HStack>
-      <dl {...stylex.props(styles.grid)}>
-        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-          <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.requestedModel')}</dt>
-          <dd {...stylex.props(styles.description)}>
-            <code>{log.upstream_model ?? '—'}</code>
-          </dd>
-        </Text>
-        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-          <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.reportedModel')}</dt>
-          <dd {...stylex.props(styles.description)}>
-            <code>
+    <Card variant={mismatch ? 'yellow' : 'muted'} padding={3}>
+      <VStack gap={2}>
+        <HStack align="center" justify="between" gap={2}>
+          <Text as="span" type="label" weight="semibold">
+            {t('monitor.logs.drawer.modelObservation')}
+          </Text>
+          <Badge
+            variant={badgeVariants[tone]}
+            icon={(() => {
+              const ObservationIcon = badgeIcons[tone]
+              return <ObservationIcon size={12} aria-hidden="true" />
+            })()}
+            label={t(
+              mismatch
+                ? 'monitor.logs.modelConsistency.mismatchLabel'
+                : 'monitor.logs.modelConsistency.unknownLabel',
+            )}
+          />
+        </HStack>
+        <Grid columns={{ minWidth: 160, max: 2 }} gap={3}>
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.logs.drawer.requestedModel')}
+            </Text>
+            <Code>{log.upstream_model ?? '—'}</Code>
+          </VStack>
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.logs.drawer.reportedModel')}
+            </Text>
+            <Code>
               {log.upstream_reported_model ?? t('monitor.logs.modelConsistency.notObserved')}
-            </code>
-          </dd>
-        </Text>
-      </dl>
-    </Stack>
+            </Code>
+          </VStack>
+        </Grid>
+      </VStack>
+    </Card>
   )
 }
 
@@ -315,34 +333,31 @@ export function DrawerFinal(props: DrawerFinalProps) {
   } = props
   const { upstreamProtocolLabel, upstreamReasoningLabel } = labels
   return (
-    <section {...stylex.props(styles.section)} data-testid="log-detail__section">
-      <Heading level={3} xstyle={styles.sectionTitle}>
-        {t('monitor.logs.drawer.finalExecution')}
-      </Heading>
-      <dl {...stylex.props(styles.grid)}>
-        <DrawerFinalRoute
-          log={log}
-          open={open}
-          requestId={requestId}
-          providerUrls={providerUrls}
-          t={t}
-          finalGroupName={finalGroupName}
-          finalChannel={finalChannel}
-          groupDeleted={groupDeleted}
-          groupResolved={groupResolved}
-          revealsCredential={revealsCredential}
-          resolveCredentialCopyValue={resolveCredentialCopyValue}
-        />
-        <DrawerFinalModel
-          log={log}
-          t={t}
-          finalAttempt={finalAttempt}
-          upstreamProtocolLabel={upstreamProtocolLabel}
-          upstreamReasoningLabel={upstreamReasoningLabel}
-        />
-      </dl>
+    <VStack as="section" gap={3} paddingBlock={4} data-testid="log-detail__section">
+      <Divider />
+      <Heading level={3}>{t('monitor.logs.drawer.finalExecution')}</Heading>
+      <DrawerFinalRoute
+        log={log}
+        open={open}
+        requestId={requestId}
+        providerUrls={providerUrls}
+        t={t}
+        finalGroupName={finalGroupName}
+        finalChannel={finalChannel}
+        groupDeleted={groupDeleted}
+        groupResolved={groupResolved}
+        revealsCredential={revealsCredential}
+        resolveCredentialCopyValue={resolveCredentialCopyValue}
+      />
+      <DrawerFinalModel
+        log={log}
+        t={t}
+        finalAttempt={finalAttempt}
+        upstreamProtocolLabel={upstreamProtocolLabel}
+        upstreamReasoningLabel={upstreamReasoningLabel}
+      />
       <DrawerFinalObservation log={log} t={t} />
-    </section>
+    </VStack>
   )
 }
 
@@ -353,6 +368,7 @@ export interface DrawerUsageProps {
   locale: string
   cost: LogDetailCost
 }
+
 export function DrawerUsage({ log, selfScoped, t, locale, cost }: DrawerUsageProps) {
   const {
     usageDisplayState,
@@ -368,131 +384,149 @@ export function DrawerUsage({ log, selfScoped, t, locale, cost }: DrawerUsagePro
     receiptTotalLabel,
   } = cost
   return (
-    <section {...stylex.props(styles.section)} data-testid="log-detail__section">
+    <VStack as="section" gap={3} paddingBlock={4} data-testid="log-detail__section">
+      <Divider />
       <Collapsible
         data-testid="log-usage-chain"
         defaultIsOpen={false}
         chevronPosition="start"
         trigger={
-          <Text as="span" type="inherit" xstyle={styles.chainSummary}>
-            <Text as="span" type="inherit">
-              {t('monitor.logs.drawer.usage.title')}
-            </Text>
+          <Text as="span" type="supporting" weight="semibold">
+            {t('monitor.logs.drawer.usage.title')}
           </Text>
         }
-        xstyle={styles.attemptChain}
       >
-        <dl {...stylex.props(styles.grid, styles.usageChainGrid)}>
-          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-            <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.usage.usageStateLabel')}</dt>
-            <dd {...stylex.props(styles.description)}>{usageStateLabel}</dd>
-          </Text>
-          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-            <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.usage.costStateLabel')}</dt>
-            <dd {...stylex.props(styles.description)}>{costStateLabel}</dd>
-          </Text>
-          {usageDisplayState === 'reported' && (
-            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-              <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.input')}</dt>
-              <dd
-                {...stylex.props(styles.description)}
-                title={formatLogTokenCount(log.input_tokens, locale)}
-              >
-                {formatCompactLogTokenCount(log.input_tokens, locale)}
-              </dd>
-            </Text>
-          )}
-          {usageDisplayState === 'reported' && (
-            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-              <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.output')}</dt>
-              <dd
-                {...stylex.props(styles.description)}
-                title={formatLogTokenCount(log.output_tokens, locale)}
-              >
-                {formatCompactLogTokenCount(log.output_tokens, locale)}
-              </dd>
-            </Text>
-          )}
-          {usageDisplayState === 'reported' && log.thinking_tokens !== undefined && (
-            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-              <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.thinking')}</dt>
-              <dd
-                {...stylex.props(styles.description)}
-                title={
-                  log.thinking_tokens === null
-                    ? undefined
-                    : formatLogTokenCount(log.thinking_tokens, locale)
-                }
-              >
-                {log.thinking_tokens === null
-                  ? '—'
-                  : formatCompactLogTokenCount(log.thinking_tokens, locale)}
-              </dd>
-            </Text>
-          )}
-          {cacheRows.map((row) => (
-            <Text as="div" type="inherit" display="block" key={row.label} xstyle={styles.gridCell}>
-              <dt {...stylex.props(styles.term)}>{row.label}</dt>
-              <dd {...stylex.props(styles.description)}>
-                {formatLogTokenCount(row.value, locale)}
-              </dd>
-            </Text>
-          ))}
-          {cacheRows.length > 0 && (
-            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-              <dt {...stylex.props(styles.term)}>{t('monitor.logs.tokens.cacheHitRate')}</dt>
-              <dd {...stylex.props(styles.description)}>{cacheRateLabel}</dd>
-            </Text>
-          )}
-          {costDisplayState !== 'unpriced' && (
-            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-              <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.usage.estimatedCost')}</dt>
-              <dd {...stylex.props(styles.description, styles.cost)}>
-                <Text as="span" type="inherit">
-                  {costAmountLabel}
+        <VStack gap={3} paddingBlockStart={3}>
+          <Grid columns={{ minWidth: 180, max: 2 }} gap={3}>
+            <VStack gap={0.5}>
+              <Text as="span" type="label" color="secondary">
+                {t('monitor.logs.drawer.usage.usageStateLabel')}
+              </Text>
+              <Text as="span" type="supporting">
+                {usageStateLabel}
+              </Text>
+            </VStack>
+            <VStack gap={0.5}>
+              <Text as="span" type="label" color="secondary">
+                {t('monitor.logs.drawer.usage.costStateLabel')}
+              </Text>
+              <Text as="span" type="supporting">
+                {costStateLabel}
+              </Text>
+            </VStack>
+            {usageDisplayState === 'reported' && (
+              <VStack gap={0.5}>
+                <Text as="span" type="label" color="secondary">
+                  {t('monitor.logs.tokens.input')}
                 </Text>
-                <PricingModeIndicator
-                  mode={log.pricing_mode}
-                  contextThresholdTokens={log.context_threshold_tokens}
-                  xstyle={[styles.pricingModeIndicator]}
-                />
-              </dd>
-            </Text>
-          )}
-          {!selfScoped && receipt !== undefined && (
-            <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-              <dt {...stylex.props(styles.term)}>{t('monitor.logs.receipt.identity')}</dt>
-              <dd {...stylex.props(styles.description)}>
-                <code>{pricingIdentity}</code>
-              </dd>
-            </Text>
-          )}
+                <Tooltip content={formatLogTokenCount(log.input_tokens, locale)}>
+                  <Text as="span" type="supporting">
+                    {formatCompactLogTokenCount(log.input_tokens, locale)}
+                  </Text>
+                </Tooltip>
+              </VStack>
+            )}
+            {usageDisplayState === 'reported' && (
+              <VStack gap={0.5}>
+                <Text as="span" type="label" color="secondary">
+                  {t('monitor.logs.tokens.output')}
+                </Text>
+                <Tooltip content={formatLogTokenCount(log.output_tokens, locale)}>
+                  <Text as="span" type="supporting">
+                    {formatCompactLogTokenCount(log.output_tokens, locale)}
+                  </Text>
+                </Tooltip>
+              </VStack>
+            )}
+            {usageDisplayState === 'reported' && log.thinking_tokens !== undefined && (
+              <VStack gap={0.5}>
+                <Text as="span" type="label" color="secondary">
+                  {t('monitor.logs.tokens.thinking')}
+                </Text>
+                {log.thinking_tokens === null ? (
+                  <Text as="span" type="supporting">
+                    —
+                  </Text>
+                ) : (
+                  <Tooltip content={formatLogTokenCount(log.thinking_tokens, locale)}>
+                    <Text as="span" type="supporting">
+                      {formatCompactLogTokenCount(log.thinking_tokens, locale)}
+                    </Text>
+                  </Tooltip>
+                )}
+              </VStack>
+            )}
+            {cacheRows.map((row) => (
+              <VStack gap={0.5} key={row.label}>
+                <Text as="span" type="label" color="secondary">
+                  {row.label}
+                </Text>
+                <Text as="span" type="supporting">
+                  {formatLogTokenCount(row.value, locale)}
+                </Text>
+              </VStack>
+            ))}
+            {cacheRows.length > 0 && (
+              <VStack gap={0.5}>
+                <Text as="span" type="label" color="secondary">
+                  {t('monitor.logs.tokens.cacheHitRate')}
+                </Text>
+                <Text as="span" type="supporting">
+                  {cacheRateLabel}
+                </Text>
+              </VStack>
+            )}
+            {costDisplayState !== 'unpriced' && (
+              <VStack gap={0.5}>
+                <Text as="span" type="label" color="secondary">
+                  {t('monitor.logs.drawer.usage.estimatedCost')}
+                </Text>
+                <HStack align="center" gap={1.5}>
+                  <Text as="span" type="supporting">
+                    {costAmountLabel}
+                  </Text>
+                  <PricingModeIndicator
+                    mode={log.pricing_mode}
+                    contextThresholdTokens={log.context_threshold_tokens}
+                  />
+                </HStack>
+              </VStack>
+            )}
+            {!selfScoped && receipt !== undefined && (
+              <VStack gap={0.5}>
+                <Text as="span" type="label" color="secondary">
+                  {t('monitor.logs.receipt.identity')}
+                </Text>
+                <Code>{pricingIdentity}</Code>
+              </VStack>
+            )}
+          </Grid>
 
           {!selfScoped &&
             costDisplayState !== 'unpriced' &&
             receipt !== undefined &&
             usageDisplayState === 'reported' && (
-              <Text as="div" type="inherit" display="block" xstyle={[styles.gridCell, styles.wide]}>
-                <dt {...stylex.props(styles.term)}>{t('monitor.logs.receipt.formula')}</dt>
-                <dd {...stylex.props(styles.description, styles.formula)}>
-                  <Text as="span" type="inherit">
-                    {t('monitor.logs.receipt.input')} = {formula.input}
-                  </Text>
-                  <Text as="span" type="inherit">
-                    {t('monitor.logs.receipt.output')} = {formula.output}
-                  </Text>
-                  <>
-                    <Text as="span" type="inherit">
-                      {t('monitor.logs.receipt.total')} = {receiptTotalLabel}
-                    </Text>
-                    <small>{t('monitor.logs.receipt.rounding')}</small>
-                  </>
-                </dd>
-              </Text>
+              <VStack gap={1}>
+                <Text as="span" type="label" color="secondary">
+                  {t('monitor.logs.receipt.formula')}
+                </Text>
+                <Text as="span" type="code">
+                  {t('monitor.logs.receipt.input')} = {formula.input}
+                </Text>
+                <Text as="span" type="code">
+                  {t('monitor.logs.receipt.output')} = {formula.output}
+                </Text>
+                <Text as="span" type="code">
+                  {t('monitor.logs.receipt.total')} = {receiptTotalLabel}
+                </Text>
+                <Text as="span" type="label" color="secondary">
+                  {t('monitor.logs.receipt.rounding')}
+                </Text>
+              </VStack>
             )}
-        </dl>
+        </VStack>
       </Collapsible>
-    </section>
+    </VStack>
   )
 }
 
@@ -513,6 +547,7 @@ export interface DrawerAttemptsProps {
   isFinalAttempt: (a: RequestLogAttemptDto) => boolean
   showAttemptOperation: (a: RequestLogAttemptDto) => boolean
 }
+
 export function DrawerAttempts(props: DrawerAttemptsProps) {
   const {
     log,

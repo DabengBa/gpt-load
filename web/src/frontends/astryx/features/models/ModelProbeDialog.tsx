@@ -1,11 +1,10 @@
-import { AlertDialog, Dialog, DialogHeader, Layout, LayoutContent, Text } from '@astryxdesign/core'
+import { AlertDialog, Dialog, DialogHeader, Layout, LayoutContent, VStack } from '@astryxdesign/core'
 import { useState } from 'react'
 import { useIntl } from 'react-intl'
 
 import type { ModelProbeResultDto } from '@shared/control/resources/model-probe'
 
 import { useT } from '../../app/i18n'
-import { styles } from './model-probe-dialog-styles'
 import { buildProbeLabels, buildProbeGroups, useProbeStateSync } from './ModelProbeDialogUtils'
 import {
   ProbeBanners,
@@ -135,7 +134,7 @@ export function ModelProbeDialog({
           }
           content={
             <LayoutContent isScrollable>
-              <Text as="div" type="inherit" display="block" xstyle={styles.body}>
+              <VStack gap={3}>
                 <ProbeBanners
                   labels={labels}
                   pending={pending}
@@ -165,7 +164,7 @@ export function ModelProbeDialog({
                     apply={apply}
                   />
                 )}
-              </Text>
+              </VStack>
             </LayoutContent>
           }
           footer={

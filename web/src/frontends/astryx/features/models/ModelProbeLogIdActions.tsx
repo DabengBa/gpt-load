@@ -1,10 +1,9 @@
-import { Button, Icon, Text } from '@astryxdesign/core'
+import { Badge, Button, HStack, Icon, Text } from '@astryxdesign/core'
 import { Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useT } from '../../app/i18n'
 import { useClipboardCopy } from '../../app/use-clipboard-copy'
-import { styles } from './model-probe-dialog-styles'
 
 type CopyChipState = 'idle' | 'success' | 'failure'
 
@@ -62,39 +61,34 @@ function LogIdCopyChip({
   }
 
   return (
-    <Text as="span" type="inherit" xstyle={styles.copyChipWrap}>
+    <HStack as="span" align="center" gap={1.5}>
       <Button
         variant="ghost"
         size="sm"
         label={label}
-        xstyle={[
-          styles.copyChip,
-          state === 'success' && styles.copyChipSuccess,
-          state === 'failure' && styles.copyChipFailure,
-        ]}
+        icon={layout === 'leading' ? <Icon icon={Copy} size="sm" /> : undefined}
+        endContent={layout === 'trailing' ? <Icon icon={Copy} size="sm" /> : undefined}
         data-state={state}
         aria-label={label}
         aria-busy={pending}
         isDisabled={pending}
         onClick={() => void copyValue()}
       >
-        {layout === 'leading' && <Icon icon={Copy} size="sm" />}
-        <Text as="span" type="inherit" xstyle={styles.copyChipValue}>{value}</Text>
-        {layout === 'trailing' && <Icon icon={Copy} size="sm" />}
+        <Text as="span" type="code" maxLines={1}>
+          {value}
+        </Text>
       </Button>
       {state !== 'idle' && (
-        <Text as="span" type="inherit"
-          xstyle={[styles.copyChipFeedback,
-            state === 'failure' && styles.copyChipFeedbackFailure]}
+        <Badge
+          variant={state === 'success' ? 'success' : 'error'}
+          label={state === 'success' ? successLabel : failureLabel}
           role="status"
           aria-live="polite"
           aria-atomic="true"
-        >
-          {state === 'success' ? successLabel : failureLabel}
-        </Text>
+        />
       )}
       {dialog}
-    </Text>
+    </HStack>
   )
 }
 
@@ -121,7 +115,6 @@ export function LogIdActions({
       <Button
         variant="ghost"
         size="sm"
-        xstyle={styles.linkButton}
         label={t('monitor.modelProbe.viewLog')}
         onClick={() => onViewLog(logId)}
       />

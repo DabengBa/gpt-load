@@ -1,20 +1,22 @@
-import { Collapsible, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { Collapsible, Divider, HStack, Text, VStack } from '@astryxdesign/core'
 import type { ReactNode } from 'react'
 
 import type { RequestLogAttemptDto } from '@shared/control/resources/request-logs'
 import type { MessageId } from '@shared/i18n/message-ids'
 import type { ChannelDto } from '@shared/control/resources/channels'
 
-import { styles } from './log-detail-drawer.styles'
 import { AttemptItem } from './log-detail-attempt-item'
 
 export function TranslatedTerm({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-      <dt {...stylex.props(styles.term)}>{label}</dt>
-      <dd {...stylex.props(styles.description)}>{value}</dd>
-    </Text>
+    <VStack gap={0.5}>
+      <Text as="span" type="label" color="secondary">
+        {label}
+      </Text>
+      <Text as="span" type="supporting">
+        {value}
+      </Text>
+    </VStack>
   )
 }
 
@@ -61,51 +63,54 @@ export function AttemptChain(props: AttemptChainProps) {
   } = props
 
   return (
-    <section
-      {...stylex.props(styles.section, styles.attemptSection)}
-      data-testid="log-detail__section"
-    >
+    <VStack as="section" gap={2} paddingBlock={2} data-testid="log-detail__section">
+      <Divider />
       {attempts.length > 0 ? (
         <Collapsible
           defaultIsOpen
           chevronPosition="start"
           trigger={
-            <Text as="span" type="inherit" xstyle={styles.chainSummary}>
-              <Text as="span" type="inherit">{t('monitor.logs.drawer.attempts')}</Text>
-              <Text as="span" type="inherit" xstyle={styles.chainCount}>{attempts.length}</Text>
-            </Text>
+            <HStack align="center" gap={1.5}>
+              <Text as="span" type="supporting" weight="semibold">
+                {t('monitor.logs.drawer.attempts')}
+              </Text>
+              <Text as="span" type="code" color="secondary">
+                {attempts.length}
+              </Text>
+            </HStack>
           }
-          xstyle={styles.attemptChain}
         >
-          {attempts.map((attempt, index) => (
-            <AttemptItem
-              key={attempt.sequence}
-              t={t}
-              attempt={attempt}
-              index={index}
-              stream={stream}
-              providerUrls={providerUrls}
-              groupDeleted={groupDeleted}
-              groupResolved={groupResolved}
-              channelDefinition={channelDefinition}
-              reasonText={reasonText}
-              reasonLabel={reasonLabel}
-              errorCodeNeedsDetails={errorCodeNeedsDetails}
-              expanded={expandedErrorMessages.has(attempt.sequence)}
-              toggleErrorMessage={toggleErrorMessage}
-              operationLabel={operationLabel}
-              upstreamProtocolLabel={upstreamProtocolLabel}
-              isFinalAttempt={isFinalAttempt}
-              showAttemptOperation={showAttemptOperation}
-              dispatchStateLabel={dispatchStateLabel}
-            />
-          ))}
+          <VStack gap={1} paddingBlockStart={1}>
+            {attempts.map((attempt, index) => (
+              <AttemptItem
+                key={attempt.sequence}
+                t={t}
+                attempt={attempt}
+                index={index}
+                stream={stream}
+                providerUrls={providerUrls}
+                groupDeleted={groupDeleted}
+                groupResolved={groupResolved}
+                channelDefinition={channelDefinition}
+                reasonText={reasonText}
+                reasonLabel={reasonLabel}
+                errorCodeNeedsDetails={errorCodeNeedsDetails}
+                expanded={expandedErrorMessages.has(attempt.sequence)}
+                toggleErrorMessage={toggleErrorMessage}
+                operationLabel={operationLabel}
+                upstreamProtocolLabel={upstreamProtocolLabel}
+                isFinalAttempt={isFinalAttempt}
+                showAttemptOperation={showAttemptOperation}
+                dispatchStateLabel={dispatchStateLabel}
+              />
+            ))}
+          </VStack>
         </Collapsible>
       ) : (
-        <Text as="p" display="block" xstyle={styles.empty}>
+        <Text as="p" display="block" type="supporting" color="secondary">
           {t('monitor.logs.drawer.noAttempts')}
         </Text>
       )}
-    </section>
+    </VStack>
   )
 }

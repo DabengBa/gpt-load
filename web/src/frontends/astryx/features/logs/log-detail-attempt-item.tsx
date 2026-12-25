@@ -1,17 +1,20 @@
-import * as stylex from '@stylexjs/stylex'
+import { Badge, Card, Code, Collapsible, Divider, Grid, HStack, Text, VStack } from '@astryxdesign/core'
 
 import type { MessageId } from '@shared/i18n/message-ids'
-
 import type { RequestLogAttemptDto } from '@shared/control/resources/request-logs'
 import type { ChannelDto } from '@shared/control/resources/channels'
 import { formatLogDuration } from '@shared/domain/monitor/log-format'
 
 import { LogRouteIdentity } from './LogRouteIdentity'
-import { Badge, Collapsible, VStack, Text } from '@astryxdesign/core'
 import { TranslatedTerm } from './log-detail-attempts'
 import { ErrorMessageToggle } from './log-detail-drawer-parts'
-import { attemptTone, errorMessageNeedsDisclosure, timingTone } from './log-detail-drawer-model'
-import { badgeIcons, badgeVariants, styles } from './log-detail-drawer.styles'
+import {
+  attemptTone,
+  badgeIcons,
+  badgeVariants,
+  errorMessageNeedsDisclosure,
+  timingColor,
+} from './log-detail-drawer-model'
 
 export interface AttemptItemProps {
   t: (id: MessageId, values?: Record<string, string | number>) => string
@@ -46,49 +49,63 @@ function AttemptDetailFields(props: AttemptItemProps) {
     dispatchStateLabel,
   } = props
   return (
-    <dl {...stylex.props(styles.grid, styles.attemptDetailsGrid)}>
+    <Grid columns={{ minWidth: 180, max: 2 }} gap={3}>
       {!isFinalAttempt(attempt) && (
         <>
-          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-            <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.upstreamProtocol')}</dt>
-            <dd {...stylex.props(styles.description)}>
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.logs.drawer.upstreamProtocol')}
+            </Text>
+            <Text as="span" type="supporting">
               {upstreamProtocolLabel(attempt.upstream_protocol)}
-            </dd>
-          </Text>
-          <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-            <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.upstreamModel')}</dt>
-            <dd {...stylex.props(styles.description)}>
-              <code>{attempt.upstream_model ?? '—'}</code>
-            </dd>
-          </Text>
+            </Text>
+          </VStack>
+          <VStack gap={0.5}>
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.logs.drawer.upstreamModel')}
+            </Text>
+            <Code>{attempt.upstream_model ?? '—'}</Code>
+          </VStack>
         </>
       )}
       {showAttemptOperation(attempt) && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-          <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.operation')}</dt>
-          <dd {...stylex.props(styles.description)}>{operationLabel(attempt.operation)}</dd>
-        </Text>
+        <VStack gap={0.5}>
+          <Text as="span" type="label" color="secondary">
+            {t('monitor.logs.drawer.operation')}
+          </Text>
+          <Text as="span" type="supporting">
+            {operationLabel(attempt.operation)}
+          </Text>
+        </VStack>
       )}
-      <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-        <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.dispatchState')}</dt>
-        <dd {...stylex.props(styles.description)}>{dispatchStateLabel(attempt)}</dd>
-      </Text>
+      <VStack gap={0.5}>
+        <Text as="span" type="label" color="secondary">
+          {t('monitor.logs.drawer.dispatchState')}
+        </Text>
+        <Text as="span" type="supporting">
+          {dispatchStateLabel(attempt)}
+        </Text>
+      </VStack>
       {stream && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-          <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.clientStreamState')}</dt>
-          <dd {...stylex.props(styles.description)}>
+        <VStack gap={0.5}>
+          <Text as="span" type="label" color="secondary">
+            {t('monitor.logs.drawer.clientStreamState')}
+          </Text>
+          <Text as="span" type="supporting">
             {attempt.committed
               ? t('monitor.logs.drawer.clientStreamStarted')
               : t('monitor.logs.drawer.clientStreamNotStarted')}
-          </dd>
-        </Text>
+          </Text>
+        </VStack>
       )}
-      <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-        <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.attemptDuration')}</dt>
-        <dd {...stylex.props(styles.description, timingTone(attempt.feedback_status))}>
+      <VStack gap={0.5}>
+        <Text as="span" type="label" color="secondary">
+          {t('monitor.logs.drawer.attemptDuration')}
+        </Text>
+        <Text as="span" type="supporting" color={timingColor(attempt.feedback_status)}>
           {formatLogDuration(attempt.duration_ms)}
-        </dd>
-      </Text>
+        </Text>
+      </VStack>
       {attempt.failure_origin && (
         <TranslatedTerm
           label={t('monitor.logs.drawer.failureOrigin')}
@@ -116,15 +133,17 @@ function AttemptDetailFields(props: AttemptItemProps) {
       {attempt.rule_id && (
         <TranslatedTerm label={t('monitor.logs.drawer.ruleId')} value={attempt.rule_id} />
       )}
-      <Text as="div" type="inherit" display="block" xstyle={styles.gridCell}>
-        <dt {...stylex.props(styles.term)}>{t('monitor.logs.drawer.subsequentAttempt')}</dt>
-        <dd {...stylex.props(styles.description)}>
+      <VStack gap={0.5}>
+        <Text as="span" type="label" color="secondary">
+          {t('monitor.logs.drawer.subsequentAttempt')}
+        </Text>
+        <Text as="span" type="supporting">
           {attempt.will_retry
             ? t('monitor.logs.drawer.subsequentAttemptOccurred')
             : t('monitor.logs.drawer.noSubsequentAttempt')}
-        </dd>
-      </Text>
-    </dl>
+        </Text>
+      </VStack>
+    </Grid>
   )
 }
 
@@ -135,21 +154,22 @@ function AttemptDetails(props: AttemptItemProps) {
       defaultIsOpen
       chevronPosition="start"
       trigger={
-        <Text as="span" type="inherit" xstyle={styles.attemptDetailsSummary}>
+        <Text as="span" type="label" color="secondary">
           {t('monitor.logs.drawer.attemptDetails')}
         </Text>
       }
-      xstyle={styles.attemptDetails}
     >
-      <AttemptDetailFields {...props} />
-      {errorCodeNeedsDetails(attempt) && (
-        <Text as="div" type="inherit" display="block" xstyle={[styles.errorMessage, styles.errorMessageAttempt]}>
-          <Text as="p" display="block" xstyle={styles.errorMessageCode}>
-            <Text as="span" type="inherit">{t('monitor.logs.drawer.errorCode')}</Text>
-            <code {...stylex.props(styles.errorMessageCodeValue)}>{attempt.error_code}</code>
-          </Text>
-        </Text>
-      )}
+      <VStack gap={2} paddingBlockStart={2}>
+        <AttemptDetailFields {...props} />
+        {errorCodeNeedsDetails(attempt) && (
+          <HStack align="center" gap={2} wrap="wrap">
+            <Text as="span" type="label" color="secondary">
+              {t('monitor.logs.drawer.errorCode')}
+            </Text>
+            <Code>{attempt.error_code}</Code>
+          </HStack>
+        )}
+      </VStack>
     </Collapsible>
   )
 }
@@ -160,27 +180,21 @@ export function AttemptItem(props: AttemptItemProps) {
   const AttemptIcon = badgeIcons[tone]
   const reasonText = getReasonText(attempt)
   return (
-    <article
-      key={attempt.sequence}
-      data-testid="log-attempt"
-      {...stylex.props(
-        styles.attempt,
-        index === 0 && styles.attemptFirst,
-        index > 0 && styles.attemptBordered,
-      )}
-    >
-      <VStack as="header" xstyle={styles.attemptHeader}>
-        <Text as="span" type="inherit">{t('monitor.logs.drawer.attempt', { sequence: attempt.sequence })}</Text>
+    <VStack as="article" key={attempt.sequence} data-testid="log-attempt" gap={2} paddingBlock={2}>
+      {index > 0 && <Divider />}
+      <HStack as="header" align="center" justify="between" gap={2}>
+        <Text as="span" type="supporting" weight="semibold">
+          {t('monitor.logs.drawer.attempt', { sequence: attempt.sequence })}
+        </Text>
         <Badge
           variant={badgeVariants[tone]}
           icon={<AttemptIcon size={12} aria-hidden="true" />}
           label={`${t(
             `monitor.logs.failureCategory.${attempt.failure_category}` as MessageId,
           )}${attempt.status_code ? ` · ${attempt.status_code}` : ''}`}
-          xstyle={styles.badge}
         />
-      </VStack>
-      <Text as="div" type="inherit" display="block" xstyle={styles.attemptPrimary}>
+      </HStack>
+      <VStack gap={1}>
         <LogRouteIdentity
           groupId={attempt.group_id}
           groupName={attempt.group_name}
@@ -194,42 +208,43 @@ export function AttemptItem(props: AttemptItemProps) {
           credentialDeleted={attempt.credential_id !== null && attempt.credential_name === ''}
           appearance="plain"
         />
-        <Text as="span" type="inherit" xstyle={styles.attemptAction}>
-          <Text as="span" type="inherit" xstyle={styles.attemptActionLabel}>
+        <HStack align="center" gap={1.5} wrap="wrap">
+          <Text as="span" type="label" color="secondary">
             {t('monitor.logs.drawer.gatewayAction')}
           </Text>
-          {operationLabel(attempt.operation)}
-        </Text>
-      </Text>
+          <Text as="span" type="label">
+            {operationLabel(attempt.operation)}
+          </Text>
+        </HStack>
+      </VStack>
       {reasonText !== '' && (
-        <Text as="div" type="inherit" display="block" xstyle={styles.attemptReason}>
-          <Text as="p" display="block" xstyle={styles.errorMessageLabel}>
-            {props.reasonLabel(attempt)}
-          </Text>
-          <Text
-            as="p"
-            display="block"
-            xstyle={[
-              styles.errorMessageContent,
-              !props.expanded &&
-                errorMessageNeedsDisclosure(reasonText) &&
-                styles.errorMessageCollapsed,
-              !props.expanded &&
-                errorMessageNeedsDisclosure(reasonText) &&
-                styles.errorMessageCollapsedAttempt,
-            ]}
-          >
-            {reasonText}
-          </Text>
-          {errorMessageNeedsDisclosure(reasonText) && (
-            <ErrorMessageToggle
-              expanded={props.expanded}
-              onClick={() => props.toggleErrorMessage(attempt.sequence)}
-            />
-          )}
-        </Text>
+        <Card variant="muted" padding={3}>
+          <VStack gap={1}>
+            <Text as="p" display="block" type="label" color="secondary">
+              {props.reasonLabel(attempt)}
+            </Text>
+            <Text
+              as="p"
+              display="block"
+              type="supporting"
+              maxLines={
+                !props.expanded && errorMessageNeedsDisclosure(reasonText) ? 2 : undefined
+              }
+            >
+              {reasonText}
+            </Text>
+            {errorMessageNeedsDisclosure(reasonText) && (
+              <HStack>
+                <ErrorMessageToggle
+                  expanded={props.expanded}
+                  onClick={() => props.toggleErrorMessage(attempt.sequence)}
+                />
+              </HStack>
+            )}
+          </VStack>
+        </Card>
       )}
       <AttemptDetails {...props} />
-    </article>
+    </VStack>
   )
 }

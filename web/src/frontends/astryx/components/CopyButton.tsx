@@ -1,51 +1,10 @@
-import { Button, Dialog, DialogHeader, Layout, LayoutContent, LayoutFooter, TextInput, Icon, Text } from '@astryxdesign/core'
-import * as stylex from '@stylexjs/stylex'
+import { Badge, Button, Dialog, DialogHeader, HStack, Icon, Layout, LayoutContent, LayoutFooter, Text, TextInput, VStack } from '@astryxdesign/core'
+import type * as stylex from '@stylexjs/stylex'
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useT } from '../app/i18n'
 import { copyText } from '@shared/lib/clipboard'
-
-const styles = stylex.create({
-  control: {
-    position: 'relative',
-    display: 'inline-flex',
-  },
-  feedback: {
-    position: 'absolute',
-    zIndex: 80, // --z-popover (stylex requires a numeric literal)
-    top: 'calc(100% + var(--space-1))',
-    insetInlineEnd: 0,
-    width: 'max-content',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: 'var(--color-border-subtle)',
-    borderRadius: 'var(--radius-tag)',
-    backgroundColor: 'var(--color-surface)',
-    color: 'var(--color-text)',
-    paddingBlock: 'var(--space-1)',
-    paddingInline: 'var(--space-2)',
-    boxShadow: 'var(--shadow-card)',
-    fontSize: 'var(--text-label-xs)',
-  },
-  fallbackBody: {
-    display: 'grid',
-    gap: 'var(--space-3)',
-  },
-  fallbackValue: {
-    backgroundColor: 'var(--color-surface-sunken)',
-    fontFamily: 'var(--font-mono)',
-    fontSize: 'var(--text-sm)',
-  },
-  fallbackSuccess: {
-    color: 'var(--color-success)',
-    fontSize: 'var(--text-sm)',
-  },
-  fallbackFailure: {
-    color: 'var(--color-warning)',
-    fontSize: 'var(--text-sm)',
-  },
-})
 
 async function runCopyOperation(
   value: string,
@@ -121,7 +80,7 @@ export function CopyFallbackDialog({
         }
         content={
           <LayoutContent isScrollable>
-            <Text as="div" type="inherit" display="block" xstyle={styles.fallbackBody}>
+            <VStack gap={3}>
               <TextInput
                 label={t('common.copyFallback.valueLabel')}
                 value={value ?? ''}
@@ -129,20 +88,19 @@ export function CopyFallbackDialog({
                 autoComplete="off"
                 hasSpellCheck={false}
                 width="100%"
-                controlXstyle={styles.fallbackValue}
                 onCopy={preserveMultilineCopy}
               />
               {state === 'success' && (
-                <Text as="p" display="block" xstyle={styles.fallbackSuccess} role="status">
+                <Text as="p" display="block" type="supporting" color="accent" role="status">
                   {t('common.copied')}
                 </Text>
               )}
               {state === 'failure' && (
-                <Text as="p" display="block" xstyle={styles.fallbackFailure} role="alert">
+                <Text as="p" display="block" type="supporting" color="secondary" role="alert">
                   {t('common.copyFallback.failed')}
                 </Text>
               )}
-            </Text>
+            </VStack>
           </LayoutContent>
         }
         footer={
@@ -212,7 +170,7 @@ export function CopyButton({
   }
 
   return (
-    <Text as="span" type="inherit" xstyle={styles.control}>
+    <HStack as="span" align="center" gap={1.5}>
       <Button
         variant="secondary"
         size="sm"
@@ -226,16 +184,15 @@ export function CopyButton({
         xstyle={xstyle}
       />
       {state !== 'idle' && (
-        <Text as="span" type="inherit"
-          xstyle={styles.feedback}
+        <Badge
+          variant={state === 'success' ? 'success' : 'error'}
+          label={state === 'success' ? successLabel : failureLabel}
           role="status"
           aria-live="polite"
           aria-atomic="true"
-        >
-          {state === 'success' ? successLabel : failureLabel}
-        </Text>
+        />
       )}
       <CopyFallbackDialog value={fallbackText} onClose={() => setFallbackText(undefined)} />
-    </Text>
+    </HStack>
   )
 }
