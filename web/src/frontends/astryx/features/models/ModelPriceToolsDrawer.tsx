@@ -1,66 +1,17 @@
-import {
-  Badge,
-  Button,
-  Card,
-  Code,
-  EmptyState,
-  Grid,
-  Heading,
-  Icon,
-  Selector,
-  Stack,
-  StackItem,
-  Tab,
-  TabList,
-  Text,
-  TextInput,
-} from '@astryxdesign/core'
-import { Plus, Search, Trash2 } from 'lucide-react'
-import { startTransition, useEffect, useId, useState } from 'react'
-
-import { listChannels, type ChannelDto } from '@shared/control/resources/channels'
-import {
-  createModelPriceRule,
-  deleteModelPriceRule,
-  listModelPriceRules,
-  listModelPrices,
-  previewModelPriceMatch,
-  updateModelPriceRule,
-  type ModelPriceCatalogCandidateDto,
-  type ModelPriceDto,
-  type ModelPriceMatchPreviewDto,
-  type ModelPriceRuleDto,
-} from '@shared/control/resources/model-prices'
-import { ApiError } from '@shared/http/errors'
+import { Stack, Tab, TabList, Text } from '@astryxdesign/core'
+import { startTransition, useId, useState } from 'react'
 
 import { useT } from '../../app/i18n'
 import { ViewSwap } from '../../components/ViewSwap'
-import { useAppServices } from '../../app/services'
 import { DetailPanel } from '../../components/DetailPanel'
-import { ModelPriceCatalogPicker } from './ModelPriceCatalogPicker'
-import { ModelPriceStatusBadge } from './ModelPriceStatusBadge'
-
-function slotText(value: string | null): string {
-  return value ?? '—'
-}
-
-function emptyRuleForm() {
-  return {
-    id: null as number | null,
-    channel_id: '',
-    pattern: '',
-    priority: '0',
-    input: '',
-    output: '',
-    cache_read: '',
-    cache_write: '',
-  }
-}
-
-function nullableInput(raw: string): string | null {
-  const trimmed = raw.trim()
-  return trimmed === '' ? null : trimmed
-}
+import {
+  PricePreviewCard,
+  PriceSearchPanel,
+  RuleEditorCard,
+  RuleListSection,
+} from './ModelPriceToolsDrawerParts'
+import { ruleToForm } from './model-price-tools-actions'
+import { useModelPriceToolsState } from './model-price-tools-state'
 
 export function ModelPriceToolsDrawer({
   isOpen,
@@ -73,211 +24,8 @@ export function ModelPriceToolsDrawer({
 }) {
   const t = useT()
   const id = useId()
-  const { apiClient, queryClient } = useAppServices()
   const [tab, setTab] = useState('search')
-  const [channels, setChannels] = useState<ChannelDto[]>([])
-
-  // Price search state
-  const [priceSearch, setPriceSearch] = useState('')
-  const [priceStatus, setPriceStatus] = useState<'all' | 'pending' | 'configured'>('all')
-  const [priceItems, setPriceItems] = useState<ModelPriceDto[]>([])
-  const [priceLoading, setPriceLoading] = useState(true)
-  const [priceError, setPriceError] = useState('')
-
-  // Rules state
-  const [ruleSearch, setRuleSearch] = useState('')
-  const [rules, setRules] = useState<ModelPriceRuleDto[]>([])
-  const [rulesLoading, setRulesLoading] = useState(false)
-  const [rulesError, setRulesError] = useState('')
-  const [ruleForm, setRuleForm] = useState(emptyRuleForm)
-  const [ruleSaving, setRuleSaving] = useState(false)
-  const [ruleFormError, setRuleFormError] = useState('')
-  const [deletingRuleID, setDeletingRuleID] = useState<number | null>(null)
-  const [reloadToken, setReloadToken] = useState(0)
-
-  // Preview state
-  const [previewChannel, setPreviewChannel] = useState('')
-  const [previewModel, setPreviewModel] = useState('')
-  const [previewResult, setPreviewResult] = useState<ModelPriceMatchPreviewDto | null>(null)
-  const [previewError, setPreviewError] = useState('')
-  const [previewPending, setPreviewPending] = useState(false)
-
-  useEffect(() => {
-    if (!isOpen) return
-    const controller = new AbortController()
-    void listChannels(apiClient, '', controller.signal)
-      .then((response) => {
-        if (!controller.signal.aborted) {
-          setChannels(response.items)
-          setPreviewChannel((current) => current || response.items[0]?.channel_id || '')
-        }
-      })
-      .catch(() => {
-        // Channel list enhances labels; fallback uses channel IDs.
-      })
-    return () => controller.abort()
-  }, [apiClient, isOpen])
-
-  useEffect(() => {
-    if (!isOpen || tab !== 'search') return
-    const controller = new AbortController()
-    const timer = window.setTimeout(() => {
-      setPriceLoading(true)
-      setPriceError('')
-      void listModelPrices(
-        apiClient,
-        {
-          usage: 'all',
-          status: priceStatus,
-          search: priceSearch,
-          page: 1,
-          page_size: 50,
-        },
-        controller.signal,
-      )
-        .then((resp) => {
-          if (!controller.signal.aborted) {
-            setPriceItems(resp.items)
-            setPriceLoading(false)
-          }
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setPriceItems([])
-            setPriceError(t('modelPrices.search.failed'))
-            setPriceLoading(false)
-          }
-        })
-    }, 200)
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [apiClient, isOpen, priceSearch, priceStatus, reloadToken, t, tab])
-
-  useEffect(() => {
-    if (!isOpen || tab !== 'rules') return
-    const controller = new AbortController()
-    const timer = window.setTimeout(() => {
-      setRulesLoading(true)
-      setRulesError('')
-      void listModelPriceRules(apiClient, ruleSearch, controller.signal)
-        .then((items) => {
-          if (!controller.signal.aborted) {
-            setRules(items)
-            setRulesLoading(false)
-          }
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setRulesError(t('modelPrices.rules.loadFailed'))
-            setRulesLoading(false)
-          }
-        })
-    }, 150)
-    return () => {
-      window.clearTimeout(timer)
-      controller.abort()
-    }
-  }, [apiClient, isOpen, reloadToken, ruleSearch, t, tab])
-
-  const channelOptions = [
-    { value: '', label: t('modelPrices.rules.allChannels') },
-    ...channels.map((ch) => ({ value: ch.channel_id, label: ch.name || ch.channel_id })),
-  ]
-  const previewChannelOptions = channels.map((ch) => ({
-    value: ch.channel_id,
-    label: ch.name || ch.channel_id,
-  }))
-
-  async function saveRule() {
-    const pattern = ruleForm.pattern.trim()
-    if (pattern === '') {
-      setRuleFormError(t('modelPrices.rules.patternRequired'))
-      return
-    }
-    const input = nullableInput(ruleForm.input)
-    const output = nullableInput(ruleForm.output)
-    const cacheRead = nullableInput(ruleForm.cache_read)
-    const cacheWrite = nullableInput(ruleForm.cache_write)
-    if (input === null && output === null && cacheRead === null && cacheWrite === null) {
-      setRuleFormError(t('modelPrices.rules.priceRequired'))
-      return
-    }
-    const priority = Number.parseInt(ruleForm.priority, 10)
-    setRuleSaving(true)
-    setRuleFormError('')
-    try {
-      const payload = {
-        channel_id: ruleForm.channel_id,
-        pattern,
-        priority: Number.isFinite(priority) ? priority : 0,
-        input,
-        output,
-        cache_read: cacheRead,
-        cache_write: cacheWrite,
-        context_tiers: [],
-        mode_schedules: {},
-      }
-      if (ruleForm.id === null) {
-        await createModelPriceRule(apiClient, payload)
-      } else {
-        await updateModelPriceRule(apiClient, ruleForm.id, payload)
-      }
-      setRuleForm(emptyRuleForm())
-      setReloadToken((n) => n + 1)
-      void queryClient.invalidateQueries()
-    } catch (err) {
-      if (err instanceof ApiError && err.code === 'MODEL_PRICE_RULE_DUPLICATE') {
-        setRuleFormError(t('modelPrices.rules.duplicateError'))
-      } else {
-        setRuleFormError(t('modelPrices.rules.saveFailed'))
-      }
-    } finally {
-      setRuleSaving(false)
-    }
-  }
-
-  async function removeRule(ruleID: number) {
-    setDeletingRuleID(ruleID)
-    setRulesError('')
-    try {
-      await deleteModelPriceRule(apiClient, ruleID)
-      if (ruleForm.id === ruleID) setRuleForm(emptyRuleForm())
-      setReloadToken((n) => n + 1)
-      void queryClient.invalidateQueries()
-    } catch {
-      setRulesError(t('modelPrices.rules.deleteFailed'))
-    } finally {
-      setDeletingRuleID(null)
-    }
-  }
-
-  async function runPreview() {
-    const modelID = previewModel.trim()
-    if (modelID === '' || previewChannel === '') return
-    setPreviewPending(true)
-    setPreviewError('')
-    try {
-      setPreviewResult(await previewModelPriceMatch(apiClient, previewChannel, modelID))
-    } catch {
-      setPreviewError(t('modelPrices.rules.previewFailed'))
-      setPreviewResult(null)
-    } finally {
-      setPreviewPending(false)
-    }
-  }
-
-  function applyCatalogToRule(candidate: ModelPriceCatalogCandidateDto) {
-    setRuleForm((prev) => ({
-      ...prev,
-      pattern: prev.pattern.trim() === '' ? candidate.model_id : prev.pattern,
-      input: candidate.prices.input ?? '',
-      output: candidate.prices.output ?? '',
-      cache_read: candidate.prices.cache_read ?? '',
-      cache_write: candidate.prices.cache_write ?? '',
-    }))
-  }
+  const state = useModelPriceToolsState(isOpen, tab)
 
   return (
     <DetailPanel
@@ -301,326 +49,64 @@ export function ModelPriceToolsDrawer({
 
         <ViewSwap swapKey={tab}>
           {tab === 'search' ? (
-            <Stack direction="vertical" gap={3} paddingBlock={3} id={`${id}-search`} role="tabpanel">
-              <Stack direction="horizontal" align="end" gap={2}>
-                <StackItem size="fill">
-                  <TextInput
-                    label={t('modelPrices.search.label')}
-                    placeholder={t('modelPrices.search.placeholder')}
-                    size="sm"
-                    value={priceSearch}
-                    hasClear
-                    startIcon={<Icon icon={Search} size="sm" />}
-                    onChange={setPriceSearch}
-                  />
-                </StackItem>
-                <StackItem size="static">
-                  <Selector
-                    label={t('modelPrices.search.statusLabel')}
-                    size="sm"
-                    value={priceStatus}
-                    options={[
-                      { value: 'all', label: t('modelPrices.search.statusAll') },
-                      { value: 'pending', label: t('modelPrices.search.statusPending') },
-                      { value: 'configured', label: t('modelPrices.search.statusConfigured') },
-                    ]}
-                    onChange={(value) => setPriceStatus(value as 'all' | 'pending' | 'configured')}
-                  />
-                </StackItem>
-              </Stack>
-              {priceLoading && (
-                <Text as="p" display="block" type="supporting" color="secondary" role="status">
-                  {t('modelPrices.search.loading')}
-                </Text>
-              )}
-              {priceError !== '' && (
-                <Stack direction="horizontal" align="center" gap={2}>
-                  <Text as="p" type="supporting" color="primary" role="alert">
-                    {priceError}
-                  </Text>
-                  <Button size="sm" label={t('common.retry')} onClick={() => setReloadToken((n) => n + 1)} />
-                </Stack>
-              )}
-              {!priceLoading && priceError === '' && priceItems.length === 0 && (
-                <EmptyState title={t('modelPrices.search.empty')} />
-              )}
-              {priceItems.length > 0 && (
-                <Stack as="ul" direction="vertical" gap={2}>
-                  {priceItems.map((item) => (
-                    <Card key={item.id} variant="default" padding={3}>
-                      <Stack direction="vertical" gap={1}>
-                        <Stack direction="horizontal" align="center" justify="between" gap={2} wrap="wrap">
-                          <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
-                            <Code>{item.model_id}</Code>
-                            <ModelPriceStatusBadge price={item} />
-                            <Text as="span" type="supporting" color="secondary">
-                              {item.channel_name || item.channel_id}
-                            </Text>
-                          </Stack>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            label={t('modelPrices.search.edit')}
-                            onClick={() => onEditPrice(item.id)}
-                          />
-                        </Stack>
-                        <Text as="span" type="supporting" color="secondary">
-                          {t('modelPrices.rules.slotSummary', {
-                            input: slotText(item.prices.input),
-                            output: slotText(item.prices.output),
-                            cacheRead: slotText(item.prices.cache_read),
-                            cacheWrite: slotText(item.prices.cache_write),
-                          })}
-                        </Text>
-                      </Stack>
-                    </Card>
-                  ))}
-                </Stack>
-              )}
-            </Stack>
+            <PriceSearchPanel
+              id={`${id}-search`}
+              t={t}
+              search={state.priceSearch}
+              onSearchChange={state.setPriceSearch}
+              status={state.priceStatus}
+              onStatusChange={state.setPriceStatus}
+              items={state.priceItems}
+              loading={state.priceLoading}
+              error={state.priceError}
+              onRetry={state.bumpReloadToken}
+              onEditPrice={onEditPrice}
+            />
           ) : (
             <Stack direction="vertical" gap={3} paddingBlock={3} id={`${id}-rules`} role="tabpanel">
               <Text as="p" display="block" type="supporting" color="secondary">
                 {t('modelPrices.rules.description')}
               </Text>
 
-              <Card variant="muted" padding={3}>
-                <Stack direction="vertical" gap={2}>
-                  <Heading level={3}>{t('modelPrices.rules.previewTitle')}</Heading>
-                  <Stack direction="horizontal" align="end" gap={2} wrap="wrap">
-                    <StackItem size="static">
-                      <Selector
-                        label={t('modelPrices.rules.channelLabel')}
-                        size="sm"
-                        value={previewChannel}
-                        options={previewChannelOptions}
-                        onChange={setPreviewChannel}
-                      />
-                    </StackItem>
-                    <StackItem size="fill">
-                      <TextInput
-                        label={t('modelPrices.rules.previewModelLabel')}
-                        placeholder={t('modelPrices.rules.previewModelPlaceholder')}
-                        size="sm"
-                        value={previewModel}
-                        onChange={setPreviewModel}
-                      />
-                    </StackItem>
-                    <StackItem size="static">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        isLoading={previewPending}
-                        isDisabled={previewChannel === '' || previewModel.trim() === ''}
-                        label={t('modelPrices.rules.previewAction')}
-                        onClick={() => void runPreview()}
-                      />
-                    </StackItem>
-                  </Stack>
-                  {previewError !== '' && (
-                    <Text as="p" display="block" type="supporting" color="primary" role="alert">
-                      {previewError}
-                    </Text>
-                  )}
-                  {previewResult !== null && (
-                    <Text as="p" display="block" type="supporting" role="status">
-                      {previewResult.match_kind === 'exact'
-                        ? t('modelPrices.rules.previewExact')
-                        : previewResult.match_kind === 'pattern'
-                          ? t('modelPrices.rules.previewPattern', {
-                              pattern: previewResult.matched_pattern ?? '',
-                            })
-                          : t('modelPrices.rules.previewNone')}
-                      {previewResult.prices
-                        ? ` · ${t('modelPrices.rules.slotSummary', {
-                            input: slotText(previewResult.prices.input),
-                            output: slotText(previewResult.prices.output),
-                            cacheRead: slotText(previewResult.prices.cache_read),
-                            cacheWrite: slotText(previewResult.prices.cache_write),
-                          })}`
-                        : ''}
-                    </Text>
-                  )}
-                </Stack>
-              </Card>
-
-              <Card variant="muted" padding={3}>
-                <Stack direction="vertical" gap={2}>
-                  <Heading level={3}>
-                    {ruleForm.id === null
-                      ? t('modelPrices.rules.addTitle')
-                      : t('modelPrices.rules.editTitle')}
-                  </Heading>
-                  <Stack direction="horizontal" align="end" gap={2}>
-                    <StackItem size="fill">
-                      <TextInput
-                        label={t('modelPrices.rules.patternLabel')}
-                        placeholder={t('modelPrices.rules.patternPlaceholder')}
-                        size="sm"
-                        value={ruleForm.pattern}
-                        onChange={(value) => setRuleForm((prev) => ({ ...prev, pattern: value }))}
-                      />
-                    </StackItem>
-                    <StackItem size="static">
-                      <TextInput
-                        label={t('modelPrices.rules.priorityLabel')}
-                        size="sm"
-                        value={ruleForm.priority}
-                        inputMode="numeric"
-                        onChange={(value) => setRuleForm((prev) => ({ ...prev, priority: value }))}
-                      />
-                    </StackItem>
-                  </Stack>
-                  <Selector
-                    label={t('modelPrices.rules.channelLabel')}
-                    size="sm"
-                    value={ruleForm.channel_id}
-                    options={channelOptions}
-                    onChange={(value) => setRuleForm((prev) => ({ ...prev, channel_id: value }))}
-                  />
-                  <ModelPriceCatalogPicker disabled={ruleSaving} onApply={applyCatalogToRule} />
-                  <Grid columns={2} gap={2}>
-                    <TextInput
-                      label={t('modelPrices.fields.input')}
-                      size="sm"
-                      value={ruleForm.input}
-                      inputMode="decimal"
-                      onChange={(value) => setRuleForm((prev) => ({ ...prev, input: value }))}
-                    />
-                    <TextInput
-                      label={t('modelPrices.fields.output')}
-                      size="sm"
-                      value={ruleForm.output}
-                      inputMode="decimal"
-                      onChange={(value) => setRuleForm((prev) => ({ ...prev, output: value }))}
-                    />
-                    <TextInput
-                      label={t('modelPrices.fields.cache_read')}
-                      size="sm"
-                      value={ruleForm.cache_read}
-                      inputMode="decimal"
-                      onChange={(value) => setRuleForm((prev) => ({ ...prev, cache_read: value }))}
-                    />
-                    <TextInput
-                      label={t('modelPrices.fields.cache_write')}
-                      size="sm"
-                      value={ruleForm.cache_write}
-                      inputMode="decimal"
-                      onChange={(value) => setRuleForm((prev) => ({ ...prev, cache_write: value }))}
-                    />
-                  </Grid>
-                  {ruleFormError !== '' && (
-                    <Text as="p" display="block" type="supporting" color="primary" role="alert">
-                      {ruleFormError}
-                    </Text>
-                  )}
-                  <Stack direction="horizontal" align="center" gap={2}>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      isLoading={ruleSaving}
-                      icon={ruleForm.id === null ? <Icon icon={Plus} size="sm" /> : undefined}
-                      label={
-                        ruleForm.id === null
-                          ? t('modelPrices.rules.create')
-                          : t('modelPrices.rules.save')
-                      }
-                      onClick={() => void saveRule()}
-                    />
-                    {ruleForm.id !== null && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        isDisabled={ruleSaving}
-                        label={t('modelPrices.rules.cancel')}
-                        onClick={() => {
-                          setRuleForm(emptyRuleForm())
-                          setRuleFormError('')
-                        }}
-                      />
-                    )}
-                  </Stack>
-                </Stack>
-              </Card>
-
-              <TextInput
-                label={t('modelPrices.rules.searchLabel')}
-                placeholder={t('modelPrices.rules.searchPlaceholder')}
-                size="sm"
-                value={ruleSearch}
-                hasClear
-                startIcon={<Icon icon={Search} size="sm" />}
-                onChange={setRuleSearch}
+              <PricePreviewCard
+                t={t}
+                channels={state.channels}
+                channel={state.previewChannel}
+                onChannelChange={state.setPreviewChannel}
+                model={state.previewModel}
+                onModelChange={state.setPreviewModel}
+                pending={state.previewPending}
+                error={state.previewError}
+                result={state.previewResult}
+                onRun={() => void state.runPreview()}
               />
-              {rulesLoading && (
-                <Text as="p" display="block" type="supporting" color="secondary" role="status">
-                  {t('modelPrices.rules.loading')}
-                </Text>
-              )}
-              {rulesError !== '' && (
-                <Text as="p" display="block" type="supporting" color="primary" role="alert">
-                  {rulesError}
-                </Text>
-              )}
-              {!rulesLoading && rulesError === '' && rules.length === 0 && (
-                <EmptyState title={t('modelPrices.rules.empty')} />
-              )}
-              {rules.length > 0 && (
-                <Stack as="ul" direction="vertical" gap={2}>
-                  {rules.map((rule) => (
-                    <Card key={rule.id} variant="default" padding={3}>
-                      <Stack direction="vertical" gap={1}>
-                        <Stack direction="horizontal" align="center" justify="between" gap={2} wrap="wrap">
-                          <Stack direction="horizontal" align="center" gap={2} wrap="wrap">
-                            <Code>{rule.pattern}</Code>
-                            <Badge
-                              variant="neutral"
-                              label={rule.channel_name || t('modelPrices.rules.allChannels')}
-                            />
-                            <Badge variant="info" label={`P${rule.priority}`} />
-                          </Stack>
-                          <Stack direction="horizontal" align="center" gap={2}>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              label={t('modelPrices.rules.edit')}
-                              onClick={() => {
-                                setRuleForm({
-                                  id: rule.id,
-                                  channel_id: rule.channel_id,
-                                  pattern: rule.pattern,
-                                  priority: String(rule.priority),
-                                  input: rule.prices.input ?? '',
-                                  output: rule.prices.output ?? '',
-                                  cache_read: rule.prices.cache_read ?? '',
-                                  cache_write: rule.prices.cache_write ?? '',
-                                })
-                                setRuleFormError('')
-                              }}
-                            />
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              isLoading={deletingRuleID === rule.id}
-                              icon={<Icon icon={Trash2} size="sm" />}
-                              label={t('modelPrices.rules.delete')}
-                              onClick={() => void removeRule(rule.id)}
-                            />
-                          </Stack>
-                        </Stack>
-                        <Text as="span" type="supporting" color="secondary">
-                          {t('modelPrices.rules.slotSummary', {
-                            input: slotText(rule.prices.input),
-                            output: slotText(rule.prices.output),
-                            cacheRead: slotText(rule.prices.cache_read),
-                            cacheWrite: slotText(rule.prices.cache_write),
-                          })}
-                        </Text>
-                      </Stack>
-                    </Card>
-                  ))}
-                </Stack>
-              )}
+
+              <RuleEditorCard
+                t={t}
+                channels={state.channels}
+                form={state.ruleForm}
+                onFormChange={state.setRuleForm}
+                saving={state.ruleSaving}
+                error={state.ruleFormError}
+                onErrorChange={state.setRuleFormError}
+                onSave={() => void state.saveRule()}
+                onApplyCatalog={state.applyCatalogToRule}
+              />
+
+              <RuleListSection
+                t={t}
+                search={state.ruleSearch}
+                onSearchChange={state.setRuleSearch}
+                rules={state.rules}
+                loading={state.rulesLoading}
+                error={state.rulesError}
+                deletingRuleID={state.deletingRuleID}
+                onEdit={(rule) => {
+                  state.setRuleForm(ruleToForm(rule))
+                  state.setRuleFormError('')
+                }}
+                onDelete={(ruleID) => void state.removeRule(ruleID)}
+              />
             </Stack>
           )}
         </ViewSwap>

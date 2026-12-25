@@ -67,6 +67,14 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
     confirmDiscard,
     handleSaveAll,
   } = state
+  const retryButton = (
+    <Button
+      variant="secondary"
+      size="sm"
+      label={t('common.retry')}
+      onClick={() => void settingsQuery.refetch()}
+    />
+  )
   return (
     <VStack height="calc(100dvh - 64px)" width="100%">
       <Layout
@@ -75,95 +83,81 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
           <LayoutContent isScrollable>
             <Stack padding={4} width="100%">
               <Stack as="article" gap={3} width="100%" aria-labelledby="settings-title">
-        <Heading level={1} id="settings-title">
-          {t('settings.title')}
-        </Heading>
-        <VisuallyHidden aria-live="polite">
-          {settingsRefreshing ? t('settings.loading') : ''}
-        </VisuallyHidden>
-        <Stack direction="horizontal" align="start" wrap="wrap" gap={4}>
-          <Stack width={160}>
-            <SectionNav
-              value={activeSection}
-              items={navItems}
-              label={t('settings.navigation.label')}
-              appearance="ledger"
-              onNavigate={selectSection}
-              onSelect={navigateSection}
-            />
-          </Stack>
-
-          <StackItem size="fill">
-            <Stack gap={4}>
-              {(settingsQuery.isPending && resource === null) || initialLoading ? (
-                <Stack gap={3} role="status" aria-label={t('settings.loading')}>
-                  {Array.from({ length: 6 }, (_, index) => (
-                    <Skeleton key={index} height={120} radius={2} />
-                  ))}
-                </Stack>
-              ) : settingsQuery.isError && resource === null ? (
-                <Banner
-                  status="error"
-                  role="alert"
-                  title={t('settings.loadFailed')}
-                  endContent={
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      label={t('common.retry')}
-                      onClick={() => void settingsQuery.refetch()}
+                <Heading level={1} id="settings-title">
+                  {t('settings.title')}
+                </Heading>
+                <VisuallyHidden aria-live="polite">
+                  {settingsRefreshing ? t('settings.loading') : ''}
+                </VisuallyHidden>
+                <Stack direction="horizontal" align="start" wrap="wrap" gap={4}>
+                  <Stack width={160}>
+                    <SectionNav
+                      value={activeSection}
+                      items={navItems}
+                      label={t('settings.navigation.label')}
+                      appearance="ledger"
+                      onNavigate={selectSection}
+                      onSelect={navigateSection}
                     />
-                  }
-                />
-              ) : base !== null && draft !== null ? (
-                <>
-                  {settingsQuery.isError && (
-                    <Banner
-                      status="warning"
-                      role="status"
-                      title={t('settings.stale')}
-                      endContent={
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          label={t('common.retry')}
-                          onClick={() => void settingsQuery.refetch()}
+                  </Stack>
+
+                  <StackItem size="fill">
+                    <Stack gap={4}>
+                      {(settingsQuery.isPending && resource === null) || initialLoading ? (
+                        <Stack gap={3} role="status" aria-label={t('settings.loading')}>
+                          {Array.from({ length: 6 }, (_, index) => (
+                            <Skeleton key={index} height={120} radius={2} />
+                          ))}
+                        </Stack>
+                      ) : settingsQuery.isError && resource === null ? (
+                        <Banner
+                          status="error"
+                          role="alert"
+                          title={t('settings.loadFailed')}
+                          endContent={retryButton}
                         />
-                      }
-                    />
-                  )}
+                      ) : base !== null && draft !== null ? (
+                        <>
+                          {settingsQuery.isError && (
+                            <Banner
+                              status="warning"
+                              role="status"
+                              title={t('settings.stale')}
+                              endContent={retryButton}
+                            />
+                          )}
 
-                  <SettingsValidation
-                    invalidKeys={invalidKeys}
-                    t={t}
-                    navigateSection={navigateSection}
-                  />
+                          <SettingsValidation
+                            invalidKeys={invalidKeys}
+                            t={t}
+                            navigateSection={navigateSection}
+                          />
 
-                  <SettingsEditors
-                    base={base}
-                    draft={draft}
-                    disabled={operationLocked}
-                    publish={(key, next) => controller.updateDraft({ key, draft: next })}
-                    proxyMode={proxyMode}
-                    proxyEndpoint={proxyEndpoint}
-                    setProxyMode={setProxyMode}
-                    setProxyEndpoint={setProxyEndpoint}
-                    browserAccessEditorRevision={browserAccessEditorRevision}
-                    setHeaderRulesRawValid={setHeaderRulesRawValid}
-                    setResponseRulesValid={setResponseRulesValid}
-                    setHeaderRulesInvalidEdits={setHeaderRulesInvalidEdits}
-                    setResponseRulesInvalidEdits={setResponseRulesInvalidEdits}
-                  />
-                </>
-              ) : null}
+                          <SettingsEditors
+                            base={base}
+                            draft={draft}
+                            disabled={operationLocked}
+                            publish={(key, next) => controller.updateDraft({ key, draft: next })}
+                            proxyMode={proxyMode}
+                            proxyEndpoint={proxyEndpoint}
+                            setProxyMode={setProxyMode}
+                            setProxyEndpoint={setProxyEndpoint}
+                            browserAccessEditorRevision={browserAccessEditorRevision}
+                            setHeaderRulesRawValid={setHeaderRulesRawValid}
+                            setResponseRulesValid={setResponseRulesValid}
+                            setHeaderRulesInvalidEdits={setHeaderRulesInvalidEdits}
+                            setResponseRulesInvalidEdits={setResponseRulesInvalidEdits}
+                          />
+                        </>
+                      ) : null}
 
-              <CredentialsSection />
-              <ContentPanel>
-                <SystemInfoSection />
-              </ContentPanel>
-            </Stack>
-          </StackItem>
-        </Stack>
+                      <CredentialsSection />
+                      <ContentPanel>
+                        <SystemInfoSection />
+                      </ContentPanel>
+                    </Stack>
+                  </StackItem>
+                </Stack>
               </Stack>
             </Stack>
           </LayoutContent>
@@ -202,12 +196,7 @@ function SettingsValidation({
 }: Pick<ReturnType<typeof useSettingsController>, 'invalidKeys' | 't' | 'navigateSection'>) {
   if (invalidKeys.length === 0) return null
   return (
-    <Banner
-      status="error"
-      role="alert"
-      collapsible={false}
-      title={t('settings.validation.title')}
-    >
+    <Banner status="error" role="alert" collapsible={false} title={t('settings.validation.title')}>
       <Stack gap={1}>
         {invalidKeys.map((key) => (
           <Stack key={key} direction="horizontal">

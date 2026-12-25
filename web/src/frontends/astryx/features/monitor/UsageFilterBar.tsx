@@ -1,13 +1,4 @@
-import {
-  Button,
-  Card,
-  Grid,
-  Icon,
-  Selector,
-  Stack,
-  TextInput,
-  Toolbar,
-} from '@astryxdesign/core'
+import { Button, Card, Grid, Icon, Selector, Stack, TextInput, Toolbar } from '@astryxdesign/core'
 import { RefreshCw } from 'lucide-react'
 import { useMemo, type FormEvent, type JSX } from 'react'
 
@@ -88,6 +79,28 @@ export function UsageFilterBar({
     return errors[field] === undefined || errors[field] === '' ? undefined : { type: 'error' }
   }
 
+  function modelTextField(
+    label: string,
+    field: 'upstream_model' | 'client_model',
+    errorID: string,
+  ) {
+    return (
+      <TextInput
+        label={label}
+        isLabelHidden={false}
+        size="sm"
+        width="100%"
+        value={draft[field]}
+        onChange={(value) => onFieldChange(field, value)}
+        placeholder={t('monitor.usage.filters.modelPlaceholder')}
+        status={fieldError(field)}
+        aria-describedby={fieldError(field) !== undefined ? errorID : undefined}
+        hasAutoCorrect={false}
+        hasSpellCheck={false}
+      />
+    )
+  }
+
   const firstError = Object.values(errors).find((value) => value !== undefined && value !== '')
 
   function submit(event: FormEvent<HTMLFormElement>): void {
@@ -153,41 +166,13 @@ export function UsageFilterBar({
                   status={fieldError('group_id')}
                 />
               ))}
-            <TextInput
-              label={t('monitor.usage.filters.clientModel')}
-              isLabelHidden={false}
-              size="sm"
-              width="100%"
-              value={draft.client_model}
-              onChange={(value) => onFieldChange('client_model', value)}
-              placeholder={t('monitor.usage.filters.modelPlaceholder')}
-              status={fieldError('client_model')}
-              aria-describedby={
-                fieldError('client_model') !== undefined
-                  ? 'usage-filter-error-client-model'
-                  : undefined
-              }
-              hasAutoCorrect={false}
-              hasSpellCheck={false}
-            />
+            {modelTextField(
+              t('monitor.usage.filters.clientModel'),
+              'client_model',
+              'usage-filter-error-client-model',
+            )}
             {selfScoped === true ? (
-              <TextInput
-                label={modelLabel}
-                isLabelHidden={false}
-                size="sm"
-                width="100%"
-                value={draft.upstream_model}
-                onChange={(value) => onFieldChange('upstream_model', value)}
-                placeholder={t('monitor.usage.filters.modelPlaceholder')}
-                status={fieldError('upstream_model')}
-                aria-describedby={
-                  fieldError('upstream_model') !== undefined
-                    ? 'usage-filter-error-model'
-                    : undefined
-                }
-                hasAutoCorrect={false}
-                hasSpellCheck={false}
-              />
+              modelTextField(modelLabel, 'upstream_model', 'usage-filter-error-model')
             ) : (
               <Selector
                 label={modelLabel}

@@ -183,18 +183,8 @@ func baseExecutionDecision(category FailureCategory, attempt ExecutionAttempt, d
 	}
 	origin := originForEvidence(attempt.Evidence)
 	scope := attempt.Evidence.ScopeHint
-	if attempt.Evidence != nil && attempt.Evidence.Hint == execution.FailureHintCandidateUnavailable {
-		if attempt.Evidence.ReplaySafety == execution.ReplaySafetyUnknown {
-			return decision(category, origin, scope, RetryNone, EffectNone, "safety.replay_unknown")
-		}
-		return decision(
-			category,
-			origin,
-			scopeOrDefault(scope, execution.ErrorScopeModel),
-			RetryNextCandidate,
-			EffectNone,
-			"candidate.unavailable",
-		)
+	if unavailable, ok := candidateUnavailableDecision(category, attempt, origin, scope); ok {
+		return unavailable
 	}
 	switch category {
 	case FailureCategoryBilling:
@@ -211,34 +201,7 @@ func baseExecutionDecision(category FailureCategory, attempt ExecutionAttempt, d
 	case FailureCategoryRateLimited:
 		return rateLimitDecision(attempt, decisionContext)
 	case FailureCategoryModelUnavailable:
-		retry := retryUnlessExplicitlyUnknown(attempt.Evidence)
-		if decisionContext.Operation.ReplayPolicy() == execution.ReplayPolicyRequireRejectedBeforeProcessing {
-			ruleID := RuleID("images.model_unavailable")
-			if decisionContext.Operation == execution.OperationEmbeddingsCreate {
-				ruleID = "embeddings.model_unavailable"
-			}
-			if decisionContext.Operation == execution.OperationRerank {
-				ruleID = "rerank.model_unavailable"
-			}
-			return decision(
-				category,
-				origin,
-				scopeOrDefault(scope, execution.ErrorScopeModel),
-				retry,
-				EffectNone,
-				ruleID,
-			)
-		}
-		result := decision(
-			category,
-			origin,
-			scopeOrDefault(scope, execution.ErrorScopeModel),
-			retry,
-			EffectCooldownCredential,
-			"model.unavailable",
-		)
-		result.CooldownUntil = attempt.Now.Add(time.Hour)
-		return result
+		return modelUnavailableDecision(category, attempt, decisionContext, origin, scope)
 	case FailureCategoryInvalidKey:
 		return decision(
 			category,
@@ -251,59 +214,7 @@ func baseExecutionDecision(category FailureCategory, attempt ExecutionAttempt, d
 	case FailureCategoryAuthenticationRequired:
 		return authenticationDecision(attempt, decisionContext)
 	case FailureCategoryUpstreamHostError:
-		if origin != execution.ErrorOriginUpstream {
-			return decision(
-				category,
-				origin,
-				scopeOrDefault(scope, execution.ErrorScopeRequest),
-				RetryNone,
-				EffectNone,
-				"upstream.host_error.local_failure",
-			)
-		}
-
-		if decisionContext.WebSocket &&
-			attempt.Evidence.ReplaySafety != execution.ReplaySafetyRejectedBeforeProcessing {
-			return decision(
-				category,
-				origin,
-				scopeOrDefault(scope, execution.ErrorScopeGroup),
-				RetryNone,
-				EffectSkipGroup,
-				"upstream.host_error.replay_unsafe",
-			)
-		}
-		if attempt.BufferedStream && attempt.HTTPCommitted && !attempt.PayloadReleased &&
-			attempt.ClientVisibleBytes > 0 && !decisionContext.BufferedReplayEligible {
-			return decision(
-				category,
-				origin,
-				scopeOrDefault(scope, execution.ErrorScopeGroup),
-				RetryNone,
-				EffectNone,
-				"safety.buffered_replay_ineligible",
-			)
-		}
-		ruleID := RuleID("upstream.host_error.retry")
-		if attempt.Evidence.ReplaySafety == execution.ReplaySafetyRejectedBeforeProcessing {
-			ruleID = "upstream.host_error.rejected_before_processing"
-		} else if attempt.Evidence.ReplaySafety != execution.ReplaySafetyUnknown &&
-			requestMayReplayAfterResponse(decisionContext) {
-			ruleID = "upstream.host_error.read_only"
-		}
-		result := decision(
-			category,
-			origin,
-			scopeOrDefault(scope, execution.ErrorScopeGroup),
-			RetryNextCandidate,
-			EffectSkipGroup,
-			ruleID,
-		)
-		if attempt.BufferedStream && attempt.HTTPCommitted && !attempt.PayloadReleased &&
-			attempt.ClientVisibleBytes > 0 && decisionContext.BufferedReplayEligible {
-			result.RuleID = "buffered_stream.retry_before_release_upstream_status"
-		}
-		return result
+		return upstreamHostErrorDecision(category, attempt, decisionContext, origin, scope)
 	case FailureCategoryConversionUnsupported:
 		return decision(
 			category,
@@ -327,6 +238,106 @@ func baseExecutionDecision(category FailureCategory, attempt ExecutionAttempt, d
 	default:
 		return decision(category, origin, scope, RetryNone, EffectNone, ambiguousRuleID(attempt.Evidence))
 	}
+}
+
+func candidateUnavailableDecision(category FailureCategory, attempt ExecutionAttempt, origin execution.ErrorOrigin, scope execution.ErrorScope) (Decision, bool) {
+	if attempt.Evidence == nil || attempt.Evidence.Hint != execution.FailureHintCandidateUnavailable {
+		return Decision{}, false
+	}
+	if attempt.Evidence.ReplaySafety == execution.ReplaySafetyUnknown {
+		return decision(category, origin, scope, RetryNone, EffectNone, "safety.replay_unknown"), true
+	}
+	return decision(
+		category,
+		origin,
+		scopeOrDefault(scope, execution.ErrorScopeModel),
+		RetryNextCandidate,
+		EffectNone,
+		"candidate.unavailable",
+	), true
+}
+
+func modelUnavailableDecision(category FailureCategory, attempt ExecutionAttempt, decisionContext DecisionContext, origin execution.ErrorOrigin, scope execution.ErrorScope) Decision {
+	retry := retryUnlessExplicitlyUnknown(attempt.Evidence)
+	if decisionContext.Operation.ReplayPolicy() == execution.ReplayPolicyRequireRejectedBeforeProcessing {
+		ruleID := RuleID("images.model_unavailable")
+		if decisionContext.Operation == execution.OperationEmbeddingsCreate {
+			ruleID = "embeddings.model_unavailable"
+		}
+		if decisionContext.Operation == execution.OperationRerank {
+			ruleID = "rerank.model_unavailable"
+		}
+		return decision(
+			category,
+			origin,
+			scopeOrDefault(scope, execution.ErrorScopeModel),
+			retry,
+			EffectNone,
+			ruleID,
+		)
+	}
+	result := decision(
+		category,
+		origin,
+		scopeOrDefault(scope, execution.ErrorScopeModel),
+		retry,
+		EffectCooldownCredential,
+		"model.unavailable",
+	)
+	result.CooldownUntil = attempt.Now.Add(time.Hour)
+	return result
+}
+
+func upstreamHostErrorDecision(category FailureCategory, attempt ExecutionAttempt, decisionContext DecisionContext, origin execution.ErrorOrigin, scope execution.ErrorScope) Decision {
+	if origin != execution.ErrorOriginUpstream {
+		return decision(
+			category,
+			origin,
+			scopeOrDefault(scope, execution.ErrorScopeRequest),
+			RetryNone,
+			EffectNone,
+			"upstream.host_error.local_failure",
+		)
+	}
+	if decisionContext.WebSocket && attempt.Evidence.ReplaySafety != execution.ReplaySafetyRejectedBeforeProcessing {
+		return decision(
+			category,
+			origin,
+			scopeOrDefault(scope, execution.ErrorScopeGroup),
+			RetryNone,
+			EffectSkipGroup,
+			"upstream.host_error.replay_unsafe",
+		)
+	}
+	bufferedBeforeRelease := attempt.BufferedStream && attempt.HTTPCommitted && !attempt.PayloadReleased && attempt.ClientVisibleBytes > 0
+	if bufferedBeforeRelease && !decisionContext.BufferedReplayEligible {
+		return decision(
+			category,
+			origin,
+			scopeOrDefault(scope, execution.ErrorScopeGroup),
+			RetryNone,
+			EffectNone,
+			"safety.buffered_replay_ineligible",
+		)
+	}
+	ruleID := RuleID("upstream.host_error.retry")
+	if attempt.Evidence.ReplaySafety == execution.ReplaySafetyRejectedBeforeProcessing {
+		ruleID = "upstream.host_error.rejected_before_processing"
+	} else if attempt.Evidence.ReplaySafety != execution.ReplaySafetyUnknown && requestMayReplayAfterResponse(decisionContext) {
+		ruleID = "upstream.host_error.read_only"
+	}
+	result := decision(
+		category,
+		origin,
+		scopeOrDefault(scope, execution.ErrorScopeGroup),
+		RetryNextCandidate,
+		EffectSkipGroup,
+		ruleID,
+	)
+	if bufferedBeforeRelease && decisionContext.BufferedReplayEligible {
+		result.RuleID = "buffered_stream.retry_before_release_upstream_status"
+	}
+	return result
 }
 
 func transientCapacityDecision(attempt ExecutionAttempt) (Decision, bool) {

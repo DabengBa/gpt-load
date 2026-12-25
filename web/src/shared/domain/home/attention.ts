@@ -2,7 +2,7 @@ import type { HealthProblemCredentialDto, RuntimeHealthDto } from '@shared/contr
 
 type AttentionKind = 'billing' | 'blacklisted'
 
-export type RuntimeAttentionKind =
+type RuntimeAttentionKind =
   | 'checkpoint_degraded'
   | 'request_log_dropped'
   | 'request_log_write_failed'

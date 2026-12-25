@@ -1481,7 +1481,7 @@ func TestWriteBatchRollsBackEarlierInsertsAndRetriesOnce(t *testing.T) {
 		if tx.Statement.Table == "request_log_attempts" {
 			inserts++
 			if inserts == 2 {
-				tx.AddError(failure)
+				_ = tx.AddError(failure)
 			}
 		}
 	})

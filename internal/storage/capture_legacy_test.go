@@ -17,7 +17,11 @@ func TestMainRejectsUnsplitCaptureData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	defer func() {
+		if err := pool.Close(); err != nil {
+			t.Errorf("closing pool: %v", err)
+		}
+	}()
 	if err := AutoMigrate(db); err != nil {
 		t.Fatal(err)
 	}

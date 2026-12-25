@@ -17,6 +17,40 @@ export function CorsPolicyFields({
   const { originsError, methodsError, headersError, exposedHeadersError, maxAgeError } =
     corsFieldErrors(cors, t)
 
+  const corsSwitchToolbar = (
+    labelKey:
+      'settings.browserAccess.cors.enabled' | 'settings.browserAccess.cors.allowCredentials',
+    helpKey:
+      | 'settings.browserAccess.cors.enabledHelp'
+      | 'settings.browserAccess.cors.allowCredentialsHelp',
+    value: boolean,
+    onChange: (value: boolean) => void,
+  ) => (
+    <Toolbar
+      label={t(labelKey)}
+      startContent={
+        <Stack gap={0.5}>
+          <Text as="span" type="body" weight="semibold">
+            {t(labelKey)}
+          </Text>
+          <Text as="span" type="supporting" color="secondary">
+            {t(helpKey)}
+          </Text>
+        </Stack>
+      }
+      endContent={
+        <Switch
+          value={value}
+          isDisabled={disabled}
+          label={t(labelKey)}
+          isLabelHidden
+          size="sm"
+          onChange={onChange}
+        />
+      }
+    />
+  )
+
   const corsTextField = (
     id: string,
     listKey: CORSListKey,
@@ -47,33 +81,15 @@ export function CorsPolicyFields({
   return (
     <Card variant="muted" padding={4} maxWidth={960}>
       <Stack gap={3}>
-        <Toolbar
-          label={t('settings.browserAccess.cors.enabled')}
-          startContent={
-            <Stack gap={0.5}>
-              <Text as="span" type="body" weight="semibold">
-                {t('settings.browserAccess.cors.enabled')}
-              </Text>
-              <Text as="span" type="supporting" color="secondary">
-                {t('settings.browserAccess.cors.enabledHelp')}
-              </Text>
-            </Stack>
-          }
-          endContent={
-            <Switch
-              value={cors.enabled}
-              isDisabled={disabled}
-              label={t('settings.browserAccess.cors.enabled')}
-              isLabelHidden
-              size="sm"
-              onChange={(value) =>
-                tools.update('cors', (next) => {
-                  next.values.cors.enabled = value
-                })
-              }
-            />
-          }
-        />
+        {corsSwitchToolbar(
+          'settings.browserAccess.cors.enabled',
+          'settings.browserAccess.cors.enabledHelp',
+          cors.enabled,
+          (value) =>
+            tools.update('cors', (next) => {
+              next.values.cors.enabled = value
+            }),
+        )}
 
         {corsTextField(
           'settings-value-cors-origins',
@@ -125,33 +141,15 @@ export function CorsPolicyFields({
           />
         </Grid>
 
-        <Toolbar
-          label={t('settings.browserAccess.cors.allowCredentials')}
-          startContent={
-            <Stack gap={0.5}>
-              <Text as="span" type="body" weight="semibold">
-                {t('settings.browserAccess.cors.allowCredentials')}
-              </Text>
-              <Text as="span" type="supporting" color="secondary">
-                {t('settings.browserAccess.cors.allowCredentialsHelp')}
-              </Text>
-            </Stack>
-          }
-          endContent={
-            <Switch
-              value={cors.allow_credentials}
-              isDisabled={disabled}
-              label={t('settings.browserAccess.cors.allowCredentials')}
-              isLabelHidden
-              size="sm"
-              onChange={(value) =>
-                tools.update('cors', (next) => {
-                  next.values.cors.allow_credentials = value
-                })
-              }
-            />
-          }
-        />
+        {corsSwitchToolbar(
+          'settings.browserAccess.cors.allowCredentials',
+          'settings.browserAccess.cors.allowCredentialsHelp',
+          cors.allow_credentials,
+          (value) =>
+            tools.update('cors', (next) => {
+              next.values.cors.allow_credentials = value
+            }),
+        )}
 
         <Banner
           status="warning"

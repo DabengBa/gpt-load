@@ -41,10 +41,10 @@ const attemptFields = [
   'error',
 ] as const
 
-export type DebugCaptureState = (typeof captureStates)[number]
-export type DebugCaptureLinkState = 'linked' | 'unlinked'
+type DebugCaptureState = (typeof captureStates)[number]
+type DebugCaptureLinkState = 'linked' | 'unlinked'
 
-export interface DebugCaptureAttemptDto {
+interface DebugCaptureAttemptDto {
   capture_attempt_id: string
   storage_sequence: number
   state: string
@@ -82,6 +82,10 @@ export interface DebugCaptureProjectionContext {
   validAttemptSequences?: readonly number[]
 }
 
+function toSequenceSet(sequences: readonly number[] | undefined): Set<number> {
+  return new Set(sequences)
+}
+
 function projectTimestampMS(value: unknown): number {
   const parsed = Date.parse(projectString(value))
   if (!Number.isFinite(parsed)) throw new InvalidResponseError()
@@ -107,7 +111,7 @@ function projectLogicalAttempt(
   if (!Number.isSafeInteger(parsed) || parsed < 1) return null
   if (
     context.validAttemptSequences !== undefined &&
-    !context.validAttemptSequences.includes(parsed)
+    !toSequenceSet(context.validAttemptSequences).has(parsed)
   ) {
     return null
   }
@@ -195,6 +199,7 @@ export function debugCapturesQueryOptions(
   context: DebugCaptureProjectionContext = {},
   enabled: boolean = true,
 ) {
+  const validAttemptSequencesSet = toSequenceSet(context.validAttemptSequences)
   return {
     queryKey:
       requestID === undefined
@@ -208,8 +213,7 @@ export function debugCapturesQueryOptions(
         attempts: session.attempts.map((attempt) => {
           const linked =
             attempt.logical_attempt_sequence !== null &&
-            (context.validAttemptSequences === undefined ||
-              context.validAttemptSequences.includes(attempt.logical_attempt_sequence))
+            validAttemptSequencesSet.has(attempt.logical_attempt_sequence)
           return linked
             ? attempt
             : {

@@ -54,38 +54,9 @@ func (iterator *Iterator) collectPoolExclusionReasons(now time.Time, reasons map
 	if iterator.credentials == nil {
 		return
 	}
-	totalTargets := 0
-	for _, pool := range []*candidatePool{&iterator.regular, &iterator.storeDowngraded} {
-		for _, byTier := range pool.tierTargetsByMode {
-			for _, tierTargets := range byTier {
-				totalTargets += len(tierTargets)
-			}
-		}
-	}
-	if totalTargets == 0 {
+	targets, groupIDs := iterator.summaryTargets()
+	if len(targets) == 0 {
 		return
-	}
-	targets := make([]summaryTarget, 0, totalTargets)
-	groupIDs := make([]uint, 0)
-	seenGroups := make(map[uint]struct{})
-	for _, pool := range []*candidatePool{&iterator.regular, &iterator.storeDowngraded} {
-		for _, byTier := range pool.tierTargetsByMode {
-			for _, tierTargets := range byTier {
-				for _, target := range tierTargets {
-					groupID := target.target.GroupID
-					targets = append(targets, summaryTarget{
-						groupID:         groupID,
-						entryID:         target.target.EntryID,
-						upstreamModelID: target.target.UpstreamModelID,
-					})
-					if _, dup := seenGroups[groupID]; dup {
-						continue
-					}
-					seenGroups[groupID] = struct{}{}
-					groupIDs = append(groupIDs, groupID)
-				}
-			}
-		}
 	}
 	configuredCounts := iterator.credentials.CredentialCountsByGroup(groupIDs)
 	collected := iterator.credentials.CollectCredentialCandidates(groupIDs, nil, now)
@@ -147,6 +118,43 @@ func (iterator *Iterator) collectPoolExclusionReasons(now time.Time, reasons map
 			reasons[string(ReasonAlreadyTried)]++
 		}
 	}
+}
+
+func (iterator *Iterator) summaryTargets() ([]summaryTarget, []uint) {
+	totalTargets := 0
+	for _, pool := range []*candidatePool{&iterator.regular, &iterator.storeDowngraded} {
+		for _, byTier := range pool.tierTargetsByMode {
+			for _, tierTargets := range byTier {
+				totalTargets += len(tierTargets)
+			}
+		}
+	}
+	if totalTargets == 0 {
+		return nil, nil
+	}
+	targets := make([]summaryTarget, 0, totalTargets)
+	groupIDs := make([]uint, 0)
+	seenGroups := make(map[uint]struct{})
+	for _, pool := range []*candidatePool{&iterator.regular, &iterator.storeDowngraded} {
+		for _, byTier := range pool.tierTargetsByMode {
+			for _, tierTargets := range byTier {
+				for _, target := range tierTargets {
+					groupID := target.target.GroupID
+					targets = append(targets, summaryTarget{
+						groupID:         groupID,
+						entryID:         target.target.EntryID,
+						upstreamModelID: target.target.UpstreamModelID,
+					})
+					if _, dup := seenGroups[groupID]; dup {
+						continue
+					}
+					seenGroups[groupID] = struct{}{}
+					groupIDs = append(groupIDs, groupID)
+				}
+			}
+		}
+	}
+	return targets, groupIDs
 }
 
 func encodeDispatchReasonSummary(staticCode string, capacityBlocked bool, reasons map[string]int) string {

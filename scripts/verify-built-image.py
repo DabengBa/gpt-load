@@ -3,7 +3,6 @@
 
 import argparse
 import importlib.util
-import io
 import json
 import os
 import shlex
@@ -12,7 +11,6 @@ import subprocess
 import tempfile
 import time
 import uuid
-import zipfile
 from contextlib import closing
 from pathlib import Path
 
@@ -24,53 +22,30 @@ spec.loader.exec_module(rehearsal)
 
 CREDENTIAL = "sk-local-upgrade-proof-not-a-real-key"
 
-# Debug captures written by the old image as plain rows. Migration 0026 adds the
-# encoding column, so these bytes and their order must survive it unchanged.
-CAPTURE_ID = "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
-ATTEMPT_ID = "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
-CAPTURE_PARTS = (
-    (
-        "headers",
-        "request",
-        (
-            b"POST /v1/chat/completions HTTP/1.1\r\nHost: captured.invalid\r\n"
-            b"Content-Type: application/json\r\n\r\n"
-        ),
-    ),
-    (
-        "body",
-        "request",
-        (
-            b'{"model":"capture-upgrade-proof","stream":false,"messages":[{"role":"user",'
-            b'"content":"raw captured bytes must survive the debug capture chunk encoding migration"}]}'
-        ),
-    ),
-    (
-        "headers",
-        "response",
-        b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n",
-    ),
-    (
-        "body",
-        "response",
-        (
-            b'{"id":"capture-upgrade-proof","choices":[{"message":{"role":"assistant",'
-            b'"content":"preserved through the upgrade"}}]}'
-        ),
-    ),
-)
-CAPTURE_CHUNK_SIZE = 48
+try:
+    import verify_built_image_fixtures as fixtures
+except ModuleNotFoundError as exc:
+    if exc.name != "verify_built_image_fixtures":
+        raise
+    from scripts import verify_built_image_fixtures as fixtures
 
-
-def capture_chunks():
-    # Chunks are rows, one append operation each, and their ids define the order.
-    for part, direction, data in CAPTURE_PARTS:
-        for offset in range(0, len(data), CAPTURE_CHUNK_SIZE):
-            yield part, direction, data[offset : offset + CAPTURE_CHUNK_SIZE]
-
-
-def exported_parts():
-    return {(direction, part): data for part, direction, data in CAPTURE_PARTS}
+__all__ = [
+    "ATTEMPT_ID",
+    "CAPTURE_CHUNK_SIZE",
+    "CAPTURE_ID",
+    "CAPTURE_PARTS",
+    "CREDENTIAL",
+    "capture_chunks",
+    "check_export",
+    "exported_parts",
+]
+ATTEMPT_ID = fixtures.ATTEMPT_ID
+CAPTURE_CHUNK_SIZE = fixtures.CAPTURE_CHUNK_SIZE
+CAPTURE_ID = fixtures.CAPTURE_ID
+CAPTURE_PARTS = fixtures.CAPTURE_PARTS
+capture_chunks = fixtures.capture_chunks
+check_export = fixtures.check_export
+exported_parts = fixtures.exported_parts
 
 
 def start(image, work, name):
@@ -80,7 +55,12 @@ def start(image, work, name):
         env_file = rehearsal.make_env_file(work)
     args = rehearsal.docker_start_args(image, work, name, env_file)
     # Bind-mounted fixtures belong to the local operator, not root or production.
-    args[2:2] = ["--user", f"{os.getuid()}:{os.getgid()}", "-e", "DEBUG_CAPTURE_ENABLED=true"]
+    args[2:2] = [
+        "--user",
+        f"{os.getuid()}:{os.getgid()}",
+        "-e",
+        "DEBUG_CAPTURE_ENABLED=true",
+    ]
     rehearsal.command(args, timeout=120, stdout=subprocess.DEVNULL)
 
 
@@ -167,29 +147,32 @@ def seed_capture(work):
         raise ValueError("fixture debug capture chunks were not written")
 
 
+def check_health(name, timeout=10):
+    result = rehearsal.command(
+        [
+            "docker",
+            "exec",
+            name,
+            "wget",
+            "-qO-",
+            "-T",
+            "5",
+            "http://127.0.0.1:3001/health",
+        ],
+        timeout=timeout,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    return json.loads(result.stdout)
+
+
 def wait_health(name):
     # verify_container also checks readiness, but requires an existing credential.
-    import time
-
     deadline = time.monotonic() + 120
     while True:
         try:
-            result = rehearsal.command(
-                [
-                    "docker",
-                    "exec",
-                    name,
-                    "wget",
-                    "-qO-",
-                    "-T",
-                    "5",
-                    "http://127.0.0.1:3001/health",
-                ],
-                timeout=10,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-            )
-            if json.loads(result.stdout).get("status") != "ok":
+            health = check_health(name)
+            if health.get("status") != "ok":
                 raise ValueError("health not ok")
             return
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError):
@@ -223,22 +206,7 @@ def check_api(name):
 
 def check_version(name, version):
     # A healthy container is not enough: it must serve the commit that was built.
-    result = rehearsal.command(
-        [
-            "docker",
-            "exec",
-            name,
-            "wget",
-            "-qO-",
-            "-T",
-            "5",
-            "http://127.0.0.1:3001/health",
-        ],
-        timeout=10,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-    )
-    served = json.loads(result.stdout).get("version")
+    served = check_health(name).get("version")
     if served != version:
         raise ValueError(f"container serves version {served!r}, expected {version!r}")
 
@@ -274,47 +242,23 @@ def download_capture(name):
     return result.stdout
 
 
-def check_export(bundle):
-    expected = exported_parts()
-    try:
-        archive = zipfile.ZipFile(io.BytesIO(bundle))
-    except zipfile.BadZipFile as error:
-        raise ValueError("debug capture export is not a ZIP archive") from error
-    with archive:
-        try:
-            manifest = json.loads(archive.read("manifest.json"))
-        except KeyError as error:
-            raise ValueError("debug capture export has no manifest") from error
-        if manifest.get("id") != CAPTURE_ID:
-            raise ValueError("debug capture export manifest id differs")
-        for (direction, part), data in expected.items():
-            entry = f"attempts/{ATTEMPT_ID}/parts/{direction}.{part}"
-            try:
-                exported = archive.read(entry)
-            except KeyError as error:
-                raise ValueError("debug capture export is missing " + entry) from error
-            if exported != data:
-                raise ValueError(
-                    "debug capture export part "
-                    + entry
-                    + " differs from the captured bytes"
-                )
-
-
-def inspect(work):
-    path = work / "gpt-load.db"
-    result = rehearsal.inspect_db(path)
+def read_db(work):
     with closing(
-        sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=30)
+        sqlite3.connect(
+            (work / "gpt-load.db").resolve().as_uri() + "?mode=ro", uri=True, timeout=30
+        )
     ) as db:
-        result["credentials"] = db.execute(
+        credentials = db.execute(
             "select id, data from credentials order by id"
         ).fetchall()
-        if (work / "capture.db").is_file() and db.execute(
+        legacy_capture_tables = (work / "capture.db").is_file() and db.execute(
             "select 1 from sqlite_master where type='table' and name in "
             "('debug_captures','debug_capture_attempts','debug_capture_chunks')"
-        ).fetchone():
-            raise ValueError("legacy capture tables remain in the main database")
+        ).fetchone()
+    return credentials, bool(legacy_capture_tables)
+
+
+def read_capture_chunks(work):
     with closing(
         sqlite3.connect(capture_path(work).resolve().as_uri() + "?mode=ro", uri=True)
     ) as db:
@@ -324,14 +268,13 @@ def inspect(work):
             row[0]
             for row in db.execute("select name from sqlite_master where type='table'")
         }
-        result["chunks"] = []
-        result["encoding_column"] = False
+        chunks, encoding_column = [], False
         if "debug_capture_chunks" in tables:
             columns = {
                 row[1] for row in db.execute("pragma table_info(debug_capture_chunks)")
             }
-            result["encoding_column"] = "encoding" in columns
-            result["chunks"] = [
+            encoding_column = "encoding" in columns
+            chunks = [
                 (*row[:5], bytes(row[5]), row[6] if "encoding" in columns else None)
                 for row in db.execute(
                     "select id, capture_id, attempt_id, part, direction, data"
@@ -339,6 +282,15 @@ def inspect(work):
                     + " from debug_capture_chunks order by id"
                 )
             ]
+    return chunks, encoding_column
+
+
+def inspect(work):
+    result = rehearsal.inspect_db(work / "gpt-load.db")
+    result["credentials"], legacy_tables = read_db(work)
+    if legacy_tables:
+        raise ValueError("legacy capture tables remain in the main database")
+    result["chunks"], result["encoding_column"] = read_capture_chunks(work)
     if result["groups"] != 1 or len(result["credentials"]) != 1:
         raise ValueError("fixture database is not populated")
     if "sk-local-upgrade-proof" in result["credentials"][0][1]:

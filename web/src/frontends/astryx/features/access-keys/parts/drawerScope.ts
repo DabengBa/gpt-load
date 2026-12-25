@@ -36,6 +36,42 @@ export interface DrawerScopeState {
   saveBlockerKey: MessageId | ''
 }
 
+function deriveScopeFeedback(
+  input: DrawerScopeInput,
+  groupProtocolMismatch: boolean,
+): MessageId | '' {
+  const { draftFilters, draftScopeModes, groupCatalogState } = input
+  if (groupProtocolMismatch) return 'accessKeys.drawer.groupProtocolMismatch'
+  if (
+    validateAccessKeyScope({
+      base: input.baseFilters,
+      filters: draftFilters,
+      modes: draftScopeModes,
+      groupCatalog: { state: groupCatalogState, ids: input.groups.map(({ id }) => id) },
+    })
+  ) {
+    return ''
+  }
+  const effective = materializeAccessKeyFilters(draftFilters, draftScopeModes)
+  const hasEmptyRestrictedDimension = (['groups', 'protocols', 'models'] as const).some(
+    (dimension) => draftScopeModes[dimension] === 'restricted' && effective[dimension].length === 0,
+  )
+  if (hasEmptyRestrictedDimension) return 'accessKeys.drawer.scopeIncomplete'
+  if (groupCatalogState === 'loading' || groupCatalogState === 'error') {
+    return 'accessKeys.drawer.groupScopeUnavailable'
+  }
+  if (groupCatalogState === 'stale') return 'accessKeys.drawer.staleGroupScopeInvalid'
+  return 'accessKeys.drawer.scopeIncomplete'
+}
+
+const saveBlockerByFeedback: Partial<Record<MessageId, MessageId>> & { '': '' } = {
+  '': '',
+  'accessKeys.drawer.groupProtocolMismatch': 'accessKeys.drawer.saveBlockedGroupProtocol',
+  'accessKeys.drawer.groupScopeUnavailable': 'accessKeys.drawer.saveBlockedGroupUnavailable',
+  'accessKeys.drawer.staleGroupScopeInvalid': 'accessKeys.drawer.saveBlockedStaleScope',
+  'accessKeys.drawer.scopeIncomplete': 'accessKeys.drawer.saveBlockedScope',
+}
+
 export function deriveDrawerScope(input: DrawerScopeInput): DrawerScopeState {
   const { t, draftFilters, draftScopeModes, baseFilters, groups, channels, groupCatalogState } =
     input
@@ -81,48 +117,8 @@ export function deriveDrawerScope(input: DrawerScopeInput): DrawerScopeState {
       groupOptions.push({ value: id, label: t('accessKeys.drawer.unknownGroup'), disabled: false })
     }
   }
-  const scopeValid = validateAccessKeyScope({
-    base: baseFilters,
-    filters: draftFilters,
-    modes: draftScopeModes,
-    groupCatalog: { state: groupCatalogState, ids: groups.map(({ id }) => id) },
-  })
-  let feedbackKey: MessageId | '' = ''
-  if (groupProtocolMismatch) feedbackKey = 'accessKeys.drawer.groupProtocolMismatch'
-  else if (!scopeValid) {
-    const effective = materializeAccessKeyFilters(draftFilters, draftScopeModes)
-    if (
-      (['groups', 'protocols', 'models'] as const).some(
-        (dimension) =>
-          draftScopeModes[dimension] === 'restricted' && effective[dimension].length === 0,
-      )
-    ) {
-      feedbackKey = 'accessKeys.drawer.scopeIncomplete'
-    } else if (groupCatalogState === 'loading' || groupCatalogState === 'error') {
-      feedbackKey = 'accessKeys.drawer.groupScopeUnavailable'
-    } else if (groupCatalogState === 'stale') {
-      feedbackKey = 'accessKeys.drawer.staleGroupScopeInvalid'
-    } else {
-      feedbackKey = 'accessKeys.drawer.scopeIncomplete'
-    }
-  }
-  let saveBlockerKey: MessageId | '' = ''
-  switch (feedbackKey) {
-    case 'accessKeys.drawer.groupProtocolMismatch':
-      saveBlockerKey = 'accessKeys.drawer.saveBlockedGroupProtocol'
-      break
-    case 'accessKeys.drawer.groupScopeUnavailable':
-      saveBlockerKey = 'accessKeys.drawer.saveBlockedGroupUnavailable'
-      break
-    case 'accessKeys.drawer.staleGroupScopeInvalid':
-      saveBlockerKey = 'accessKeys.drawer.saveBlockedStaleScope'
-      break
-    case 'accessKeys.drawer.scopeIncomplete':
-      saveBlockerKey = 'accessKeys.drawer.saveBlockedScope'
-      break
-    default:
-      break
-  }
+  const feedbackKey = deriveScopeFeedback(input, groupProtocolMismatch)
+  const saveBlockerKey = saveBlockerByFeedback[feedbackKey] ?? ''
   return {
     groupProtocolMismatch,
     modelMismatch,

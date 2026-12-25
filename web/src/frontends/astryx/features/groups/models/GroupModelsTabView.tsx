@@ -1,4 +1,16 @@
-import { AlertDialog, Button, Divider, EmptyState, HStack, Skeleton, Tooltip, Icon, Heading, VStack, Text } from '@astryxdesign/core'
+import {
+  AlertDialog,
+  Button,
+  Divider,
+  EmptyState,
+  HStack,
+  Skeleton,
+  Tooltip,
+  Icon,
+  Heading,
+  VStack,
+  Text,
+} from '@astryxdesign/core'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import type { ComponentProps, ReactNode, Ref } from 'react'
@@ -167,18 +179,15 @@ function RecoveryAlert({
   )
 }
 
-function ModelStatusText({
-  savePending,
-  savedFeedback,
-  dirty,
-  t,
-}: {
+type ModelSaveStatusProps = {
   savePending: boolean
   savedFeedback: boolean
   dirty: boolean
   invalidRowCount: number
   t: ReturnType<typeof useT>
-}) {
+}
+
+function ModelStatusText({ savePending, savedFeedback, dirty, t }: ModelSaveStatusProps) {
   if (savePending) return <strong>{t('group.modelEditor.saving')}</strong>
   if (savedFeedback) return <strong>{t('group.modelEditor.savedFeedback')}</strong>
   if (dirty) return <strong>{t('group.modelEditor.unsaved')}</strong>
@@ -191,19 +200,36 @@ function ModelStatusNote({
   dirty,
   invalidRowCount,
   t,
-}: {
-  savePending: boolean
-  savedFeedback: boolean
-  dirty: boolean
-  invalidRowCount: number
-  t: ReturnType<typeof useT>
-}) {
-  if (savePending) return <Text as="span" type="inherit">{t('group.modelEditor.savingNote')}</Text>
-  if (savedFeedback) return <Text as="span" type="inherit">{t('group.modelEditor.savedFeedbackNote')}</Text>
+}: ModelSaveStatusProps) {
+  if (savePending)
+    return (
+      <Text as="span" type="inherit">
+        {t('group.modelEditor.savingNote')}
+      </Text>
+    )
+  if (savedFeedback)
+    return (
+      <Text as="span" type="inherit">
+        {t('group.modelEditor.savedFeedbackNote')}
+      </Text>
+    )
   if (dirty && invalidRowCount > 0)
-    return <Text as="span" type="inherit">{t('group.modelEditor.invalidNote', { count: invalidRowCount })}</Text>
-  if (dirty) return <Text as="span" type="inherit">{t('group.modelEditor.dirtyNote')}</Text>
-  return <Text as="span" type="inherit">{t('group.modelEditor.saveNote')}</Text>
+    return (
+      <Text as="span" type="inherit">
+        {t('group.modelEditor.invalidNote', { count: invalidRowCount })}
+      </Text>
+    )
+  if (dirty)
+    return (
+      <Text as="span" type="inherit">
+        {t('group.modelEditor.dirtyNote')}
+      </Text>
+    )
+  return (
+    <Text as="span" type="inherit">
+      {t('group.modelEditor.saveNote')}
+    </Text>
+  )
 }
 
 export function GroupModelsTabView(props: GroupModelsTabViewProps) {
@@ -395,13 +421,7 @@ function ModelSaveStatus({
   dirty,
   invalidRowCount,
   t,
-}: {
-  savePending: boolean
-  savedFeedback: boolean
-  dirty: boolean
-  invalidRowCount: number
-  t: ReturnType<typeof useT>
-}) {
+}: ModelSaveStatusProps) {
   return (
     <Text as="div" type="inherit" display="block">
       <ModelStatusText {...{ savePending, savedFeedback, dirty, invalidRowCount, t }} />

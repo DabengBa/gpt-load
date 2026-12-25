@@ -39,7 +39,11 @@ func (a *App) serveSnapshots(ctx context.Context) {
 		logrus.WithError(err).Error("cannot listen for SQLite snapshot requests")
 		return
 	}
-	defer listener.Close()
+	defer func() {
+		if err := listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			logrus.WithError(err).Warn("closing SQLite snapshot listener")
+		}
+	}()
 	stop := context.AfterFunc(ctx, func() { _ = listener.Close() })
 	defer stop()
 	for {
@@ -50,8 +54,12 @@ func (a *App) serveSnapshots(ctx context.Context) {
 		if err := a.snapshot(ctx); err != nil {
 			logrus.WithError(err).Error("SQLite snapshot failed")
 		} else {
-			_, _ = conn.Write([]byte("ok"))
+			if _, err := conn.Write([]byte("ok")); err != nil {
+				logrus.WithError(err).Warn("writing SQLite snapshot reply")
+			}
 		}
-		_ = conn.Close()
+		if err := conn.Close(); err != nil {
+			logrus.WithError(err).Warn("closing SQLite snapshot connection")
+		}
 	}
 }

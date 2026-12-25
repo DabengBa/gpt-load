@@ -1,4 +1,14 @@
-import { Banner, Button, EmptyState, Icon, Skeleton, Stack, Tab, TabList, Text } from '@astryxdesign/core'
+import {
+  Banner,
+  Button,
+  EmptyState,
+  Icon,
+  Skeleton,
+  Stack,
+  Tab,
+  TabList,
+  Text,
+} from '@astryxdesign/core'
 import { Database, TriangleAlert } from 'lucide-react'
 import { useId, useState, type JSX } from 'react'
 
@@ -15,6 +25,16 @@ import { CostIntegrityNotice } from '../../components/CostIntegrityNotice'
 import { UsageBreakdownTable } from './UsageBreakdownTable'
 
 import { AffinityComparison } from './AffinityComparison'
+
+const usageTabs = [
+  { viewKey: 'details', labelKey: 'monitor.usage.detailsTitle' },
+  { viewKey: 'affinity', labelKey: 'monitor.usage.affinityTitle' },
+] as const
+
+const usageTabLabelKeys = {
+  details: 'monitor.usage.detailsTitle',
+  affinity: 'monitor.usage.affinityTitle',
+} as const
 
 export function UsageTabContent({
   groupId,
@@ -105,60 +125,76 @@ export function UsageTabContent({
               value={view}
               onChange={setView}
             >
-              <Tab
-                value="details"
-                label={t('monitor.usage.detailsTitle')}
-                panelId={id + '-details'}
-              />
-              <Tab
-                value="affinity"
-                label={t('monitor.usage.affinityTitle')}
-                panelId={id + '-affinity'}
-              />
+              {usageTabs.map(({ viewKey, labelKey }) => (
+                <Tab
+                  key={viewKey}
+                  value={viewKey}
+                  label={t(labelKey)}
+                  panelId={id + '-' + viewKey}
+                />
+              ))}
             </TabList>
-            <Text as="div" type="inherit" display="block"
-              id={id + '-affinity'}
-              role="tabpanel"
-              aria-label={t('monitor.usage.affinityTitle')}
-              hidden={view !== 'affinity'}
-            >
-              {view === 'affinity' && (
-                <AffinityComparison
-                  report={report}
-                  groupId={groupId}
-                  groups={groups}
-                  direction={direction}
-                  onDirection={setDirection}
-                />
-              )}
-            </Text>
-            <Text as="div" type="inherit" display="block"
-              id={id + '-details'}
-              role="tabpanel"
-              aria-label={t('monitor.usage.detailsTitle')}
-              hidden={view !== 'details'}
-            >
-              {view === 'details' && (
-                <UsageDetails
-                  {...{
-                    report,
-                    filters,
-                    selfScoped,
-                    t,
-                    groups,
-                    sort,
-                    sortDirection,
-                    onPage,
-                    onPageSize,
-                    onSort,
-                  }}
-                />
-              )}
-            </Text>
+            {(['affinity', 'details'] as const).map((viewKey) => (
+              <UsageTabPanel
+                key={viewKey}
+                id={id + '-' + viewKey}
+                label={t(usageTabLabelKeys[viewKey])}
+                hidden={view !== viewKey}
+              >
+                {view === viewKey && viewKey === 'affinity' ? (
+                  <AffinityComparison
+                    report={report}
+                    groupId={groupId}
+                    groups={groups}
+                    direction={direction}
+                    onDirection={setDirection}
+                  />
+                ) : view === viewKey ? (
+                  <UsageDetails
+                    report={report}
+                    filters={filters}
+                    selfScoped={selfScoped}
+                    t={t}
+                    groups={groups}
+                    sort={sort}
+                    sortDirection={sortDirection}
+                    onPage={onPage}
+                    onPageSize={onPageSize}
+                    onSort={onSort}
+                  />
+                ) : null}
+              </UsageTabPanel>
+            ))}
           </>
         ) : null}
       </ContentPanel>
     </Stack>
+  )
+}
+
+function UsageTabPanel({
+  id,
+  label,
+  hidden,
+  children,
+}: {
+  id: string
+  label: string
+  hidden: boolean
+  children: JSX.Element | null
+}): JSX.Element {
+  return (
+    <Text
+      as="div"
+      type="inherit"
+      display="block"
+      id={id}
+      role="tabpanel"
+      aria-label={label}
+      hidden={hidden}
+    >
+      {children}
+    </Text>
   )
 }
 

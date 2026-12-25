@@ -89,94 +89,100 @@ func (loop *attemptLoop) settleRecoveryReservation(attempt completedAttempt) boo
 }
 
 func (loop *attemptLoop) completeCommittedAttempt(attempt completedAttempt) (bool, bool) {
-	handler, ginContext, recorder, dispatch := loop.handler, loop.ginContext, loop.recorder, loop.dispatch
-	selection, ref, normalizedCredential := attempt.selection, attempt.ref, attempt.credential
 	result, decision := attempt.result, attempt.decision
 	if attempt.recoverySettled {
 		// Recovery settlement owns the health handoff for this attempt.
 		decision.Effect = health.EffectNone
 	}
-	attemptStarted, attemptCompleted, attemptNow := attempt.started, attempt.completed, attempt.now
-	requestCanceled, performanceFault := attempt.canceled, attempt.performanceFault
 	if loop.stream && result.BufferedStream && result.HTTPCommitted && !result.PayloadReleased {
-		// A heartbeat has committed HTTP, but no provider payload is visible;
-		// this is the only committed state in which an explicit buffered retry
-		// may proceed. Committed is intentionally left true.
-		recordedAttempt := recorder.recordStreamAttempt(
-			selection, normalizedCredential.secrets, result, decision, attemptStarted, attemptCompleted,
-		)
-		loop.lastAttemptIndex = recordedAttempt
-		handler.applyGroupDecisionEffectForEntry(
-			selection.Group, selection.CredentialID,
-			refreshCooldownCredentialVersion(result, ref.Version),
-			selection.EntryID, decision, result.StatusCode, attemptNow,
-		)
-		if decision.Effect == health.EffectSkipGroup {
-			loop.iterator.SkipGroup(selection.GroupID)
-		}
-		if requestCanceled {
-			recorder.completeCanceled(ginContext.Request.Context(), 0, recordedAttempt)
-			return true, false
-		}
-		if decision.Retry != health.RetryNone && loop.forwardAttempts < loop.limit {
-			recorder.retryIfAnotherForward(recordedAttempt)
-			return true, true
-		}
-		recorder.completeStream(result, optionalModelValue(selection.UpstreamModelID), recordedAttempt)
-		if result.Stream.EndReason != StreamEndDownstreamWriteFailure &&
-			result.Stream.EndReason != StreamEndClientCanceled &&
-			result.Stream.EndReason != StreamEndServerShutdown &&
-			!errors.Is(result.Err, context.Canceled) {
-			if err := handler.writeBufferedStreamError(ginContext, dispatch.dialect.Protocol(), result.Stream.ResponseID); err != nil {
-				handler.completeWriteTerminal(ginContext, recorder, result.StatusCode)
-			}
-		}
-		return true, false
+		return true, loop.completeBufferedHeartbeatCommitted(attempt, decision)
 	}
 	if result.Committed {
-		if recorder != nil {
-			recordedAttempt := recorder.recordStreamAttempt(
-				selection, normalizedCredential.secrets, result, decision, attemptStarted, attemptCompleted,
-			)
-			recorder.completeStream(result, optionalModelValue(selection.UpstreamModelID), recordedAttempt)
-		}
-		handler.applyGroupDecisionEffectForEntry(
-			selection.Group,
-			selection.CredentialID,
-			0,
-			selection.EntryID,
-			decision,
-			result.StatusCode,
-			attemptNow,
-		)
-		if loop.stream && result.Stream.EndReason == StreamEndCleanEOF {
-			if !attempt.recoverySettled {
-				if !performanceFault {
-					handler.recordCredentialSuccess(selection.CredentialID, attemptNow)
-				}
-				handler.recordEntrySuccess(selection.GroupID, selection.EntryID, selection.CredentialID)
-			}
-			if dispatch.metadata.PreviousResponseID == "" && affinityResultSuccessful(result, decision) {
-				handler.recordAffinitySuccess(ginContext.Request.Context(), dispatch.affinity, selection, ref)
-			}
-		}
+		loop.completeCommittedStream(attempt, decision)
 		return true, false
 	}
-	if requestCanceled {
-		if recorder != nil {
-			recordedAttempt := recorder.recordAttempt(
-				selection,
-				normalizedCredential.secrets,
-				result,
-				decision,
-				attemptStarted,
-				attemptCompleted,
-			)
-			recorder.completeCanceled(ginContext.Request.Context(), 0, recordedAttempt)
-		}
+	if attempt.canceled {
+		loop.completeCanceledCommitted(attempt, decision)
 		return true, false
 	}
 	return false, false
+}
+
+// completeBufferedHeartbeatCommitted handles a heartbeat that committed HTTP
+// without a visible provider payload. It returns whether an explicit buffered
+// retry may proceed.
+func (loop *attemptLoop) completeBufferedHeartbeatCommitted(attempt completedAttempt, decision health.Decision) bool {
+	handler, ginContext, recorder, dispatch := loop.handler, loop.ginContext, loop.recorder, loop.dispatch
+	selection, ref, normalizedCredential := attempt.selection, attempt.ref, attempt.credential
+	result := attempt.result
+	recordedAttempt := recorder.recordStreamAttempt(
+		selection, normalizedCredential.secrets, result, decision, attempt.started, attempt.completed,
+	)
+	loop.lastAttemptIndex = recordedAttempt
+	handler.applyGroupDecisionEffectForEntry(
+		selection.Group, selection.CredentialID,
+		refreshCooldownCredentialVersion(result, ref.Version),
+		selection.EntryID, decision, result.StatusCode, attempt.now,
+	)
+	if decision.Effect == health.EffectSkipGroup {
+		loop.iterator.SkipGroup(selection.GroupID)
+	}
+	if attempt.canceled {
+		recorder.completeCanceled(ginContext.Request.Context(), 0, recordedAttempt)
+		return false
+	}
+	if decision.Retry != health.RetryNone && loop.forwardAttempts < loop.limit {
+		recorder.retryIfAnotherForward(recordedAttempt)
+		return true
+	}
+	recorder.completeStream(result, optionalModelValue(selection.UpstreamModelID), recordedAttempt)
+	if result.Stream.EndReason != StreamEndDownstreamWriteFailure &&
+		result.Stream.EndReason != StreamEndClientCanceled &&
+		result.Stream.EndReason != StreamEndServerShutdown &&
+		!errors.Is(result.Err, context.Canceled) {
+		if err := handler.writeBufferedStreamError(ginContext, dispatch.dialect.Protocol(), result.Stream.ResponseID); err != nil {
+			handler.completeWriteTerminal(ginContext, recorder, result.StatusCode)
+		}
+	}
+	return false
+}
+
+func (loop *attemptLoop) completeCommittedStream(attempt completedAttempt, decision health.Decision) {
+	handler, ginContext, recorder, dispatch := loop.handler, loop.ginContext, loop.recorder, loop.dispatch
+	selection, ref, normalizedCredential := attempt.selection, attempt.ref, attempt.credential
+	result := attempt.result
+	if recorder != nil {
+		recordedAttempt := recorder.recordStreamAttempt(
+			selection, normalizedCredential.secrets, result, decision, attempt.started, attempt.completed,
+		)
+		recorder.completeStream(result, optionalModelValue(selection.UpstreamModelID), recordedAttempt)
+	}
+	handler.applyGroupDecisionEffectForEntry(
+		selection.Group, selection.CredentialID, 0, selection.EntryID, decision, result.StatusCode, attempt.now,
+	)
+	if loop.stream && result.Stream.EndReason == StreamEndCleanEOF {
+		if !attempt.recoverySettled {
+			if !attempt.performanceFault {
+				handler.recordCredentialSuccess(selection.CredentialID, attempt.now)
+			}
+			handler.recordEntrySuccess(selection.GroupID, selection.EntryID, selection.CredentialID)
+		}
+		if dispatch.metadata.PreviousResponseID == "" && affinityResultSuccessful(result, decision) {
+			handler.recordAffinitySuccess(ginContext.Request.Context(), dispatch.affinity, selection, ref)
+		}
+	}
+}
+
+func (loop *attemptLoop) completeCanceledCommitted(attempt completedAttempt, decision health.Decision) {
+	recorder := loop.recorder
+	if recorder == nil {
+		return
+	}
+	selection, normalizedCredential := attempt.selection, attempt.credential
+	recordedAttempt := recorder.recordAttempt(
+		selection, normalizedCredential.secrets, attempt.result, decision, attempt.started, attempt.completed,
+	)
+	recorder.completeCanceled(loop.ginContext.Request.Context(), 0, recordedAttempt)
 }
 
 func (loop *attemptLoop) completeUncommittedAttempt(attempt completedAttempt) bool {

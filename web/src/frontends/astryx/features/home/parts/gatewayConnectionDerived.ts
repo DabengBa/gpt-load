@@ -72,6 +72,37 @@ export function deriveGatewayValues(input: GatewayDerivedInput) {
       ? clientFields(clientID, origin, selectedKey.masked_key)
       : []
 
+  const labels = deriveGatewayLabels(input)
+
+  const visibleFeedback =
+    feedback !== null &&
+    feedback.accessKeyID === selectedAccessKeyID &&
+    feedback.clientID === clientID
+      ? feedback
+      : null
+
+  return {
+    selectedKey,
+    selectedProtocolSet,
+    selectOptions,
+    currentClient,
+    currentRequiredProtocol,
+    selectedKeySupportsClient,
+    quickImportAvailable,
+    quickImportRequiresModel,
+    quickImportReady,
+    maskedSnippet,
+    clientFieldList,
+    ...labels,
+    visibleFeedback,
+    feedbackMessage: gatewayFeedbackMessage(visibleFeedback, labels.quickImportClientLabel, t),
+    copySucceeded: (
+      target: import('@shared/controllers/gateway-actions').GatewayActionTarget,
+    ): boolean => visibleFeedback?.target === target && visibleFeedback.kind === 'success',
+  }
+}
+
+function deriveGatewayLabels({ t, clientID, ccSwitchTargetID }: GatewayDerivedInput) {
   const clientLabel = (id: GatewayClientID): string =>
     t(`home.ledger.connection.clients.${id}` as MessageId)
   const selectedClientKind = (id: GatewayClientID): string => {
@@ -95,34 +126,11 @@ export function deriveGatewayValues(input: GatewayDerivedInput) {
         ? t('home.ledger.connection.copyImportParameters')
         : t('home.ledger.connection.copyConfiguration')
 
-  const visibleFeedback =
-    feedback !== null &&
-    feedback.accessKeyID === selectedAccessKeyID &&
-    feedback.clientID === clientID
-      ? feedback
-      : null
-
   return {
-    selectedKey,
-    selectedProtocolSet,
-    selectOptions,
-    currentClient,
-    currentRequiredProtocol,
-    selectedKeySupportsClient,
-    quickImportAvailable,
-    quickImportRequiresModel,
-    quickImportReady,
-    maskedSnippet,
-    clientFieldList,
     clientLabel,
     selectedClientKind,
     quickImportClientLabel,
     configurationLanguage,
     copyConfigurationLabel,
-    visibleFeedback,
-    feedbackMessage: gatewayFeedbackMessage(visibleFeedback, quickImportClientLabel, t),
-    copySucceeded: (
-      target: import('@shared/controllers/gateway-actions').GatewayActionTarget,
-    ): boolean => visibleFeedback?.target === target && visibleFeedback.kind === 'success',
   }
 }

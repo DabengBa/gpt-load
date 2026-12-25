@@ -254,28 +254,84 @@ function throwApiResponseError(result: Response, envelope: Envelope): never {
   )
 }
 
-export function createApiClient(deps: ApiClientDependencies): ApiClientWithResponse {
+interface PreparedApiRequest {
+  generation: number
+  requestInit: RequestInit
+  headers: Headers
+  json: unknown
+  body: BodyInit | null | undefined
+  handleUnauthorized: boolean
+}
+
+function prepareApiRequest(
+  deps: ApiClientDependencies,
+  options: ApiRequestOptions,
+  generation: number,
+): PreparedApiRequest {
+  const {
+    authKey = deps.getAuthKey(),
+    headers: callerHeaders,
+    json,
+    body,
+    handleUnauthorized = true,
+    ...requestInit
+  } = options
+  if (json !== undefined && body !== undefined && body !== null) {
+    throw new TypeError('REQUEST_BODY_CONFLICT')
+  }
+  return {
+    generation,
+    requestInit,
+    headers: createRequestHeaders(deps, authKey, callerHeaders, json),
+    json,
+    body,
+    handleUnauthorized,
+  }
+}
+
+interface UnauthorizedGuard {
+  currentGeneration: () => number
+  handleStatus: (status: number, enabled: boolean, requestGeneration: number) => void
+  handleSuccess: (requestGeneration: number) => void
+}
+
+function createUnauthorizedGuard(onUnauthorized: () => void): UnauthorizedGuard {
   let unauthorizedHandled = false
   let generation = 0
 
-  const handleUnauthorizedStatus = (
-    status: number,
-    enabled: boolean,
-    requestGeneration: number,
-  ) => {
-    if (status === 401 && enabled && !unauthorizedHandled && requestGeneration === generation) {
-      unauthorizedHandled = true
-      generation += 1
-      deps.onUnauthorized()
-    }
+  return {
+    currentGeneration: () => generation,
+    handleStatus(status, enabled, requestGeneration) {
+      if (status === 401 && enabled && !unauthorizedHandled && requestGeneration === generation) {
+        unauthorizedHandled = true
+        generation += 1
+        onUnauthorized()
+      }
+    },
+    handleSuccess(requestGeneration) {
+      if (unauthorizedHandled && requestGeneration === generation) {
+        unauthorizedHandled = false
+        generation += 1
+      }
+    },
   }
+}
 
-  const handleSuccessfulResponse = (requestGeneration: number) => {
-    if (unauthorizedHandled && requestGeneration === generation) {
-      unauthorizedHandled = false
-      generation += 1
-    }
+async function parseEnvelopeWithUnauthorizedCheck(
+  result: Response,
+  guard: UnauthorizedGuard,
+  prepared: PreparedApiRequest,
+): Promise<Envelope> {
+  try {
+    return await parseEnvelope(result)
+  } catch (error) {
+    guard.handleStatus(result.status, prepared.handleUnauthorized, prepared.generation)
+    throw error
   }
+}
+
+export function createApiClient(deps: ApiClientDependencies): ApiClientWithResponse {
+  const guard = createUnauthorizedGuard(deps.onUnauthorized)
 
   async function requestWithResponse<T>(
     path: ApiPath,
@@ -285,32 +341,19 @@ export function createApiClient(deps: ApiClientDependencies): ApiClientWithRespo
       throw new InvalidRequestPathError()
     }
 
-    const requestGeneration = generation
-    const {
-      authKey = deps.getAuthKey(),
-      headers: callerHeaders,
-      json,
-      body,
-      handleUnauthorized = true,
-      ...requestInit
-    } = options
-    if (json !== undefined && body !== undefined && body !== null) {
-      throw new TypeError('REQUEST_BODY_CONFLICT')
-    }
-    const headers = createRequestHeaders(deps, authKey, callerHeaders, json)
-    const result = await fetchApiResponse(deps, path, requestInit, headers, json, body)
-
-    let envelope: Envelope
-    try {
-      envelope = await parseEnvelope(result)
-    } catch (error) {
-      handleUnauthorizedStatus(result.status, handleUnauthorized, requestGeneration)
-      throw error
-    }
-
-    handleUnauthorizedStatus(result.status, handleUnauthorized, requestGeneration)
+    const prepared = prepareApiRequest(deps, options, guard.currentGeneration())
+    const result = await fetchApiResponse(
+      deps,
+      path,
+      prepared.requestInit,
+      prepared.headers,
+      prepared.json,
+      prepared.body,
+    )
+    const envelope = await parseEnvelopeWithUnauthorizedCheck(result, guard, prepared)
+    guard.handleStatus(result.status, prepared.handleUnauthorized, prepared.generation)
     if (result.ok && envelope.code === 0) {
-      handleSuccessfulResponse(requestGeneration)
+      guard.handleSuccess(prepared.generation)
       return {
         data: envelope.data as T,
         status: result.status,
@@ -330,33 +373,22 @@ export function createApiClient(deps: ApiClientDependencies): ApiClientWithRespo
         throw new InvalidRequestPathError()
       }
 
-      const requestGeneration = generation
-      const {
-        authKey = deps.getAuthKey(),
-        headers: callerHeaders,
-        json,
-        body,
-        handleUnauthorized = true,
-        ...requestInit
-      } = options
-      if (json !== undefined && body !== undefined && body !== null) {
-        throw new TypeError('REQUEST_BODY_CONFLICT')
-      }
-
-      const headers = createRequestHeaders(deps, authKey, callerHeaders, json)
-      const result = await fetchApiResponse(deps, path, requestInit, headers, json, body)
+      const prepared = prepareApiRequest(deps, options, guard.currentGeneration())
+      const result = await fetchApiResponse(
+        deps,
+        path,
+        prepared.requestInit,
+        prepared.headers,
+        prepared.json,
+        prepared.body,
+      )
       if (result.ok) {
-        handleSuccessfulResponse(requestGeneration)
+        guard.handleSuccess(prepared.generation)
         return result.blob()
       }
 
-      let envelope: Envelope
-      try {
-        envelope = await parseEnvelope(result)
-      } catch (error) {
-        handleUnauthorizedStatus(result.status, handleUnauthorized, requestGeneration)
-        throw error
-      }
+      const envelope = await parseEnvelopeWithUnauthorizedCheck(result, guard, prepared)
+      guard.handleStatus(result.status, prepared.handleUnauthorized, prepared.generation)
       return throwApiResponseError(result, envelope)
     },
   }

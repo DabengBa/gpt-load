@@ -12,7 +12,7 @@ import {
 } from './projector'
 import { projectDebugCaptureHealth, projectRequestLogHealth } from './health'
 
-export interface SystemRuntimeGatewayDto {
+interface SystemRuntimeGatewayDto {
   in_flight: number
   active_sse: number
   active_websocket: number
@@ -20,7 +20,7 @@ export interface SystemRuntimeGatewayDto {
   upstream_retries_total: number
 }
 
-export interface SystemRuntimeQuotaDto {
+interface SystemRuntimeQuotaDto {
   in_flight: number
   reserved_requests: number
   reserved_nano_usd: number
@@ -29,7 +29,7 @@ export interface SystemRuntimeQuotaDto {
   overflow_fault_total: number
 }
 
-export interface SystemRuntimeSQLiteDto {
+interface SystemRuntimeSQLiteDto {
   wait_count: number
   wait_duration_ms: number
   max_open_connections: number

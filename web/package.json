@@ -77,7 +77,6 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "oxlint": "1.99.0",
     "prettier": "3.10.3",
-    "tsrs": "7.1.0",
     "typescript": "7.1.2",
     "vite": "8.4.1"
   },

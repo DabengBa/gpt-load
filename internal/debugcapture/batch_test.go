@@ -51,8 +51,12 @@ func TestAppendReaderDoesNotHoldDatabaseWriter(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Error("reader held the database writer while blocked")
 		close(r.release)
-		<-appendDone
-		<-writeDone
+		if err := <-appendDone; err != nil {
+			t.Error(err)
+		}
+		if err := <-writeDone; err != nil {
+			t.Error(err)
+		}
 		return
 	}
 	close(r.release)

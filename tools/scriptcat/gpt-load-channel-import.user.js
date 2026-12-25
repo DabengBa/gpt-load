@@ -142,7 +142,7 @@
     style.textContent = `
       :host { all: initial; color-scheme: light; }
       :host([hidden]) { display: none !important; }
-      * { box-sizing: border-box; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0; }
+      * { box-sizing: border-box; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0; }
       button, input { font: inherit; }
       button { cursor: pointer; }
       .launcher, .panel { position: fixed; z-index: 2147483647; }

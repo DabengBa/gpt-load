@@ -4,7 +4,8 @@ const REDUCE_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 function subscribeReducedMotion(onStoreChange: () => void): () => void {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return () => {}
+    // No media query to observe on the server or in non-browser environments.
+    return () => undefined
   }
   const mql = window.matchMedia(REDUCE_MOTION_QUERY)
   mql.addEventListener('change', onStoreChange)

@@ -329,7 +329,17 @@ for (const [path, pattern] of [
   ],
 ])
   assert.match(sources[path], pattern, `${path} does not match ${pattern}`)
-const dialog = await read('../src/frontends/astryx/features/models/ModelFingerprintDialog.tsx')
+const dialogFiles = [
+  '../src/frontends/astryx/features/models/ModelFingerprintDialog.tsx',
+  '../src/frontends/astryx/features/models/ModelFingerprintDialogBody.tsx',
+  '../src/frontends/astryx/features/models/ModelFingerprintDialogChallenges.tsx',
+  '../src/frontends/astryx/features/models/ModelFingerprintDialogEvidence.tsx',
+  '../src/frontends/astryx/features/models/ModelFingerprintDialogHeader.tsx',
+  '../src/frontends/astryx/features/models/ModelFingerprintDialogNotices.tsx',
+  '../src/frontends/astryx/features/models/ModelFingerprintDialogVerdict.tsx',
+  '../src/frontends/astryx/features/models/fingerprint-view-model.ts',
+]
+const dialog = (await Promise.all(dialogFiles.map(read))).join('\n')
 for (const key of [
   'monitor.modelFingerprint.decision.${analysis.decision}',
   'monitor.modelFingerprint.fields.probability',
@@ -356,7 +366,7 @@ for (const path of [
   '../src/shared/control/resources/fingerprint.ts',
   '../src/shared/domain/models/fingerprint-run.ts',
   '../src/frontends/astryx/features/models/use-model-fingerprint.ts',
-  '../src/frontends/astryx/features/models/ModelFingerprintDialog.tsx',
+  ...dialogFiles,
 ]) {
   const source = await read(path)
   for (const forbidden of ['api_key', 'apiKey', 'Authorization', 'MODELTRACE_TOKEN'])

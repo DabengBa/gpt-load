@@ -408,147 +408,6 @@ func (st *websocketTurnAttemptState) invokeWebsocketAttempt(invocation websocket
 	return result
 }
 
-type websocketAttemptData struct {
-	started         time.Time
-	forwardAttempts int
-	newBinding      bool
-}
-type websocketAttemptOutcome struct {
-	candidate       websocketCandidate
-	attempt         *websocketPreparedAttempt
-	result          UpstreamResult
-	decision        health.Decision
-	recoverySignal  codexrecovery.Signal
-	index           int
-	retryableTurn   bool
-	newBinding      bool
-	forwardAttempts int
-}
-
-func (st *websocketTurnAttemptState) processAttemptResult(candidate websocketCandidate, attempt *websocketPreparedAttempt, result UpstreamResult, data websocketAttemptData) *websocketAttemptOutcome {
-	decision := judgeUpstreamResult(result, st.h.now(), health.DecisionContext{DefaultRateLimitCooldown: fixedCooldown, Method: http.MethodPost, Operation: execution.OperationResponsesCreate, WebSocket: true})
-	if st.original.previous == "" && result.Stream.EndReason == StreamEndCleanEOF &&
-		decision.Category == health.FailureCategoryOK {
-		st.recorder.observeFinalAffinityOutcome(st.affinity, candidate.selection, candidate.ref)
-	}
-	for _, name := range []string{"X-Request-Id", "Request-Id", "Openai-Request-Id", "X-Oai-Request-Id"} {
-		if value := result.Header.Get(name); value != "" && len(value) <= 1024 {
-			result.UpstreamRequestID = st.recorder.redactor.String(value, attempt.credential.secrets...)
-			break
-		}
-	}
-	recoverySignal := responsesRecoverySignal(result)
-	if st.recoveryUsed && recoverySignal != "" {
-		decision.Retry = health.RetryNone
-	}
-	result.Feedback = providerFeedbackForAttempt(result, decision, attempt.input.providerFeedback, true)
-	performanceFault := isSuccessfulPerformanceFault(result, decision)
-	if performanceFault {
-		st.h.applyPerformanceFeedbackFailure(candidate.selection.Group, candidate.selection.CredentialID, candidate.selection.EntryID, result.StatusCode, st.h.now())
-	}
-	st.affinity.markBoundProviderFailure(candidate.selection, candidate.ref, result.DispatchState, decision)
-	var index int
-	if result.Stream.EndReason == StreamEndNone {
-		index = st.recorder.recordAttempt(candidate.selection, attempt.credential.secrets, result, decision, data.started, st.recorder.now())
-	} else {
-		index = st.recorder.recordStreamAttempt(candidate.selection, attempt.credential.secrets, result, decision, data.started, st.recorder.now())
-	}
-	st.h.applyGroupDecisionEffectForEntry(candidate.selection.Group, candidate.ref.ID, 0, candidate.selection.EntryID, decision, result.StatusCode, st.h.now())
-	if decision.Effect == health.EffectSkipGroup {
-		st.iterator.SkipGroup(candidate.selection.GroupID)
-	}
-	st.fail = func() {
-		if len(result.Body) > 0 {
-			st.unlock()
-			if err := st.conn.emit(st.conn.ctx, result.Body); err != nil {
-				st.recorder.completeCanceled(st.conn.ctx, result.StatusCode, index)
-				return
-			}
-			st.recorder.completeStream(result, attempt.input.UpstreamModelID, index)
-			return
-		}
-		value := websocketFailureReason(result)
-		st.recorder.completeTransport(value, attempt.input.UpstreamModelID, index)
-		st.conn.emitReasonUntil(st.turn.lane, value, decision.CooldownUntil)
-	}
-	if len(result.Body) > 0 || (result.ExecutionError != nil && result.ExecutionError.Kind == execution.ErrorKindHTTP) {
-		st.rejectAttempt = st.fail
-	}
-	if result.Stream.EndReason == StreamEndCleanEOF {
-		if !performanceFault {
-			st.h.recordCredentialSuccess(candidate.ref.ID, st.h.now())
-		}
-		st.h.recordEntrySuccess(candidate.selection.GroupID, candidate.selection.EntryID, candidate.ref.ID)
-		if st.original.previous == "" && result.Committed && affinityResultSuccessful(result, decision) {
-			st.h.recordAffinitySuccess(st.conn.ctx, st.affinity, candidate.selection, candidate.ref)
-		}
-	}
-	retryableTurn := result.DispatchState == execution.DispatchNotSent ||
-		(len(result.Body) > 0 && result.Stream.EndReason == StreamEndSSEError)
-	return &websocketAttemptOutcome{candidate: candidate, attempt: attempt, result: result, decision: decision, recoverySignal: recoverySignal, index: index, retryableTurn: retryableTurn, newBinding: data.newBinding, forwardAttempts: data.forwardAttempts}
-}
-func (st *websocketTurnAttemptState) finishRetry(outcome *websocketAttemptOutcome) bool {
-	if outcome.recoverySignal != "" && !st.recoveryUsed && !st.startedBound && st.requiredRef == nil &&
-		outcome.retryableTurn && !outcome.result.Committed &&
-		outcome.decision.Effect == health.EffectNone && outcome.forwardAttempts < st.limit && st.conn.ctx.Err() == nil {
-		if _, _, changed := codexrecovery.Sanitize(outcome.candidate.payload); changed {
-			st.recoveryUsed = true
-			st.recoveryNext, st.recoveryRef = &outcome.candidate.selection, outcome.candidate.ref
-			// A serial provider may close after rejection. Never close a
-			// multiplex session: unrelated lanes can already be executing.
-			if st.binding != nil && !st.binding.capabilities.Multiplex {
-				_ = st.binding.session.Close()
-				st.conn.mu.Lock()
-				st.conn.binding = nil
-				st.conn.mu.Unlock()
-				st.binding = nil
-			}
-			st.recorder.retryIfAnotherForward(outcome.index)
-			return true
-		}
-	}
-	if outcome.retryableTurn && !outcome.result.Committed && outcome.newBinding &&
-		(st.binding == nil || !st.binding.capabilities.Multiplex) && outcome.decision.Retry != health.RetryNone &&
-		outcome.forwardAttempts < st.limit && st.requiredRef == nil && st.conn.ctx.Err() == nil {
-		if st.binding != nil {
-			_ = st.binding.session.Close()
-			st.conn.mu.Lock()
-			st.conn.binding = nil
-			st.conn.mu.Unlock()
-			st.binding = nil
-		}
-		st.recorder.retryIfAnotherForward(outcome.index)
-		return true
-	}
-	return false
-}
-func (st *websocketTurnAttemptState) finishReconnect(outcome *websocketAttemptOutcome) bool {
-	if !outcome.retryableTurn || outcome.result.Committed || !st.startedBound || (outcome.decision.Retry == health.RetryNone && outcome.recoverySignal == "") ||
-		st.conn.ctx.Err() != nil || !st.conn.reserveReconnect() {
-		return false
-	}
-	st.unlock()
-	if outcome.result.Stream.EndReason == StreamEndNone {
-		st.recorder.completeTransport(websocketFailureReason(outcome.result), outcome.attempt.input.UpstreamModelID, outcome.index)
-	} else {
-		st.recorder.completeStream(outcome.result, outcome.attempt.input.UpstreamModelID, outcome.index)
-	}
-	st.finish()
-	st.conn.requestClientReconnect(st.requestID, string(outcome.decision.RuleID), string(outcome.decision.Retry))
-	return true
-}
-func (st *websocketTurnAttemptState) finishCompletion(outcome *websocketAttemptOutcome) {
-	if outcome.result.Committed {
-		st.recorder.completeStream(outcome.result, outcome.attempt.input.UpstreamModelID, outcome.index)
-	} else if st.conn.ctx.Err() != nil {
-		st.recorder.completeCanceled(st.conn.ctx, outcome.result.StatusCode, outcome.index)
-	} else if outcome.result.DispatchState == execution.DispatchNotSent && outcome.decision.Retry != health.RetryNone && st.rejectAttempt != nil {
-		// 预算耗尽与候选耗尽保持相同优先级，未发送的可重试失败不覆盖上游拒绝。
-		st.rejectAttempt()
-	} else {
-		st.fail()
-	}
-}
 func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared websocketTurnPreparation, turnExecution websocketTurnExecution) {
 	st := newWebsocketTurnAttemptState(s, turn, prepared, turnExecution)
 	defer func() {
@@ -597,48 +456,9 @@ func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared webso
 		}
 		sharedGatewayMetrics().upstreamAttempt(attempt.sequence > 1)
 		st.markAttemptCandidate(candidate)
-		if st.firstForwardAt.IsZero() {
-			now := st.h.now()
-			st.firstForwardAt = now
-			if timeout := candidate.selection.Group.Timeouts.Request; timeout > 0 {
-				deadline := time.Now().Add(timeout)
-				if downstream, ok := st.conn.ctx.Deadline(); ok && downstream.Before(deadline) {
-					deadline = downstream
-				}
-				st.totalDeadline = deadline
-			}
-			if seconds := st.snapshot.Settings.FailoverTimeoutSeconds; seconds > 0 {
-				st.failoverDeadline = now.Add(time.Duration(seconds) * time.Second)
-			}
-		} else if !st.failoverDeadline.IsZero() && !st.h.now().Before(st.failoverDeadline) {
-			st.recorder.setRetryStopReason("failover_timeout")
-			st.recorder.setDispatchReasonSummary(st.iterator.ExplainExhaustion(st.h.now(), false))
-			attempt.reservation.Release()
-			releaseInput()
-			if st.rejectAttempt != nil {
-				st.rejectAttempt()
-			} else if st.fail != nil {
-				st.fail()
-			}
+		percent, ok := st.configureAttemptBudget(candidate, &attempt, forwardAttempts, releaseInput)
+		if !ok {
 			return
-		}
-		percent := st.snapshot.Settings.RetryBudgetPercent
-		if forwardAttempts > 0 && st.h.retryBudget != nil {
-			token, ok := st.h.retryBudget.ReserveExtra(st.model, percent)
-			if !ok {
-				st.retryBudgetExhausted = true
-				st.recorder.setRetryStopReason("retry_budget_exhausted")
-				st.recorder.setDispatchReasonSummary(st.iterator.ExplainExhaustion(st.h.now(), false))
-				attempt.reservation.Release()
-				releaseInput()
-				if st.rejectAttempt != nil {
-					st.rejectAttempt()
-				} else if st.fail != nil {
-					st.fail()
-				}
-				return
-			}
-			st.retryToken = token
 		}
 
 		if attempt.sequence == 1 {
@@ -655,56 +475,86 @@ func (s *websocketConnection) runTurnAttempts(turn websocketTurn, prepared webso
 			st.reject(reasonWebsocketCapability)
 			return
 		}
-		result := st.invokeWebsocketAttempt(websocketAttemptInvocation{candidate: candidate, attempt: &attempt, ctx: ctx, cancel: cancel, firstByteDeadline: firstByteDeadline, newBinding: newBinding, forwardAttempts: forwardAttempts})
-		cancel()
-		releaseInput()
-		if result.DispatchState == execution.DispatchNotSent && forwardAttempts == 0 {
-			st.firstForwardAt = time.Time{}
-			st.totalDeadline = time.Time{}
-			st.failoverDeadline = time.Time{}
-		}
-		if result.DispatchState != execution.DispatchNotSent {
-			forwardAttempts++
-			if forwardAttempts == 1 && result.DispatchState == execution.DispatchMaybeSent && st.h.retryBudget != nil && percent > 0 {
-				st.h.retryBudget.ObserveFirstForward(st.model, percent)
-			}
-		}
-		if st.retryToken != nil {
-			if result.DispatchState == execution.DispatchNotSent {
-				st.retryToken.Release()
-			}
-			st.retryToken = nil
-		}
-		outcome := st.processAttemptResult(candidate, &attempt, result, websocketAttemptData{started: started, forwardAttempts: forwardAttempts, newBinding: newBinding})
-		if cycle := attempt.reservation.RecoveryCycle(); cycle != 0 {
-			recovery := state.RecoveryOutcomeNeutral
-			if st.conn.ctx.Err() == nil && result.Stream.EndReason == StreamEndCleanEOF && outcome.decision.Category == health.FailureCategoryOK {
-				recovery = state.RecoveryOutcomeSuccess
-			} else if outcome.decision.Effect != health.EffectNone {
-				recovery = state.RecoveryOutcomeReisolate
-			}
-			attempt.reservation.SettleRecovery(state.RecoverySettlement{Cycle: cycle, Outcome: recovery, Now: st.h.now()})
-		}
-		attempt.reservation.Release()
-		if st.finishRetry(outcome) {
-			continue
-		}
-		if st.finishReconnect(outcome) {
+		var cont bool
+		forwardAttempts, cont = st.executeWebsocketAttempt(candidate, &attempt, ctx, cancel, firstByteDeadline, newBinding, started, forwardAttempts, percent, releaseInput)
+		if !cont {
 			return
 		}
-		st.finishCompletion(outcome)
-		if st.binding != nil {
-			st.conn.watchBinding(st.binding)
-			st.unlock()
-			if outcome.result.DispatchState == execution.DispatchMaybeSent && outcome.result.Stream.EndReason != StreamEndCleanEOF && outcome.result.Stream.EndReason != StreamEndSSEError && outcome.result.Stream.EndReason != StreamEndProviderIncomplete {
-				st.conn.cancel()
-			}
-			select {
-			case <-st.binding.session.Done():
-				st.conn.cancel()
-			default:
-			}
-		}
-		return
 	}
+}
+
+func (st *websocketTurnAttemptState) executeWebsocketAttempt(
+	candidate websocketCandidate,
+	attempt *websocketPreparedAttempt,
+	ctx context.Context,
+	cancel context.CancelFunc,
+	firstByteDeadline time.Time,
+	newBinding bool,
+	started time.Time,
+	forwardAttempts int,
+	percent int,
+	releaseInput func(),
+) (int, bool) {
+	result := st.invokeWebsocketAttempt(websocketAttemptInvocation{candidate: candidate, attempt: attempt, ctx: ctx, cancel: cancel, firstByteDeadline: firstByteDeadline, newBinding: newBinding, forwardAttempts: forwardAttempts})
+	cancel()
+	releaseInput()
+	forwardAttempts = st.settleWebsocketAttempt(result, forwardAttempts, percent)
+	outcome := st.processAttemptResult(candidate, attempt, result, websocketAttemptData{
+		started: started, forwardAttempts: forwardAttempts, newBinding: newBinding,
+	})
+	if cycle := attempt.reservation.RecoveryCycle(); cycle != 0 {
+		recovery := state.RecoveryOutcomeNeutral
+		if st.conn.ctx.Err() == nil && result.Stream.EndReason == StreamEndCleanEOF && outcome.decision.Category == health.FailureCategoryOK {
+			recovery = state.RecoveryOutcomeSuccess
+		} else if outcome.decision.Effect != health.EffectNone {
+			recovery = state.RecoveryOutcomeReisolate
+		}
+		attempt.reservation.SettleRecovery(state.RecoverySettlement{Cycle: cycle, Outcome: recovery, Now: st.h.now()})
+	}
+	attempt.reservation.Release()
+	if st.finishRetry(outcome) {
+		return forwardAttempts, true
+	}
+	if st.finishReconnect(outcome) {
+		return forwardAttempts, false
+	}
+	st.finishCompletion(outcome)
+	if st.binding != nil {
+		st.conn.watchBinding(st.binding)
+		st.unlock()
+		if outcome.result.DispatchState == execution.DispatchMaybeSent && outcome.result.Stream.EndReason != StreamEndCleanEOF && outcome.result.Stream.EndReason != StreamEndSSEError && outcome.result.Stream.EndReason != StreamEndProviderIncomplete {
+			st.conn.cancel()
+		}
+		select {
+		case <-st.binding.session.Done():
+			st.conn.cancel()
+		default:
+		}
+	}
+	return forwardAttempts, false
+}
+
+func (st *websocketTurnAttemptState) settleWebsocketAttempt(
+	result UpstreamResult,
+	forwardAttempts int,
+	percent int,
+) int {
+	if result.DispatchState == execution.DispatchNotSent && forwardAttempts == 0 {
+		st.firstForwardAt = time.Time{}
+		st.totalDeadline = time.Time{}
+		st.failoverDeadline = time.Time{}
+	}
+	if result.DispatchState != execution.DispatchNotSent {
+		forwardAttempts++
+		if forwardAttempts == 1 && result.DispatchState == execution.DispatchMaybeSent && st.h.retryBudget != nil && percent > 0 {
+			st.h.retryBudget.ObserveFirstForward(st.model, percent)
+		}
+	}
+	if st.retryToken != nil {
+		if result.DispatchState == execution.DispatchNotSent {
+			st.retryToken.Release()
+		}
+		st.retryToken = nil
+	}
+	return forwardAttempts
 }

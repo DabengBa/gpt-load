@@ -5,16 +5,15 @@ import { pagePath } from '@shared/routing/page-routes'
 
 import { useT } from '../../app/i18n'
 
+function RetryButton({ onRetry, label }: { onRetry: () => void; label: string }) {
+  return <Button variant="secondary" size="sm" label={label} onClick={onRetry} />
+}
+
 /** Everything the collection renders when it has no table to show. */
 export function GroupCollectionSkeleton({ rows, height }: { rows: number; height: number }) {
   const t = useT()
   return (
-    <Stack
-      gap={2}
-      paddingBlockStart={2}
-      role="status"
-      aria-label={t('groups.collection.loading')}
-    >
+    <Stack gap={2} paddingBlockStart={2} role="status" aria-label={t('groups.collection.loading')}>
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} height={height} radius={2} />
       ))}
@@ -30,14 +29,7 @@ export function GroupCollectionError({ onRetry }: { onRetry: () => void }) {
         title={t('groups.collection.errorTitle')}
         description={t('groups.collection.errorDescription')}
         icon={<Icon icon={TriangleAlert} size="md" />}
-        actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t('groups.collection.retry')}
-            onClick={onRetry}
-          />
-        }
+        actions={<RetryButton onRetry={onRetry} label={t('groups.collection.retry')} />}
       />
     </Stack>
   )
@@ -55,14 +47,7 @@ export function GroupCollectionStaleBanner({ onRetry }: { onRetry: () => void })
         status="warning"
         role="status"
         title={t('groups.collection.stale')}
-        endContent={
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t('groups.collection.retry')}
-            onClick={onRetry}
-          />
-        }
+        endContent={<RetryButton onRetry={onRetry} label={t('groups.collection.retry')} />}
       />
     </Stack>
   )
@@ -86,14 +71,7 @@ export function GroupCollectionEmpty({
         title={t('groups.collection.noResultsTitle')}
         description={t('groups.collection.noResultsDescription')}
         icon={<Icon icon={Search} size="md" />}
-        actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t('groups.collection.filters.reset')}
-            onClick={onReset}
-          />
-        }
+        actions={<RetryButton onRetry={onReset} label={t('groups.collection.filters.reset')} />}
       />
     )
   }

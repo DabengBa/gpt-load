@@ -21,6 +21,81 @@ const defaultGlyph: Record<InlineNoticeTone, string> = {
   info: 'i',
 }
 
+const bannerStatusByTone: Record<InlineNoticeTone, 'info' | 'success' | 'warning' | 'error'> = {
+  success: 'success',
+  danger: 'error',
+  warning: 'warning',
+  neutral: 'info',
+  info: 'info',
+}
+
+type InlineNoticeRenderProps = InlineNoticeProps & {
+  tone: InlineNoticeTone
+  soft: boolean
+}
+
+function InlineHint({
+  id,
+  tone,
+  appearance,
+  glyph,
+  action,
+  children,
+  soft,
+}: InlineNoticeRenderProps) {
+  const color = appearance === 'hint' && tone === 'info' ? 'accent' : 'secondary'
+  return (
+    <Stack
+      id={id}
+      direction="horizontal"
+      align="start"
+      gap={2}
+      role={soft ? 'status' : 'alert'}
+      aria-live={soft ? 'polite' : 'assertive'}
+      aria-atomic="true"
+    >
+      <Text as="span" type="supporting" color={color} aria-hidden="true">
+        {glyph ?? defaultGlyph[tone]}
+      </Text>
+      <StackItem size="fill">
+        <Text as="span" type="supporting" color={color}>
+          {children}
+        </Text>
+      </StackItem>
+      {action}
+    </Stack>
+  )
+}
+
+function InlineBanner({
+  id,
+  tone,
+  appearance,
+  glyph,
+  action,
+  children,
+  soft,
+}: InlineNoticeRenderProps) {
+  return (
+    <Banner
+      id={id}
+      status={bannerStatusByTone[tone]}
+      role={soft ? 'status' : 'alert'}
+      aria-live={soft ? 'polite' : 'assertive'}
+      aria-atomic="true"
+      title={children}
+      icon={
+        appearance === 'auth' ? undefined : (
+          <Text as="span" type="inherit" aria-hidden="true">
+            {glyph ?? defaultGlyph[tone]}
+          </Text>
+        )
+      }
+      endContent={action}
+    />
+  )
+}
+
 /**
  * Notice primitive backed by Astryx `Banner` for boxed notices (`default`,
  * `ledger`, `auth`) and `Stack` + `Text` for borderless inline hints (`hint`,
@@ -36,47 +111,9 @@ export function InlineNotice({
   children,
 }: InlineNoticeProps) {
   const soft = tone === 'neutral' || tone === 'info' || tone === 'success'
-
+  const props = { id, tone, appearance, glyph, action, children, soft }
   if (appearance === 'hint' || appearance === 'ledger-hint') {
-    const color = appearance === 'hint' && tone === 'info' ? 'accent' : 'secondary'
-    return (
-      <Stack
-        id={id}
-        direction="horizontal"
-        align="start"
-        gap={2}
-        role={soft ? 'status' : 'alert'}
-        aria-live={soft ? 'polite' : 'assertive'}
-        aria-atomic="true"
-      >
-        <Text as="span" type="supporting" color={color} aria-hidden="true">
-          {glyph ?? defaultGlyph[tone]}
-        </Text>
-        <StackItem size="fill">
-          <Text as="span" type="supporting" color={color}>
-            {children}
-          </Text>
-        </StackItem>
-        {action}
-      </Stack>
-    )
+    return <InlineHint {...props} />
   }
-
-  return (
-    <Banner
-      status={tone === 'danger' ? 'error' : tone === 'neutral' ? 'info' : tone}
-      role={soft ? 'status' : 'alert'}
-      aria-live={soft ? 'polite' : 'assertive'}
-      aria-atomic="true"
-      title={children}
-      icon={
-        appearance === 'auth' ? undefined : (
-          <Text as="span" type="inherit" aria-hidden="true">
-            {glyph ?? defaultGlyph[tone]}
-          </Text>
-        )
-      }
-      endContent={action}
-    />
-  )
+  return <InlineBanner {...props} />
 }

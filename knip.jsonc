@@ -18,14 +18,15 @@
         "e2e/fixtures/*.tsx",
         "scripts/*.test.{ts,mjs}",
         "scripts/verify-*.mjs",
-        "src/frontends/astryx/theme/gptload.js",
+        // Astryx generates the registry and theme entry points via theme:build.
+        "src/astryx-themes.ts",
+        "src/themes/gptload/gptload.js",
+        "src/themes/gptload/gptload.d.ts",
         // register-typescript.test.mjs imports this fixture via a Node --eval string.
         "scripts/typescript-fixture.ts",
-        "src/frontends/astryx/theme/gptload.theme.ts"
+        "src/themes/gptload/gptloadTheme.ts"
       ],
       "project": ["src/**/*.{js,ts,tsx}", "public/**/*.js", "scripts/**/*.{mjs,ts}", "e2e/**/*.{ts,tsx}"],
-      // Generated declaration paired with gptload.js; theme:check verifies it.
-      "ignoreFiles": ["src/frontends/astryx/theme/gptload.d.ts", "src/frontends/astryx/theme/gptload.js"],
       "paths": {
         "@app/*": ["./src/frontends/astryx/*"],
         "@shared/*": ["./src/shared/*"]

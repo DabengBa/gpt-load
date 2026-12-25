@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"gpt-load/internal/accessquota"
 	"gpt-load/internal/metrics"
 	"gpt-load/internal/platform/response"
 	"gpt-load/internal/state"
@@ -62,47 +63,15 @@ func (service *Service) systemRuntimeAt(now time.Time) (systemRuntimeResponse, e
 	gw := metrics.CurrentGatewayStats()
 	quota := metrics.CurrentQuotaStats()
 	if service != nil && service.accessQuota != nil {
-		v := service.accessQuota.Stats()
-		quota = metrics.QuotaStats{
-			InFlight:            v.InFlight,
-			ReservedRequests:    v.ReservedRequests,
-			ReservedNanoUSD:     v.ReservedNanoUSD,
-			ConcurrencyRejected: v.ConcurrencyRejected,
-			BudgetRejected:      v.BudgetRejected,
-			OverflowFaultTotal:  v.OverflowFaultTotal,
-		}
+		quota = liveQuotaStats(service.accessQuota)
 	}
 	sqliteStats := metrics.CurrentSQLiteStats()
 	if sqliteStats.WaitDurationNanos < 0 {
 		return systemRuntimeResponse{}, fmt.Errorf("map system runtime: negative sqlite wait duration")
 	}
 	waitDurationMs := sqliteStats.WaitDurationNanos / int64(time.Millisecond)
-	for _, value := range []uint64{
-		gw.UpstreamCalls,
-		gw.UpstreamRetries,
-		quota.ConcurrencyRejected,
-		quota.BudgetRejected,
-		quota.OverflowFaultTotal,
-	} {
-		if value > uint64(maxSafeInteger) {
-			return systemRuntimeResponse{}, fmt.Errorf("map system runtime: unsafe counter")
-		}
-	}
-	for _, value := range []int64{
-		gw.InFlight,
-		gw.ActiveSSE,
-		gw.ActiveWebSocket,
-		quota.InFlight,
-		quota.ReservedRequests,
-		quota.ReservedNanoUSD,
-		sqliteStats.WaitCount,
-		waitDurationMs,
-		int64(sqliteStats.MaxOpenConnections),
-		int64(sqliteStats.InUse),
-	} {
-		if value < 0 || value > maxSafeInteger {
-			return systemRuntimeResponse{}, fmt.Errorf("map system runtime: unsafe gauge")
-		}
+	if err := validateSystemRuntimeCounters(gw, quota, sqliteStats, waitDurationMs); err != nil {
+		return systemRuntimeResponse{}, err
 	}
 	result := systemRuntimeResponse{
 		ObservedAtMS:           observedAtMS,
@@ -148,6 +117,54 @@ func (service *Service) systemRuntimeAt(now time.Time) (systemRuntimeResponse, e
 		result.DebugCapture = mapped
 	}
 	return result, nil
+}
+
+func liveQuotaStats(source interface{ Stats() accessquota.Stats }) metrics.QuotaStats {
+	v := source.Stats()
+	return metrics.QuotaStats{
+		InFlight:            v.InFlight,
+		ReservedRequests:    v.ReservedRequests,
+		ReservedNanoUSD:     v.ReservedNanoUSD,
+		ConcurrencyRejected: v.ConcurrencyRejected,
+		BudgetRejected:      v.BudgetRejected,
+		OverflowFaultTotal:  v.OverflowFaultTotal,
+	}
+}
+
+func validateSystemRuntimeCounters(
+	gw metrics.GatewayStats,
+	quota metrics.QuotaStats,
+	sqliteStats metrics.SQLiteStats,
+	waitDurationMs int64,
+) error {
+	for _, value := range []uint64{
+		gw.UpstreamCalls,
+		gw.UpstreamRetries,
+		quota.ConcurrencyRejected,
+		quota.BudgetRejected,
+		quota.OverflowFaultTotal,
+	} {
+		if value > uint64(maxSafeInteger) {
+			return fmt.Errorf("map system runtime: unsafe counter")
+		}
+	}
+	for _, value := range []int64{
+		gw.InFlight,
+		gw.ActiveSSE,
+		gw.ActiveWebSocket,
+		quota.InFlight,
+		quota.ReservedRequests,
+		quota.ReservedNanoUSD,
+		sqliteStats.WaitCount,
+		waitDurationMs,
+		int64(sqliteStats.MaxOpenConnections),
+		int64(sqliteStats.InUse),
+	} {
+		if value < 0 || value > maxSafeInteger {
+			return fmt.Errorf("map system runtime: unsafe gauge")
+		}
+	}
+	return nil
 }
 
 func (service *Service) countBlockedAccessKeys(now time.Time) int {

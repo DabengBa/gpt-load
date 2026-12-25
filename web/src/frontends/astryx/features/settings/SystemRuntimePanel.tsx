@@ -14,6 +14,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useIntl } from 'react-intl'
+import type { ReactNode } from 'react'
 
 import { systemRuntimeQueryOptions } from '@shared/control/resources/system-runtime'
 import { formatDuration, formatInteger } from '@shared/lib/format'
@@ -23,6 +24,161 @@ import { useStableLoading } from '../../app/collection-loading'
 import { useT } from '../../app/i18n'
 import { RouteLink } from '../../app/route-link'
 import { useAppServices } from '../../app/services'
+import type { SystemRuntimeDto } from '@shared/control/resources/system-runtime'
+
+type RuntimeRow = { term: string; detail: ReactNode }
+
+function buildRuntimeRows(
+  runtime: SystemRuntimeDto,
+  t: ReturnType<typeof useT>,
+  locale: string,
+): RuntimeRow[] {
+  const captureDrops =
+    runtime.debug_capture.dropped_sessions_total +
+    runtime.debug_capture.dropped_attempts_total +
+    runtime.debug_capture.dropped_budget_total +
+    runtime.debug_capture.dropped_queue_full_total +
+    runtime.debug_capture.dropped_body_limit_total
+  const captureHealthy =
+    runtime.debug_capture.sweep_failure_total === 0 && runtime.debug_capture.error.length === 0
+
+  return [
+    {
+      term: t('settings.system.runtime.uptime'),
+      detail:
+        runtime.uptime_seconds < 60
+          ? t('settings.system.runtime.uptimeSeconds', {
+              seconds: formatInteger(runtime.uptime_seconds, locale),
+            })
+          : formatDuration(
+              runtime.observed_at_ms - runtime.uptime_seconds * 1000,
+              runtime.observed_at_ms,
+              locale,
+            ),
+    },
+    {
+      term: t('settings.system.runtime.gateway'),
+      detail: t('settings.system.runtime.gatewaySummary', {
+        inFlight: formatInteger(runtime.gateway.in_flight, locale),
+        sse: formatInteger(runtime.gateway.active_sse, locale),
+        ws: formatInteger(runtime.gateway.active_websocket, locale),
+        calls: formatInteger(runtime.gateway.upstream_calls_total, locale),
+        retries: formatInteger(runtime.gateway.upstream_retries_total, locale),
+      }),
+    },
+    {
+      term: t('settings.system.runtime.accessQuota'),
+      detail: t('settings.system.runtime.accessQuotaSummary', {
+        inFlight: formatInteger(runtime.access_quota.in_flight, locale),
+        requests: formatInteger(runtime.access_quota.reserved_requests, locale),
+        reserved: formatReservedUSD(runtime.access_quota.reserved_nano_usd, locale),
+        concurrencyRejected: formatInteger(runtime.access_quota.concurrency_rejected_total, locale),
+        budgetRejected: formatInteger(runtime.access_quota.budget_rejected_total, locale),
+        overflow: formatInteger(runtime.access_quota.overflow_fault_total, locale),
+      }),
+    },
+    {
+      term: t('settings.system.runtime.blockedKeys'),
+      detail: (
+        <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
+          <Badge
+            variant={runtime.blocked_access_keys_count > 0 ? 'warning' : 'neutral'}
+            label={
+              runtime.blocked_access_keys_count > 0
+                ? t('settings.system.runtime.blockedKeysCount', {
+                    count: runtime.blocked_access_keys_count,
+                  })
+                : t('settings.system.runtime.blockedKeysNone')
+            }
+          />
+          {runtime.blocked_access_keys_count > 0 && (
+            <RouteLink to={`${pagePath('settings')}?section=credentials`}>
+              {t('settings.system.runtime.manageKeys')}
+            </RouteLink>
+          )}
+        </Stack>
+      ),
+    },
+    {
+      term: t('settings.system.runtime.requestLog'),
+      detail: t('settings.system.runtime.requestLogSummary', {
+        depth: formatInteger(runtime.request_log.queue_depth, locale),
+        capacity: formatInteger(runtime.request_log.queue_capacity, locale),
+        enqueued: formatInteger(runtime.request_log.enqueued_total, locale),
+        persisted: formatInteger(runtime.request_log.persisted_total, locale),
+        dropped: formatInteger(runtime.request_log.dropped_total, locale),
+        writeFailures: formatInteger(runtime.request_log.write_failure_total, locale),
+        retentionFailures: formatInteger(
+          runtime.request_log.retention_delete_failure_total,
+          locale,
+        ),
+      }),
+    },
+    {
+      term: t('settings.system.runtime.checkpoint'),
+      detail: (
+        <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
+          <Badge
+            variant={runtime.request_log.access_quota_checkpoint_degraded ? 'error' : 'success'}
+            label={
+              runtime.request_log.access_quota_checkpoint_degraded
+                ? t('settings.system.runtime.degraded')
+                : t('settings.system.runtime.healthy')
+            }
+          />
+          <Code color="secondary">
+            {t('settings.system.runtime.checkpointDetail', {
+              failures: formatInteger(
+                runtime.request_log.access_quota_checkpoint_write_failure_total,
+                locale,
+              ),
+            })}
+          </Code>
+        </Stack>
+      ),
+    },
+    {
+      term: t('settings.system.runtime.sqlite'),
+      detail: t('settings.system.runtime.sqliteSummary', {
+        inUse: formatInteger(runtime.sqlite.in_use, locale),
+        max: formatInteger(runtime.sqlite.max_open_connections, locale),
+        waits: formatInteger(runtime.sqlite.wait_count, locale),
+        waitMs: formatInteger(runtime.sqlite.wait_duration_ms, locale),
+      }),
+    },
+    {
+      term: t('settings.system.runtime.debugCapture'),
+      detail: (
+        <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
+          <Badge
+            variant={
+              !captureHealthy ? 'warning' : runtime.debug_capture.enabled ? 'success' : 'neutral'
+            }
+            label={
+              runtime.debug_capture.enabled
+                ? t('settings.system.runtime.enabled')
+                : t('settings.system.runtime.disabled')
+            }
+          />
+          <Code color="secondary">
+            {t('settings.system.runtime.debugCaptureSummary', {
+              active: formatInteger(runtime.debug_capture.active, locale),
+              completed: formatInteger(runtime.debug_capture.completed, locale),
+              failed: formatInteger(runtime.debug_capture.failed, locale),
+              inFlightBytes: formatBytesCompact(
+                runtime.debug_capture.budget_in_flight_bytes,
+                locale,
+              ),
+              totalBytes: formatBytesCompact(runtime.debug_capture.budget_total_bytes, locale),
+              dropped: formatInteger(captureDrops, locale),
+              sweepFailures: formatInteger(runtime.debug_capture.sweep_failure_total, locale),
+            })}
+          </Code>
+        </Stack>
+      ),
+    },
+  ]
+}
 
 function formatBytesCompact(bytes: number, locale: string): string {
   const formatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
@@ -54,175 +210,15 @@ export function SystemRuntimePanel() {
   const runtimeQuery = useQuery(systemRuntimeQueryOptions(apiClient))
   const initialLoading = useStableLoading(runtimeQuery.isPending && runtimeQuery.data === undefined)
   const runtime = runtimeQuery.data
-  const captureDrops = runtime
-    ? runtime.debug_capture.dropped_sessions_total +
-      runtime.debug_capture.dropped_attempts_total +
-      runtime.debug_capture.dropped_budget_total +
-      runtime.debug_capture.dropped_queue_full_total +
-      runtime.debug_capture.dropped_body_limit_total
-    : 0
-  const captureHealthy =
-    runtime !== undefined &&
-    runtime.debug_capture.sweep_failure_total === 0 &&
-    runtime.debug_capture.error.length === 0
-
-  const rows =
-    runtime === undefined
-      ? []
-      : [
-          {
-            term: t('settings.system.runtime.uptime'),
-            detail:
-              runtime.uptime_seconds < 60
-                ? t('settings.system.runtime.uptimeSeconds', {
-                    seconds: formatInteger(runtime.uptime_seconds, intl.locale),
-                  })
-                : formatDuration(
-                    runtime.observed_at_ms - runtime.uptime_seconds * 1000,
-                    runtime.observed_at_ms,
-                    intl.locale,
-                  ),
-          },
-          {
-            term: t('settings.system.runtime.gateway'),
-            detail: t('settings.system.runtime.gatewaySummary', {
-              inFlight: formatInteger(runtime.gateway.in_flight, intl.locale),
-              sse: formatInteger(runtime.gateway.active_sse, intl.locale),
-              ws: formatInteger(runtime.gateway.active_websocket, intl.locale),
-              calls: formatInteger(runtime.gateway.upstream_calls_total, intl.locale),
-              retries: formatInteger(runtime.gateway.upstream_retries_total, intl.locale),
-            }),
-          },
-          {
-            term: t('settings.system.runtime.accessQuota'),
-            detail: t('settings.system.runtime.accessQuotaSummary', {
-              inFlight: formatInteger(runtime.access_quota.in_flight, intl.locale),
-              requests: formatInteger(runtime.access_quota.reserved_requests, intl.locale),
-              reserved: formatReservedUSD(runtime.access_quota.reserved_nano_usd, intl.locale),
-              concurrencyRejected: formatInteger(
-                runtime.access_quota.concurrency_rejected_total,
-                intl.locale,
-              ),
-              budgetRejected: formatInteger(
-                runtime.access_quota.budget_rejected_total,
-                intl.locale,
-              ),
-              overflow: formatInteger(runtime.access_quota.overflow_fault_total, intl.locale),
-            }),
-          },
-          {
-            term: t('settings.system.runtime.blockedKeys'),
-            detail: (
-              <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
-                <Badge
-                  variant={runtime.blocked_access_keys_count > 0 ? 'warning' : 'neutral'}
-                  label={
-                    runtime.blocked_access_keys_count > 0
-                      ? t('settings.system.runtime.blockedKeysCount', {
-                          count: runtime.blocked_access_keys_count,
-                        })
-                      : t('settings.system.runtime.blockedKeysNone')
-                  }
-                />
-                {runtime.blocked_access_keys_count > 0 && (
-                  <RouteLink to={`${pagePath('settings')}?section=credentials`}>
-                    {t('settings.system.runtime.manageKeys')}
-                  </RouteLink>
-                )}
-              </Stack>
-            ),
-          },
-          {
-            term: t('settings.system.runtime.requestLog'),
-            detail: t('settings.system.runtime.requestLogSummary', {
-              depth: formatInteger(runtime.request_log.queue_depth, intl.locale),
-              capacity: formatInteger(runtime.request_log.queue_capacity, intl.locale),
-              enqueued: formatInteger(runtime.request_log.enqueued_total, intl.locale),
-              persisted: formatInteger(runtime.request_log.persisted_total, intl.locale),
-              dropped: formatInteger(runtime.request_log.dropped_total, intl.locale),
-              writeFailures: formatInteger(runtime.request_log.write_failure_total, intl.locale),
-              retentionFailures: formatInteger(
-                runtime.request_log.retention_delete_failure_total,
-                intl.locale,
-              ),
-            }),
-          },
-          {
-            term: t('settings.system.runtime.checkpoint'),
-            detail: (
-              <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
-                <Badge
-                  variant={
-                    runtime.request_log.access_quota_checkpoint_degraded ? 'error' : 'success'
-                  }
-                  label={
-                    runtime.request_log.access_quota_checkpoint_degraded
-                      ? t('settings.system.runtime.degraded')
-                      : t('settings.system.runtime.healthy')
-                  }
-                />
-                <Code color="secondary">
-                  {t('settings.system.runtime.checkpointDetail', {
-                    failures: formatInteger(
-                      runtime.request_log.access_quota_checkpoint_write_failure_total,
-                      intl.locale,
-                    ),
-                  })}
-                </Code>
-              </Stack>
-            ),
-          },
-          {
-            term: t('settings.system.runtime.sqlite'),
-            detail: t('settings.system.runtime.sqliteSummary', {
-              inUse: formatInteger(runtime.sqlite.in_use, intl.locale),
-              max: formatInteger(runtime.sqlite.max_open_connections, intl.locale),
-              waits: formatInteger(runtime.sqlite.wait_count, intl.locale),
-              waitMs: formatInteger(runtime.sqlite.wait_duration_ms, intl.locale),
-            }),
-          },
-          {
-            term: t('settings.system.runtime.debugCapture'),
-            detail: (
-              <Stack direction="horizontal" align="center" wrap="wrap" gap={2}>
-                <Badge
-                  variant={
-                    !captureHealthy
-                      ? 'warning'
-                      : runtime.debug_capture.enabled
-                        ? 'success'
-                        : 'neutral'
-                  }
-                  label={
-                    runtime.debug_capture.enabled
-                      ? t('settings.system.runtime.enabled')
-                      : t('settings.system.runtime.disabled')
-                  }
-                />
-                <Code color="secondary">
-                  {t('settings.system.runtime.debugCaptureSummary', {
-                    active: formatInteger(runtime.debug_capture.active, intl.locale),
-                    completed: formatInteger(runtime.debug_capture.completed, intl.locale),
-                    failed: formatInteger(runtime.debug_capture.failed, intl.locale),
-                    inFlightBytes: formatBytesCompact(
-                      runtime.debug_capture.budget_in_flight_bytes,
-                      intl.locale,
-                    ),
-                    totalBytes: formatBytesCompact(
-                      runtime.debug_capture.budget_total_bytes,
-                      intl.locale,
-                    ),
-                    dropped: formatInteger(captureDrops, intl.locale),
-                    sweepFailures: formatInteger(
-                      runtime.debug_capture.sweep_failure_total,
-                      intl.locale,
-                    ),
-                  })}
-                </Code>
-              </Stack>
-            ),
-          },
-        ]
+  const rows = runtime === undefined ? [] : buildRuntimeRows(runtime, t, intl.locale)
+  const retryButton = (
+    <Button
+      variant="secondary"
+      size="sm"
+      label={t('common.retry')}
+      onClick={() => void runtimeQuery.refetch()}
+    />
+  )
 
   return (
     <Stack as="section" gap={3} paddingBlock={3} aria-labelledby="settings-system-runtime">
@@ -257,14 +253,7 @@ export function SystemRuntimePanel() {
           status="error"
           role="alert"
           title={t('settings.system.runtime.loadFailed')}
-          endContent={
-            <Button
-              variant="secondary"
-              size="sm"
-              label={t('common.retry')}
-              onClick={() => void runtimeQuery.refetch()}
-            />
-          }
+          endContent={retryButton}
         />
       ) : runtime !== undefined ? (
         <Stack gap={2}>
@@ -273,14 +262,7 @@ export function SystemRuntimePanel() {
               status="warning"
               role="status"
               title={t('settings.system.runtime.stale')}
-              endContent={
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  label={t('common.retry')}
-                  onClick={() => void runtimeQuery.refetch()}
-                />
-              }
+              endContent={retryButton}
             />
           )}
           <Stack gap={0}>

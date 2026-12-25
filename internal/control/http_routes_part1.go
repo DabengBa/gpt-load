@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Server) controlRoutesPart1() []httproute.Route {
-	return []httproute.Route{
+	routes := []httproute.Route{
 		controlRoute("control.auth.session", http.MethodGet, "/auth/session", s.handleAuthSession),
 		controlRoute("control.channels.list", http.MethodGet, "/channels", s.handleListChannels),
 		controlRoute("control.models.list", http.MethodGet, "/models", s.handleListProjectModels),
@@ -68,6 +68,12 @@ func (s *Server) controlRoutesPart1() []httproute.Route {
 			)),
 			s.handleDeleteModelPriceRule,
 		),
+	}
+	return append(routes, s.controlRoutesPart1Tail()...)
+}
+
+func (s *Server) controlRoutesPart1Tail() []httproute.Route {
+	routes := []httproute.Route{
 		controlRoute(
 			"control.model-prices.list",
 			http.MethodGet,
@@ -118,6 +124,12 @@ func (s *Server) controlRoutesPart1() []httproute.Route {
 			)),
 			s.handleDeleteModelPrice,
 		),
+	}
+	return append(routes, s.controlRoutesPart1End()...)
+}
+
+func (s *Server) controlRoutesPart1End() []httproute.Route {
+	return []httproute.Route{
 		controlRoute("control.announcements.list", http.MethodGet, "/announcements", s.handleGetAnnouncements),
 		controlRoute(
 			"control.groups.site-info.retry",
