@@ -16,7 +16,7 @@ import (
 
 func TestServerServesSameIndexForExplicitPageRoutes(t *testing.T) {
 	const wantCSP = "default-src 'self'; script-src 'self'; style-src 'self'; " +
-		"style-src-elem 'self'; style-src-attr 'unsafe-inline'; " +
+		"style-src-elem 'self' 'sha256-7RCzpugkJ4JcWivB/25TI7s8Lxo575bXK3fGWOd+B9E='; style-src-attr 'unsafe-inline'; " +
 		"img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; " +
 		"base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
 
