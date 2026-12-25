@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { DetailPanel } from '../../src/frontends/astryx/components/DetailPanel'
 import { defaultThemeSlug, themes } from '../../src/astryx-themes'
-import '../../src/frontends/astryx/entry.css'
+import '../../src/frontends/astryx/core.css'
 
 function Fixture() {
   const [open, setOpen] = useState(false)

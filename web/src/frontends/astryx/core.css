@@ -1,0 +1,6 @@
+/* Astryx setup stylesheet — loads Core reset and component styles only.
+ * The GPT-Load theme stylesheet is imported via the CLI-managed `src/astryx-themes.ts`. */
+@layer reset, astryx-base, astryx-theme;
+
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';

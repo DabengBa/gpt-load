@@ -1,4 +1,20 @@
-import { Banner, Button, Card, Center, Code, Collapsible, Grid, Heading, HStack, Icon, IconButton, InputGroup, Text, TextInput, VStack } from '@astryxdesign/core'
+import {
+  Banner,
+  Button,
+  Card,
+  Center,
+  Code,
+  Collapsible,
+  Grid,
+  Heading,
+  HStack,
+  Icon,
+  IconButton,
+  InputGroup,
+  Text,
+  TextInput,
+  VStack,
+} from '@astryxdesign/core'
 import { useRouter, useSearch } from '@tanstack/react-router'
 import { Eye, EyeOff } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -9,6 +25,7 @@ import { pagePath } from '@shared/routing/page-routes'
 import { useT } from '../i18n'
 import { useAppServices } from '../services'
 import { safeRedirect } from '../safe-redirect'
+import { useMediaQuery } from '../use-media-query'
 import { useCountdown } from './use-countdown'
 
 type Feedback = 'invalid' | 'locked' | 'network' | 'invalid-response'
@@ -188,43 +205,62 @@ function LoginBody({
   const { candidate, visible, submitting, controlsDisabled } = login
   const feedbackMessage = loginFeedbackMessage(t, login.fieldError, login.feedback, login.seconds)
   const feedbackTone = login.feedback === 'locked' ? 'warning' : 'error'
+  const compact = useMediaQuery('(max-width: 767px)')
   return (
-    <VStack as="main" aria-labelledby="login-intro-title" padding={6}>
-      <Center width="100%" minHeight="calc(100vh - 152px)">
+    <VStack
+      as="main"
+      aria-labelledby={compact ? 'login-title' : 'login-intro-title'}
+      padding={compact ? 3 : 6}
+    >
+      <Center width="100%" minHeight={compact ? undefined : 'calc(100vh - 152px)'}>
         <Card width="100%" maxWidth={1120} padding={0}>
-          <Grid columns={{ minWidth: 340, max: 2 }} gap={0}>
-            <VStack as="section" justify="center" gap={6} padding={8} aria-labelledby="login-intro-title">
-              <VStack gap={3}>
-                <Heading level={1} id="login-intro-title">
-                  {t('auth.headline')}
-                </Heading>
-                <Text as="p" display="block" color="secondary">
-                  {t('auth.lead')}
-                </Text>
-              </VStack>
+          <Grid columns={compact ? 1 : 2} gap={0}>
+            {!compact && (
+              <VStack
+                as="section"
+                justify="center"
+                gap={6}
+                padding={8}
+                aria-labelledby="login-intro-title"
+              >
+                <VStack gap={3}>
+                  <Heading level={1} id="login-intro-title">
+                    {t('auth.headline')}
+                  </Heading>
+                  <Text as="p" display="block" color="secondary">
+                    {t('auth.lead')}
+                  </Text>
+                </VStack>
 
-              <VStack as="ol" gap={4} padding={0}>
-                {([1, 2, 3] as const).map((number) => (
-                  <HStack as="li" key={number} gap={3} align="start">
-                    <Text as="span" type="code" color="secondary" aria-hidden>
-                      {String(number).padStart(2, '0')}
-                    </Text>
-                    <VStack gap={0.5}>
-                      <Text as="span" weight="semibold">
-                        {t(`auth.capabilities.${number}.title`)}
+                <VStack as="ol" gap={4} padding={0}>
+                  {([1, 2, 3] as const).map((number) => (
+                    <HStack as="li" key={number} gap={3} align="start">
+                      <Text as="span" type="code" color="secondary" aria-hidden>
+                        {String(number).padStart(2, '0')}
                       </Text>
-                      <Text as="p" display="block" type="supporting" color="secondary">
-                        {t(`auth.capabilities.${number}.description`)}
-                      </Text>
-                    </VStack>
-                  </HStack>
-                ))}
+                      <VStack gap={0.5}>
+                        <Text as="span" weight="semibold">
+                          {t(`auth.capabilities.${number}.title`)}
+                        </Text>
+                        <Text as="p" display="block" type="supporting" color="secondary">
+                          {t(`auth.capabilities.${number}.description`)}
+                        </Text>
+                      </VStack>
+                    </HStack>
+                  ))}
+                </VStack>
               </VStack>
-            </VStack>
+            )}
 
-            <VStack as="section" justify="center" gap={5} padding={8} aria-labelledby="login-title">
+            <VStack
+              as="section"
+              justify="center"
+              gap={compact ? 2 : 5}
+              padding={compact ? 4 : 8}
+              aria-labelledby="login-title"
+            >
               <VStack gap={1.5}>
-                <Heading level={2} id="login-title">
+                <Heading level={compact ? 1 : 2} id="login-title">
                   {t('auth.loginTitle')}
                 </Heading>
                 <Text as="p" display="block" type="supporting" color="secondary">
@@ -234,56 +270,55 @@ function LoginBody({
 
               <form noValidate onSubmit={login.onSubmit}>
                 <VStack gap={3}>
-                  <InputGroup
-                    label={t('auth.keyLabel')}
+                  <InputGroup label={t('auth.keyLabel')} isDisabled={controlsDisabled}>
+                    <TextInput
+                      label=""
+                      htmlName="auth-key"
+                      type={visible ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      hasAutoFocus
+                      placeholder={compact ? undefined : t('auth.keyPlaceholder')}
+                      aria-describedby="auth-feedback"
+                      isDisabled={controlsDisabled}
+                      value={candidate}
+                      onChange={(value) => {
+                        login.setCandidate(value)
+                        login.handleInput()
+                      }}
+                      ref={inputRef}
+                    />
+                    <IconButton
+                      label={visible ? t('auth.conceal') : t('auth.reveal')}
+                      icon={
+                        visible ? <Icon icon={EyeOff} size="sm" /> : <Icon icon={Eye} size="sm" />
+                      }
+                      variant="ghost"
+                      size="sm"
+                      isDisabled={controlsDisabled}
+                      onClick={() => login.setVisible((current) => !current)}
+                    />
+                  </InputGroup>
+
+                  {feedbackMessage !== '' && (
+                    <VStack id="auth-feedback">
+                      <Banner status={feedbackTone} title={feedbackMessage} />
+                    </VStack>
+                  )}
+
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    width="100%"
+                    label={submitting ? t('auth.submitting') : t('auth.submit')}
+                    isLoading={submitting}
                     isDisabled={controlsDisabled}
-                  >
-                  <TextInput
-                    label=""
-                    htmlName="auth-key"
-                    type={visible ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    hasAutoFocus
-                    placeholder={t('auth.keyPlaceholder')}
-                    aria-describedby="auth-feedback"
-                    isDisabled={controlsDisabled}
-                    value={candidate}
-                    onChange={(value) => {
-                      login.setCandidate(value)
-                      login.handleInput()
-                    }}
-                    ref={inputRef}
                   />
-                  <IconButton
-                    label={visible ? t('auth.conceal') : t('auth.reveal')}
-                    icon={visible ? <Icon icon={EyeOff} size="sm" /> : <Icon icon={Eye} size="sm" />}
-                    variant="ghost"
-                    size="sm"
-                    isDisabled={controlsDisabled}
-                    onClick={() => login.setVisible((current) => !current)}
-                  />
-                </InputGroup>
 
-                {feedbackMessage !== '' && (
-                  <VStack id="auth-feedback">
-                    <Banner status={feedbackTone} title={feedbackMessage} />
-                  </VStack>
-                )}
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  width="100%"
-                  label={submitting ? t('auth.submitting') : t('auth.submit')}
-                  isLoading={submitting}
-                  isDisabled={controlsDisabled}
-                />
-
-                <Text as="p" display="block" type="supporting" color="secondary">
-                  {t('auth.sessionNotePrefix')}
-                  <Code>localStorage</Code>
-                  {t('auth.sessionNoteSuffix')}
-                </Text>
+                  <Text as="p" display="block" type="supporting" color="secondary">
+                    {t('auth.sessionNotePrefix')}
+                    <Code>localStorage</Code>
+                    {t('auth.sessionNoteSuffix')}
+                  </Text>
                 </VStack>
               </form>
 

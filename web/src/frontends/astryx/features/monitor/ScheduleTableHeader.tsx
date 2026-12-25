@@ -1,4 +1,4 @@
-import { HStack, Text } from '@astryxdesign/core'
+import { HStack, Text, VStack } from '@astryxdesign/core'
 import { TableHeader, TableHeaderCell, TableRow } from '@astryxdesign/core/Table'
 import { useT } from '../../app/i18n'
 import type { SchedulePanelDetailLabels } from './schedule-panel-detail-types'
@@ -18,16 +18,26 @@ export function ScheduleTableHeader({
         </TableHeaderCell>
         <TableHeaderCell scope="col">{text('status')}</TableHeaderCell>
         <TableHeaderCell scope="col">
-          <HStack gap={1} align="center">
-            <Text as="span" type="inherit">{text('group24h')}</Text>
-            <Text as="span" type="inherit">{text('callsSuccessRate')}</Text>
-          </HStack>
+          <VStack gap={0.5} align="start">
+            <Text as="span" type="inherit">
+              {text('group24h')}
+            </Text>
+            <Text as="span" type="inherit">
+              {text('callsSuccessRate')}
+            </Text>
+          </VStack>
         </TableHeaderCell>
         <TableHeaderCell scope="col">
           <HStack gap={2} align="center">
-            <Text as="span" type="inherit">{text('priority')}</Text>
-            <Text as="span" type="inherit">{text('weight')}</Text>
-            <Text as="span" type="inherit">{text('reasoning')}</Text>
+            <Text as="span" type="inherit">
+              {text('priority')}
+            </Text>
+            <Text as="span" type="inherit">
+              {text('weight')}
+            </Text>
+            <Text as="span" type="inherit">
+              {text('reasoning')}
+            </Text>
           </HStack>
         </TableHeaderCell>
         <TableHeaderCell scope="col">{text('share')}</TableHeaderCell>

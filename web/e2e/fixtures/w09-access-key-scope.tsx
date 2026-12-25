@@ -16,7 +16,7 @@ import type {
   AccessKeyScopeDimension,
   AccessKeyScopeMode,
 } from '../../src/shared/domain/access-keys/access-key-scope'
-import '../../src/frontends/astryx/entry.css'
+import '../../src/frontends/astryx/core.css'
 
 const groupOptions: AccessKeyScopeOption[] = [
   { value: 1, label: 'prod', description: 'Production Group', disabled: false },

@@ -10,7 +10,7 @@ import {
   Text,
 } from '@astryxdesign/core'
 import { useRouter } from '@tanstack/react-router'
-import { LogOut, Menu, Monitor, Moon, Sun } from 'lucide-react'
+import { LogOut, Menu } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 
 import { supportedLocales, type AppLocale } from '@shared/preferences/locale'
@@ -25,7 +25,6 @@ import { useThemePreference } from '../../theme/theme-preference'
 interface SegmentOption<T extends string> {
   value: T
   labelKey: MessageId
-  icon?: ReactNode
 }
 
 function Segments<T extends string>({
@@ -62,7 +61,6 @@ function Segments<T extends string>({
             key={option.value}
             value={option.value}
             label={t(option.labelKey)}
-            icon={option.icon}
           />
         ))}
       </SegmentedControl>
@@ -71,9 +69,9 @@ function Segments<T extends string>({
 }
 
 const themeOptions: readonly SegmentOption<AppTheme>[] = [
-  { value: 'system', labelKey: 'shell.themeSystem', icon: <Icon icon={Monitor} size="sm" /> },
-  { value: 'light', labelKey: 'shell.themeLight', icon: <Icon icon={Sun} size="sm" /> },
-  { value: 'dark', labelKey: 'shell.themeDark', icon: <Icon icon={Moon} size="sm" /> },
+  { value: 'system', labelKey: 'shell.themeSystem' },
+  { value: 'light', labelKey: 'shell.themeLight' },
+  { value: 'dark', labelKey: 'shell.themeDark' },
 ]
 
 const localeOptions: readonly SegmentOption<AppLocale>[] = [
@@ -157,6 +155,7 @@ export function PreferencesControl({
     <Popover
       isOpen={open}
       onOpenChange={setOpen}
+      width={304}
       placement="below"
       alignment="end"
       label={triggerLabel || t('shell.preferences')}

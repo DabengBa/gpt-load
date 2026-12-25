@@ -7,7 +7,7 @@ import { AppI18nProviders } from '../../src/frontends/astryx/app/i18n'
 import { createAppI18n } from '../../src/frontends/astryx/app/i18n-store'
 import { ChannelPresetPicker } from '../../src/frontends/astryx/components/ChannelPresetPicker'
 import { defaultThemeSlug, themes } from '../../src/astryx-themes'
-import '../../src/frontends/astryx/entry.css'
+import '../../src/frontends/astryx/core.css'
 
 function fixtureChannel(
   channel: Partial<ChannelDto> & Pick<ChannelDto, 'channel_id' | 'name'>,

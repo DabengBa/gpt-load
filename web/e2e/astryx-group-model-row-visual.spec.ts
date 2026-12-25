@@ -90,29 +90,24 @@ for (const width of [1440, 900, 375]) {
       }
       const headerRow = table.getByTestId('ledger-record-list__header')
       const borders = await Promise.all([
-        headerRow.evaluate((element) => getComputedStyle(element).borderBottomWidth),
+        headers.first().evaluate((element) => getComputedStyle(element).borderBottomWidth),
         row.evaluate((element) => getComputedStyle(element).borderTopWidth),
       ])
       expect(borders).toEqual(['1px', '0px'])
       const [headerRect, rowRect] = await Promise.all([headerRow.boundingBox(), row.boundingBox()])
       expect(Math.abs(headerRect!.y + headerRect!.height - rowRect!.y)).toBeLessThan(1)
     } else {
-      await expect(cells.nth(2)).toContainText('Test alias')
-      await expect(
-        cells
-          .nth(4)
-          .locator(':scope > span')
-          .filter({ hasText: /^Weight$/ }),
-      ).toBeVisible()
-      await expect(
-        cells
-          .nth(5)
-          .locator(':scope > span')
-          .filter({ hasText: /^Priority$/ }),
-      ).toBeVisible()
-      const labelBox = await cells.nth(2).getByText('Test alias', { exact: true }).boundingBox()
-      const valueBox = await cells.nth(2).getByTestId('group-models__test-alias').boundingBox()
-      expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(valueBox!.y)
+      // Narrow layouts scroll the native table; labels stay in the header row.
+      for (const [index, label] of [[2, 'Test alias'], [4, 'Weight'], [5, 'Priority']] as const) {
+        const cell = cells.nth(index)
+        await cell.scrollIntoViewIfNeeded()
+        const header = table.getByRole('columnheader', { name: label, exact: true })
+        await expect(header).toBeInViewport()
+        const labelBox = await header.boundingBox()
+        const valueBox = await cell.boundingBox()
+        expect(labelBox!.y + labelBox!.height).toBeLessThanOrEqual(valueBox!.y + 1)
+        expect(Math.abs(labelBox!.x - valueBox!.x)).toBeLessThan(1)
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       )

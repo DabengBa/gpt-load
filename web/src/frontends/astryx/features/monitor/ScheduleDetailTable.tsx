@@ -1,6 +1,7 @@
-import { EmptyState, Table, VStack } from '@astryxdesign/core'
+import { EmptyState, Table, Text, VStack } from '@astryxdesign/core'
 import { TableBody, type TablePlugin } from '@astryxdesign/core/Table'
 import { useMemo, type JSX, type RefObject } from 'react'
+import { useMediaQuery } from '../../app/use-media-query'
 import { rowKey } from './schedule-detail-model'
 import { ScheduleTableHeader } from './ScheduleTableHeader'
 import { ScheduleRow, type ScheduleRowProps } from './ScheduleDetailRow'
@@ -19,6 +20,7 @@ export function ScheduleDetailTable({
   scheduleTableRef: RefObject<HTMLDivElement | null>
 }): JSX.Element {
   const { t, text } = config
+  const narrow = useMediaQuery('(max-width: 860px)')
   const scrollWrapperPlugin = useMemo<TablePlugin<Record<string, unknown>>>(
     () => ({
       transformScrollWrapper: (scrollProps) => {
@@ -50,26 +52,33 @@ export function ScheduleDetailTable({
     )
   }
   return (
-    <Table
-      density="compact"
-      dividers="rows"
-      plugins={{ scrollWrapper: scrollWrapperPlugin }}
-      aria-label={text('title')}
-      data-schedule-candidates=""
-    >
-      <ScheduleTableHeader text={text} t={t} />
-      <TableBody>
-        {rows.map(({ group, entry }, index) => (
-          <ScheduleRow
-            key={rowKey(group.group_id, entry.entry_id)}
-            group={group}
-            entry={entry}
-            index={index}
-            showPriority={index === 0 || rows[index - 1]?.entry.priority !== entry.priority}
-            config={config}
-          />
-        ))}
-      </TableBody>
-    </Table>
+    <>
+      {narrow && (
+        <Text as="p" type="supporting" color="secondary">
+          {t('monitor.scrollHint')}
+        </Text>
+      )}
+      <Table
+        density="compact"
+        dividers="rows"
+        plugins={{ scrollWrapper: scrollWrapperPlugin }}
+        aria-label={text('title')}
+        data-schedule-candidates=""
+      >
+        <ScheduleTableHeader text={text} t={t} />
+        <TableBody>
+          {rows.map(({ group, entry }, index) => (
+            <ScheduleRow
+              key={rowKey(group.group_id, entry.entry_id)}
+              group={group}
+              entry={entry}
+              index={index}
+              showPriority={index === 0 || rows[index - 1]?.entry.priority !== entry.priority}
+              config={config}
+            />
+          ))}
+        </TableBody>
+      </Table>
+    </>
   )
 }

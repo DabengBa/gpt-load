@@ -351,6 +351,29 @@ test('override → save publishes only the changed keys', async ({ page }) => {
   expect(puts[0].patch).toEqual({ stream_idle_timeout: 90 })
 })
 
+test('request log retention days reflects saved values without a refresh', async ({ page }) => {
+  const dto = baseSettingsDto()
+  dto.overrides.push('request_log_retention_days')
+  const puts = await mockSettings(page, dto)
+  await page.goto('/settings?section=data-maintenance', { waitUntil: 'load' })
+  await expectAstryxDocument(page)
+
+  const retention = page.getByLabel('Value for Request-log retention days')
+  await expect(retention).toHaveValue('7')
+
+  await retention.fill('9')
+  await saveButton(page).click()
+  await expect(page.getByText('Settings saved at')).toBeVisible()
+  await expect(retention).toHaveValue('9')
+  expect(puts.at(-1)?.patch).toEqual({ request_log_retention_days: 9 })
+
+  await retention.fill('10')
+  await saveButton(page).click()
+  await expect(page.getByText('Settings saved at')).toBeVisible()
+  await expect(retention).toHaveValue('10')
+  expect(puts.at(-1)?.patch).toEqual({ request_log_retention_days: 10 })
+})
+
 test('restore default sends a null patch entry', async ({ page }) => {
   const puts = await mockSettings(page, baseSettingsDto())
   await page.goto('/settings?section=connection', { waitUntil: 'load' })

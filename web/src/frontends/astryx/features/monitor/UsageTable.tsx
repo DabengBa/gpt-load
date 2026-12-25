@@ -2,7 +2,7 @@ import {
   Button,
   Table,
   Text,
-  VisuallyHidden,
+  pixel,
   useTableStickyColumns,
   type TableColumn,
 } from '@astryxdesign/core'
@@ -13,6 +13,7 @@ import type {
   UsageBreakdownSortDirection,
 } from '@shared/control/resources/usage'
 import type { MessageId } from '@shared/i18n/message-ids'
+import { useMediaQuery } from '../../app/use-media-query'
 import { useT } from '../../app/i18n'
 
 type WrappedRow<Row> = {
@@ -22,6 +23,7 @@ type WrappedRow<Row> = {
 
 export interface UsageColumn<Row> {
   key: string
+  minWidth?: number
   labelId: MessageId
   sortKey?: UsageBreakdownSort
   identity?: boolean
@@ -49,6 +51,7 @@ export function UsageTable<Row>({
   onSort: (key: UsageBreakdownSort, direction: UsageBreakdownSortDirection) => void
 }) {
   const t = useT()
+  const narrow = useMediaQuery('(max-width: 680px)')
 
   const setSort = useCallback(
     (key: UsageBreakdownSort): void => {
@@ -115,6 +118,7 @@ export function UsageTable<Row>({
         const isNumeric = column.numeric ?? (column.key !== 'model' && column.key !== 'group')
         return {
           key: column.key,
+          width: pixel(column.minWidth ?? (column.identity ? 184 : 168)),
           align: isNumeric ? 'end' : 'start',
           header:
             sortKey !== undefined ? (
@@ -139,7 +143,7 @@ export function UsageTable<Row>({
             const value = column.cell(item.__row)
             if (column.identity === true || column.primary === true) {
               return (
-                <Text as="span" weight="semibold" maxLines={column.identity ? 1 : undefined}>
+                <Text as="span" weight="semibold">
                   {value}
                 </Text>
               )
@@ -152,7 +156,8 @@ export function UsageTable<Row>({
   )
 
   const stickyColumns = useTableStickyColumns<WrappedRow<Row>>({
-    startKeys: visibleColumns.some((c) => c.key === 'client_model') ? ['client_model'] : [],
+    startKeys:
+      !narrow && visibleColumns.some((c) => c.key === 'client_model') ? ['client_model'] : [],
   })
 
   const a11yPlugin = useMemo<TablePlugin<WrappedRow<Row>>>(
@@ -198,6 +203,11 @@ export function UsageTable<Row>({
 
   return (
     <>
+      {overflowing && (
+        <Text id={scrollHintId} as="p" type="supporting" color="secondary">
+          {scrollHint}
+        </Text>
+      )}
       <Table<WrappedRow<Row>>
         data={wrappedRows}
         columns={tableColumns}
@@ -207,7 +217,6 @@ export function UsageTable<Row>({
         aria-label={caption}
         plugins={{ stickyColumns, a11yPlugin }}
       />
-      <VisuallyHidden id={scrollHintId}>{scrollHint}</VisuallyHidden>
     </>
   )
 }
