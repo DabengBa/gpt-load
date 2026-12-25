@@ -237,7 +237,6 @@ function LoginBody({
                   <InputGroup
                     label={t('auth.keyLabel')}
                     isDisabled={controlsDisabled}
-                    data-login-key-group=""
                   >
                   <TextInput
                     label=""

@@ -1,7 +1,6 @@
 import { fileURLToPath, URL } from 'node:url'
 
 import babel from '@rolldown/plugin-babel'
-import stylex from '@stylexjs/unplugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -20,14 +19,6 @@ const proxyTarget = process.env.VITE_DEV_PROXY_TARGET || 'http://127.0.0.1:3001'
 export default defineConfig({
   root: webRootPath,
   plugins: [
-    stylex({
-      unstable_moduleResolution: { type: 'commonJS', rootDir: webRootPath },
-      // Layer order must mirror src/frontends/astryx/entry.css.
-      useCSSLayers: {
-        before: ['reset', 'astryx-base', 'astryx-theme'],
-        prefix: 'app',
-      },
-    }),
     react({ include: astryxScriptInclude }),
     babel({
       include: astryxScriptInclude,

@@ -463,7 +463,7 @@ function FingerprintCandidatesCard({ view }: { view: FingerprintView }) {
           height={candidates.length > 5 ? 188 : undefined}
           padding={3}
         >
-          <VStack as="ol" gap={2} data-fingerprint-candidates="">
+          <VStack as="ol" gap={2}>
             {candidates.map((candidate, index) => {
               const name = candidate.display_name || candidate.model
               const candidateScore = score(candidate.score)

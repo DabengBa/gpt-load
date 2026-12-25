@@ -1,5 +1,4 @@
 import { Banner, Button, Card, HStack, StatusDot, Text, VStack } from '@astryxdesign/core'
-import type * as stylex from '@stylexjs/stylex'
 import type { ReactNode } from 'react'
 
 type SaveBarStatus = 'idle' | 'saved' | 'error' | 'indeterminate'
@@ -17,7 +16,6 @@ export interface StickySaveBarProps {
   onErrorAction?: () => void
   statusContent?: ReactNode
   actions?: ReactNode
-  xstyle?: stylex.StyleXStyles
 }
 
 type VisualState = SaveBarStatus | 'saving' | 'dirty'
@@ -78,7 +76,6 @@ export function StickySaveBar({
   onErrorAction,
   statusContent,
   actions,
-  xstyle,
 }: StickySaveBarProps) {
   const visible = alwaysVisible || dirty || pending || status !== 'idle' || error !== ''
   if (!visible) return null
@@ -92,7 +89,6 @@ export function StickySaveBar({
       paddingBlockStart={ledger ? 6 : 3}
       data-status={visualState}
       aria-busy={pending || undefined}
-      xstyle={xstyle}
     >
       <Card padding={3}>
         <VStack gap={2}>

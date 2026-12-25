@@ -125,7 +125,7 @@ function RuleRuntime({
   })
   return (
     <Stack gap={1}>
-      <Stack direction="horizontal" align="center" gap={2} data-quota-tone={tone}>
+      <Stack direction="horizontal" align="center" gap={2}>
         <StackItem size="fill">
           <ProgressBar
             value={percent}

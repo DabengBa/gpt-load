@@ -172,7 +172,7 @@ export function HomeView() {
   } else if (baseQuery.isError && !base) {
     content = (
       <Stack as="section" direction="vertical" gap={3} aria-labelledby="home-title">
-        <Heading level={1} id="home-title" data-shell-page-title>
+        <Heading level={1} id="home-title">
           {t('home.ledger.title')}
         </Heading>
         <Stack direction="vertical" role="alert">

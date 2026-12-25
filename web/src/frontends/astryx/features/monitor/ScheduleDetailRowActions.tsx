@@ -159,7 +159,7 @@ export function ScheduleActionsCell({
     <TableCell onClick={(event) => event.stopPropagation()}>
       <HStack align="center" justify="end" gap={1.5}>
         <Tooltip content={toggleLabel}>
-          <HStack align="center" data-schedule-entry-switch>
+          <HStack align="center">
             <Switch
               value={enabled}
               label={toggleLabel}

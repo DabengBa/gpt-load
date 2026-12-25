@@ -102,7 +102,7 @@ function ScheduleViewPresentation({
     <Stack as="section" direction="vertical" gap={2} padding={4} aria-labelledby="schedule-title">
       <Stack direction="vertical" gap={2} data-testid="schedule-page">
         <Stack direction="horizontal" align="center" justify="between" gap={3} wrap="wrap">
-          <Heading level={1} id="schedule-title" data-shell-page-title>
+          <Heading level={1} id="schedule-title">
             {t('shell.schedule')}
           </Heading>
           {isAdmin && isCanonicalQuery && (

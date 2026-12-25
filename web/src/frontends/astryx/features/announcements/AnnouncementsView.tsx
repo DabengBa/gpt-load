@@ -68,7 +68,7 @@ export function AnnouncementsView() {
   return (
     <Stack as="section" direction="vertical" gap={3} padding={4} aria-labelledby="announcements-title">
       <Stack as="header" direction="horizontal" align="center" gap={2}>
-        <Heading level={1} id="announcements-title" data-shell-page-title>
+        <Heading level={1} id="announcements-title">
           {t('nav.announcements')}
         </Heading>
         {query.data && !query.isPlaceholderData && (

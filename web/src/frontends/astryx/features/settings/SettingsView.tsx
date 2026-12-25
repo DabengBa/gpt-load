@@ -66,7 +66,7 @@ function SettingsViewSurface({ state }: { state: ReturnType<typeof useSettingsCo
   return (
     <Stack padding={4} width="100%">
       <Stack as="article" gap={3} width="100%" aria-labelledby="settings-title">
-        <Heading level={1} id="settings-title" data-shell-page-title>
+        <Heading level={1} id="settings-title">
           {t('settings.title')}
         </Heading>
         <VisuallyHidden aria-live="polite">

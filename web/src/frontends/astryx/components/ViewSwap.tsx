@@ -1,7 +1,5 @@
 import { ViewTransition, useSyncExternalStore, type ReactNode } from 'react'
 
-import { routeViewTransition } from '../theme/motion.styles'
-
 const REDUCE_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 function subscribeReducedMotion(onStoreChange: () => void): () => void {
@@ -26,7 +24,7 @@ function getServerReducedMotionSnapshot(): boolean {
 
 /**
  * Wraps a keyed view (route outlet or tab panel) in React 19 `<ViewTransition>`
- * using the shared StyleX `routeViewTransition` class.
+ * using the browser's default crossfade transition.
  *
  * - Only animates when `swapKey` changes inside a React transition (`enter` / `exit`),
  *   leaving same-route search/filter updates (`default="none"`) untouched.
@@ -42,12 +40,7 @@ export function ViewSwap({ swapKey, children }: { swapKey: string; children: Rea
     return <>{children}</>
   }
   return (
-    <ViewTransition
-      key={swapKey}
-      enter={routeViewTransition}
-      exit={routeViewTransition}
-      default="none"
-    >
+    <ViewTransition key={swapKey} enter="auto" exit="auto" default="none">
       {children}
     </ViewTransition>
   )

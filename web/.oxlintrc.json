@@ -41,14 +41,12 @@
     {
       "files": ["src/frontends/astryx/**/*.{ts,tsx}"],
       "jsPlugins": [
-        "@stylexjs/eslint-plugin",
         {
           "name": "react-hooks-js",
           "specifier": "eslint-plugin-react-hooks"
         }
       ],
       "rules": {
-        "@stylexjs/valid-styles": "error",
         "react/rules-of-hooks": "error",
         "react/exhaustive-deps": "warn",
         "react/static-components": "error",

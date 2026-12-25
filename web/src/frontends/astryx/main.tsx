@@ -1,3 +1,4 @@
+import { Button, Text, VStack } from '@astryxdesign/core'
 import { LinkProvider } from '@astryxdesign/core/Link'
 import { Theme } from '@astryxdesign/core/theme'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -85,14 +86,16 @@ function showStartupFailure(host: HTMLElement): void {
     'zh-CN': { message: '无法加载界面，请重试。', retry: '重新加载' },
     'en-US': { message: 'Unable to load the interface. Please retry.', retry: 'Reload' },
   }[getBrowserLocale()]
-  const message = document.createElement('p')
-  message.setAttribute('role', 'alert')
-  message.textContent = labels.message
-  const retry = document.createElement('button')
-  retry.type = 'button'
-  retry.textContent = labels.retry
-  retry.addEventListener('click', () => window.location.reload())
-  host.replaceChildren(message, retry)
+  createRoot(host).render(
+    <Theme theme={themes[defaultThemeSlug]} mode="system">
+      <VStack gap={3} padding={6} align="start">
+        <Text as="p" role="alert">
+          {labels.message}
+        </Text>
+        <Button variant="primary" label={labels.retry} onClick={() => window.location.reload()} />
+      </VStack>
+    </Theme>,
+  )
 }
 
 const host = document.getElementById('app')
