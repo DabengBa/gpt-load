@@ -190,8 +190,8 @@ function LoginBody({
   const feedbackTone = login.feedback === 'locked' ? 'warning' : 'error'
   return (
     <VStack as="main" aria-labelledby="login-intro-title" padding={6}>
-      <Center width="100%" minHeight="calc(100vh - var(--topbar-height) - 96px)">
-        <Card width="100%" maxWidth="var(--page-max)" padding={0}>
+      <Center width="100%" minHeight="calc(100vh - 152px)">
+        <Card width="100%" maxWidth={1120} padding={0}>
           <Grid columns={{ minWidth: 340, max: 2 }} gap={0}>
             <VStack as="section" justify="center" gap={6} padding={8} aria-labelledby="login-intro-title">
               <VStack gap={3}>

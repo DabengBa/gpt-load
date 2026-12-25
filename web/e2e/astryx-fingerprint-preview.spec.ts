@@ -58,7 +58,7 @@ for (const viewport of [
     expect(box).not.toBeNull()
     expect(box!.width).toBeLessThanOrEqual(Math.min(840, viewport.width - 16))
     expect(box!.height).toBeLessThanOrEqual(viewport.height - 16)
-    const candidates = dialog.locator('ol')
+    const candidates = dialog.getByRole('group', { name: '候选模型' })
     await expect(candidates).toHaveAttribute('tabindex', '0')
     expect(await candidates.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
     await dialog.locator('[aria-expanded]').first().focus()

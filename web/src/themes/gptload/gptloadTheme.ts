@@ -8,7 +8,7 @@ import { neutralTheme } from '@astryxdesign/theme-neutral'
  * tuples follow its `:root` / `:root[data-theme='dark']` pairs.
  * Rebuild artifacts with `pnpm run theme:build` (verified by `theme:check`).
  */
-export default defineTheme({
+export const gptloadTheme = defineTheme({
   name: 'gptload',
   extends: neutralTheme,
   color: {
@@ -159,3 +159,5 @@ export default defineTheme({
     ],
   },
 })
+
+export default gptloadTheme

@@ -13,7 +13,7 @@ import { createAppI18n, type AppI18n } from './app/i18n-store'
 import { createAppRouter, type AppRouter } from './app/router'
 import { RouteLink } from './app/route-link'
 import { AppServicesProvider, createAppServices, type AppServices } from './app/services'
-import { gptloadTheme } from './theme/gptload'
+import { defaultThemeSlug, themes } from '../../astryx-themes'
 import { useThemePreference } from './theme/theme-preference'
 
 // Astryx components render links through LinkProvider; RouteLink keeps
@@ -41,7 +41,7 @@ function App({
 }) {
   const [mode] = useThemePreference()
   return (
-    <Theme theme={gptloadTheme} mode={mode}>
+    <Theme theme={themes[defaultThemeSlug]} mode={mode}>
       <AppI18nProviders i18n={i18n}>
         <QueryClientProvider client={services.queryClient}>
           <AppServicesProvider value={services}>

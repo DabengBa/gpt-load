@@ -6,7 +6,7 @@ import type { ChannelDto } from '../../src/shared/control/resources/channels'
 import { AppI18nProviders } from '../../src/frontends/astryx/app/i18n'
 import { createAppI18n } from '../../src/frontends/astryx/app/i18n-store'
 import { ChannelPresetPicker } from '../../src/frontends/astryx/components/ChannelPresetPicker'
-import { gptloadTheme } from '../../src/frontends/astryx/theme/gptload'
+import { defaultThemeSlug, themes } from '../../src/astryx-themes'
 import '../../src/frontends/astryx/entry.css'
 
 function fixtureChannel(
@@ -66,7 +66,7 @@ function Fixture() {
 void createAppI18n().then(async (i18n) => {
   await i18n.ensureNamespaces(['import'])
   createRoot(document.getElementById('root')!).render(
-    <Theme theme={gptloadTheme} mode="light">
+    <Theme theme={themes[defaultThemeSlug]} mode="light">
       <AppI18nProviders i18n={i18n}>
         <Fixture />
       </AppI18nProviders>

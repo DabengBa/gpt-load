@@ -35,7 +35,7 @@
     "test:safe-redirect": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs --test scripts/safe-redirect.test.ts",
     "test:search-codec": "node --import ./scripts/register-typescript.mjs --test scripts/search-codec.test.ts",
     "test:settings-route": "node --import ./scripts/register-typescript.mjs --import ./scripts/register-shared-alias.mjs --test scripts/settings-route.test.ts",
-    "theme:build": "astryx theme build src/frontends/astryx/theme/gptload.theme.ts -o src/frontends/astryx/theme/gptload.theme.css",
+    "theme:build": "astryx theme build src/themes/gptload/gptloadTheme.ts",
     "theme:check": "node scripts/verify-theme-build.mjs",
     "type-check": "tsc --noEmit -p tsconfig.astryx.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.scripts.json && tsc --noEmit -p tsconfig.e2e.json",
     "verify:astryx-i18n": "node scripts/verify-astryx-i18n.mjs",

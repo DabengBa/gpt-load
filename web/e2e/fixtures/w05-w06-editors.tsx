@@ -8,7 +8,7 @@ import { AppI18nProviders } from '../../src/frontends/astryx/app/i18n'
 import { createAppI18n } from '../../src/frontends/astryx/app/i18n-store'
 import { HeaderRulesEditor } from '../../src/frontends/astryx/components/HeaderRulesEditor'
 import { CredentialTextarea } from '../../src/frontends/astryx/features/import/CredentialTextarea'
-import { gptloadTheme } from '../../src/frontends/astryx/theme/gptload'
+import { defaultThemeSlug, themes } from '../../src/astryx-themes'
 import type { ChannelDto } from '../../src/shared/control/resources/channels'
 import type { HeaderRulesDto } from '../../src/shared/control/types'
 import '../../src/frontends/astryx/entry.css'
@@ -127,7 +127,7 @@ function Fixture() {
 void createAppI18n().then(async (i18n) => {
   await i18n.ensureNamespaces(['import'])
   createRoot(document.getElementById('root')!).render(
-    <Theme theme={gptloadTheme} mode="light">
+    <Theme theme={themes[defaultThemeSlug]} mode="light">
       <AppI18nProviders i18n={i18n}>
         <Fixture />
       </AppI18nProviders>

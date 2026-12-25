@@ -9,7 +9,7 @@ import {
 } from '../../src/frontends/astryx/features/access-keys/AccessKeyScopeEditor'
 import { AppI18nProviders } from '../../src/frontends/astryx/app/i18n'
 import { createAppI18n } from '../../src/frontends/astryx/app/i18n-store'
-import { gptloadTheme } from '../../src/frontends/astryx/theme/gptload'
+import { defaultThemeSlug, themes } from '../../src/astryx-themes'
 import type { AccessProtocol } from '../../src/shared/control/types'
 import type {
   AccessKeyScopeModes,
@@ -57,7 +57,7 @@ function Fixture() {
 void createAppI18n().then(async (i18n) => {
   await i18n.ensureNamespaces(['access-keys'])
   createRoot(document.getElementById('root')!).render(
-    <Theme theme={gptloadTheme} mode="light">
+    <Theme theme={themes[defaultThemeSlug]} mode="light">
       <AppI18nProviders i18n={i18n}>
         <Fixture />
       </AppI18nProviders>

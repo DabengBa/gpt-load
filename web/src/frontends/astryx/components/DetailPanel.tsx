@@ -105,7 +105,6 @@ export function DetailPanel({
       width={surfaceWidth}
       label={title}
       experimental={{ isFullWidthOnMobile: true }}
-      padding={0}
       data-detail-panel=""
     >
       <Layout
@@ -124,7 +123,7 @@ export function DetailPanel({
           />
         }
         content={
-          <LayoutContent isScrollable tabIndex={-1} data-autofocus>
+          <LayoutContent isScrollable tabIndex={-1}>
             {contextNotice !== undefined && contextNotice !== null ? (
               <VStack
                 data-detail-panel-context-notice=""
