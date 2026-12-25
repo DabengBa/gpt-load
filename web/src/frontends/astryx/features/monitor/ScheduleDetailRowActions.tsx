@@ -157,7 +157,7 @@ export function ScheduleActionsCell({
   const { t, text, group, entry, rowKeyValue, pending, derived, needsRecovery, requestProbe } = menu
   return (
     <TableCell onClick={(event) => event.stopPropagation()}>
-      <HStack align="center" justify="end" gap={1.5}>
+      <HStack align="center" justify="end" gap={1.5} data-schedule-actions="">
         <Tooltip content={toggleLabel}>
           <HStack align="center">
             <Switch
@@ -185,6 +185,7 @@ export function ScheduleActionsCell({
             isLoading={recovering === rowKeyValue}
             variant="secondary"
             size="sm"
+            data-schedule-recover-btn=""
             isDisabled={pending || derived}
             onClick={() => {
               recover(group.group_id, entry)
@@ -195,6 +196,7 @@ export function ScheduleActionsCell({
             label={t('monitor.modelProbe.button')}
             variant="ghost"
             size="sm"
+            data-schedule-probe-btn=""
             isDisabled={pending || derived}
             onClick={() => requestProbe(group.group_id, entry.model_id, !group.enabled)}
           />

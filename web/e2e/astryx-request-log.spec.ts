@@ -68,7 +68,7 @@ test('logs show thinking tokens in the Token cell and usage detail', async ({ pa
   await expect(thinking(1)).toHaveText('0')
   await expect(thinking(2)).toHaveText('—')
   await expect(cacheRate).toHaveText('98.0%')
-  await expect(cacheRate.locator('svg')).toBeVisible()
+  await expect(cacheRate.locator('[data-log-cache-bar="hot"]')).toBeVisible()
 
   const screenshots = process.env.UI_SCREENSHOTS
   for (const width of [1440, 900]) {
@@ -334,7 +334,7 @@ test.describe('mobile log diagnostics', () => {
     ])
     await openLogs(page)
     const row = records(page).first()
-    const modelHint = row.getByRole('cell').nth(3).getByRole('button').last()
+    const modelHint = row.getByRole('cell').nth(2).getByRole('button').last()
     const hintBox = (await modelHint.boundingBox())!
     expect(hintBox.width).toBeGreaterThanOrEqual(44)
     expect(hintBox.height).toBeGreaterThanOrEqual(44)
@@ -355,8 +355,8 @@ test('list renders full rows with headers, summary, and local timestamps', async
 
   const list = page.getByTestId('logs-list')
   await expect(records(page)).toHaveCount(4)
-  // Admin surface keeps all nine tracks.
-  await expect(list.getByRole('columnheader')).toHaveCount(9)
+  // Admin surface keeps eight tracks (time + affinity merged).
+  await expect(list.getByRole('columnheader')).toHaveCount(8)
   await expect(page.getByTestId('logs-result-summary')).toHaveText(
     '4 logs on this page · Newest first',
   )
@@ -532,7 +532,7 @@ test('request timing tones by provider feedback status, not raw threshold', asyn
 
   const mapping = page.getByTestId('logs-list__model-mapping')
   await expect(mapping).toHaveCount(1)
-  await expect(mapping).toHaveText('->gpt-5.6-luna')
+  await expect(mapping).toHaveText('gpt-5.6-luna')
   await expect(page.getByRole('button', { name: 'View model mapping' })).toHaveCount(0)
 })
 

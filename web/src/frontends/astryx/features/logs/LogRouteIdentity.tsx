@@ -49,9 +49,15 @@ function RouteAside({
 }) {
   if (derived.showsIcon) {
     return (
-      <Text as="span" type={isCompact ? 'supporting' : 'inherit'}>
-        <ChannelIcon icon={channel?.icon ?? ''} mark={channel?.mark ?? ''} />
-      </Text>
+      <Stack
+        as="span"
+        align="center"
+        justify="center"
+        data-log-route-emblem=""
+        aria-hidden="true"
+      >
+        <ChannelIcon icon={channel?.icon ?? ''} mark={channel?.mark ?? ''} size={15} />
+      </Stack>
     )
   }
   if (channelId !== null) {
@@ -290,16 +296,18 @@ export function LogRouteIdentity({
               />
             </Stack>
           )}
-          <Stack as="span" direction="vertical" gap={0.5}>
-            <Stack as="span" direction="horizontal" align="center" gap={1}>
+          <Stack as="span" direction="vertical" gap={0.5} data-log-route-copy="">
+            <Stack as="span" direction="horizontal" align="center" gap={1} data-log-route-top="">
               <GroupName
                 derived={derived}
                 groupId={groupId}
                 isCompact={isCompact}
                 onFilterGroup={onFilterGroup}
               />
-              <GroupLink derived={derived} groupId={groupId} touchTarget={touchTarget} />
-              <ProviderLink t={t} providerUrl={providerUrl} touchTarget={touchTarget} />
+              <Stack as="span" align="center" gap={0.5} data-log-route-links="">
+                <GroupLink derived={derived} groupId={groupId} touchTarget={touchTarget} />
+                <ProviderLink t={t} providerUrl={providerUrl} touchTarget={touchTarget} />
+              </Stack>
             </Stack>
             {derived.credentialLabel !== '' && (
               <RouteCredential

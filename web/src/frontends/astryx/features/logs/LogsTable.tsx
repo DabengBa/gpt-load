@@ -1,5 +1,5 @@
-import { Table, type TableColumn } from '@astryxdesign/core'
-import { useMemo } from 'react'
+import { Table, VStack, type TableColumn } from '@astryxdesign/core'
+import { useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 
 import type { ChannelDto } from '@shared/control/resources/channels'
@@ -33,6 +33,7 @@ export interface LogsTableProps {
 export function LogsTable(props: LogsTableProps) {
   const t = useT()
   const locale = useIntl().locale
+  const [hoveredAffinityKey, setHoveredAffinityKey] = useState<string | null>(null)
   const {
     logs,
     isAccessKey,
@@ -47,12 +48,24 @@ export function LogsTable(props: LogsTableProps) {
     onOpenDetail,
   } = props
 
+  const maxDurationMs = useMemo(
+    () =>
+      Math.max(
+        1,
+        ...logs.map((log) => log.final_attempt_duration_ms ?? log.duration_ms ?? 0),
+      ),
+    [logs],
+  )
+
   const ctx = useMemo<LogRowContext>(
     () => ({
       groupNames,
       groupProviderUrls,
       groupsLoaded,
       channelsByID,
+      isAccessKey,
+      maxDurationMs,
+      onHoverAffinityKey: setHoveredAffinityKey,
       onFilterGroup,
       onFilterCredential,
       onFilterClientModel,
@@ -64,6 +77,8 @@ export function LogsTable(props: LogsTableProps) {
       groupProviderUrls,
       groupsLoaded,
       channelsByID,
+      isAccessKey,
+      maxDurationMs,
       onFilterGroup,
       onFilterCredential,
       onFilterClientModel,
@@ -92,8 +107,8 @@ export function LogsTable(props: LogsTableProps) {
   )
 
   const appearance = useMemo(
-    () => buildLogTableAppearance(logs.length, headerAriaLabels),
-    [headerAriaLabels, logs.length],
+    () => buildLogTableAppearance(logs.length, headerAriaLabels, hoveredAffinityKey),
+    [headerAriaLabels, hoveredAffinityKey, logs.length],
   )
 
   const columns: TableColumn<LogTableRow>[] = useMemo(
@@ -102,13 +117,18 @@ export function LogsTable(props: LogsTableProps) {
   )
 
   return (
-    <Table<LogTableRow>
-      data={rows}
-      columns={columns}
-      density="compact"
-      dividers="rows"
-      aria-label={t('monitor.logs.caption')}
-      plugins={{ appearance }}
-    />
+    <VStack
+      data-logs-table-shell=""
+      data-aff-hover={hoveredAffinityKey !== null ? '' : undefined}
+    >
+      <Table<LogTableRow>
+        data={rows}
+        columns={columns}
+        density="compact"
+        dividers="rows"
+        aria-label={t('monitor.logs.caption')}
+        plugins={{ appearance }}
+      />
+    </VStack>
   )
 }

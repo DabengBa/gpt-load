@@ -162,6 +162,7 @@ export function GroupDeleteDialog({
           variant="ghost"
           size="sm"
           isDisabled={disabled}
+          data-group-action-danger=""
           label={t('group.settings.delete.open')}
           icon={<Icon icon={Trash2} size="sm" />}
           onClick={() => setDialogOpen(true)}

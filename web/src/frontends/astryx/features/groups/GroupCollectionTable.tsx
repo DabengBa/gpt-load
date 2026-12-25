@@ -71,7 +71,7 @@ export function GroupCollectionTable({
   })
 
   return (
-    <VStack gap={1} paddingBlockStart={1}>
+    <VStack gap={1} paddingBlockStart={1} data-group-collection-table="">
       {showScrollHint && (
         <HStack align="center" gap={1.5}>
           <Icon icon={MoveHorizontal} size="sm" />
