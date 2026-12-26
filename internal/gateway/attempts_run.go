@@ -108,6 +108,9 @@ func (loop *attemptLoop) markAttempt(selection scheduler.Selection) {
 	loop.forwardAttempts++
 	sharedGatewayMetrics().upstreamAttempt(loop.forwardAttempts > 1)
 	loop.recoveryRejection = nil
+	if previous := loop.deferred.response; previous != nil && previous.result.BufferedStream && previous.result.HTTPCommitted {
+		loop.deferred.response = nil
+	}
 	if loop.firstProvider == nil {
 		firstProvider := selection
 		loop.firstProvider = &firstProvider
