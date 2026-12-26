@@ -1273,7 +1273,7 @@
     font-weight: 500;
     letter-spacing: 0.03em;
     color: var(--color-text-secondary);
-    padding: 11px 12px 9px;
+    padding: 10px 8px 8px;
     border-bottom: 1px solid var(--color-border);
     background-color: color-mix(
       in srgb,
@@ -1300,10 +1300,10 @@
   }
 
   [data-usage-breakdown-shell] tbody td {
-    padding: 11px 12px;
+    padding: 10px 8px;
     border-bottom: 1px solid color-mix(in srgb, var(--color-border) 62%, transparent);
     vertical-align: middle;
-    min-height: 62px;
+    min-height: 58px;
     transition: background-color var(--duration-fast) var(--ease-move, ease);
   }
 
@@ -1460,14 +1460,14 @@
   }
 
   [data-usage-ticks] {
-    gap: 2.5px;
+    gap: 2px;
     height: 16px;
     align-items: center;
   }
 
   [data-usage-tick] {
     display: inline-block;
-    width: 4px;
+    width: 3.5px;
     height: 14px;
     border-radius: 2px;
     flex: none;
@@ -1503,9 +1503,36 @@
 
   [data-usage-axis] {
     width: 100%;
-    max-width: 152px;
+    max-width: 132px;
     font-family: var(--font-family-code);
     line-height: 1;
+  }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    [data-usage-filter-bar] button,
+    [data-usage-filter-bar] input,
+    [data-usage-filter-bar] [role='combobox'] {
+      min-height: 36px;
+    }
+
+    [data-usage-breakdown-shell] thead th button {
+      min-height: 32px;
+      padding: 4px 2px;
+    }
+
+    [data-testid='cost-integrity-notice'] a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 4px 2px;
+    }
+
+    [data-usage-breakdown-shell] tbody a,
+    [data-usage-breakdown-shell] [data-testid='usage-history'] button {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+    }
   }
 
   [data-usage-axis] > span {
