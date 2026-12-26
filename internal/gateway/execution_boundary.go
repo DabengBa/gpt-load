@@ -91,6 +91,20 @@ func judgeUpstreamResult(
 	decisionContext health.DecisionContext,
 ) health.Decision {
 	evidence, downstreamErr := decisionEvidence(result)
+	if hint := providerRefusal(evidence, result.StatusCode); hint != "" {
+		refusal := *evidence
+		refusal.Hint = hint
+		refusal.OriginHint = execution.ErrorOriginUpstream
+		refusal.ScopeHint = execution.ErrorScopeCredential
+		if hint == execution.FailureHintModelUnavailable {
+			refusal.ScopeHint = execution.ErrorScopeModel
+		}
+		// Keep the health effect even when the buffered request cannot be replayed.
+		if result.BufferedStream && !decisionContext.BufferedReplayEligible {
+			refusal.ReplaySafety = execution.ReplaySafetyUnknown
+		}
+		evidence = &refusal
+	}
 	if evidence != nil && !result.Committed &&
 		!errors.Is(result.Err, context.Canceled) &&
 		!errors.Is(result.Err, context.DeadlineExceeded) {

@@ -8,7 +8,7 @@ func (loop *attemptLoop) completeExhausted() {
 	handler := loop.handler
 	ginContext := loop.ginContext
 	recorder := loop.recorder
-	if rejected := loop.recoveryRejection; rejected != nil && rejected.result.HTTPCommitted && rejected.result.BufferedStream {
+	if rejected := loop.deferred.response; rejected != nil && rejected.result.HTTPCommitted && rejected.result.BufferedStream {
 		recorder.completeStream(rejected.result, rejected.upstreamModel, rejected.attemptIndex)
 		if err := handler.writeBufferedStreamError(ginContext, loop.dispatch.dialect.Protocol(), rejected.result.Stream.ResponseID); err != nil {
 			handler.completeWriteTerminal(ginContext, recorder, rejected.result.StatusCode)

@@ -132,6 +132,13 @@ func (loop *attemptLoop) completeBufferedHeartbeatCommitted(attempt completedAtt
 		return false
 	}
 	if decision.Retry != health.RetryNone && loop.forwardAttempts < loop.limit {
+		// If selection exhausts after the heartbeat, finish with SSE, not a JSON error.
+		if providerRefusal(result.ExecutionError, result.StatusCode) != "" {
+			loop.deferred.response = &deferredAttempt{
+				result: result, decision: decision,
+				upstreamModel: optionalModelValue(selection.UpstreamModelID), attemptIndex: recordedAttempt,
+			}
+		}
 		recorder.retryIfAnotherForward(recordedAttempt)
 		return true
 	}

@@ -246,3 +246,26 @@ func streamErrorFailureHint(statusCode int, values ...string) execution.FailureH
 	}
 	return ""
 }
+
+// A provider can label a pool miss invalid_request_error. Only promote these
+// explicit HTTP refusals, not a bare status or a generic permission error.
+func providerRefusal(e *execution.ErrorEvidence, status int) execution.FailureHint {
+	if e == nil || (e.Kind != execution.ErrorKindHTTP && e.Kind != execution.ErrorKindProvider) ||
+		(e.Hint != "" && e.Hint != execution.FailureHintRequestRejected) {
+		return ""
+	}
+	switch status {
+	case http.StatusForbidden:
+		if strings.HasPrefix(strings.ToLower(e.Summary), "your opencode go subscription has ended.") {
+			return execution.FailureHintInsufficientBalance
+		}
+	case http.StatusNotFound:
+		if model, ok := strings.CutPrefix(strings.ToLower(e.Summary), "model '"); ok {
+			name, reason, quoted := strings.Cut(model, "'")
+			if quoted && name != "" && strings.TrimSuffix(reason, ".") == " is not available in the configured go pool" {
+				return execution.FailureHintModelUnavailable
+			}
+		}
+	}
+	return ""
+}
