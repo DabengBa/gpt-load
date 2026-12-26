@@ -8,6 +8,7 @@ import type { UsageFilterDraft, UsageFilterErrors } from '@shared/domain/monitor
 import type { MessageId } from '@shared/i18n/message-ids'
 
 import { useT } from '../../app/i18n'
+import { useMediaQuery } from '../../app/use-media-query'
 import { InlineNotice } from '../../components/InlineNotice'
 
 export interface UsageFilterBarProps {
@@ -40,6 +41,8 @@ export function UsageFilterBar({
   selfScoped,
 }: UsageFilterBarProps): JSX.Element {
   const t = useT()
+  const isTouchOrNarrow = useMediaQuery('(max-width: 767px), (pointer: coarse)')
+  const controlSize = isTouchOrNarrow ? 'md' : 'sm'
 
   const rangeOptions = useMemo(
     () =>
@@ -88,7 +91,7 @@ export function UsageFilterBar({
       <TextInput
         label={label}
         isLabelHidden={false}
-        size="sm"
+        size={controlSize}
         width="100%"
         value={draft[field]}
         onChange={(value) => onFieldChange(field, value)}
@@ -119,14 +122,14 @@ export function UsageFilterBar({
         : 'usage-filter-error-client-model'
 
   return (
-    <Card variant="muted" padding={3}>
+    <Card variant="muted" padding={3} data-usage-filter-bar="">
       <form aria-label={t('monitor.usage.filters.label')} onSubmit={submit}>
         <Stack gap={3}>
           <Grid columns={{ minWidth: 160, max: 4 }} gap={2}>
             <Selector
               label={t('monitor.usage.filters.range')}
               isLabelHidden={false}
-              size="sm"
+              size={controlSize}
               width="100%"
               options={rangeOptions}
               value={draft.range}
@@ -137,7 +140,7 @@ export function UsageFilterBar({
                 <TextInput
                   label={groupLabel}
                   isLabelHidden={false}
-                  size="sm"
+                  size={controlSize}
                   width="100%"
                   value={draft.group_id}
                   onChange={(value) => onFieldChange('group_id', value)}
@@ -154,7 +157,7 @@ export function UsageFilterBar({
                 <Selector
                   label={groupLabel}
                   isLabelHidden={false}
-                  size="sm"
+                  size={controlSize}
                   width="100%"
                   hasSearch
                   searchPlaceholder={t('monitor.usage.filters.searchGroups')}
@@ -177,7 +180,7 @@ export function UsageFilterBar({
               <Selector
                 label={modelLabel}
                 isLabelHidden={false}
-                size="sm"
+                size={controlSize}
                 width="100%"
                 hasSearch
                 searchPlaceholder={t('monitor.usage.filters.searchModels')}
@@ -199,19 +202,19 @@ export function UsageFilterBar({
                 <Button
                   type="submit"
                   variant="primary"
-                  size="sm"
+                  size={controlSize}
                   label={t('monitor.usage.filters.apply')}
                 />
                 <Button
                   variant="secondary"
-                  size="sm"
+                  size={controlSize}
                   label={t('monitor.usage.filters.reset')}
                   onClick={onReset}
                 />
                 <Button
                   type="button"
                   variant="secondary"
-                  size="sm"
+                  size={controlSize}
                   isLoading={refreshPending}
                   icon={<Icon icon={RefreshCw} size="sm" />}
                   label={t('monitor.usage.filters.refresh')}

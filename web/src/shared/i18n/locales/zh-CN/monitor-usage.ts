@@ -131,6 +131,8 @@ export default {
       axisStart: '-24h',
       totalSummary: '合计（当前展示 {count} 条路由）',
       thinkingColumnHint: '思考 Token 已包含在输出和 Token 总数中，不重复相加',
+      showAllColumns: '展开全部指标（{count} 列）',
+      showCoreColumns: '收起明细列（{count} 列）',
     },
   },
 } as const

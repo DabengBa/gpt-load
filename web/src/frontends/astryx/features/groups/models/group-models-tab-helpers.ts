@@ -40,6 +40,7 @@ export function useModelUnsavedChanges(
   const { dialog } = useUnsavedChanges({
     dirty,
     blocked: operationBlocked,
+    renderDialog: !unified,
     allowRouteUpdate: (current, next) => {
       const sameGroup =
         current.routeId === next.routeId && String(current.params.id) === String(next.params.id)

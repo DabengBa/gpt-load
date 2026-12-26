@@ -84,7 +84,7 @@ function renderPriority<T extends ModelDraftValue>(
     <HStack align="center" gap={1}>
       <TextInput
         label={props.labels.priority}
-        width={80}
+        width={60}
         id={id}
         isLabelHidden
         size="sm"
@@ -188,6 +188,7 @@ function AliasEditorAliasCell<T extends ModelDraftValue>(props: AliasEditorRowPr
       <HStack align="center" gap={1}>
         <TextInput
           label={labels.aliasFor(render.item.id)}
+          width={136}
           id={fieldId}
           isLabelHidden
           size="sm"
@@ -218,7 +219,7 @@ function AliasEditorWeightCell<T extends ModelDraftValue>(props: AliasEditorRowP
         <HStack align="center" gap={1}>
           <TextInput
             label={labels.weight}
-            width={80}
+            width={60}
             id={fieldId}
             size="sm"
             isLabelHidden

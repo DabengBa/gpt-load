@@ -1,4 +1,4 @@
-import { Table, VStack, type TableColumn } from '@astryxdesign/core'
+import { Table, VStack, useTableStickyColumns, type TableColumn } from '@astryxdesign/core'
 import { useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 
@@ -116,6 +116,10 @@ export function LogsTable(props: LogsTableProps) {
     [ctx, isAccessKey, locale, t],
   )
 
+  const stickyColumns = useTableStickyColumns<LogTableRow>({
+    endKeys: ['actions'],
+  })
+
   return (
     <VStack
       data-logs-table-shell=""
@@ -127,7 +131,7 @@ export function LogsTable(props: LogsTableProps) {
         density="compact"
         dividers="rows"
         aria-label={t('monitor.logs.caption')}
-        plugins={{ appearance }}
+        plugins={{ stickyColumns, appearance }}
       />
     </VStack>
   )

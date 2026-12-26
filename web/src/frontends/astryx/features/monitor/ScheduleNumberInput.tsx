@@ -1,5 +1,6 @@
 import { TextInput, VStack } from '@astryxdesign/core'
 import type { JSX } from 'react'
+import { useMediaQuery } from '../../app/use-media-query'
 
 interface ScheduleNumberInputProps {
   id: string
@@ -33,10 +34,11 @@ export function ScheduleNumberInput({
           min !== undefined ? `${min}${max !== undefined ? `–${max}` : '+'}` : ''
         })`
       : undefined
+  const mobile = useMediaQuery('(max-width: 480px)')
   const numberValue = Number(value)
 
   return (
-    <VStack gap={1}>
+    <VStack gap={1} width={mobile ? 48 : 52}>
       <TextInput
         id={id}
         label={label}
@@ -54,7 +56,7 @@ export function ScheduleNumberInput({
         aria-valuemax={max}
         aria-valuenow={value !== '' && Number.isFinite(numberValue) ? numberValue : undefined}
         aria-valuetext={value}
-        size={compact ? 'sm' : undefined}
+        size={mobile ? 'md' : compact ? 'sm' : undefined}
         width="100%"
         data-input-inner
         onChange={(next) => onChange(next)}

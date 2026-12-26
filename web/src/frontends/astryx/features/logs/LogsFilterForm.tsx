@@ -34,6 +34,7 @@ import {
 } from '@shared/lib/time'
 
 import { useT } from '../../app/i18n'
+import { useMediaQuery } from '../../app/use-media-query'
 import { InlineNotice } from '../../components/InlineNotice'
 import { LogsAdvancedFilterDrawer } from './LogsAdvancedFilterDrawer'
 
@@ -151,6 +152,11 @@ export function LogsFilterForm({
   }
 
   const firstErrorKey = Object.values(errors)[0]
+  const isTouchOrNarrow = useMediaQuery('(max-width: 767px), (pointer: coarse)')
+  const controlSize = isTouchOrNarrow ? 'md' : 'sm'
+  const fieldWidth = isTouchOrNarrow ? '100%' : 220
+  const statusWidth = isTouchOrNarrow ? '100%' : 120
+  const dateWidth = isTouchOrNarrow ? '100%' : 260
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
@@ -159,7 +165,7 @@ export function LogsFilterForm({
 
   return (
     <>
-      <Card variant="muted" padding={3}>
+      <Card variant="muted" padding={3} data-logs-filter-form="">
         <form aria-label={t('monitor.logs.filters.label')} onSubmit={submit}>
           <Stack gap={3}>
             {appliedChips.length > 0 && (
@@ -172,7 +178,7 @@ export function LogsFilterForm({
                     <Button
                       key={chip.key}
                       variant="secondary"
-                      size="sm"
+                      size={controlSize}
                       label={chip.label}
                       aria-label={t('monitor.logs.filters.remove', { value: chip.label })}
                       onClick={() => onRemoveFilter(chip.key)}
@@ -189,8 +195,8 @@ export function LogsFilterForm({
                 <Selector
                   label={t('monitor.logs.filters.group')}
                   isLabelHidden
-                  size="sm"
-                  width={220}
+                  size={controlSize}
+                  width={fieldWidth}
                   hasSearch
                   searchPlaceholder={t('monitor.logs.filters.searchGroups')}
                   emptyText={t('monitor.logs.filters.noMatches')}
@@ -205,8 +211,8 @@ export function LogsFilterForm({
                 <TextInput
                   label={t('monitor.logs.filters.clientModel')}
                   isLabelHidden
-                  size="sm"
-                  width={220}
+                  size={controlSize}
+                  width={fieldWidth}
                   value={draft.client_model}
                   onChange={(value) => onUpdateField('client_model', value)}
                   placeholder={t('monitor.logs.filters.clientModel')}
@@ -229,8 +235,8 @@ export function LogsFilterForm({
                 <Selector
                   label={t('monitor.logs.filters.clientModel')}
                   isLabelHidden
-                  size="sm"
-                  width={220}
+                  size={controlSize}
+                  width={fieldWidth}
                   hasSearch
                   searchPlaceholder={t('monitor.logs.filters.searchClientModels')}
                   emptyText={t('monitor.logs.filters.noMatches')}
@@ -249,15 +255,15 @@ export function LogsFilterForm({
               <Selector
                 label={t('monitor.logs.filters.status')}
                 isLabelHidden
-                size="sm"
-                width={120}
+                size={controlSize}
+                width={statusWidth}
                 options={statusOptions()}
                 value={draft.status}
                 onChange={(value) => onUpdateField('status', value)}
               />
               <Button
                 variant="secondary"
-                size="sm"
+                size={controlSize}
                 icon={<Icon icon={ListFilter} size="sm" />}
                 label={t('monitor.logs.filters.more')}
                 onClick={() => onAdvancedOpenChange(true)}
@@ -266,12 +272,12 @@ export function LogsFilterForm({
               <Button
                 type="submit"
                 variant="primary"
-                size="sm"
+                size={controlSize}
                 label={t('monitor.logs.filters.apply')}
               />
               <Button
                 variant="secondary"
-                size="sm"
+                size={controlSize}
                 label={t('monitor.logs.filters.reset')}
                 onClick={onReset}
               />
@@ -282,8 +288,8 @@ export function LogsFilterForm({
                 <DateTimeInput
                   key={field}
                   label={t(`monitor.logs.filters.${field}`)}
-                  size="sm"
-                  width={260}
+                  size={controlSize}
+                  width={dateWidth}
                   hasSeconds
                   hourFormat="24h"
                   value={draft[field] ? (draft[field] as ISODateTimeString) : undefined}
@@ -307,7 +313,7 @@ export function LogsFilterForm({
                         key={preset}
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size={controlSize}
                         label={t(`monitor.logs.filters.quick.${preset}` as MessageId)}
                         onClick={() => selectPreset(preset, onUpdateField)}
                       />

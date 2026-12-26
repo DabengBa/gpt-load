@@ -1,3 +1,4 @@
+import { Skeleton, VStack } from '@astryxdesign/core'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
@@ -16,7 +17,7 @@ export function ScheduleFeedback({
   retryLabel?: string
   onRetry?: () => void
 }): JSX.Element {
-  return (
+  const banner = (
     <Banner
       status={state === 'error' ? 'error' : state === 'stale' ? 'warning' : 'info'}
       role={state === 'error' ? 'alert' : 'status'}
@@ -42,4 +43,13 @@ export function ScheduleFeedback({
       }
     />
   )
+  if (state === 'loading') {
+    return (
+      <VStack gap={3}>
+        {banner}
+        <Skeleton height={220} radius={2} />
+      </VStack>
+    )
+  }
+  return banner
 }

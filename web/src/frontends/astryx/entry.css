@@ -1060,6 +1060,31 @@
     padding: 0;
   }
 
+  @media (max-width: 640px), (hover: none) {
+    [data-schedule-stepper] {
+      height: 36px;
+    }
+
+    [data-schedule-step-btn] {
+      width: 28px;
+      min-width: 28px;
+      height: 34px;
+      min-height: 34px;
+      opacity: 1;
+    }
+
+    [data-schedule-stepper] > div,
+    [data-schedule-stepper] input[role='spinbutton'],
+    [data-schedule-stepper] [data-input-inner],
+    [data-schedule-stepper] .astryx-text-input,
+    [data-schedule-stepper] .astryx-input-wrapper {
+      width: 36px;
+      min-width: 36px;
+      height: 34px;
+      min-height: 34px;
+    }
+  }
+
   /* 6. Reasoning strategy pill with ascending signal bars */
   [data-schedule-reasoning] {
     height: 28px;
@@ -1248,7 +1273,7 @@
     font-weight: 500;
     letter-spacing: 0.03em;
     color: var(--color-text-secondary);
-    padding: 11px 12px 9px;
+    padding: 10px 8px 8px;
     border-bottom: 1px solid var(--color-border);
     background-color: color-mix(
       in srgb,
@@ -1275,10 +1300,10 @@
   }
 
   [data-usage-breakdown-shell] tbody td {
-    padding: 11px 12px;
+    padding: 10px 8px;
     border-bottom: 1px solid color-mix(in srgb, var(--color-border) 62%, transparent);
     vertical-align: middle;
-    min-height: 62px;
+    min-height: 58px;
     transition: background-color var(--duration-fast) var(--ease-move, ease);
   }
 
@@ -1435,14 +1460,14 @@
   }
 
   [data-usage-ticks] {
-    gap: 2.5px;
+    gap: 2px;
     height: 16px;
     align-items: center;
   }
 
   [data-usage-tick] {
     display: inline-block;
-    width: 4px;
+    width: 3.5px;
     height: 14px;
     border-radius: 2px;
     flex: none;
@@ -1478,9 +1503,56 @@
 
   [data-usage-axis] {
     width: 100%;
-    max-width: 152px;
+    max-width: 132px;
     font-family: var(--font-family-code);
     line-height: 1;
+  }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    [data-usage-filter-bar] button,
+    [data-usage-filter-bar] input,
+    [data-usage-filter-bar] [role='combobox'] {
+      min-height: 36px;
+    }
+
+    [data-usage-breakdown-shell] thead th button {
+      min-height: 32px;
+      padding: 4px 2px;
+    }
+
+    [data-testid='cost-integrity-notice'] a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 4px 2px;
+    }
+
+    [data-usage-breakdown-shell] tbody a,
+    [data-usage-breakdown-shell] [data-testid='usage-history'] button {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+    }
+
+    [data-logs-filter-form] button,
+    [data-logs-filter-form] input,
+    [data-logs-filter-form] [role='combobox'] {
+      min-height: 36px;
+    }
+
+    [data-logs-filter-form] button[aria-label] {
+      min-width: 36px;
+      min-height: 36px;
+    }
+
+    [data-logs-table-shell] tbody button,
+    [data-logs-table-shell] tbody [role='button'],
+    [data-logs-table-shell] tbody a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      min-width: 32px;
+    }
   }
 
   [data-usage-axis] > span {
@@ -1942,6 +2014,14 @@
   [data-logs-table-shell] [data-testid='log-route-identity__credential']:hover {
     color: var(--color-text-blue);
     background: transparent;
+  }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    [data-logs-table-shell] [data-testid='log-route-identity__group'],
+    [data-logs-table-shell] [data-testid='log-route-identity__credential'] {
+      min-height: 32px;
+      padding: 4px 0;
+    }
   }
 
   [data-log-route-links] {

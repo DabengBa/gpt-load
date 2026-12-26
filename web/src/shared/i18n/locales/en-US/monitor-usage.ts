@@ -132,6 +132,8 @@ export default {
       axisStart: '-24h',
       totalSummary: 'Total ({count} routes)',
       thinkingColumnHint: 'Thinking tokens are already included in output and total tokens',
+      showAllColumns: 'Show all metrics ({count} cols)',
+      showCoreColumns: 'Compact view ({count} cols)',
     },
   },
 } as const

@@ -1,4 +1,5 @@
 import {
+  Button,
   Collapsible,
   HStack,
   Icon,
@@ -10,7 +11,8 @@ import {
   VisuallyHidden,
   VStack,
 } from '@astryxdesign/core'
-import { ExternalLink } from 'lucide-react'
+import { Columns3, ExternalLink } from 'lucide-react'
+import { useState } from 'react'
 import { UsageTable, type UsageColumn } from './UsageTable'
 import { useIntl } from 'react-intl'
 
@@ -32,7 +34,88 @@ import { CostIntegrityRowValue } from '../../components/CostIntegrityNotice'
 
 interface BreakdownColumn extends UsageColumn<UsageBreakdownRowDto> {
   adminOnly?: boolean
+  detailOnly?: boolean
   total: (breakdown: UsageBreakdownDto) => string
+}
+
+interface HistoryBucket {
+  start: number
+  requests: number
+  successes: number
+  label: string
+}
+
+function HistoryPulseCell({
+  buckets,
+  historyLabel,
+  historyTitle,
+  axisStart,
+  axisNow,
+}: {
+  buckets: HistoryBucket[]
+  historyLabel: string
+  historyTitle: string
+  axisStart: string
+  axisNow: string
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Collapsible
+      data-testid="usage-history"
+      isOpen={open}
+      onOpenChange={setOpen}
+      trigger={
+        <VStack as="span" gap={1} align="start" data-usage-pulse="">
+          <VisuallyHidden>{historyLabel}</VisuallyHidden>
+          <HStack as="span" align="center" gap={0.5} data-usage-ticks="" aria-hidden="true">
+            {buckets.map((bucket) => {
+              const variant =
+                bucket.requests === 0
+                  ? 'n'
+                  : bucket.successes === bucket.requests
+                    ? 's'
+                    : bucket.successes > 0
+                      ? 'w'
+                      : 'e'
+              return (
+                <Text
+                  key={bucket.start}
+                  as="span"
+                  role="img"
+                  aria-label={bucket.label}
+                  data-usage-tick={variant}
+                >
+                  {''}
+                </Text>
+              )
+            })}
+          </HStack>
+          <HStack as="span" align="center" justify="between" data-usage-axis="" aria-hidden="true">
+            <Text as="span">{axisStart}</Text>
+            <Text as="span">{axisNow}</Text>
+          </HStack>
+        </VStack>
+      }
+    >
+      {open ? (
+        <ScrollableArea
+          height={160}
+          width="min(180px, calc(100vw - 140px))"
+          label={historyTitle}
+        >
+          <VStack as="ul" gap={1} padding={2} aria-label={historyTitle}>
+            {[...buckets].reverse().map((bucket) => (
+              <VStack as="li" key={bucket.start}>
+                <Text as="span" type="supporting">
+                  {bucket.label}
+                </Text>
+              </VStack>
+            ))}
+          </VStack>
+        </ScrollableArea>
+      ) : null}
+    </Collapsible>
+  )
 }
 
 function clientRoleTone(clientModel: string | null): 'worker' | 'leader' | 'explore' | 'default' {
@@ -120,7 +203,7 @@ function useBreakdownColumns({
     {
       key: 'route',
       sortKey: 'client_model',
-      minWidth: 316,
+      minWidth: 240,
       labelId: 'monitor.usage.breakdown.columns.route',
       identity: true,
       numeric: false,
@@ -175,7 +258,7 @@ function useBreakdownColumns({
     },
     {
       key: 'history',
-      minWidth: 196,
+      minWidth: 152,
       labelId: 'monitor.usage.breakdown.columns.pulseHistory',
       numeric: false,
       cell: (row) => {
@@ -208,59 +291,13 @@ function useBreakdownColumns({
             : []),
         ].join('; ')
         return (
-          <Collapsible
-            data-testid="usage-history"
-            defaultIsOpen={false}
-            trigger={
-              <VStack as="span" gap={1} align="start" data-usage-pulse="">
-                <VisuallyHidden>{historyLabel}</VisuallyHidden>
-                <HStack as="span" align="center" gap={0.5} data-usage-ticks="" aria-hidden="true">
-                  {buckets.map((bucket) => {
-                    const variant =
-                      bucket.requests === 0
-                        ? 'n'
-                        : bucket.successes === bucket.requests
-                          ? 's'
-                          : bucket.successes > 0
-                            ? 'w'
-                            : 'e'
-                    return (
-                      <Tooltip key={bucket.start} content={bucket.label}>
-                        <Text
-                          as="span"
-                          role="img"
-                          aria-label={bucket.label}
-                          data-usage-tick={variant}
-                        >
-                          {''}
-                        </Text>
-                      </Tooltip>
-                    )
-                  })}
-                </HStack>
-                <HStack as="span" align="center" justify="between" data-usage-axis="" aria-hidden="true">
-                  <Text as="span">{t('monitor.usage.breakdown.axisStart')}</Text>
-                  <Text as="span">{t('monitor.usage.breakdown.axisNow')}</Text>
-                </HStack>
-              </VStack>
-            }
-          >
-            <ScrollableArea
-              height={160}
-              width="min(180px, calc(100vw - 140px))"
-              label={t('monitor.usage.breakdown.history')}
-            >
-              <VStack as="ul" gap={1} padding={2} aria-label={t('monitor.usage.breakdown.history')}>
-                {[...buckets].reverse().map((bucket) => (
-                  <VStack as="li" key={bucket.start}>
-                    <Text as="span" type="supporting">
-                      {bucket.label}
-                    </Text>
-                  </VStack>
-                ))}
-              </VStack>
-            </ScrollableArea>
-          </Collapsible>
+          <HistoryPulseCell
+            buckets={buckets}
+            historyLabel={historyLabel}
+            historyTitle={t('monitor.usage.breakdown.history')}
+            axisStart={t('monitor.usage.breakdown.axisStart')}
+            axisNow={t('monitor.usage.breakdown.axisNow')}
+          />
         )
       },
       total: () => '—',
@@ -268,7 +305,7 @@ function useBreakdownColumns({
     {
       key: 'attempts',
       sortKey: 'attempt_count',
-      minWidth: 108,
+      minWidth: 86,
       labelId: 'monitor.usage.breakdown.columns.attempts',
       cell: (row) => (
         <VStack as="span" align="end" gap={1} data-usage-vol="">
@@ -290,7 +327,7 @@ function useBreakdownColumns({
     },
     {
       key: 'healthDist',
-      minWidth: 168,
+      minWidth: 128,
       numeric: false,
       labelId: 'monitor.usage.breakdown.columns.healthDist',
       cell: (row) => {
@@ -333,7 +370,8 @@ function useBreakdownColumns({
     {
       key: 'normalAttempts',
       sortKey: 'normal_attempt_count',
-      minWidth: 78,
+      minWidth: 66,
+      detailOnly: true,
       labelId: 'monitor.usage.breakdown.columns.normalShort',
       cell: (row) => (
         <VStack as="span" align="end" data-usage-num-cell="">
@@ -347,7 +385,8 @@ function useBreakdownColumns({
     {
       key: 'slowAttempts',
       sortKey: 'slow_attempt_count',
-      minWidth: 84,
+      minWidth: 72,
+      detailOnly: true,
       labelId: 'monitor.usage.breakdown.columns.slowShort',
       cell: (row) => {
         const slowPct = row.attempt_count > 0 ? (row.slow_attempt_count / row.attempt_count) * 100 : 0
@@ -375,7 +414,8 @@ function useBreakdownColumns({
     {
       key: 'attemptFailures',
       sortKey: 'attempt_failure_count',
-      minWidth: 78,
+      minWidth: 66,
+      detailOnly: true,
       labelId: 'monitor.usage.breakdown.columns.failureShort',
       cell: (row) => (
         <VStack as="span" align="end" data-usage-num-cell="">
@@ -394,7 +434,8 @@ function useBreakdownColumns({
     {
       key: 'faultyAttempts',
       sortKey: 'faulty_attempt_count',
-      minWidth: 96,
+      minWidth: 80,
+      detailOnly: true,
       labelId: 'monitor.usage.breakdown.columns.faultyAttempts',
       cell: (row) => (
         <Text as="span" data-usage-num={row.faulty_attempt_count === 0 ? 'zero' : 'fail'}>
@@ -405,7 +446,7 @@ function useBreakdownColumns({
     },
     {
       key: 'success_rate',
-      minWidth: 92,
+      minWidth: 78,
       labelId: 'monitor.usage.breakdown.columns.successRate',
       sortKey: 'success_rate',
       cell: (row) => successRate(row),
@@ -414,7 +455,7 @@ function useBreakdownColumns({
     },
     {
       key: 'average_duration_ms',
-      minWidth: 112,
+      minWidth: 92,
       labelId: 'monitor.usage.breakdown.columns.averageDuration',
       sortKey: 'average_duration_ms',
       cell: (row) => averageDuration(row),
@@ -422,7 +463,8 @@ function useBreakdownColumns({
     },
     {
       key: 'average_first_response_ms',
-      minWidth: 112,
+      minWidth: 96,
+      detailOnly: true,
       labelId: 'monitor.usage.breakdown.columns.averageFirstResponse',
       sortKey: 'average_first_response_ms',
       cell: (row) => averageFirstResponse(row),
@@ -430,7 +472,8 @@ function useBreakdownColumns({
     },
     {
       key: 'cache_rate',
-      minWidth: 92,
+      minWidth: 76,
+      detailOnly: true,
       labelId: 'monitor.usage.breakdown.columns.cacheRate',
       sortKey: 'cache_rate',
       cell: (row) => cacheRate(row),
@@ -439,7 +482,8 @@ function useBreakdownColumns({
     {
       // aislop-ignore-next-line ai-slop/hardcoded-id -- Stable column key, not a deployment ID.
       key: 'token_efficiency',
-      minWidth: 108,
+      minWidth: 92,
+      detailOnly: true,
       labelId: 'monitor.usage.breakdown.columns.tokenEfficiency',
       // aislop-ignore-next-line ai-slop/hardcoded-id -- Stable sort wire value, not a deployment ID.
       sortKey: 'token_efficiency',
@@ -467,7 +511,8 @@ function useBreakdownColumns({
       ? [
           {
             key: 'thinking_tokens',
-            minWidth: 104,
+            minWidth: 96,
+            detailOnly: true,
             labelId: 'monitor.usage.breakdown.columns.thinkingTokens' as const,
             numeric: true,
             title: t('monitor.usage.breakdown.thinkingColumnHint'),
@@ -487,7 +532,7 @@ function useBreakdownColumns({
       : []),
     {
       key: 'total_tokens',
-      minWidth: 108,
+      minWidth: 88,
       labelId: 'monitor.usage.columns.totalTokens',
       sortKey: 'total_tokens',
       cell: (row) => formatTokens(row.total_tokens, locale),
@@ -496,7 +541,7 @@ function useBreakdownColumns({
     },
     {
       key: 'estimated_cost_nano_usd',
-      minWidth: 120,
+      minWidth: 108,
       labelId: 'monitor.usage.columns.estimatedCost',
       sortKey: 'estimated_cost_nano_usd',
       cell: (row) => (
@@ -521,8 +566,8 @@ function useBreakdownColumns({
       primary: true,
     },
   ]
-  const visibleColumns = columns.filter((column) => !column.adminOnly || isAdmin)
-  return { visibleColumns, rowKey }
+  const allColumns = columns.filter((column) => !column.adminOnly || isAdmin)
+  return { allColumns, rowKey }
 }
 
 export function UsageBreakdownTable({
@@ -555,7 +600,8 @@ export function UsageBreakdownTable({
   const t = useT()
   const intl = useIntl()
   const locale = intl.locale
-  const { visibleColumns, rowKey } = useBreakdownColumns({
+  const [showAllColumns, setShowAllColumns] = useState(false)
+  const { allColumns, rowKey } = useBreakdownColumns({
     breakdown,
     fromMS,
     toMS,
@@ -564,6 +610,15 @@ export function UsageBreakdownTable({
     selfScoped,
     groups,
   })
+  const detailSortActive = allColumns.some(
+    (column) => column.detailOnly === true && column.sortKey === sort,
+  )
+  const expandedColumns = showAllColumns || detailSortActive
+  const coreColumnCount = allColumns.filter((column) => column.detailOnly !== true).length
+  const visibleColumns = expandedColumns
+    ? allColumns
+    : allColumns.filter((column) => column.detailOnly !== true)
+  const hasDetailColumns = allColumns.length > coreColumnCount
   function setPage(page: number): void {
     if (page < 1 || page > breakdown.pagination.total_pages) return
     onPage(page)
@@ -582,6 +637,24 @@ export function UsageBreakdownTable({
 
   return (
     <VStack gap={2} data-usage-breakdown-shell="">
+      {hasDetailColumns ? (
+        <HStack align="center" justify="end">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon={<Icon icon={Columns3} size="sm" />}
+            label={
+              expandedColumns
+                ? t('monitor.usage.breakdown.showCoreColumns', { count: coreColumnCount })
+                : t('monitor.usage.breakdown.showAllColumns', { count: allColumns.length })
+            }
+            aria-pressed={expandedColumns}
+            data-testid="usage-columns-toggle"
+            onClick={() => setShowAllColumns((prev) => !prev)}
+          />
+        </HStack>
+      ) : null}
       <UsageTable
         caption={t('monitor.usage.breakdown.caption')}
         rows={breakdown.rows}

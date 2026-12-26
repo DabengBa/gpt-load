@@ -1,5 +1,7 @@
-import { AlertDialog, Banner, Button, Heading, HStack, Text, VisuallyHidden, VStack } from '@astryxdesign/core'
-import type { JSX } from 'react'
+import { AlertDialog, Banner, Button, Heading, HStack, LayoutFooter, Text, VisuallyHidden, VStack } from '@astryxdesign/core'
+import type { JSX, ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { usePortalTarget } from '../../app/use-portal-target'
 import { StickySaveBar } from '../../components/StickySaveBar'
 import { ModelProbeScopeDialog } from '../models/ModelProbeScopeDialog'
 import { ScheduleFeedback } from './ScheduleFeedback'
@@ -208,8 +210,12 @@ function ScheduleDetailSaveBar({
   | 'onRefresh'
   | 'discard'
   | 'save'
-> & { detail: NonNullable<SchedulePanelDetailViewProps['detail']> }): JSX.Element {
-  return (
+> & { detail: NonNullable<SchedulePanelDetailViewProps['detail']> }): ReactNode {
+  const portalTarget = usePortalTarget('schedule-save-bar-target')
+  const visible = dirty || pending || saveStatus !== 'idle'
+  if (!visible) return null
+
+  const bar = (
     <StickySaveBar
       appearance="ledger"
       dirty={dirty}
@@ -260,6 +266,15 @@ function ScheduleDetailSaveBar({
       }
     />
   )
+
+  return portalTarget
+    ? createPortal(
+        <LayoutFooter hasDivider padding={2}>
+          {bar}
+        </LayoutFooter>,
+        portalTarget,
+      )
+    : bar
 }
 
 function ScheduleDetailHeader({
