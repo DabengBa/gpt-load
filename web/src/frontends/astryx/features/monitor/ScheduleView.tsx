@@ -1,4 +1,4 @@
-import { Button, Heading, Stack } from '@astryxdesign/core'
+import { Button, Heading, Layout, LayoutContent, Stack, VStack } from '@astryxdesign/core'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useIntl } from 'react-intl'
@@ -99,67 +99,83 @@ function ScheduleViewPresentation({
   const scheduleLabels = useScheduleLabels()
   const [priceToolsOpen, setPriceToolsOpen] = useState(false)
   return (
-    <Stack as="section" direction="vertical" gap={2} padding={4} aria-labelledby="schedule-title">
-      <Stack direction="vertical" gap={2} data-testid="schedule-page">
-        <Stack direction="horizontal" align="center" justify="between" gap={3} wrap="wrap">
-          <Heading level={1} id="schedule-title">
-            {t('shell.schedule')}
-          </Heading>
-          {isAdmin && isCanonicalQuery && (
-            <Button
-              variant="secondary"
-              size="sm"
-              label={t('modelPrices.tools.open')}
-              onClick={() => setPriceToolsOpen(true)}
-            />
-          )}
-        </Stack>
-        {isAdmin && isCanonicalQuery && (
-          <Stack direction="vertical" paddingBlockStart={2}>
-            <SchedulePanel
-              ref={panelRef}
-              externalModel={scheduleState.externalModel}
-              selectedRow={scheduleState.selectedRow}
-              sourceGroupId={scheduleState.sourceGroupId}
-              drafts={scheduleState.drafts}
-              labels={scheduleLabels}
-              locale={intl.locale}
-              onChangeContext={commitScheduleContext}
-              onDraftChange={(drafts: ScheduleDrafts) => {
-                if (!suppressDraftNavigationRef.current)
-                  updateScheduleContext({ drafts }, 'replace')
-              }}
-              onRowChange={(row) => updateScheduleContext({ selectedRow: row }, 'replace')}
-              onSaved={(_, clearDrafts) => {
-                if (!suppressDraftNavigationRef.current)
-                  updateScheduleContext(clearDrafts ? { drafts: {} } : {}, 'replace')
-              }}
-              onRecovered={() => updateScheduleContext({}, 'replace')}
+    <VStack height="calc(100dvh - 64px)" width="100%">
+      <Layout
+        height="fill"
+        content={
+          <LayoutContent isScrollable>
+            <Stack
+              as="section"
+              direction="vertical"
+              gap={2}
+              padding={4}
+              aria-labelledby="schedule-title"
+            >
+              <Stack direction="vertical" gap={2} data-testid="schedule-page">
+                <Stack direction="horizontal" align="center" justify="between" gap={3} wrap="wrap">
+                  <Heading level={1} id="schedule-title">
+                    {t('shell.schedule')}
+                  </Heading>
+                  {isAdmin && isCanonicalQuery && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      label={t('modelPrices.tools.open')}
+                      onClick={() => setPriceToolsOpen(true)}
+                    />
+                  )}
+                </Stack>
+                {isAdmin && isCanonicalQuery && (
+                  <Stack direction="vertical" paddingBlockStart={2}>
+                    <SchedulePanel
+                      ref={panelRef}
+                      externalModel={scheduleState.externalModel}
+                      selectedRow={scheduleState.selectedRow}
+                      sourceGroupId={scheduleState.sourceGroupId}
+                      drafts={scheduleState.drafts}
+                      labels={scheduleLabels}
+                      locale={intl.locale}
+                      onChangeContext={commitScheduleContext}
+                      onDraftChange={(drafts: ScheduleDrafts) => {
+                        if (!suppressDraftNavigationRef.current)
+                          updateScheduleContext({ drafts }, 'replace')
+                      }}
+                      onRowChange={(row) => updateScheduleContext({ selectedRow: row }, 'replace')}
+                      onSaved={(_, clearDrafts) => {
+                        if (!suppressDraftNavigationRef.current)
+                          updateScheduleContext(clearDrafts ? { drafts: {} } : {}, 'replace')
+                      }}
+                      onRecovered={() => updateScheduleContext({}, 'replace')}
 
-              onOpenPrice={(priceID) => void openPrice(priceID)}
-            />
-          </Stack>
-        )}
-        {!isAdmin && isCanonicalQuery && (
-          <ScheduleAccessReadOnly
-            key={scheduleState.externalModel}
-            externalModel={scheduleState.externalModel}
-          />
-        )}
-        {isAdmin && isCanonicalQuery && (
-          <ModelUpstreamDrawer
-            ref={drawerRef}
-            isOpen={scheduleState.selectedPriceID !== undefined}
-            priceId={scheduleState.selectedPriceID ?? null}
-            onClose={() => {
-              drawerRef.current?.discardChanges()
-              void withDrawerBypass(() =>
-                navigateScheduleState({ ...scheduleState, selectedPriceID: undefined }, 'replace'),
-              )
-            }}
-          />
-        )}
-      </Stack>
+                      onOpenPrice={(priceID) => void openPrice(priceID)}
+                    />
+                  </Stack>
+                )}
+                {!isAdmin && isCanonicalQuery && (
+                  <ScheduleAccessReadOnly
+                    key={scheduleState.externalModel}
+                    externalModel={scheduleState.externalModel}
+                  />
+                )}
+              </Stack>
+            </Stack>
+          </LayoutContent>
+        }
+        footer={<Stack id="schedule-save-bar-target" />}
+      />
+      {isAdmin && isCanonicalQuery && (
+        <ModelUpstreamDrawer
+          ref={drawerRef}
+          isOpen={scheduleState.selectedPriceID !== undefined}
+          priceId={scheduleState.selectedPriceID ?? null}
+          onClose={() => {
+            drawerRef.current?.discardChanges()
+            void withDrawerBypass(() =>
+              navigateScheduleState({ ...scheduleState, selectedPriceID: undefined }, 'replace'),
+            )
+          }}
+        />
+      )}
       {isAdmin && isCanonicalQuery && (
         <ModelPriceToolsDrawer
           isOpen={priceToolsOpen}
@@ -180,7 +196,7 @@ function ScheduleViewPresentation({
         onDiscard={discardAndContinue}
         onSave={saveAndContinue}
       />
-    </Stack>
+    </VStack>
   )
 }
 

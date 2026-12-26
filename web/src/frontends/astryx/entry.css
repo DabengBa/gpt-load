@@ -1060,6 +1060,31 @@
     padding: 0;
   }
 
+  @media (max-width: 640px), (hover: none) {
+    [data-schedule-stepper] {
+      height: 36px;
+    }
+
+    [data-schedule-step-btn] {
+      width: 28px;
+      min-width: 28px;
+      height: 34px;
+      min-height: 34px;
+      opacity: 1;
+    }
+
+    [data-schedule-stepper] > div,
+    [data-schedule-stepper] input[role='spinbutton'],
+    [data-schedule-stepper] [data-input-inner],
+    [data-schedule-stepper] .astryx-text-input,
+    [data-schedule-stepper] .astryx-input-wrapper {
+      width: 36px;
+      min-width: 36px;
+      height: 34px;
+      min-height: 34px;
+    }
+  }
+
   /* 6. Reasoning strategy pill with ascending signal bars */
   [data-schedule-reasoning] {
     height: 28px;
