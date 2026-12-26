@@ -4,10 +4,14 @@ import {
   EmptyState,
   Heading,
   Icon,
+  Layout,
+  LayoutContent,
+  LayoutFooter,
   Skeleton,
   Spinner,
   Stack,
   Text,
+  VStack,
 } from '@astryxdesign/core'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
@@ -164,7 +168,6 @@ interface DetailPanelsProps {
   onSettingsStateChange: (state: GroupEditorState) => void
   onModelsStateChange: (state: GroupEditorState) => void
   onDeletePendingChange: (pending: boolean) => void
-  onCombinedPendingChange: (pending: boolean) => void
 }
 
 function DetailPanels({
@@ -183,7 +186,6 @@ function DetailPanels({
   onSettingsStateChange,
   onModelsStateChange,
   onDeletePendingChange,
-  onCombinedPendingChange,
 }: DetailPanelsProps) {
   const deleteDisabled =
     settingsState.dirty ||
@@ -233,15 +235,6 @@ function DetailPanels({
       <ContentPanel hidden={!hasSettingsData}>
         <Stack id="group-settings-advanced-target" />
       </ContentPanel>
-      <GroupUnifiedSaveBar
-        groupId={groupId}
-        settingsState={settingsState}
-        modelsState={modelsState}
-        settingsEditorRef={settingsEditorRef}
-        modelsEditorRef={modelsEditorRef}
-        combinedPending={combinedPending}
-        onCombinedPendingChange={onCombinedPendingChange}
-      />
     </>
   )
 }
@@ -304,18 +297,56 @@ export function GroupDetailView() {
       onSettingsStateChange={setSettingsState}
       onModelsStateChange={setModelsState}
       onDeletePendingChange={setDeletePending}
-      onCombinedPendingChange={setCombinedPending}
     />
   ) : null
+  const showUnifiedSaveBar =
+    summary !== undefined &&
+    (settingsState.dirty ||
+      modelsState.dirty ||
+      settingsState.pending ||
+      modelsState.pending ||
+      combinedPending ||
+      Boolean(settingsState.error || modelsState.error))
+
   return (
-    <Stack as="section" direction="vertical" gap={4} padding={4} aria-labelledby="group-detail-title">
-      {summaryRefreshing(summaryQuery) && <SummaryRefreshing t={t} />}
-      <SummaryBody
-        summaryQuery={summaryQuery}
-        initialLoading={initialLoading}
-        t={t}
-        panels={panels}
+    <VStack height="calc(100dvh - 64px)" width="100%">
+      <Layout
+        height="fill"
+        content={
+          <LayoutContent isScrollable>
+            <Stack
+              as="section"
+              direction="vertical"
+              gap={4}
+              padding={4}
+              aria-labelledby="group-detail-title"
+            >
+              {summaryRefreshing(summaryQuery) && <SummaryRefreshing t={t} />}
+              <SummaryBody
+                summaryQuery={summaryQuery}
+                initialLoading={initialLoading}
+                t={t}
+                panels={panels}
+              />
+            </Stack>
+          </LayoutContent>
+        }
+        footer={
+          showUnifiedSaveBar ? (
+            <LayoutFooter hasDivider padding={2}>
+              <GroupUnifiedSaveBar
+                groupId={groupId}
+                settingsState={settingsState}
+                modelsState={modelsState}
+                settingsEditorRef={settingsEditorRef}
+                modelsEditorRef={modelsEditorRef}
+                combinedPending={combinedPending}
+                onCombinedPendingChange={setCombinedPending}
+              />
+            </LayoutFooter>
+          ) : undefined
+        }
       />
-    </Stack>
+    </VStack>
   )
 }
