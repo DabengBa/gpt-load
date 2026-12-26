@@ -1533,6 +1533,26 @@
       align-items: center;
       min-height: 32px;
     }
+
+    [data-logs-filter-form] button,
+    [data-logs-filter-form] input,
+    [data-logs-filter-form] [role='combobox'] {
+      min-height: 36px;
+    }
+
+    [data-logs-filter-form] button[aria-label] {
+      min-width: 36px;
+      min-height: 36px;
+    }
+
+    [data-logs-table-shell] tbody button,
+    [data-logs-table-shell] tbody [role='button'],
+    [data-logs-table-shell] tbody a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      min-width: 32px;
+    }
   }
 
   [data-usage-axis] > span {
@@ -1994,6 +2014,14 @@
   [data-logs-table-shell] [data-testid='log-route-identity__credential']:hover {
     color: var(--color-text-blue);
     background: transparent;
+  }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    [data-logs-table-shell] [data-testid='log-route-identity__group'],
+    [data-logs-table-shell] [data-testid='log-route-identity__credential'] {
+      min-height: 32px;
+      padding: 4px 0;
+    }
   }
 
   [data-log-route-links] {

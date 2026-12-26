@@ -131,7 +131,7 @@ export function buildLogTableColumns(
     {
       key: 'time',
       header: isAccessKey ? t('monitor.logs.columns.time') : t('monitor.logs.columns.timeAffinity'),
-      width: pixel(isAccessKey ? 96 : 108),
+      width: pixel(isAccessKey ? 90 : 96),
       renderCell: (row) => <TimeCell log={row.log} newDay={row.newDay} ctx={ctx} />,
     },
   ]
@@ -139,7 +139,7 @@ export function buildLogTableColumns(
     cols.push({
       key: 'route',
       header: t('monitor.logs.columns.routeCredential'),
-      width: proportional(1, { minWidth: 196 }),
+      width: proportional(1, { minWidth: 164 }),
       renderCell: (row) => (
         <RouteCell
           log={row.log}
@@ -154,40 +154,40 @@ export function buildLogTableColumns(
     {
       key: 'modelProtocol',
       header: t('monitor.logs.columns.modelProtocol'),
-      width: proportional(1.4, { minWidth: 268 }),
+      width: proportional(1.4, { minWidth: 216 }),
       renderCell: (row) => <ModelProtocolCell log={row.log} ctx={ctx} derived={row.derived} />,
     },
     {
       key: 'response',
       header: t('monitor.logs.columns.response'),
-      width: pixel(162),
+      width: pixel(136),
       renderCell: (row) => <ResponseCell log={row.log} derived={row.derived} />,
     },
     {
       key: 'cost',
       header: t('monitor.logs.columns.cost'),
-      width: pixel(82),
+      width: pixel(78),
       align: 'end',
       renderCell: (row) => <CostCell log={row.log} derived={row.derived} />,
     },
     {
       key: 'tokens',
       header: t('monitor.logs.columns.tokensCache'),
-      width: pixel(124),
+      width: pixel(114),
       align: 'end',
       renderCell: (row) => <TokensCell log={row.log} locale={locale} derived={row.derived} />,
     },
     {
       key: 'timing',
       header: t('monitor.logs.columns.timingCompact'),
-      width: pixel(102),
+      width: pixel(94),
       align: 'end',
       renderCell: (row) => <TimingCell log={row.log} ctx={ctx} derived={row.derived} />,
     },
     {
       key: 'actions',
       header: '',
-      width: pixel(36),
+      width: pixel(40),
       align: 'end',
       renderCell: (row) => <ActionCell log={row.log} ctx={ctx} />,
     },
