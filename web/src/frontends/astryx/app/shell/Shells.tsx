@@ -171,27 +171,13 @@ export function AuthedShell({
         contentPadding={0}
         mobileNav={{ hasToggle: false, breakpoint: 'md' }}
         sideNav={
-          <SideNav
-            data-testid="desktop-sidebar"
-            header={
-              <RouteLink
-                to={pagePath('home')}
-                aria-label={`${t('common.appName')} · ${t('shell.home')}`}
-              >
-                <HStack align="center" gap={2} paddingBlock={2} paddingInline={2}>
-                  <BrandMark size={24} />
-                  <Text as="span" weight="semibold">
-                    {t('common.appName')}
-                  </Text>
-                </HStack>
-              </RouteLink>
-            }
-          >
+          <SideNav data-testid="desktop-sidebar">
             <VStack
               as="nav"
               data-testid="desktop-nav"
               aria-label={t('shell.primaryNavigation')}
               gap={1}
+              paddingBlock={2}
               paddingInline={2}
             >
               {items.map((item) => {
@@ -218,12 +204,17 @@ export function AuthedShell({
           <TopNav
             label={t('shell.primaryNavigation')}
             heading={
-              <HStack align="center" gap={3}>
+              <HStack align="center" gap={2}>
                 <BrandHomeLink t={t} />
                 {currentItem && (
-                  <Text as="span" weight="semibold">
-                    {t(currentItem.labelKey)}
-                  </Text>
+                  <>
+                    <Text as="span" color="secondary" aria-hidden="true">
+                      /
+                    </Text>
+                    <Text as="span" weight="semibold">
+                      {t(currentItem.labelKey)}
+                    </Text>
+                  </>
                 )}
                 {isAccessKey && (
                   <Tooltip content={t('shell.accessKeyReadOnlyDescription')}>
